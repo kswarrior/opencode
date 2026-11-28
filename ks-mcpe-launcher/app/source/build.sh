@@ -17,7 +17,7 @@ PROJECT_ROOT="$(cd -- "$SCRIPT_DIR/../.." && pwd)"
 APP_ID="${APP_ID:-com.ks.android.mcpe.launcher}"
 APP_VERSION="${APP_VERSION:-1.1.2}"
 APP_VERSION_CODE="${APP_VERSION_CODE:-10102}"
-OUTPUT_PREFIX="${OUTPUT_PREFIX:-KS-MCPE-Launcher}"
+OUTPUT_PREFIX="${OUTPUT_PREFIX:-KS-MPL}"
 
 WORKDIR="${WORKDIR:-/tmp/ks-mcpe-build}"
 RELEASE_DIR="${RELEASE_DIR:-$PROJECT_ROOT/release}"
@@ -184,7 +184,7 @@ if [ ! -f "$KEYSTORE" ]; then
         -validity 10000 \
         -storepass "$KEYSTORE_PASSWORD" \
         -keypass "$KEY_PASSWORD" \
-        -dname "CN=KS MCPE Launcher, O=KS, C=US" >/dev/null 2>&1
+        -dname "CN=KS MPL, O=KS, C=US" >/dev/null 2>&1
     umask 077
     printf 'KEYSTORE_PASSWORD=%s\nKEY_PASSWORD=%s\nKEY_ALIAS=%s\n' \
         "$KEYSTORE_PASSWORD" "$KEY_PASSWORD" "$KEY_ALIAS" > "$CREDENTIALS_FILE"

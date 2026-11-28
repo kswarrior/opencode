@@ -94,7 +94,7 @@ Son güncelleme: %2$s"</string>
     <string name="adding_server">Sunucu ekleniyor…</string>
     <string name="allow_unknown_sources">Devam etmeden önce lütfen bilinmeyen kaynaklardan yüklemeye izin verin</string>
     <string name="already_latest_version">Zaten en son sürüm (%1$s)</string>
-    <string name="app_name">KS MCPE Launcher</string>
+    <string name="app_name">KS MPL</string>
     <string name="apply">Uygula</string>
     <string name="autosprint_keybind_label">Otomatik Koş Tuşu:</string>
     <string name="autosprint_keybind_press">Herhangi bir tuşa basın…</string>

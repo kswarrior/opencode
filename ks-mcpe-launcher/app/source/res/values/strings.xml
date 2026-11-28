@@ -143,7 +143,7 @@ Last updated: %2$s"</string>
     <string name="allow_unknown_sources">Please allow installation from unknown sources before proceeding</string>
     <string name="already_latest_version">Already latest version (%1$s)</string>
     <string name="androidx_startup">androidx.startup</string>
-    <string name="app_name">KS MCPE Launcher</string>
+    <string name="app_name">KS MPL</string>
     <string name="appbar_scrolling_view_behavior">com.google.android.material.appbar.AppBarLayout$ScrollingViewBehavior</string>
     <string name="appcenter_android_id">c35d56a4-fe9c-4490-9d16-600825114d4b</string>
     <string name="apply">Apply</string>

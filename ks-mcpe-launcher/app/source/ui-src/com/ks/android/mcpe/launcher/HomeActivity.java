@@ -812,7 +812,7 @@ public class HomeActivity extends BaseActivity {
             connection.setConnectTimeout(8000);
             connection.setReadTimeout(8000);
             connection.setInstanceFollowRedirects(true);
-            connection.setRequestProperty("User-Agent", "KS-MCPE-Launcher");
+            connection.setRequestProperty("User-Agent", "KS-MPL");
             try (InputStream input = connection.getInputStream()) {
                 return BitmapFactory.decodeStream(input);
             }
