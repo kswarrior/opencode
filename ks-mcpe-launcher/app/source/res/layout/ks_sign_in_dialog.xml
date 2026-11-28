@@ -9,12 +9,14 @@
     android:padding="22dp">
 
     <LinearLayout
+
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
         <ImageView
+
             android:layout_width="34dp"
             android:layout_height="34dp"
             android:layout_marginEnd="12dp"
@@ -22,12 +24,14 @@
             android:src="@drawable/ks_logo_mark" />
 
         <LinearLayout
+
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:orientation="vertical">
 
             <TextView
+
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:fontFamily="sans-serif-medium"
@@ -38,10 +42,11 @@
                 android:textSize="15sp" />
 
             <TextView
+
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:fontFamily="sans-serif"
+                android:fontFamily="sans-serif-medium"
                 android:includeFontPadding="false"
                 android:letterSpacing="0.06"
                 android:text="@string/ks_sign_in_subtitle"
@@ -50,6 +55,7 @@
         </LinearLayout>
 
         <TextView
+
             android:id="@+id/ks_sign_in_close"
             android:layout_width="wrap_content"
             android:layout_height="36dp"
@@ -69,6 +75,7 @@
     </LinearLayout>
 
     <LinearLayout
+
         android:id="@+id/ks_sign_in_web"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -85,6 +92,7 @@
         android:paddingBottom="12dp">
 
         <TextView
+
             android:layout_width="34dp"
             android:layout_height="34dp"
             android:background="@drawable/ks_avatar_circle"
@@ -97,6 +105,7 @@
             android:textSize="10sp" />
 
         <LinearLayout
+
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="12dp"
@@ -104,6 +113,7 @@
             android:orientation="vertical">
 
             <TextView
+
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:fontFamily="sans-serif-medium"
@@ -114,16 +124,18 @@
                 android:textSize="12sp" />
 
             <TextView
+
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:fontFamily="sans-serif"
+                android:fontFamily="sans-serif-medium"
                 android:text="@string/ks_sign_in_web_desc"
                 android:textColor="@color/ks_gray_300"
-                android:textSize="11sp" />
+                android:textSize="11sp"  android:letterSpacing="0.06"/>
         </LinearLayout>
 
         <ImageView
+
             android:layout_width="16dp"
             android:layout_height="16dp"
             android:layout_marginStart="10dp"
@@ -132,6 +144,7 @@
     </LinearLayout>
 
     <LinearLayout
+
         android:id="@+id/ks_sign_in_device"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -148,6 +161,7 @@
         android:paddingBottom="12dp">
 
         <TextView
+
             android:layout_width="34dp"
             android:layout_height="34dp"
             android:background="@drawable/ks_avatar_circle"
@@ -160,6 +174,7 @@
             android:textSize="10sp" />
 
         <LinearLayout
+
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="12dp"
@@ -167,6 +182,7 @@
             android:orientation="vertical">
 
             <TextView
+
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:fontFamily="sans-serif-medium"
@@ -177,16 +193,18 @@
                 android:textSize="12sp" />
 
             <TextView
+
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:fontFamily="sans-serif"
+                android:fontFamily="sans-serif-medium"
                 android:text="@string/ks_sign_in_device_desc"
                 android:textColor="@color/ks_gray_300"
-                android:textSize="11sp" />
+                android:textSize="11sp"  android:letterSpacing="0.06"/>
         </LinearLayout>
 
         <ImageView
+
             android:layout_width="16dp"
             android:layout_height="16dp"
             android:layout_marginStart="10dp"

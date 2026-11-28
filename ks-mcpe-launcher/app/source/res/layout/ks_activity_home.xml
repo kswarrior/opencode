@@ -5,6 +5,7 @@
     android:background="@drawable/ks_bg_home">
 
     <ImageView
+
         android:layout_width="500dp"
         android:layout_height="500dp"
         android:layout_gravity="center"
@@ -13,6 +14,7 @@
         android:src="@drawable/ks_logo_mark" />
 
     <LinearLayout
+
         android:id="@+id/ks_home_brand"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
@@ -22,18 +24,21 @@
         android:orientation="horizontal">
 
         <ImageView
+
             android:layout_width="48dp"
             android:layout_height="48dp"
             android:contentDescription="@string/app_name"
             android:src="@drawable/ks_logo_mark" />
 
         <LinearLayout
+
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="14dp"
             android:orientation="vertical">
 
             <TextView
+
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:fontFamily="sans-serif-medium"
@@ -44,10 +49,11 @@
                 android:textSize="20sp" />
 
             <TextView
+
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:fontFamily="sans-serif"
+                android:fontFamily="sans-serif-medium"
                 android:includeFontPadding="false"
                 android:letterSpacing="0.24"
                 android:text="@string/ks_brand_subtitle"
@@ -57,6 +63,7 @@
     </LinearLayout>
 
     <LinearLayout
+
         android:id="@+id/ks_home_hint"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
@@ -66,12 +73,14 @@
         android:orientation="vertical">
 
         <FrameLayout
+
             android:id="@+id/ks_home_account_host"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginBottom="12dp">
 
             <TextView
+
                 android:id="@+id/ks_home_sign_in"
                 android:layout_width="wrap_content"
                 android:layout_height="40dp"
@@ -90,6 +99,7 @@
                 android:textSize="12sp" />
 
             <LinearLayout
+
                 android:id="@+id/ks_home_account_card"
                 android:layout_width="wrap_content"
                 android:layout_height="44dp"
@@ -105,6 +115,7 @@
                 android:visibility="gone">
 
                 <ImageView
+
                     android:id="@+id/ks_home_account_avatar"
                     android:layout_width="32dp"
                     android:layout_height="32dp"
@@ -115,6 +126,7 @@
                     android:src="@drawable/ks_avatar_placeholder" />
 
                 <View
+
                     android:layout_width="1dp"
                     android:layout_height="18dp"
                     android:layout_marginStart="9dp"
@@ -122,6 +134,7 @@
                     android:background="@color/ks_gray_600" />
 
                 <TextView
+
                     android:id="@+id/ks_home_account_name"
                     android:layout_width="150dp"
                     android:layout_height="wrap_content"
@@ -139,15 +152,17 @@
         </FrameLayout>
 
         <View
+
             android:layout_width="38dp"
             android:layout_height="2dp"
             android:layout_marginBottom="12dp"
             android:background="@color/ks_gray_600" />
 
         <TextView
+
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:fontFamily="sans-serif"
+            android:fontFamily="sans-serif-medium"
             android:includeFontPadding="false"
             android:letterSpacing="0.18"
             android:text="@string/ks_requirements_hint"
@@ -156,6 +171,7 @@
     </LinearLayout>
 
     <LinearLayout
+
         android:id="@+id/ks_home_player"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
@@ -166,18 +182,21 @@
         android:orientation="vertical">
 
         <com.mio.skin.SkinViewer
+
             android:id="@+id/ks_home_skin_viewer"
             android:layout_width="230dp"
             android:layout_height="248dp"
             android:contentDescription="@string/ks_home_skin_desc" />
 
         <LinearLayout
+
             android:layout_width="240dp"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
             android:orientation="horizontal">
 
             <TextView
+
                 android:id="@+id/ks_home_add_skin"
                 android:layout_width="0dp"
                 android:layout_height="42dp"
@@ -194,10 +213,12 @@
                 android:textSize="11sp" />
 
             <Space
+
                 android:layout_width="10dp"
                 android:layout_height="1dp" />
 
             <TextView
+
                 android:id="@+id/ks_home_emote"
                 android:layout_width="0dp"
                 android:layout_height="42dp"
@@ -216,6 +237,7 @@
     </LinearLayout>
 
     <LinearLayout
+
         android:id="@+id/ks_home_actions"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
@@ -224,6 +246,7 @@
         android:orientation="vertical">
 
         <TextView
+
             android:id="@+id/ks_home_mods"
             android:layout_width="wrap_content"
             android:layout_height="58dp"
@@ -244,10 +267,12 @@
             android:textSize="13sp" />
 
         <Space
+
             android:layout_width="1dp"
             android:layout_height="10dp" />
 
         <TextView
+
             android:id="@+id/ks_home_content"
             android:layout_width="wrap_content"
             android:layout_height="58dp"
@@ -269,6 +294,7 @@
     </LinearLayout>
 
     <TextView
+
         android:id="@+id/ks_launch_button"
         android:layout_width="wrap_content"
         android:layout_height="58dp"

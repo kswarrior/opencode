@@ -5,6 +5,7 @@
     android:background="@drawable/ks_bg_home">
 
     <ImageView
+
         android:layout_width="520dp"
         android:layout_height="520dp"
         android:layout_gravity="center"
@@ -13,6 +14,7 @@
         android:src="@drawable/ks_logo_mark" />
 
     <TextView
+
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="top|start"
@@ -25,6 +27,7 @@
         android:textSize="11sp" />
 
     <LinearLayout
+
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:gravity="center_vertical"
@@ -35,6 +38,7 @@
         android:paddingBottom="28dp">
 
         <LinearLayout
+
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
@@ -43,6 +47,7 @@
             android:paddingEnd="28dp">
 
             <ImageView
+
                 android:id="@id/minecraftLaunchLogo"
                 android:layout_width="64dp"
                 android:layout_height="64dp"
@@ -50,6 +55,7 @@
                 android:src="@drawable/ks_logo_mark" />
 
             <TextView
+
                 android:id="@id/minecraftLaunchTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -63,11 +69,12 @@
                 android:textSize="20sp" />
 
             <TextView
+
                 android:id="@id/minecraftLaunchSubtitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
-                android:fontFamily="sans-serif"
+                android:fontFamily="sans-serif-medium"
                 android:gravity="center"
                 android:includeFontPadding="false"
                 android:letterSpacing="0.14"
@@ -76,6 +83,7 @@
                 android:textSize="10sp" />
 
             <TextView
+
                 android:id="@id/minecraftLaunchStatus"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -89,6 +97,7 @@
                 android:textSize="14sp" />
 
             <ProgressBar
+
                 android:id="@id/minecraftLaunchProgress"
                 style="@android:style/Widget.ProgressBar.Horizontal"
                 android:layout_width="220dp"
@@ -102,11 +111,12 @@
                 android:progressTint="@color/ks_white" />
 
             <TextView
+
                 android:id="@id/minecraftLaunchDetail"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
-                android:fontFamily="sans-serif"
+                android:fontFamily="sans-serif-medium"
                 android:gravity="center"
                 android:includeFontPadding="false"
                 android:lineSpacingExtra="3dp"
@@ -114,9 +124,10 @@
                 android:minHeight="18dp"
                 android:text="@string/ks_launching_detail"
                 android:textColor="@color/ks_gray_400"
-                android:textSize="12sp" />
+                android:textSize="12sp"  android:letterSpacing="0.06"/>
 
             <Button
+
                 android:id="@id/minecraftLaunchReturn"
                 android:layout_width="wrap_content"
                 android:layout_height="48dp"
@@ -138,12 +149,14 @@
         </LinearLayout>
 
         <LinearLayout
+
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
             android:orientation="vertical">
 
             <TextView
+
                 android:id="@id/minecraftLaunchLogTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -155,6 +168,7 @@
                 android:textSize="10sp" />
 
             <ScrollView
+
                 android:id="@id/minecraftLaunchLogScroll"
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
@@ -167,6 +181,7 @@
                 android:scrollbars="vertical">
 
                 <TextView
+
                     android:id="@id/minecraftLaunchLog"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"

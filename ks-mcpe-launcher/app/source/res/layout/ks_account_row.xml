@@ -12,6 +12,7 @@
     android:paddingEnd="8dp">
 
     <ImageView
+
         android:id="@+id/ks_account_row_avatar"
         android:layout_width="30dp"
         android:layout_height="30dp"
@@ -22,6 +23,7 @@
         android:src="@drawable/ks_avatar_placeholder" />
 
     <LinearLayout
+
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginStart="10dp"
@@ -30,6 +32,7 @@
         android:orientation="vertical">
 
         <TextView
+
             android:id="@+id/ks_account_row_name"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -41,20 +44,22 @@
             android:textSize="12sp" />
 
         <TextView
+
             android:id="@+id/ks_account_row_tag"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
             android:ellipsize="end"
-            android:fontFamily="sans-serif"
+            android:fontFamily="sans-serif-medium"
             android:includeFontPadding="false"
             android:singleLine="true"
             android:textColor="@color/ks_gray_400"
             android:textSize="9sp"
-            android:visibility="gone" />
+            android:visibility="gone"  android:letterSpacing="0.06"/>
     </LinearLayout>
 
     <ImageView
+
         android:id="@+id/ks_account_row_check"
         android:layout_width="20dp"
         android:layout_height="20dp"
