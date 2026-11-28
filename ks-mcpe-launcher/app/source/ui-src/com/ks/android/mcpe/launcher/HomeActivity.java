@@ -40,6 +40,7 @@ import java.lang.reflect.Method;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -115,6 +116,12 @@ public class HomeActivity extends BaseActivity {
     private PopupWindow accountMenu;
     private ImageView instanceButton;
     private ImageView settingsButton;
+
+    private View glowA;
+    private View glowB;
+    private View ringOuter;
+    private View ringInner;
+    private final List<ValueAnimator> ambientAnimators = new ArrayList<>();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
