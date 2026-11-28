@@ -63,6 +63,8 @@ public class HomeActivity extends BaseActivity {
             "org.levimc.launcher.ui.activities.ModsFullscreenActivity";
     private static final String INSTANCES_ACTIVITY_CLASS =
             "org.levimc.launcher.ui.activities.InstancesActivity";
+    private static final String SETTINGS_ACTIVITY_CLASS =
+            "org.levimc.launcher.ui.activities.SettingsActivity";
     private static final int ACCOUNT_MENU_WIDTH_DP = 252;
     private static final int ACCOUNT_MENU_MAX_HEIGHT_DP = 240;
 
@@ -108,6 +110,7 @@ public class HomeActivity extends BaseActivity {
     private ImageView accountAvatarView;
     private PopupWindow accountMenu;
     private TextView instanceButton;
+    private TextView settingsButton;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
