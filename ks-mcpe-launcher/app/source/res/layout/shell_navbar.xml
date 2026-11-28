@@ -12,7 +12,6 @@
                 <TextView android:id="@id/nav_tab_launch" android:text="@string/nav_launch" android:drawableStart="@drawable/ic_nav_launch" style="@style/Widget.Levi.NavbarItem" />
                 <TextView android:id="@id/nav_tab_download" android:text="@string/nav_download" android:drawableStart="@drawable/ic_nav_download" style="@style/Widget.Levi.NavbarItem" />
                 <TextView android:id="@id/nav_tab_instances" android:text="@string/nav_instances" android:drawableStart="@drawable/ic_nav_instances" style="@style/Widget.Levi.NavbarItem" />
-                <TextView android:id="@id/nav_tab_about" android:text="@string/nav_about" android:drawableStart="@drawable/ic_nav_about" style="@style/Widget.Levi.NavbarItem" />
                 <TextView android:id="@id/nav_tab_settings" android:text="@string/nav_settings" android:drawableStart="@drawable/ic_nav_settings" style="@style/Widget.Levi.NavbarItem" />
             </LinearLayout>
         </HorizontalScrollView>

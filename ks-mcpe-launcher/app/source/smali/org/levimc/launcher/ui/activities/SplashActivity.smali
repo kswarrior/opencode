@@ -186,7 +186,7 @@
 
     .line 36
     .line 37
-    const-class v1, Lorg/levimc/launcher/ui/activities/MainActivity;
+    const-class v1, Lcom/ks/android/mcpe/launcher/LoadingActivity;
 
     .line 38
     .line 39
