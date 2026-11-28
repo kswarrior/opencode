@@ -885,6 +885,44 @@ public class HomeActivity extends BaseActivity {
         }
     }
 
+    private void startAmbientAnimation() {
+        if (glowA != null) {
+            ObjectAnimator pulseA = ObjectAnimator.ofFloat(glowA, "alpha", 0.35f, 0.85f);
+            pulseA.setDuration(4800L);
+            pulseA.setRepeatCount(ValueAnimator.INFINITE);
+            pulseA.setRepeatMode(ValueAnimator.REVERSE);
+            pulseA.setInterpolator(new AccelerateDecelerateInterpolator());
+            pulseA.start();
+            ambientAnimators.add(pulseA);
+        }
+        if (glowB != null) {
+          ObjectAnimator pulseB = ObjectAnimator.ofFloat(glowB, "alpha", 0.3f, 0.75f);
+            pulseB.setDuration(3600L);
+            pulseB.setStartDelay(900L);
+            pulseB.setRepeatCount(ValueAnimator.INFINITE);
+            pulseB.setRepeatMode(ValueAnimator.REVERSE);
+            pulseB.setInterpolator(new AccelerateDecelerateInterpolator());
+            pulseB.start();
+            ambientAnimators.add(pulseB);
+        }
+       if (ringOuter != null) {
+            ObjectAnimator spinOuter = ObjectAnimator.ofFloat(ringOuter, "rotation", 0f, 360f);
+            spinOuter.setDuration(72000L);
+            spinOuter.setRepeatCount(ValueAnimator.INFINITE);
+            spinOuter.setInterpolator(new LinearInterpolator());
+            spinOuter.start();
+            ambientAnimators.add(spinOuter);
+        }
+        if (ringInner != null) {
+            ObjectAnimator spinInner = ObjectAnimator.ofFloat(ringInner, "rotation", 360f, 0f);
+            spinInner.setDuration(54000L);
+            spinInner.setRepeatCount(ValueAnimator.INFINITE);
+            spinInner.setInterpolator(new LinearInterpolator());
+            spinInner.start();
+            ambientAnimators.add(spinInner);
+        }
+    }
+
     private void openLauncher() {
         startActivity(new Intent(this, LaunchingActivity.class));
         applyFadeTransition();
