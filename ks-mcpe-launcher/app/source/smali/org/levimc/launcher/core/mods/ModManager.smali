@@ -1678,6 +1678,16 @@
     .line 68
     goto :goto_0
 
+    .line 69
+    :goto_0
+    sget-boolean v1, Lorg/levimc/launcher/core/mods/ModManager;->preloaderLoaded:Z
+
+    .line 70
+    monitor-exit v0
+
+    .line 71
+    return v1
+
     .line 49
     .line 50
     monitor-exit v0
