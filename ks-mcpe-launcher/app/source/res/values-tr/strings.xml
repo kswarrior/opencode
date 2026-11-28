@@ -701,7 +701,7 @@ Başarısız olanlar:
     <string name="instances_ui_icon_hint">Bu simge ana ekran kısayolunda da kullanılır. Değiştirmek için simgeye dokunun.</string>
     <string name="instances_ui_icon_import_failed">Bu resim içe aktarılamadı.</string>
     <string name="instances_ui_info_name">Ad: %1$s</string>
-    <string name="instances_ui_sort_oldest">Sürüm (en eski önce)</string>
+    <string name="instances_ui_sort_oldest">Oldest</string>
     <string name="invalid_color_format">Geçersiz renk biçimi</string>
     <string name="invalid_license_detected_toast">"Orijinal olmayan Minecraft algılandı. Minecraft'ın Google Play Store'dan olduğundan emin olun"</string>
     <string name="invalid_mcmod_package_message">Bir .mcmod, tam olarak mods/&lt;name>/ klasörünün içeriğini barındırır: kökünde manifest.json bulunmalı; \"name\" klasör adı olmalı, \"type\": \"preload-native\" olmalı ve \"entry\" bir .so dosyasını göstermelidir.</string>
@@ -1919,7 +1919,7 @@ Bu işlem geri alınamaz."</string>
     <string name="skip">Atla</string>
     <string name="sort">Sırala</string>
     <string name="sort_label_format">Sırala: %1$s</string>
-    <string name="sort_version_newest">Sürüm (En Yeni)</string>
+    <string name="sort_version_newest">Newest</string>
     <string name="spanish">Español (Spanish)</string>
     <string name="splash_logo_desc">Yaprak logosu</string>
     <string name="splash_opening">Başlatıcınız açılıyor…</string>

@@ -701,7 +701,7 @@ Enregistrées :
     <string name="instances_ui_icon_hint">Cette icône sert aussi au raccourci de l’écran d’accueil. Touchez-la pour la modifier.</string>
     <string name="instances_ui_icon_import_failed">Impossible d’importer cette image.</string>
     <string name="instances_ui_info_name">Nom : %1$s</string>
-    <string name="instances_ui_sort_oldest">Version (plus ancienne d’abord)</string>
+    <string name="instances_ui_sort_oldest">Oldest</string>
     <string name="invalid_color_format">Format de couleur invalide</string>
     <string name="invalid_license_detected_toast">"Minecraft non officiel détecté. Assurez-vous d'avoir la version du Play Store."</string>
     <string name="invalid_mcmod_package_message">Un .mcmod contient exactement le contenu de mods/&lt;name>/ : manifest.json à sa racine, avec \"name\" égal au nom du dossier, \"type\": \"preload-native\" et un fichier .so en \"entry\".</string>
@@ -1919,7 +1919,7 @@ Cette action est irréversible."</string>
     <string name="skip">Ignorer</string>
     <string name="sort">Trier</string>
     <string name="sort_label_format">Trier : %1$s</string>
-    <string name="sort_version_newest">Version (la plus récente)</string>
+    <string name="sort_version_newest">Newest</string>
     <string name="spanish">Español (Spanish)</string>
     <string name="splash_logo_desc">Logo de la feuille</string>
     <string name="splash_opening">Ouverture de votre lanceur…</string>
