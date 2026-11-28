@@ -1872,31 +1872,6 @@
 
     move-result-object v9
 
-    .line 27
-    const-string v10, "ModNativeLoader"
-
-    .line 27
-    new-instance v11, Ljava/lang/StringBuilder;
-
-    .line 27
-    const-string v12, "Loading mod library: "
-
-    .line 27
-    invoke-direct {v11, v12}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
-
-    .line 27
-    invoke-virtual {v11, v9}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
-
-    .line 27
-    invoke-virtual {v11}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
-
-    .line 27
-    move-result-object v11
-
-    .line 27
-    invoke-static {v10, v11}, Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I
-
-    .line 27
     invoke-static {v9}, Ljava/lang/System;->load(Ljava/lang/String;)V
 
     .line 28
@@ -1904,45 +1879,6 @@
 
     move-result v9
 
-    .line 28
-    if-eqz v9, :cond_c_new
-
-    .line 28
-    goto :cond_c_skip
-
-    .line 28
-    :cond_c_new
-    const-string v10, "ModNativeLoader"
-
-    .line 28
-    const-string v11, "Preloader not loaded, cannot initialize mod: "
-
-    .line 28
-    invoke-virtual {v6}, Lorg/levimc/launcher/core/mods/Mod;->getDisplayName()Ljava/lang/String;
-
-    .line 28
-    move-result-object v12
-
-    .line 28
-    new-instance v13, Ljava/lang/StringBuilder;
-
-    .line 28
-    invoke-direct {v13, v11}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
-
-    .line 28
-    invoke-virtual {v13, v12}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
-
-    .line 28
-    invoke-virtual {v13}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
-
-    .line 28
-    move-result-object v11
-
-    .line 28
-    invoke-static {v10, v11}, Landroid/util/Log;->e(Ljava/lang/String;Ljava/lang/String;)I
-
-    .line 28
-    :cond_c_skip
     if-eqz v9, :cond_c
 
     .line 29
@@ -2076,21 +2012,7 @@
 
     invoke-virtual {v8, v9}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
 
-    const-string v9, " ("
-
-    invoke-virtual {v8, v9}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
-
-    invoke-virtual {v7}, Ljava/lang/Throwable;->getClass()Ljava/lang/Class;
-
-    move-result-object v9
-
-    invoke-virtual {v9}, Ljava/lang/Class;->getSimpleName()Ljava/lang/String;
-
-    move-result-object v9
-
-    invoke-virtual {v8, v9}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
-
-    const-string v9, "): "
+    const-string v9, ": "
 
     invoke-virtual {v8, v9}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
 
