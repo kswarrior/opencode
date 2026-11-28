@@ -464,6 +464,7 @@
     <id name="filter_favorites" />
     <id name="filter_inbuilt" />
     <id name="filter_input" />
+    <id name="filter_dropdown" />
     <id name="filter_segmented" />
     <id name="fitCenter" />
     <id name="fitEnd" />
