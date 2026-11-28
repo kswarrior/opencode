@@ -3975,9 +3975,6 @@
     <public type="drawable" name="bg_mod_page_badge" id="0x7f0800bb" />
     <public type="drawable" name="bg_mod_status_disabled" id="0x7f0800bc" />
     <public type="drawable" name="bg_mod_status_enabled" id="0x7f0800bd" />
-    <public type="drawable" name="bg_news_category" id="0x7f0800be" />
-    <public type="drawable" name="bg_news_important" id="0x7f0800bf" />
-    <public type="drawable" name="bg_news_unread_dot" id="0x7f0800c0" />
     <public type="drawable" name="bg_notification_progress" id="0x7f0800c1" />
     <public type="drawable" name="bg_orbit_dot" id="0x7f0800c2" />
     <public type="drawable" name="bg_orbit_ring" id="0x7f0800c3" />
@@ -4167,10 +4164,7 @@
     <public type="drawable" name="ic_nav_download" id="0x7f08017b" />
     <public type="drawable" name="ic_nav_instances" id="0x7f08017c" />
     <public type="drawable" name="ic_nav_launch" id="0x7f08017d" />
-    <public type="drawable" name="ic_nav_news" id="0x7f08017e" />
     <public type="drawable" name="ic_nav_settings" id="0x7f08017f" />
-    <public type="drawable" name="ic_news_open" id="0x7f080180" />
-    <public type="drawable" name="ic_news_refresh" id="0x7f080181" />
     <public type="drawable" name="ic_notification_leaf" id="0x7f080182" />
     <public type="drawable" name="ic_notifications" id="0x7f080183" />
     <public type="drawable" name="ic_patreon" id="0x7f080184" />
@@ -4357,8 +4351,6 @@
     <public type="drawable" name="tooltip_frame_light" id="0x7f080239" />
     <public type="drawable" name="v161_home_launch_group" id="0x7f08023a" />
     <public type="drawable" name="v161_instances_bg_search" id="0x7f08023b" />
-    <public type="drawable" name="v161_misc_news_important" id="0x7f08023c" />
-    <public type="drawable" name="v161_misc_news_tag" id="0x7f08023d" />
     <public type="drawable" name="v161r2_misc_quick_launch_card" id="0x7f08023e" />
     <public type="drawable" name="v161r2_mods_external_card" id="0x7f08023f" />
     <public type="drawable" name="v161r2_mods_row_card" id="0x7f080240" />
@@ -6064,7 +6056,6 @@
     <public type="layout" name="activity_mod_detail" id="0x7f0d002c" />
     <public type="layout" name="activity_mods_fullscreen" id="0x7f0d002d" />
     <public type="layout" name="activity_msft_login" id="0x7f0d002e" />
-    <public type="layout" name="activity_news" id="0x7f0d002f" />
     <public type="layout" name="activity_options_editor" id="0x7f0d0030" />
     <public type="layout" name="activity_package" id="0x7f0d0031" />
     <public type="layout" name="activity_packages" id="0x7f0d0032" />
@@ -6146,7 +6137,6 @@
     <public type="layout" name="item_mod_menu_card" id="0x7f0d007e" />
     <public type="layout" name="item_mod_menu_compact" id="0x7f0d007f" />
     <public type="layout" name="item_msft_account" id="0x7f0d0080" />
-    <public type="layout" name="item_news" id="0x7f0d0081" />
     <public type="layout" name="item_option_property" id="0x7f0d0082" />
     <public type="layout" name="item_pkg_installed" id="0x7f0d0083" />
     <public type="layout" name="item_pkg_package" id="0x7f0d0084" />
