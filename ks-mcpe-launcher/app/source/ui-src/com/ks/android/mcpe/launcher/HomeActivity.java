@@ -121,6 +121,7 @@ public class HomeActivity extends BaseActivity {
         View hint = findViewById(Res.view(this, "home_hint"));
         TextView launchButton = findViewById(Res.view(this, "launch_button"));
         instanceButton = findViewById(Res.view(this, "home_instance"));
+        settingsButton = findViewById(Res.view(this, "home_settings"));
         View addSkinButton = findViewById(Res.view(this, "home_add_skin"));
         View emoteButton = findViewById(Res.view(this, "home_emote"));
         View contentButton = findViewById(Res.view(this, "home_content"));
@@ -130,12 +131,14 @@ public class HomeActivity extends BaseActivity {
         animateIn(hint, 90L);
         animateIn(launchButton, 160L);
         animateIn(instanceButton, 150L);
+        animateIn(settingsButton, 145L);
         animateIn(modsButton, 140L);
         animateIn(contentButton, 170L);
         animateIn(findViewById(Res.view(this, "home_player")), 220L);
 
         launchButton.setOnClickListener(view -> openLauncher());
         instanceButton.setOnClickListener(view -> openInstances());
+        settingsButton.setOnClickListener(view -> openSettings());
         addSkinButton.setOnClickListener(view -> pickSkin());
         emoteButton.setOnClickListener(view -> showEmotes());
         contentButton.setOnClickListener(view -> openEnginePage(view,
@@ -848,6 +851,19 @@ public class HomeActivity extends BaseActivity {
         } catch (RuntimeException error) {
             Log.e(TAG, "Could not open InstancesActivity", error);
             Toast.makeText(this, Res.string(this, "instances_failed"),
+                    Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void openSettings() {
+        try {
+            Intent intent = new Intent();
+            intent.setClassName(getPackageName(), SETTINGS_ACTIVITY_CLASS);
+            startActivity(intent);
+            applyFadeTransition();
+        } catch (RuntimeException error) {
+            Log.e(TAG, "Could not open SettingsActivity", error);
+            Toast.makeText(this, Res.string(this, "settings_failed"),
                     Toast.LENGTH_LONG).show();
         }
     }
