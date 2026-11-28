@@ -61,6 +61,8 @@ public class HomeActivity extends BaseActivity {
             "org.levimc.launcher.ui.activities.ContentManagementActivity";
     private static final String MODS_ACTIVITY_CLASS =
             "org.levimc.launcher.ui.activities.ModsFullscreenActivity";
+    private static final String INSTANCES_ACTIVITY_CLASS =
+            "org.levimc.launcher.ui.activities.InstancesActivity";
     private static final int ACCOUNT_MENU_WIDTH_DP = 252;
     private static final int ACCOUNT_MENU_MAX_HEIGHT_DP = 240;
 
@@ -105,6 +107,7 @@ public class HomeActivity extends BaseActivity {
     private TextView accountNameView;
     private ImageView accountAvatarView;
     private PopupWindow accountMenu;
+    private TextView instanceButton;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -114,6 +117,7 @@ public class HomeActivity extends BaseActivity {
         View brand = findViewById(Res.view(this, "home_brand"));
         View hint = findViewById(Res.view(this, "home_hint"));
         TextView launchButton = findViewById(Res.view(this, "launch_button"));
+        instanceButton = findViewById(Res.view(this, "home_instance"));
         View addSkinButton = findViewById(Res.view(this, "home_add_skin"));
         View emoteButton = findViewById(Res.view(this, "home_emote"));
         View contentButton = findViewById(Res.view(this, "home_content"));
@@ -122,11 +126,13 @@ public class HomeActivity extends BaseActivity {
         animateIn(brand, 0L);
         animateIn(hint, 90L);
         animateIn(launchButton, 160L);
+        animateIn(instanceButton, 150L);
         animateIn(modsButton, 140L);
         animateIn(contentButton, 170L);
         animateIn(findViewById(Res.view(this, "home_player")), 220L);
 
         launchButton.setOnClickListener(view -> openLauncher());
+        instanceButton.setOnClickListener(view -> openInstances());
         addSkinButton.setOnClickListener(view -> pickSkin());
         emoteButton.setOnClickListener(view -> showEmotes());
         contentButton.setOnClickListener(view -> openEnginePage(view,
