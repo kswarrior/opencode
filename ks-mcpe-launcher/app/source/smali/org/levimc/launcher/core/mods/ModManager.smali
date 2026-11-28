@@ -2047,7 +2047,7 @@
 .end method
 
 .method public static initializeLoadedMod(Ljava/lang/String;Ljava/lang/String;Lorg/levimc/launcher/core/mods/Mod;)Z
-    .locals 2
+    .locals 4
 
     .line 2
     invoke-static {}, Lorg/levimc/launcher/core/mods/ModManager;->ensurePreloaderLoaded()Z
@@ -2057,6 +2057,15 @@
     const/4 v1, 0x0
 
     if-nez v0, :cond_0
+
+    .line 2
+    const-string v2, "ModManager"
+
+    .line 2
+    const-string v3, "Preloader not loaded, cannot initialize mod"
+
+    .line 2
+    invoke-static {v2, v3}, Landroid/util/Log;->e(Ljava/lang/String;Ljava/lang/String;)I
 
     return v1
 
