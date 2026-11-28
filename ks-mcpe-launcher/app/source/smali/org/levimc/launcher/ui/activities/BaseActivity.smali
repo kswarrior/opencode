@@ -69,15 +69,11 @@
 
     .line 13
     .line 14
-    sget v3, Lorg/levimc/launcher/R$id;->nav_tab_about:I
-
-    .line 15
-    .line 16
-    sget v4, Lorg/levimc/launcher/R$id;->nav_tab_settings:I
+    sget v3, Lorg/levimc/launcher/R$id;->nav_tab_settings:I
 
     .line 17
     .line 18
-    filled-new-array {v0, v1, v2, v3, v4}, [I
+    filled-new-array {v0, v1, v2, v3}, [I
 
     .line 19
     .line 20
