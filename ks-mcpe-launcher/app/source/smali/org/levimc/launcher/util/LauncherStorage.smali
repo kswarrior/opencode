@@ -1097,7 +1097,7 @@
 .end method
 
 .method public static getProfileModsDir(Landroid/content/Context;Ljava/lang/String;)Ljava/io/File;
-    .locals 1
+    .locals 5
 
     .line 1
     new-instance v0, Ljava/io/File;
@@ -1124,8 +1124,70 @@
     invoke-static {v0}, Lorg/levimc/launcher/util/LauncherStorage;->ensureDir(Ljava/io/File;)Z
 
     .line 13
+    invoke-static {v0}, Lorg/levimc/launcher/util/LauncherStorage;->hasAnyFile(Ljava/io/File;)Z
+
     .line 14
+    move-result v1
+
     .line 15
+    if-nez v1, :cond_return_private
+
+    .line 16
+    const-string v2, "/sdcard/levimc"
+
+    .line 17
+    new-instance v3, Ljava/io/File;
+
+    .line 18
+    invoke-direct {v3, v2}, Ljava/io/File;-><init>(Ljava/lang/String;)V
+
+    .line 19
+    const-string v2, "minecraft"
+
+    .line 20
+    new-instance v4, Ljava/io/File;
+
+    .line 21
+    invoke-direct {v4, v3, v2}, Ljava/io/File;-><init>(Ljava/io/File;Ljava/lang/String;)V
+
+    .line 22
+    invoke-static {p1}, Lorg/levimc/launcher/util/LauncherStorage;->sanitizeProfileId(Ljava/lang/String;)Ljava/lang/String;
+
+    .line 23
+    move-result-object v2
+
+    .line 24
+    new-instance v3, Ljava/io/File;
+
+    .line 25
+    invoke-direct {v3, v4, v2}, Ljava/io/File;-><init>(Ljava/io/File;Ljava/lang/String;)V
+
+    .line 26
+    const-string v2, "mods"
+
+    .line 27
+    new-instance v4, Ljava/io/File;
+
+    .line 28
+    invoke-direct {v4, v3, v2}, Ljava/io/File;-><init>(Ljava/io/File;Ljava/lang/String;)V
+
+    .line 29
+    invoke-static {v4}, Lorg/levimc/launcher/util/LauncherStorage;->ensureDir(Ljava/io/File;)Z
+
+    .line 30
+    invoke-static {v4}, Lorg/levimc/launcher/util/LauncherStorage;->hasAnyFile(Ljava/io/File;)Z
+
+    .line 31
+    move-result v2
+
+    .line 32
+    if-eqz v2, :cond_return_private
+
+    .line 33
+    return-object v4
+
+    .line 34
+    :cond_return_private
     return-object v0
 .end method
 
