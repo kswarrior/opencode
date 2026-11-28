@@ -3078,8 +3078,28 @@
     .line 1
     iget-object v0, p0, Lorg/levimc/launcher/ui/activities/ContentManagementActivity;->binding:Lorg/levimc/launcher/databinding/ActivityContentManagementBinding;
 
+    invoke-virtual {v0}, Lorg/levimc/launcher/databinding/ActivityContentManagementBinding;->getRoot()Landroid/widget/LinearLayout;
+
+    move-result-object v0
+
+    sget v1, Lorg/levimc/launcher/R$id;->nav_back_button:I
+
+    invoke-virtual {v0, v1}, Landroid/view/View;->findViewById(I)Landroid/view/View;
+
+    move-result-object v0
+
+    if-eqz v0, :cond_ks_back
+
+    new-instance v1, Lorg/levimc/launcher/ui/activities/KsBackClickListener;
+
+    invoke-direct {v1, p0}, Lorg/levimc/launcher/ui/activities/KsBackClickListener;-><init>(Landroidx/activity/ComponentActivity;)V
+
+    invoke-virtual {v0, v1}, Landroid/view/View;->setOnClickListener(Landroid/view/View$OnClickListener;)V
+
+    :cond_ks_back
+    iget-object v0, p0, Lorg/levimc/launcher/ui/activities/ContentManagementActivity;->binding:Lorg/levimc/launcher/databinding/ActivityContentManagementBinding;
+
     .line 2
-    .line 3
     iget-object v0, v0, Lorg/levimc/launcher/databinding/ActivityContentManagementBinding;->editOptionsButton:Lcom/google/android/material/button/MaterialButton;
 
     .line 4
