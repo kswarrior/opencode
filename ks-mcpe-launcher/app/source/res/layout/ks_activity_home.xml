@@ -275,20 +275,17 @@
         android:layout_margin="28dp"
         android:orientation="horizontal">
 
-        <TextView
+        <ImageView
             android:id="@+id/ks_home_instance"
             android:layout_width="58dp"
             android:layout_height="58dp"
             android:background="@drawable/ks_btn_instance"
             android:clickable="true"
             android:contentDescription="@string/ks_instances_desc"
-            android:drawablePadding="0dp"
-            android:drawableStart="@drawable/ks_ic_instances"
             android:focusable="true"
-            android:gravity="center"
-            android:includeFontPadding="false"
-            android:paddingStart="0dp"
-            android:paddingEnd="0dp" />
+            android:padding="19dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ks_ic_instances" />
 
         <TextView
             android:id="@+id/ks_launch_button"
@@ -301,9 +298,9 @@
             android:gravity="center"
             android:includeFontPadding="false"
             android:letterSpacing="0.16"
-            android:minWidth="200dp"
-            android:paddingStart="30dp"
-            android:paddingEnd="30dp"
+            android:minWidth="150dp"
+            android:paddingStart="24dp"
+            android:paddingEnd="24dp"
             android:text="@string/ks_launch"
             android:textColor="@color/ks_black"
             android:textSize="15sp" />

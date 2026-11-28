@@ -109,7 +109,7 @@ public class HomeActivity extends BaseActivity {
     private TextView accountNameView;
     private ImageView accountAvatarView;
     private PopupWindow accountMenu;
-    private TextView instanceButton;
+    private ImageView instanceButton;
     private ImageView settingsButton;
 
     @Override
