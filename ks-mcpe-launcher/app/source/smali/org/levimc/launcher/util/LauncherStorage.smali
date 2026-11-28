@@ -2326,7 +2326,7 @@
 .end method
 
 .method private static resolveTargetAppRoot(Landroid/content/Context;)Ljava/io/File;
-    .locals 5
+    .locals 8
 
     .line 1
     invoke-virtual {p0}, Landroid/content/Context;->getExternalMediaDirs()[Ljava/io/File;
@@ -2376,31 +2376,88 @@
 
     .line 22
     .line 23
-    return-object v3
 
     .line 24
+    const-string v5, "minecraft"
+
+    .line 25
+    new-instance v6, Ljava/io/File;
+
+    .line 26
+    invoke-direct {v6, v3, v5}, Ljava/io/File;-><init>(Ljava/io/File;Ljava/lang/String;)V
+
+    .line 27
+    invoke-static {v6}, Lorg/levimc/launcher/util/LauncherStorage;->hasAnyFile(Ljava/io/File;)Z
+
+    .line 28
+    move-result v7
+
+    .line 29
+    if-nez v7, :cond_return_ks
+
+    .line 30
+    invoke-virtual {v3}, Ljava/io/File;->getParentFile()Ljava/io/File;
+
+    .line 31
+    move-result-object v5
+
+    .line 32
+    const-string v6, "org.levimc.launcher"
+
+    .line 33
+    new-instance v7, Ljava/io/File;
+
+    .line 34
+    invoke-direct {v7, v5, v6}, Ljava/io/File;-><init>(Ljava/io/File;Ljava/lang/String;)V
+
+    .line 35
+    const-string v5, "minecraft"
+
+    .line 36
+    new-instance v6, Ljava/io/File;
+
+    .line 37
+    invoke-direct {v6, v7, v5}, Ljava/io/File;-><init>(Ljava/io/File;Ljava/lang/String;)V
+
+    .line 38
+    invoke-static {v6}, Lorg/levimc/launcher/util/LauncherStorage;->hasAnyFile(Ljava/io/File;)Z
+
+    .line 39
+    move-result v5
+
+    .line 40
+    if-eqz v5, :cond_return_ks
+
+    .line 41
+    return-object v7
+
+    .line 42
+    :cond_return_ks
+    return-object v3
+
+    .line 43
     :cond_0
     add-int/lit8 v2, v2, 0x1
 
-    .line 25
-    .line 26
+    .line 44
+    .line 45
     goto :goto_0
 
-    .line 27
+    .line 46
     :cond_1
     invoke-virtual {p0}, Landroid/content/Context;->getFilesDir()Ljava/io/File;
 
-    .line 28
-    .line 29
-    .line 30
+    .line 47
+    .line 48
+    .line 49
     move-result-object p0
 
-    .line 31
+    .line 50
     invoke-static {p0}, Lorg/levimc/launcher/util/LauncherStorage;->ensureDir(Ljava/io/File;)Z
 
-    .line 32
-    .line 33
-    .line 34
+    .line 51
+    .line 52
+    .line 53
     return-object p0
 .end method
 
