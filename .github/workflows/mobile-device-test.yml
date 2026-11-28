@@ -1,0 +1,82 @@
+name: Mobile device test
+on:
+  workflow_dispatch:
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Start Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: arm64
+          force-avd-creation: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-audio -no-boot-anim
+          script: |
+            # Wait for boot
+            adb wait-for-device shell 'while [[ -z $(getprop sys.boot_completed) ]]; do sleep 1; done'
+            
+            # Install KS MCPE Launcher
+            adb install -r ks-mcpe-launcher/release/KS-MPL-1.0.10.apk
+            
+            # Launch app
+            adb shell am start -n com.ks.android.mcpe.launcher/.HomeActivity
+            
+            # Keep alive for manual testing
+            sleep 1800
+
+      - name: Setup Tailscale + scrcpy (if configured)
+        if: env.TAILSCALE_AUTHKEY != ''
+        env:
+          TAILSCALE_AUTHKEY: ${{ secrets.TAILSCALE_AUTHKEY }}
+        run: |
+          # Install Tailscale
+          curl -fsSL https://tailscale.com/install.sh | sh
+          
+          # Start Tailscale
+          sudo tailscale up --authkey=${TAILSCALE_AUTHKEY} --advertise-exit-node
+          
+          # Get Tailscale IP
+          TAILSCALE_IP=$(tailscale ip -4)
+          
+          # Start scrcpy server on emulator
+          adb shell "while ! command -v scrcpy-server &> /dev/null; do sleep 1; done"
+          adb shell "CLASSPATH=/data/local/tmp/scrcpy-server.jar app_process / com.genymobile.scrcpy.Server 1.25 1000000 5556 false -" &
+          
+          # Port forward
+          adb forward tcp:5556 tcp:5556
+          
+          # Write endpoint for local connection
+          echo "SCRCPY_ENDPOINT=${TAILSCALE_IP}:5556" >> $GITHUB_ENV
+          echo "${TAILSCALE_IP}:5556" > CURRENT_SCRCPY_ENDPOINT.md
+          
+          # Keep alive
+          sleep 1800
+
+      - name: Upload scrcpy endpoint
+        if: env.TAILSCALE_AUTHKEY != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: scrcpy-endpoint
+          path: CURRENT_SCRCPY_ENDPOINT.md
+
+      - name: Print connection info
+        run: |
+          echo "=== Android Emulator Ready ==="
+          echo "Browser VNC: Check workflow Summary -> 'Android emulator browser session'"
+          echo "Login with VNC_PASSWORD secret"
+          if [ -f CURRENT_SCRCPY_ENDPOINT.md ]; then
+            echo "scrcpy: adb connect $(cat CURRENT_SCRCPY_ENDPOINT.md)"
+            echo "scrcpy -s $(cat CURRENT_SCRCPY_ENDPOINT.md)"
+          fi
+          echo ""
+          echo "Install APK: adb install ks-mcpe-launcher/release/KS-MPL-1.0.10.apk"
+          echo "Launch: adb shell am start -n com.ks.android.mcpe.launcher/.HomeActivity"
+          echo "Logcat: adb logcat -s ModNativeLoader:V ModManager:V ResourcePacksAdapter:V *:S"
