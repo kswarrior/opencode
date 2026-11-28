@@ -701,7 +701,7 @@ Failed:
     <string name="instances_ui_icon_hint">Biểu tượng này cũng được dùng cho lối tắt trên màn hình chính. Chạm vào biểu tượng để đổi.</string>
     <string name="instances_ui_icon_import_failed">Không thể nhập ảnh này.</string>
     <string name="instances_ui_info_name">Tên: %1$s</string>
-    <string name="instances_ui_sort_oldest">Oldest</string>
+    <string name="instances_ui_sort_oldest">Phiên bản (cũ nhất trước)</string>
     <string name="invalid_color_format">Định dạng màu không hợp lệ</string>
     <string name="invalid_license_detected_toast">Đã phát hiện Minecraft không phải bản chính hãng. Hãy đảm bảo Minecraft của bạn được tải từ Google Play Store.</string>
     <string name="invalid_mcmod_package_message">Một tệp .mcmod chứa đúng nội dung của mods/&lt;name>/: manifest.json ở thư mục gốc, với \"name\" là tên thư mục, \"type\": \"preload-native\" và một tệp .so cho \"entry\".</string>
@@ -1919,7 +1919,7 @@ Thao tác này không thể hoàn tác."</string>
     <string name="skip">Bỏ qua</string>
     <string name="sort">Sắp xếp</string>
     <string name="sort_label_format">Sắp xếp: %1$s</string>
-    <string name="sort_version_newest">Newest</string>
+    <string name="sort_version_newest">Phiên bản (Mới nhất)</string>
     <string name="spanish">Español (Spanish)</string>
     <string name="splash_logo_desc">Logo chiếc lá</string>
     <string name="splash_opening">Đang mở trình khởi chạy…</string>

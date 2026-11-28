@@ -788,7 +788,7 @@ Failed:
     <string name="instances_ui_icon_hint">The icon is also used for the home screen shortcut. Tap the icon to change it.</string>
     <string name="instances_ui_icon_import_failed">Could not import this image.</string>
     <string name="instances_ui_info_name">Name: %1$s</string>
-    <string name="instances_ui_sort_oldest">Oldest</string>
+    <string name="instances_ui_sort_oldest">Version (oldest first)</string>
     <string name="invalid_color_format">Invalid color format</string>
     <string name="invalid_license_detected_toast">Non-genuine Minecraft detected. Ensure Minecraft is from Google Play Store</string>
     <string name="invalid_mcmod_package_message">A .mcmod holds exactly the contents of mods/&lt;name>/: manifest.json at its root, with \"name\" as the folder name, \"type\": \"preload-native\" and an \"entry\" .so file.</string>
@@ -2104,7 +2104,7 @@ This action cannot be undone."</string>
     <string name="skip">Skip</string>
     <string name="sort">Sort</string>
     <string name="sort_label_format">Sort: %1$s</string>
-    <string name="sort_version_newest">Newest</string>
+    <string name="sort_version_newest">Version (Newest)</string>
     <string name="spanish">Español (Spanish)</string>
     <string name="splash_logo_desc">Leaf logo</string>
     <string name="splash_opening">Opening your launcher…</string>

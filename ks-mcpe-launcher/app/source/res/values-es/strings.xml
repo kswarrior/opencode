@@ -701,7 +701,7 @@ Fallidas:
     <string name="instances_ui_icon_hint">El icono también se usa en el acceso directo de la pantalla de inicio. Tócalo para cambiarlo.</string>
     <string name="instances_ui_icon_import_failed">No se pudo importar esta imagen.</string>
     <string name="instances_ui_info_name">Nombre: %1$s</string>
-    <string name="instances_ui_sort_oldest">Oldest</string>
+    <string name="instances_ui_sort_oldest">Versión (más antigua primero)</string>
     <string name="invalid_color_format">Formato de color no válido</string>
     <string name="invalid_license_detected_toast">Minecraft no original detectado. Asegúrate de tener Minecraft de Google Play Store</string>
     <string name="invalid_mcmod_package_message">Un .mcmod contiene exactamente el contenido de mods/&lt;name>/: manifest.json en su raíz, con \"name\" igual al nombre de la carpeta, \"type\": \"preload-native\" y un archivo .so como \"entry\".</string>
@@ -1919,7 +1919,7 @@ Esta acción no se puede deshacer."</string>
     <string name="skip">Omitir</string>
     <string name="sort">Ordenar</string>
     <string name="sort_label_format">Ordenar: %1$s</string>
-    <string name="sort_version_newest">Newest</string>
+    <string name="sort_version_newest">Versión (Más Reciente)</string>
     <string name="spanish">Español (Spanish)</string>
     <string name="splash_logo_desc">Logo de hoja</string>
     <string name="splash_opening">Abriendo tu lanzador…</string>

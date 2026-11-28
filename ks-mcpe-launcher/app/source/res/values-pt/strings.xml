@@ -672,7 +672,7 @@ Falhas:
     <string name="instances_ui_icon_hint">O ícone também é usado no atalho da tela inicial. Toque nele para alterá-lo.</string>
     <string name="instances_ui_icon_import_failed">Não foi possível importar esta imagem.</string>
     <string name="instances_ui_info_name">Nome: %1$s</string>
-    <string name="instances_ui_sort_oldest">Oldest</string>
+    <string name="instances_ui_sort_oldest">Versão (mais antiga primeiro)</string>
     <string name="invalid_color_format">Formato de cor inválido</string>
     <string name="invalid_license_detected_toast">Minecraft não original detectado. Verifique a sua versão da Play Store.</string>
     <string name="invalid_mcmod_package_message">Um .mcmod contém exatamente o conteúdo de mods/&lt;name>/: manifest.json na raiz, com \"name\" igual ao nome da pasta, \"type\": \"preload-native\" e um arquivo .so em \"entry\".</string>
@@ -1821,7 +1821,7 @@ Esta ação não pode ser desfeita."</string>
     <string name="skip">Pular</string>
     <string name="sort">Ordenar</string>
     <string name="sort_label_format">Ordenar: %1$s</string>
-    <string name="sort_version_newest">Newest</string>
+    <string name="sort_version_newest">Versão (Mais Recente)</string>
     <string name="spanish">Español (Spanish)</string>
     <string name="splash_logo_desc">Logo da folha</string>
     <string name="splash_opening">Abrindo seu inicializador…</string>

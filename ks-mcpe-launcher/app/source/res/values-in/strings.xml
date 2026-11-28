@@ -701,7 +701,7 @@ Gagal:
     <string name="instances_ui_icon_hint">Ikon ini juga digunakan untuk pintasan layar utama. Ketuk ikon untuk mengubahnya.</string>
     <string name="instances_ui_icon_import_failed">Tidak dapat mengimpor gambar ini.</string>
     <string name="instances_ui_info_name">Nama: %1$s</string>
-    <string name="instances_ui_sort_oldest">Oldest</string>
+    <string name="instances_ui_sort_oldest">Versi (terlama dahulu)</string>
     <string name="invalid_color_format">Format warna tidak valid</string>
     <string name="invalid_license_detected_toast">Minecraft palsu terdeteksi. Pastikan Minecraft Anda berasal dari Google Play Store.</string>
     <string name="invalid_mcmod_package_message">File .mcmod berisi tepat isi dari mods/&lt;name>/: manifest.json di root-nya, dengan \"name\" sebagai nama folder, \"type\": \"preload-native\" dan file .so sebagai \"entry\".</string>
@@ -1919,7 +1919,7 @@ Tindakan ini tidak dapat dibatalkan."</string>
     <string name="skip">Melewati</string>
     <string name="sort">Urutkan</string>
     <string name="sort_label_format">Urutkan: %1$s</string>
-    <string name="sort_version_newest">Newest</string>
+    <string name="sort_version_newest">Versi (Terbaru)</string>
     <string name="spanish">Español (Spanish)</string>
     <string name="splash_logo_desc">Logo daun</string>
     <string name="splash_opening">Membuka peluncur Anda…</string>
