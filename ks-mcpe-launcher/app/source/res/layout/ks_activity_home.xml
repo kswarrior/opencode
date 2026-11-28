@@ -226,6 +226,30 @@
         android:orientation="vertical">
 
         <TextView
+            android:id="@+id/ks_home_instance"
+            android:layout_width="wrap_content"
+            android:layout_height="58dp"
+            android:background="@drawable/ks_btn_secondary"
+            android:clickable="true"
+            android:drawablePadding="12dp"
+            android:drawableStart="@drawable/ks_ic_content"
+            android:focusable="true"
+            android:fontFamily="sans-serif-medium"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:letterSpacing="0.16"
+            android:minWidth="150dp"
+            android:paddingStart="24dp"
+            android:paddingEnd="24dp"
+            android:text="@string/ks_instances"
+            android:textColor="@color/ks_white"
+            android:textSize="13sp" />
+
+        <Space
+            android:layout_width="1dp"
+            android:layout_height="10dp" />
+
+        <TextView
             android:id="@+id/ks_home_mods"
             android:layout_width="wrap_content"
             android:layout_height="58dp"
