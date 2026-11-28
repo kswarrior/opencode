@@ -1688,13 +1688,6 @@
     .line 71
     return v1
 
-    .line 49
-    .line 50
-    monitor-exit v0
-
-    .line 51
-    return v1
-
     .line 52
     :goto_1
     monitor-exit v0

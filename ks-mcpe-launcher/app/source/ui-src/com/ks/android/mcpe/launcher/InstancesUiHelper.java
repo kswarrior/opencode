@@ -157,7 +157,7 @@ public final class InstancesUiHelper {
         if (width <= 0) {
             width = activity.getResources().getDisplayMetrics().widthPixels;
         }
-        return width / 4;
+        return width / 2;
     }
 
     private static void animateWidth(View view, int from, int to, long duration, Runnable endAction) {
