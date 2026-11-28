@@ -26,6 +26,8 @@ import android.widget.PopupWindow;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import org.levimc.launcher.ui.activities.InstancesActivity;
+
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -834,6 +836,11 @@ public class HomeActivity extends BaseActivity {
 
     private int dp(int value) {
         return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
+    private void openInstances() {
+        startActivity(new Intent(this, InstancesActivity.class));
+        applyFadeTransition();
     }
 
     private void openLauncher() {

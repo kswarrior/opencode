@@ -282,6 +282,7 @@
             android:layout_height="58dp"
             android:background="@drawable/ks_btn_instance"
             android:clickable="true"
+            android:contentDescription="@string/ks_instances_desc"
             android:drawablePadding="0dp"
             android:drawableStart="@drawable/ks_ic_instances"
             android:focusable="true"
