@@ -15411,6 +15411,8 @@
     .line 22
     invoke-virtual {p0, v0}, Lorg/levimc/launcher/ui/activities/BaseActivity;->setContentView(Landroid/view/View;)V
 
+    invoke-static {p0}, Lcom/ks/android/mcpe/launcher/ContentListUiHelper;->apply(Landroid/app/Activity;)V
+
     .line 23
     .line 24
     .line 25
