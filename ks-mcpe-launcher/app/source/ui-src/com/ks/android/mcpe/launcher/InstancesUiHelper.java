@@ -30,11 +30,11 @@ public final class InstancesUiHelper {
     }
 
     private static int id(Activity activity, String name) {
-        return activity.getResources().getIdentifier(name, "id", activity.getPackageName());
+        return activity.getResources().getIdentifier(name, "id", "org.levimc.launcher");
     }
 
     private static String str(Activity activity, String name) {
-        int id = activity.getResources().getIdentifier(name, "string", activity.getPackageName());
+        int id = activity.getResources().getIdentifier(name, "string", "org.levimc.launcher");
         return id == 0 ? name : activity.getString(id);
     }
 
