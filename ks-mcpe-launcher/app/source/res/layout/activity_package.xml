@@ -13,7 +13,7 @@
                         <TextView android:textSize="11.0sp" android:textColor="@color/text_secondary" android:id="@id/pkg_pkg_meta_line" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2.0dp" android:maxLines="2" android:fontFamily="sans-serif" />
                     </LinearLayout>
                 </LinearLayout>
-                <TextView android:textStyle="bold" android:id="@id/pkg_pkg_availability" android:layout_marginTop="10.0dp" style="@style/PkgChip" />
+                <TextView android:textStyle="normal" android:id="@id/pkg_pkg_availability" android:layout_marginTop="10.0dp" style="@style/PkgChip"  android:fontFamily="sans-serif-medium" android:letterSpacing="0.06"/
                 <com.google.android.material.chip.ChipGroup android:id="@id/pkg_pkg_tag_group" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8.0dp" app:chipSpacingHorizontal="4.0dp" app:chipSpacingVertical="4.0dp" />
                 <TextView android:id="@id/pkg_pkg_identifier" android:layout_marginTop="8.0dp" android:maxLines="2" android:textIsSelectable="false" android:fontFamily="monospace" style="@style/PkgChip" />
                 <TextView android:textSize="12.0sp" android:textColor="@color/text_secondary" android:id="@id/pkg_pkg_description_text" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10.0dp" android:lineSpacingExtra="2.0dp" android:fontFamily="sans-serif" />
@@ -51,7 +51,7 @@
     </LinearLayout>
     <ProgressBar android:layout_gravity="center" android:id="@id/pkg_pkg_loading" android:layout_width="wrap_content" android:layout_height="wrap_content" />
     <LinearLayout android:gravity="center" android:layout_gravity="center" android:orientation="vertical" android:id="@id/pkg_pkg_error" android:background="@drawable/bg_ui_card" android:padding="24.0dp" android:visibility="gone" android:layout_width="wrap_content" android:layout_height="wrap_content">
-        <TextView android:textSize="15.0sp" android:textStyle="bold" android:textColor="@color/error" android:gravity="center" android:id="@id/pkg_pkg_error_text" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxWidth="420.0dp" android:fontFamily="sans-serif" />
+        <TextView android:textSize="15.0sp" android:textStyle="normal" android:textColor="@color/error" android:gravity="center" android:id="@id/pkg_pkg_error_text" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxWidth="420.0dp" android:fontFamily="sans-serif-medium"  android:letterSpacing="0.06"/
         <LinearLayout android:orientation="horizontal" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="14.0dp">
             <com.google.android.material.button.MaterialButton android:id="@id/pkg_pkg_btn_retry" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/pkg_retry" style="@style/Widget.Levi.Button.Primary" />
             <com.google.android.material.button.MaterialButton android:id="@id/pkg_pkg_btn_back" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/pkg_back" android:layout_marginStart="8.0dp" style="@style/Widget.Levi.Button.Secondary" />

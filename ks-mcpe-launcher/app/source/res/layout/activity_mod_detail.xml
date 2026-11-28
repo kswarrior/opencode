@@ -15,7 +15,7 @@
                             <ImageView android:id="@id/mod_icon_detail" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:importantForAccessibility="no" />
                         </FrameLayout>
                         <LinearLayout android:orientation="vertical" android:layout_width="0.0dp" android:layout_height="wrap_content" android:layout_weight="1.0">
-                            <TextView android:textAppearance="@style/TextAppearance.Levi.Body" android:textSize="16.0sp" android:textStyle="bold" android:id="@id/mod_name_detail" android:layout_width="match_parent" android:layout_height="wrap_content" android:includeFontPadding="false" android:textIsSelectable="true" />
+                            <TextView android:textAppearance="@style/TextAppearance.Levi.Body" android:textSize="16.0sp" android:textStyle="normal" android:id="@id/mod_name_detail" android:layout_width="match_parent" android:layout_height="wrap_content" android:includeFontPadding="false" android:textIsSelectable="true"  android:fontFamily="sans-serif-medium" android:letterSpacing="0.06"/
                             <TextView android:textAppearance="@style/TextAppearance.Levi.Caption" android:textSize="12.0sp" android:id="@id/mod_author_detail" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="5.0dp" android:includeFontPadding="false" android:lineSpacingExtra="1.0dp" android:textIsSelectable="true" />
                         </LinearLayout>
                     </LinearLayout>
@@ -24,7 +24,7 @@
             </com.google.android.material.card.MaterialCardView>
             <com.google.android.material.card.MaterialCardView android:id="@id/mod_detail_info_container" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8.0dp" style="@style/Widget.Levi.Card">
                 <LinearLayout android:orientation="vertical" android:padding="12.0dp" android:layout_width="match_parent" android:layout_height="wrap_content">
-                    <TextView android:textAppearance="@style/TextAppearance.Levi.Body" android:textSize="13.0sp" android:textStyle="bold" android:id="@id/mod_description_heading" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/mod_detail_about" />
+                    <TextView android:textAppearance="@style/TextAppearance.Levi.Body" android:textSize="13.0sp" android:textStyle="normal" android:id="@id/mod_description_heading" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/mod_detail_about"  android:fontFamily="sans-serif-medium" android:letterSpacing="0.06"/
                     <TextView android:textAppearance="@style/TextAppearance.Levi.Body" android:textSize="12.0sp" android:id="@id/mod_description_detail" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6.0dp" android:lineSpacingExtra="2.0dp" android:textIsSelectable="true" />
                     <View android:background="@color/divider" android:layout_width="match_parent" android:layout_height="1.0dp" android:layout_marginTop="8.0dp" android:layout_marginBottom="4.0dp" />
                     <include android:id="@id/mod_version_row" layout="@layout/item_mod_detail_meta_row" />
