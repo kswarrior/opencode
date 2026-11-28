@@ -2071,12 +2071,62 @@
 
     .line 3
     :cond_0
+    .line 3
+    const-string v2, "ModManager"
+
+    .line 3
+    new-instance v3, Ljava/lang/StringBuilder;
+
+    .line 3
+    const-string v4, "Initializing mod: libraryPath="
+
+    .line 3
+    invoke-direct {v3, v4}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
+
+    .line 3
+    invoke-virtual {v3, p0}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    .line 3
+    const-string v4, ", sourceDir="
+
+    .line 3
+    invoke-virtual {v3, v4}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    .line 3
+    invoke-virtual {v3, p1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    .line 3
+    const-string v4, ", mod="
+
+    .line 3
+    invoke-virtual {v3, v4}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    .line 3
+    invoke-virtual {p2}, Lorg/levimc/launcher/core/mods/Mod;->getDisplayName()Ljava/lang/String;
+
+    .line 3
+    move-result-object v4
+
+    .line 3
+    invoke-virtual {v3, v4}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    .line 3
+    invoke-virtual {v3}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+
+    .line 3
+    move-result-object v3
+
+    .line 3
+    invoke-static {v2, v3}, Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I
+
+    .line 3
     :try_start_0
     invoke-static {p0, p1, p2}, Lorg/levimc/launcher/core/mods/ModManager;->nativeLoadMod(Ljava/lang/String;Ljava/lang/String;Lorg/levimc/launcher/core/mods/Mod;)Z
 
     move-result p0
     :try_end_0
     .catch Ljava/lang/UnsatisfiedLinkError; {:try_start_0 .. :try_end_0} :catch_0
+    .catchall {:try_start_0 .. :try_end_0} :catchall_0
 
     return p0
 
