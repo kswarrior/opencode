@@ -1001,22 +1001,8 @@
 
     .line 474
     :pswitch_e
-    move-object/from16 v1, p1
+    const/4 v1, 0x0
 
-    .line 475
-    .line 476
-    check-cast v1, Lorg/levimc/launcher/core/news/NewsItem;
-
-    .line 477
-    .line 478
-    invoke-static {v1}, Lorg/levimc/launcher/core/news/NewsRepository;->b(Lorg/levimc/launcher/core/news/NewsItem;)Ljava/lang/String;
-
-    .line 479
-    .line 480
-    .line 481
-    move-result-object v1
-
-    .line 482
     return-object v1
 
     .line 483

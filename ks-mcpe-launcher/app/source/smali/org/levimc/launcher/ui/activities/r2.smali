@@ -354,27 +354,6 @@
 
     .line 150
     :pswitch_b
-    iget-object v0, p0, Lorg/levimc/launcher/ui/activities/r2;->d:Ljava/lang/Object;
-
-    .line 151
-    .line 152
-    check-cast v0, Lorg/levimc/launcher/core/news/NewsItem;
-
-    .line 153
-    .line 154
-    iget-object v1, p0, Lorg/levimc/launcher/ui/activities/r2;->h:Ljava/lang/Object;
-
-    .line 155
-    .line 156
-    check-cast v1, Lorg/levimc/launcher/ui/activities/NewsAdapter$Holder;
-
-    .line 157
-    .line 158
-    invoke-static {v0, v1, p1}, Lorg/levimc/launcher/ui/activities/NewsAdapter;->a(Lorg/levimc/launcher/core/news/NewsItem;Lorg/levimc/launcher/ui/activities/NewsAdapter$Holder;Landroid/view/View;)V
-
-    .line 159
-    .line 160
-    .line 161
     return-void
 
     .line 162
