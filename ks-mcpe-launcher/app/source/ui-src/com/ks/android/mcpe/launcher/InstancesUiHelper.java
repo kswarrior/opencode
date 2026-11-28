@@ -5,6 +5,7 @@ import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.content.Context;
+import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.InputMethodManager;
@@ -17,16 +18,30 @@ import java.lang.reflect.Method;
 
 public final class InstancesUiHelper {
 
+    private static final String TAG = "KsInstancesUi";
+
     private InstancesUiHelper() {
     }
 
     public static void apply(Activity activity) {
+        wire(activity, "back", InstancesUiHelper::wireBack);
+        wire(activity, "filter", InstancesUiHelper::wireFilterDropdown);
+        wire(activity, "search", InstancesUiHelper::wireSearchToggle);
+        Log.d(TAG, "applied ids back=0x" + Integer.toHexString(id(activity, "instances_back"))
+                + " dropdown=0x" + Integer.toHexString(id(activity, "filter_dropdown"))
+                + " toggle=0x" + Integer.toHexString(id(activity, "search_toggle")));
+    }
+
+    private static void wire(Activity activity, String name, WireAction action) {
         try {
-            wireBack(activity);
-            wireFilterDropdown(activity);
-            wireSearchToggle(activity);
-        } catch (Throwable ignored) {
+            action.wire(activity);
+        } catch (Throwable t) {
+            Log.w(TAG, "wire " + name + " failed", t);
         }
+    }
+
+    private interface WireAction {
+        void wire(Activity activity);
     }
 
     private static int id(Activity activity, String name) {
