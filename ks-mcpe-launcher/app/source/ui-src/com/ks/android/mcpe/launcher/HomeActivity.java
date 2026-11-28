@@ -110,7 +110,7 @@ public class HomeActivity extends BaseActivity {
     private ImageView accountAvatarView;
     private PopupWindow accountMenu;
     private TextView instanceButton;
-    private TextView settingsButton;
+    private ImageView settingsButton;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {

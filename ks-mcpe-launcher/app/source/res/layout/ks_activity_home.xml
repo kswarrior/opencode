@@ -91,21 +91,18 @@
                 android:textColor="@color/ks_black"
                 android:textSize="12sp" />
 
-            <TextView
+            <ImageView
                 android:id="@+id/ks_home_settings"
                 android:layout_width="40dp"
                 android:layout_height="40dp"
                 android:layout_marginStart="8dp"
-                android:background="@drawable/ks_btn_sign_in"
+                android:background="@drawable/ks_btn_secondary"
                 android:clickable="true"
                 android:contentDescription="@string/ks_settings_desc"
-                android:drawablePadding="0dp"
-                android:drawableStart="@drawable/ks_ic_settings"
                 android:focusable="true"
-                android:gravity="center"
-                android:includeFontPadding="false"
-                android:paddingStart="0dp"
-                android:paddingEnd="0dp" />
+                android:padding="10dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ks_ic_settings" />
 
             <LinearLayout
                 android:id="@+id/ks_home_account_card"
