@@ -7782,8 +7782,10 @@
         <item name="android:layout_height">1.0dp</item>
     </style>
     <style name="settings_Label" parent="@style/TextAppearance.Levi.Body">
-        <item name="android:textSize">12.0sp</item>
-        <item name="android:textStyle">bold</item>
+        <item name="android:textSize">10.0sp</item>
+        <item name="android:textStyle">normal</item>
+        <item name="android:letterSpacing">0.14</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
     </style>
@@ -7798,7 +7800,8 @@
         <item name="android:minHeight">52.0dp</item>
     </style>
     <style name="settings_RowDesc" parent="@style/TextAppearance.Levi.Caption">
-        <item name="android:textSize">12.0sp</item>
+        <item name="android:textSize">11.0sp</item>
+        <item name="android:letterSpacing">0.02</item>
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:layout_marginTop">2.0dp</item>
@@ -7813,8 +7816,10 @@
         <item name="android:layout_marginEnd">12.0dp</item>
     </style>
     <style name="settings_RowTitle" parent="@style/TextAppearance.Levi.Body">
-        <item name="android:textSize">14.0sp</item>
-        <item name="android:textStyle">bold</item>
+        <item name="android:textSize">13.0sp</item>
+        <item name="android:textStyle">normal</item>
+        <item name="android:letterSpacing">0.06</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:includeFontPadding">false</item>
