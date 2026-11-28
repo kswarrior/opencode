@@ -147,6 +147,12 @@ public class HomeActivity extends BaseActivity {
         animateIn(contentButton, 170L);
         animateIn(findViewById(Res.view(this, "home_player")), 220L);
 
+        glowA = findViewById(Res.view(this, "home_glow_a"));
+        glowB = findViewById(Res.view(this, "home_glow_b"));
+        ringOuter = findViewById(Res.view(this, "home_ring_outer"));
+        ringInner = findViewById(Res.view(this, "home_ring_inner"));
+        startAmbientAnimation();
+
         launchButton.setOnClickListener(view -> openLauncher());
         instanceButton.setOnClickListener(view -> openInstances());
         settingsButton.setOnClickListener(view -> openSettings());
