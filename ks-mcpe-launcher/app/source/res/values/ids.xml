@@ -610,6 +610,7 @@
     <id name="instance_text" />
     <id name="instance_version" />
     <id name="instance_version_tag" />
+    <id name="instances_back" />
     <id name="instances_header_card" />
     <id name="instances_recycler" />
     <id name="invisible" />
@@ -1275,6 +1276,7 @@
     <id name="search_plate" />
     <id name="search_row" />
     <id name="search_src_text" />
+    <id name="search_toggle" />
     <id name="search_voice_btn" />
     <id name="section_about" />
     <id name="section_basic" />
