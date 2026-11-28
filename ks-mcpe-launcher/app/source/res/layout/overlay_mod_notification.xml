@@ -3,10 +3,10 @@
   xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
     <LinearLayout android:orientation="vertical" android:layout_width="match_parent" android:layout_height="wrap_content">
         <LinearLayout android:gravity="center_vertical" android:orientation="horizontal" android:padding="12.0dp" android:layout_width="match_parent" android:layout_height="wrap_content">
-            <ImageView android:id="@id/notification_icon" android:layout_width="28.0dp" android:layout_height="28.0dp" android:tint="#4ae0a0" />
+            <ImageView android:id="@id/notification_icon" android:layout_width="28.0dp" android:layout_height="28.0dp" android:tint="#FFFFFFFF" />
             <LinearLayout android:orientation="vertical" android:layout_width="0.0dp" android:layout_height="wrap_content" android:layout_weight="1.0" android:layout_marginStart="10.0dp">
                 <TextView android:textSize="13.0sp" android:textStyle="normal" android:textColor="#ffffff" android:ellipsize="end" android:id="@id/notification_title" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" />
-                <TextView android:textSize="11.0sp" android:textColor="#4ae0a0" android:id="@id/notification_message" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2.0dp" />
+                <TextView android:textSize="11.0sp" android:textColor="#FFFFFFFF" android:id="@id/notification_message" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2.0dp" />
             </LinearLayout>
         </LinearLayout>
         <ProgressBar android:id="@id/notification_progress" android:layout_width="match_parent" android:layout_height="3.0dp" android:max="100" android:progress="100" android:progressDrawable="@drawable/bg_notification_progress" style="@android:style/Widget.ProgressBar.Horizontal" />
