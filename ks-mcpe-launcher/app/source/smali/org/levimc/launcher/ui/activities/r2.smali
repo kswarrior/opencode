@@ -337,52 +337,10 @@
 
     .line 162
     :pswitch_c
-    iget-object v0, p0, Lorg/levimc/launcher/ui/activities/r2;->d:Ljava/lang/Object;
-
-    .line 163
-    .line 164
-    check-cast v0, Lorg/levimc/launcher/ui/activities/MainActivity$InstancePopupAdapter;
-
-    .line 165
-    .line 166
-    iget-object v1, p0, Lorg/levimc/launcher/ui/activities/r2;->h:Ljava/lang/Object;
-
-    .line 167
-    .line 168
-    check-cast v1, Lorg/levimc/launcher/core/versions/GameVersion;
-
-    .line 169
-    .line 170
-    invoke-static {v0, v1, p1}, Lorg/levimc/launcher/ui/activities/MainActivity$InstancePopupAdapter;->a(Lorg/levimc/launcher/ui/activities/MainActivity$InstancePopupAdapter;Lorg/levimc/launcher/core/versions/GameVersion;Landroid/view/View;)V
-
-    .line 171
-    .line 172
-    .line 173
     return-void
 
     .line 174
     :pswitch_d
-    iget-object v0, p0, Lorg/levimc/launcher/ui/activities/r2;->d:Ljava/lang/Object;
-
-    .line 175
-    .line 176
-    check-cast v0, Lorg/levimc/launcher/ui/activities/MainActivity$2;
-
-    .line 177
-    .line 178
-    iget-object v1, p0, Lorg/levimc/launcher/ui/activities/r2;->h:Ljava/lang/Object;
-
-    .line 179
-    .line 180
-    check-cast v1, Lorg/levimc/launcher/ui/dialogs/CustomAlertDialog;
-
-    .line 181
-    .line 182
-    invoke-static {v0, v1, p1}, Lorg/levimc/launcher/ui/activities/MainActivity$2;->a(Lorg/levimc/launcher/ui/activities/MainActivity$2;Lorg/levimc/launcher/ui/dialogs/CustomAlertDialog;Landroid/view/View;)V
-
-    .line 183
-    .line 184
-    .line 185
     return-void
 
     .line 186
