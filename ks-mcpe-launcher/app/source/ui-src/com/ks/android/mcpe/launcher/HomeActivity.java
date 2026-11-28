@@ -837,8 +837,16 @@ public class HomeActivity extends BaseActivity {
     }
 
     private void openInstances() {
-        startActivity(new Intent(this, InstancesActivity.class));
-        applyFadeTransition();
+        try {
+            Intent intent = new Intent();
+            intent.setClassName(getPackageName(), INSTANCES_ACTIVITY_CLASS);
+            startActivity(intent);
+            applyFadeTransition();
+        } catch (RuntimeException error) {
+            Log.e(TAG, "Could not open InstancesActivity", error);
+            Toast.makeText(this, Res.string(this, "instances_failed"),
+                    Toast.LENGTH_LONG).show();
+        }
     }
 
     private void openLauncher() {

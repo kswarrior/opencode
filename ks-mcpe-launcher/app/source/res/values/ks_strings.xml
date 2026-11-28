@@ -83,6 +83,7 @@
     <string name="ks_emote_run">Run</string>
     <string name="ks_instances">INSTANCES</string>
     <string name="ks_instances_desc">Manage game instances</string>
+    <string name="ks_instances_failed">Could not open the instances manager.</string>
     <string name="ks_skin_model_title">SKIN MODEL</string>
     <string name="ks_skin_model_classic">Classic (4-pixel arms)</string>
     <string name="ks_skin_model_slim">Slim (3-pixel arms)</string>
