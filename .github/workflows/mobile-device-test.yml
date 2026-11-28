@@ -1,0 +1,98 @@
+name: Mobile device test
+on:
+  workflow_dispatch:
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Start Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: arm64
+          force-avd-creation: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-audio -no-boot-anim
+          script: |
+            # Wait for boot
+            adb wait-for-device shell 'while [[ -z $(getprop sys.boot_completed) ]]; do sleep 1; done'
+            
+            # Install KS MCPE Launcher
+            adb install -r ks-mcpe-launcher/release/KS-MPL-1.0.10.apk
+            
+            # Launch app
+            adb shell am start -n com.ks.android.mcpe.launcher/.HomeActivity
+            
+            # Start noVNC server (already runs on port 6080 by android-emulator-runner)
+            # Keep alive for testing
+            sleep 2400
+
+      - name: Setup Cloudflare Tunnel (noVNC)
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          # Install cloudflared
+          curl -fsSL https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64.deb -o cloudflared.deb
+          sudo dpkg -i cloudflared.deb
+          
+          # noVNC runs on port 6080 (android-emulator-runner default)
+          # Create tunnel to noVNC
+          echo "Starting Cloudflare Tunnel to noVNC (port 6080)..."
+          cloudflared tunnel --url http://localhost:6080 --no-autoupdate > tunnel.log 2>&1 &
+          CLOUDFLARE_PID=$!
+          
+          # Wait for tunnel to establish
+          sleep 10
+          
+          # Extract tunnel URL
+          TUNNEL_URL=$(grep -o 'https://.*\.trycloudflare\.com' tunnel.log | head -1)
+          if [ -n "$TUNNEL_URL" ]; then
+            echo "CLOUDFLARE_TUNNEL_URL=$TUNNEL_URL" >> $GITHUB_ENV
+            echo "$TUNNEL_URL" > cloudflare-url.txt
+            echo "=== Cloudflare Tunnel Ready ==="
+            echo "URL: $TUNNEL_URL"
+            echo "VNC Password: 12345"
+            echo ""
+            echo "Open in browser: $TUNNEL_URL/vnc.html?password=12345"
+          else
+            echo "Failed to get tunnel URL, check logs:"
+            cat tunnel.log
+          fi
+          
+          # Keep tunnel alive for testing
+          sleep 2400
+          
+          # Cleanup
+          kill $CLOUDFLARE_PID 2>/dev/null || true
+
+      - name: Upload Cloudflare tunnel URL
+        if: env.CLOUDFLARE_TUNNEL_URL != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: cloudflare-tunnel-url
+          path: cloudflare-url.txt
+
+      - name: Print connection info
+        run: |
+          echo "=== Android Emulator Ready ==="
+          echo "GitHub noVNC: Check workflow Summary -> 'Android emulator browser session'"
+          echo "Login with VNC_PASSWORD secret (12345)"
+          if [ -f cloudflare-url.txt ]; then
+            echo ""
+            echo "=== Cloudflare Tunnel ==="
+            echo "URL: $(cat cloudflare-url.txt)"
+            echo "VNC Password: 12345"
+            echo "Direct VNC: $(cat cloudflare-url.txt)/vnc.html?password=12345"
+          fi
+          echo ""
+          echo "Install APK: adb install ks-mcpe-launcher/release/KS-MPL-1.0.10.apk"
+          echo "Launch: adb shell am start -n com.ks.android.mcpe.launcher/.HomeActivity"
+          echo "Logcat: adb logcat -s ModNativeLoader:V ModManager:V ResourcePacksAdapter:V *:S"
+
+      - name: Keep workflow alive for manual testing
+        run: sleep 2400
