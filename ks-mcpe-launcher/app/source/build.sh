@@ -222,6 +222,10 @@ grep -q 'classes3.dex' "$WORKDIR/zip-list.txt" \
     || die "classes3.dex missing"
 grep -q 'lib/arm64-v8a/libgxcore.so' "$WORKDIR/zip-list.txt" \
     || die "libgxcore.so missing"
+grep -q 'lib/arm64-v8a/libpreloader.so' "$WORKDIR/zip-list.txt" \
+    || die "libpreloader.so missing (required for mod loading)"
+grep -q 'lib/arm64-v8a/libinbuiltmods.so' "$WORKDIR/zip-list.txt" \
+    || die "libinbuiltmods.so missing (required for inbuilt mods)"
 
 log "built $OUTPUT"
 log "sha256 $(cut -d ' ' -f 1 "$OUTPUT.sha256")"
