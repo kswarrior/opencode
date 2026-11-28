@@ -5418,7 +5418,6 @@
     .line 42
     .line 43
     .line 44
-    invoke-static {p0, v0}, Lorg/levimc/launcher/core/news/ChangelogManager;->showIfNeeded(Landroid/app/Activity;Ljava/lang/Runnable;)V
 
     .line 45
     .line 46
