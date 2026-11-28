@@ -6,7 +6,7 @@
             <ImageView android:layout_width="28.0dp" android:layout_height="28.0dp" android:src="@drawable/ic_settings" />
             <LinearLayout android:orientation="vertical" android:paddingLeft="12.0dp" android:layout_width="wrap_content" android:layout_height="wrap_content">
                 <TextView android:textSize="20.0sp" android:textStyle="bold" android:id="@id/settings_title" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/settings_title" />
-                <TextView android:textSize="14.0sp" android:textColor="#888888" android:id="@id/settings_desc" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/settings_desc" />
+                <TextView android:textSize="14.0sp" android:textColor="#FF8C8C8C" android:id="@id/settings_desc" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/settings_desc" />
             </LinearLayout>
         </LinearLayout>
         <Space android:layout_width="match_parent" android:layout_height="12.0dp" />
