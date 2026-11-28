@@ -4,13 +4,38 @@
     android:layout_height="match_parent"
     android:background="@drawable/ks_bg_home">
 
-    <ImageView
-        android:layout_width="500dp"
-        android:layout_height="500dp"
+    <View
+        android:id="@+id/ks_home_ring_outer"
+        android:layout_width="620dp"
+        android:layout_height="620dp"
         android:layout_gravity="center"
-        android:alpha="0.045"
-        android:contentDescription="@null"
-        android:src="@drawable/ks_logo_mark" />
+        android:background="@drawable/ks_bg_ring_soft" />
+
+    <View
+        android:id="@+id/ks_home_ring_inner"
+        android:layout_width="460dp"
+        android:layout_height="460dp"
+        android:layout_gravity="center"
+        android:layout_marginEnd="140dp"
+        android:background="@drawable/ks_bg_ring_soft" />
+
+    <View
+        android:id="@+id/ks_home_glow_a"
+        android:layout_width="440dp"
+        android:layout_height="440dp"
+        android:layout_gravity="top|start"
+        android:layout_marginStart="-130dp"
+        android:layout_marginTop="-150dp"
+        android:background="@drawable/ks_bg_glow_soft" />
+
+    <View
+        android:id="@+id/ks_home_glow_b"
+        android:layout_width="480dp"
+        android:layout_height="480dp"
+        android:layout_gravity="bottom|end"
+        android:layout_marginEnd="-160dp"
+        android:layout_marginBottom="-170dp"
+        android:background="@drawable/ks_bg_glow_soft" />
 
     <LinearLayout
         android:id="@+id/ks_home_brand"
