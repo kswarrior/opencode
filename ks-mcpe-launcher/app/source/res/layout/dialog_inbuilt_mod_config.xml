@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout android:orientation="vertical" android:background="@drawable/dialog_background_black_border" android:padding="8.0dp" android:layout_width="340.0dp" android:layout_height="wrap_content"
   xmlns:android="http://schemas.android.com/apk/res/android">
-    <TextView android:textSize="20.0sp" android:textStyle="normal" android:fontFamily="sans-serif-medium" android:letterSpacing="0.10" android:textColor="?colorPrimary" android:id="@id/config_title" android:padding="16.0dp" android:paddingBottom="4.0dp" android:layout_width="match_parent" android:layout_height="wrap_content" android:fontFamily="sans-serif" />
+    <TextView android:textSize="18.0sp" android:textStyle="bold" android:textColor="?colorPrimary" android:id="@id/config_title" android:padding="16.0dp" android:paddingBottom="4.0dp" android:layout_width="match_parent" android:layout_height="wrap_content" android:fontFamily="sans-serif" />
     <View android:background="?colorOutline" android:layout_width="match_parent" android:layout_height="1.0dp" android:layout_marginTop="8.0dp" android:alpha="0.2" android:layout_marginStart="16.0dp" android:layout_marginEnd="16.0dp" />
     <ScrollView android:layout_width="match_parent" android:layout_height="0.0dp" android:maxHeight="320.0dp" android:fillViewport="true" android:layout_weight="1.0">
         <LinearLayout android:orientation="vertical" android:padding="16.0dp" android:layout_width="match_parent" android:layout_height="wrap_content">
@@ -28,7 +28,7 @@
             </LinearLayout>
             <LinearLayout android:orientation="vertical" android:id="@id/config_autosprint_container" android:visibility="gone" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="16.0dp">
                 <TextView android:textSize="14.0sp" android:textColor="?colorOnSurface" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/autosprint_keybind_label" android:fontFamily="sans-serif" />
-                <Button android:textSize="14.0sp" android:textColor="?colorOnSurface" android:id="@id/btn_autosprint_keybind" android:background="@drawable/bg_spinner_dark" android:layout_width="match_parent" android:layout_height="42.0dp" android:layout_marginTop="8.0dp" android:text="CTRL_LEFT" android:textAllCaps="false" android:fontFamily="sans-serif" />
+                <Button android:textSize="14.0sp" android:textColor="?colorOnSurface" android:id="@id/btn_autosprint_keybind" android:background="@drawable/bg_spinner_dark" android:layout_width="match_parent" android:layout_height="42.0dp" android:layout_marginTop="8.0dp" android:text="CTRL_LEFT" android:textAllCaps="true" android:fontFamily="sans-serif" />
             </LinearLayout>
             <LinearLayout android:orientation="vertical" android:id="@id/config_cursor_container" android:visibility="gone" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="16.0dp">
                 <TextView android:textSize="14.0sp" android:textColor="?colorOnSurface" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/cursor_sensitivity_label" android:fontFamily="sans-serif" />
@@ -44,7 +44,7 @@
                     <TextView android:textSize="12.0sp" android:textColor="?colorOnSurface" android:gravity="center" android:id="@id/text_zoom_level" android:layout_width="48.0dp" android:layout_height="wrap_content" android:text="50%" android:fontFamily="sans-serif" android:layout_marginStart="8.0dp" />
                 </LinearLayout>
                 <TextView android:textSize="14.0sp" android:textColor="?colorOnSurface" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="16.0dp" android:text="@string/zoom_keybind_label" android:fontFamily="sans-serif" />
-                <Button android:textSize="14.0sp" android:textColor="?colorOnSurface" android:id="@id/btn_zoom_keybind" android:background="@drawable/bg_spinner_dark" android:layout_width="match_parent" android:layout_height="42.0dp" android:layout_marginTop="8.0dp" android:text="C" android:textAllCaps="false" android:fontFamily="sans-serif" />
+                <Button android:textSize="14.0sp" android:textColor="?colorOnSurface" android:id="@id/btn_zoom_keybind" android:background="@drawable/bg_spinner_dark" android:layout_width="match_parent" android:layout_height="42.0dp" android:layout_marginTop="8.0dp" android:text="C" android:textAllCaps="true" android:fontFamily="sans-serif" />
             </LinearLayout>
         </LinearLayout>
     </ScrollView>
