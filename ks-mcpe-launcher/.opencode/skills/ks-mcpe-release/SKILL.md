@@ -1,9 +1,11 @@
 ---
 name: ks-mcpe-release
-description: Use when publishing, replacing, or verifying KS MCPE Launcher release assets for com.ks.android.mcpe.launcher, when checking SHA-256 values, or when configuring signing material for the local build. Trigger on KS-MCPE-Launcher-*.apk, v1.0.15, GitHub release upload, release asset, or signing secrets for this project.
+description: Use when publishing, replacing, or verifying KS MCPL (KS MCPE Launcher) release assets for com.ks.android.mcpe.launcher, when checking SHA-256 values, or when configuring signing material for the local build. Trigger on KS-MCPE-Launcher-*.apk, v1.0.15, GitHub release upload, release asset, or signing secrets for this project.
 ---
 
-# KS MCPE Launcher release
+# KS MCPL release
+
+> Product name is now **KS MCPL** (app label "KS MPL", package `com.ks.android.mcpe.launcher`). New release assets use the `KS-MCPL-<version>.apk` naming; older assets keep the legacy `KS-MCPE-Launcher-<version>.apk` names.
 
 Builds are published to:
 
@@ -16,8 +18,8 @@ release can move.
 
 ## Asset contract
 
-- `KS-MCPE-Launcher-<version>.apk`
-- `KS-MCPE-Launcher-<version>.apk.sha256`
+- `KS-MCPL-<version>.apk` (new naming; legacy releases used `KS-MCPE-Launcher-<version>.apk`)
+- `KS-MCPL-<version>.apk.sha256`
 
 `<version>` is the app's `versionName`, currently `1.0.15`, not the upstream
 LeviLauncher version. The checksum file is the exact output of `sha256sum`

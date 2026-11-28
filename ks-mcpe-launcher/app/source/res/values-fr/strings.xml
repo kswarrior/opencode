@@ -94,7 +94,7 @@ Dernière mise à jour : %2$s"</string>
     <string name="adding_server">Ajout du serveur…</string>
     <string name="allow_unknown_sources">"Veuillez autoriser l'installation à partir de sources inconnues avant de continuer"</string>
     <string name="already_latest_version">Déjà la dernière version (%1$s)</string>
-    <string name="app_name">KS MPL</string>
+    <string name="app_name">KS MCPL</string>
     <string name="apply">Appliquer</string>
     <string name="autosprint_keybind_label">Touche Sprint Auto :</string>
     <string name="autosprint_keybind_press">Appuyez sur une touche…</string>

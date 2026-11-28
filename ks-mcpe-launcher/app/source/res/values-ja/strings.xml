@@ -94,7 +94,7 @@
     <string name="adding_server">サーバーを追加中…</string>
     <string name="allow_unknown_sources">続行する前に、提供元不明のアプリのインストールを許可してください</string>
     <string name="already_latest_version">既に最新バージョンです (%1$s)</string>
-    <string name="app_name">KS MPL</string>
+    <string name="app_name">KS MCPL</string>
     <string name="apply">適用</string>
     <string name="autosprint_keybind_label">オートスプリントのキーバインド:</string>
     <string name="autosprint_keybind_press">任意のキーを押してください…</string>
