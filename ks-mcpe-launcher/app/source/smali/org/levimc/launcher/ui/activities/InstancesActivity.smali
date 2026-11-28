@@ -4313,6 +4313,11 @@
     .line 11
     move-result-object v0
 
+    if-nez v0, :cond_nav
+
+    return-void
+
+    :cond_nav
     .line 12
     new-instance v1, Lorg/levimc/launcher/ui/activities/k2;
 
