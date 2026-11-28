@@ -3987,44 +3987,50 @@
         <item name="android:textSize">13.0sp</item>
         <item name="android:textColor">@color/text_primary</item>
         <item name="android:fontFamily">sans-serif</item>
+        <item name="android:letterSpacing">0.02</item>
     </style>
     <style name="TextAppearance.Levi.Caption" parent="">
         <item name="android:textSize">12.0sp</item>
         <item name="android:textColor">@color/text_secondary</item>
         <item name="android:fontFamily">sans-serif</item>
+        <item name="android:letterSpacing">0.04</item>
     </style>
     <style name="TextAppearance.Levi.DialogBody" parent="@style/TextAppearance.Material3.BodyMedium">
         <item name="android:textSize">13.0sp</item>
         <item name="android:textColor">@color/text_secondary</item>
     </style>
     <style name="TextAppearance.Levi.FieldLabel" parent="">
-        <item name="android:textSize">12.0sp</item>
+        <item name="android:textSize">10.0sp</item>
         <item name="android:textColor">@color/text_secondary</item>
-        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:letterSpacing">0.14</item>
     </style>
     <style name="TextAppearance.Levi.PageSubtitle" parent="">
-        <item name="android:textSize">13.0sp</item>
+        <item name="android:textSize">10.0sp</item>
         <item name="android:textColor">@color/text_secondary</item>
-        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:letterSpacing">0.18</item>
     </style>
     <style name="TextAppearance.Levi.PageTitle" parent="">
-        <item name="android:textSize">22.0sp</item>
-        <item name="android:textStyle">bold</item>
+        <item name="android:textSize">20.0sp</item>
+        <item name="android:textStyle">normal</item>
         <item name="android:textColor">@color/text_primary</item>
         <item name="android:includeFontPadding">false</item>
         <item name="android:fontFamily">sans-serif-medium</item>
-        <item name="android:letterSpacing">0.04</item>
+        <item name="android:letterSpacing">0.10</item>
     </style>
     <style name="TextAppearance.Levi.SectionTitle" parent="">
-        <item name="android:textSize">15.0sp</item>
-        <item name="android:textStyle">bold</item>
+        <item name="android:textSize">13.0sp</item>
+        <item name="android:textStyle">normal</item>
         <item name="android:textColor">@color/text_primary</item>
         <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:letterSpacing">0.12</item>
     </style>
     <style name="TextAppearance.Levi.StripLabel" parent="">
-        <item name="android:textSize">12.0sp</item>
+        <item name="android:textSize">10.0sp</item>
         <item name="android:textColor">@color/text_secondary</item>
-        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:letterSpacing">0.18</item>
     </style>
     <style name="TextAppearance.M3.Sys.Typescale.BodyLarge" parent="@style/TextAppearance.AppCompat.Body2">
         <item name="android:textSize">16.0sp</item>
