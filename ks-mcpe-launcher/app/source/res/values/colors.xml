@@ -14,7 +14,7 @@
     <color name="accent_text">#ffffff</color>
     <color name="androidx_core_ripple_material_light">#1f000000</color>
     <color name="androidx_core_secondary_text_default_material_light">#8a000000</color>
-    <color name="background">#0a0a0a</color>
+    <color name="background">#FF000000</color>
     <color name="backgroundColor">@color/XboxOneGreen</color>
     <color name="background_floating_material_dark">@color/material_grey_800</color>
     <color name="background_floating_material_light">@android:color/white</color>
@@ -522,7 +522,7 @@
     <color name="secondary_text_default_material_light">#8a000000</color>
     <color name="secondary_text_disabled_material_dark">#36ffffff</color>
     <color name="secondary_text_disabled_material_light">#24000000</color>
-    <color name="surface">#0f0f0f</color>
+    <color name="surface">#FF0A0A0A</color>
     <color name="surface_variant">#1a1a1a</color>
     <color name="switch_thumb_disabled_material_dark">#ff616161</color>
     <color name="switch_thumb_disabled_material_light">#ffbdbdbd</color>

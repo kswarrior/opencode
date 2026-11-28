@@ -27,8 +27,8 @@
         <item name="android:windowExitAnimation">@anim/mtrl_bottom_sheet_slide_out</item>
     </style>
     <style name="AppFullScreenTheme" parent="@style/Theme.AppCompat.NoActionBar">
-        <item name="android:colorBackground">@color/background</item>
-        <item name="android:windowBackground">@color/background</item>
+        <item name="android:colorBackground">@color/ks_black</item>
+        <item name="android:windowBackground">@drawable/ks_bg_page</item>
         <item name="android:windowNoTitle">true</item>
         <item name="android:windowContentOverlay">@null</item>
         <item name="android:windowFullscreen">true</item>
@@ -250,8 +250,8 @@
     </style>
     <style name="Base.Theme.AppCompat.Light.DialogWhenLarge" parent="@style/Theme.AppCompat.Light" />
     <style name="Base.Theme.FullScreen" parent="@style/Theme.Material3.Dark.NoActionBar">
-        <item name="android:colorBackground">@color/background</item>
-        <item name="android:windowBackground">@color/background</item>
+        <item name="android:colorBackground">@color/ks_black</item>
+        <item name="android:windowBackground">@drawable/ks_bg_page</item>
         <item name="android:windowNoTitle">true</item>
         <item name="android:windowContentOverlay">@null</item>
         <item name="android:windowFullscreen">true</item>
