@@ -32,9 +32,7 @@
 
 .field private navBarInjected:Z
 
-.field private final newsReceiver:Landroid/content/BroadcastReceiver;
 
-.field private newsReceiverRegistered:Z
 
 .field private final scheduleCheck:Ljava/lang/Runnable;
 
@@ -171,19 +169,6 @@
 
     .line 37
     .line 38
-    new-instance v0, Lorg/levimc/launcher/ui/activities/BaseActivity$2;
-
-    .line 39
-    .line 40
-    invoke-direct {v0, p0}, Lorg/levimc/launcher/ui/activities/BaseActivity$2;-><init>(Lorg/levimc/launcher/ui/activities/BaseActivity;)V
-
-    .line 41
-    .line 42
-    .line 43
-    iput-object v0, p0, Lorg/levimc/launcher/ui/activities/BaseActivity;->newsReceiver:Landroid/content/BroadcastReceiver;
-
-    .line 44
-    .line 45
     return-void
 .end method
 
@@ -220,159 +205,6 @@
     .line 13
     .line 14
     .line 15
-    return-void
-.end method
-
-.method private applyNewsBadge(Lorg/levimc/launcher/core/news/NewsFeed;)V
-    .locals 3
-
-    .line 1
-    invoke-virtual {p0}, Landroid/app/Activity;->isFinishing()Z
-
-    .line 2
-    .line 3
-    .line 4
-    move-result v0
-
-    .line 5
-    if-nez v0, :cond_4
-
-    .line 6
-    .line 7
-    invoke-virtual {p0}, Landroid/app/Activity;->isDestroyed()Z
-
-    .line 8
-    .line 9
-    .line 10
-    move-result v0
-
-    .line 11
-    if-eqz v0, :cond_0
-
-    .line 12
-    .line 13
-    goto :goto_2
-
-    .line 14
-    :cond_0
-    invoke-static {p0, p1}, Lorg/levimc/launcher/core/news/NewsState;->getUnreadCount(Landroid/content/Context;Lorg/levimc/launcher/core/news/NewsFeed;)I
-
-    .line 15
-    .line 16
-    .line 17
-    move-result p1
-
-    .line 18
-    sget v0, Lorg/levimc/launcher/R$id;->nav_news_badge:I
-
-    .line 19
-    .line 20
-    invoke-virtual {p0, v0}, Lg/i;->findViewById(I)Landroid/view/View;
-
-    .line 21
-    .line 22
-    .line 23
-    move-result-object v0
-
-    .line 24
-    sget v1, Lorg/levimc/launcher/R$id;->nav_news_container:I
-
-    .line 25
-    .line 26
-    invoke-virtual {p0, v1}, Lg/i;->findViewById(I)Landroid/view/View;
-
-    .line 27
-    .line 28
-    .line 29
-    move-result-object v1
-
-    .line 30
-    if-eqz v0, :cond_2
-
-    .line 31
-    .line 32
-    if-lez p1, :cond_1
-
-    .line 33
-    .line 34
-    const/4 v2, 0x0
-
-    .line 35
-    goto :goto_0
-
-    .line 36
-    :cond_1
-    const/16 v2, 0x8
-
-    .line 37
-    .line 38
-    :goto_0
-    invoke-virtual {v0, v2}, Landroid/view/View;->setVisibility(I)V
-
-    .line 39
-    .line 40
-    .line 41
-    :cond_2
-    if-eqz v1, :cond_4
-
-    .line 42
-    .line 43
-    if-lez p1, :cond_3
-
-    .line 44
-    .line 45
-    sget v0, Lorg/levimc/launcher/R$string;->news_unread_description:I
-
-    .line 46
-    .line 47
-    invoke-static {p1}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
-
-    .line 48
-    .line 49
-    .line 50
-    move-result-object p1
-
-    .line 51
-    filled-new-array {p1}, [Ljava/lang/Object;
-
-    .line 52
-    .line 53
-    .line 54
-    move-result-object p1
-
-    .line 55
-    invoke-virtual {p0, v0, p1}, Landroid/content/Context;->getString(I[Ljava/lang/Object;)Ljava/lang/String;
-
-    .line 56
-    .line 57
-    .line 58
-    move-result-object p1
-
-    .line 59
-    goto :goto_1
-
-    .line 60
-    :cond_3
-    sget p1, Lorg/levimc/launcher/R$string;->news_title:I
-
-    .line 61
-    .line 62
-    invoke-virtual {p0, p1}, Landroid/content/Context;->getString(I)Ljava/lang/String;
-
-    .line 63
-    .line 64
-    .line 65
-    move-result-object p1
-
-    .line 66
-    :goto_1
-    invoke-virtual {v1, p1}, Landroid/view/View;->setContentDescription(Ljava/lang/CharSequence;)V
-
-    .line 67
-    .line 68
-    .line 69
-    :cond_4
-    :goto_2
     return-void
 .end method
 
@@ -844,18 +676,6 @@
     return-void
 .end method
 
-.method public static synthetic l(Lorg/levimc/launcher/ui/activities/BaseActivity;Lorg/levimc/launcher/core/news/NewsFeed;Ljava/lang/Throwable;)V
-    .locals 0
-
-    .line 1
-    invoke-direct {p0, p1, p2}, Lorg/levimc/launcher/ui/activities/BaseActivity;->lambda$refreshNewsBadge$7(Lorg/levimc/launcher/core/news/NewsFeed;Ljava/lang/Throwable;)V
-
-    .line 2
-    .line 3
-    .line 4
-    return-void
-.end method
-
 .method private synthetic lambda$bindNavTab$6(Ljava/lang/Class;Landroid/view/View;)V
     .locals 1
 
@@ -885,7 +705,7 @@
     .line 11
     .line 12
     .line 13
-    const-class v0, Lorg/levimc/launcher/ui/activities/MainActivity;
+    const-class v0, Lcom/ks/android/mcpe/launcher/LoadingActivity;
 
     .line 14
     .line 15
@@ -965,30 +785,6 @@
     .line 16
     .line 17
     .line 18
-    return-void
-.end method
-
-.method private synthetic lambda$refreshNewsBadge$7(Lorg/levimc/launcher/core/news/NewsFeed;Ljava/lang/Throwable;)V
-    .locals 0
-
-    .line 1
-    invoke-direct {p0, p1}, Lorg/levimc/launcher/ui/activities/BaseActivity;->applyNewsBadge(Lorg/levimc/launcher/core/news/NewsFeed;)V
-
-    .line 2
-    .line 3
-    .line 4
-    return-void
-.end method
-
-.method private synthetic lambda$refreshNewsBadge$8(Lorg/levimc/launcher/core/news/NewsFeed;Ljava/lang/Throwable;)V
-    .locals 0
-
-    .line 1
-    invoke-direct {p0, p1}, Lorg/levimc/launcher/ui/activities/BaseActivity;->applyNewsBadge(Lorg/levimc/launcher/core/news/NewsFeed;)V
-
-    .line 2
-    .line 3
-    .line 4
     return-void
 .end method
 
@@ -1112,40 +908,6 @@
     .line 6
     .line 7
     const-class v0, Lorg/levimc/launcher/ui/activities/AccountsActivity;
-
-    .line 8
-    .line 9
-    invoke-direct {p1, p0, v0}, Landroid/content/Intent;-><init>(Landroid/content/Context;Ljava/lang/Class;)V
-
-    .line 10
-    .line 11
-    .line 12
-    invoke-virtual {p0, p1}, Lorg/levimc/launcher/ui/activities/BaseActivity;->startActivity(Landroid/content/Intent;)V
-
-    .line 13
-    .line 14
-    .line 15
-    :cond_0
-    return-void
-.end method
-
-.method private synthetic lambda$setupBaseNavBar$5(Landroid/view/View;)V
-    .locals 1
-
-    .line 1
-    instance-of p1, p0, Lorg/levimc/launcher/ui/activities/NewsActivity;
-
-    .line 2
-    .line 3
-    if-nez p1, :cond_0
-
-    .line 4
-    .line 5
-    new-instance p1, Landroid/content/Intent;
-
-    .line 6
-    .line 7
-    const-class v0, Lorg/levimc/launcher/ui/activities/NewsActivity;
 
     .line 8
     .line 9
@@ -1908,59 +1670,6 @@
     return-void
 .end method
 
-.method private refreshNewsBadge()V
-    .locals 2
-
-    .line 1
-    iget-boolean v0, p0, Lorg/levimc/launcher/ui/activities/BaseActivity;->navBarInjected:Z
-
-    .line 2
-    .line 3
-    if-nez v0, :cond_0
-
-    .line 4
-    .line 5
-    return-void
-
-    .line 6
-    :cond_0
-    new-instance v0, Lorg/levimc/launcher/ui/activities/g;
-
-    .line 7
-    .line 8
-    const/4 v1, 0x0
-
-    .line 9
-    invoke-direct {v0, p0, v1}, Lorg/levimc/launcher/ui/activities/g;-><init>(Lorg/levimc/launcher/ui/activities/BaseActivity;I)V
-
-    .line 10
-    .line 11
-    .line 12
-    invoke-static {p0, v0}, Lorg/levimc/launcher/core/news/NewsRepository;->loadCached(Landroid/content/Context;Lorg/levimc/launcher/core/news/NewsRepository$Callback;)V
-
-    .line 13
-    .line 14
-    .line 15
-    new-instance v0, Lorg/levimc/launcher/ui/activities/g;
-
-    .line 16
-    .line 17
-    const/4 v1, 0x1
-
-    .line 18
-    invoke-direct {v0, p0, v1}, Lorg/levimc/launcher/ui/activities/g;-><init>(Lorg/levimc/launcher/ui/activities/BaseActivity;I)V
-
-    .line 19
-    .line 20
-    .line 21
-    invoke-static {p0, v0}, Lorg/levimc/launcher/core/news/NewsRepository;->refreshIfStale(Landroid/content/Context;Lorg/levimc/launcher/core/news/NewsRepository$Callback;)V
-
-    .line 22
-    .line 23
-    .line 24
-    return-void
-.end method
-
 .method public static synthetic s(Landroid/view/View;)V
     .locals 0
 
@@ -2401,45 +2110,12 @@
     .line 205
     .line 206
     :cond_b
-    sget v0, Lorg/levimc/launcher/R$id;->nav_news_container:I
-
-    .line 207
-    .line 208
-    invoke-virtual {p0, v0}, Lg/i;->findViewById(I)Landroid/view/View;
-
-    .line 209
-    .line 210
-    .line 211
-    move-result-object v0
-
-    .line 212
-    if-eqz v0, :cond_c
-
-    .line 213
-    .line 214
-    new-instance v1, Lorg/levimc/launcher/ui/activities/e;
-
-    .line 215
-    .line 216
-    const/4 v2, 0x2
-
-    .line 217
-    invoke-direct {v1, p0, v2}, Lorg/levimc/launcher/ui/activities/e;-><init>(Lorg/levimc/launcher/ui/activities/BaseActivity;I)V
-
-    .line 218
-    .line 219
-    .line 220
-    invoke-virtual {v0, v1}, Landroid/view/View;->setOnClickListener(Landroid/view/View$OnClickListener;)V
-
-    .line 221
-    .line 222
-    .line 223
     :cond_c
     sget v0, Lorg/levimc/launcher/R$id;->nav_tab_launch:I
 
     .line 224
     .line 225
-    const-class v1, Lorg/levimc/launcher/ui/activities/MainActivity;
+    const-class v1, Lcom/ks/android/mcpe/launcher/LoadingActivity;
 
     .line 226
     .line 227
@@ -2474,19 +2150,6 @@
     .line 242
     .line 243
     .line 244
-    sget v0, Lorg/levimc/launcher/R$id;->nav_tab_about:I
-
-    .line 245
-    .line 246
-    const-class v1, Lorg/levimc/launcher/ui/activities/AboutActivity;
-
-    .line 247
-    .line 248
-    invoke-direct {p0, v0, v1}, Lorg/levimc/launcher/ui/activities/BaseActivity;->bindNavTab(ILjava/lang/Class;)V
-
-    .line 249
-    .line 250
-    .line 251
     sget v0, Lorg/levimc/launcher/R$id;->nav_tab_settings:I
 
     .line 252
@@ -2502,10 +2165,6 @@
     .line 258
     invoke-virtual {p0}, Lorg/levimc/launcher/ui/activities/BaseActivity;->refreshNavAccountUI()V
 
-    .line 259
-    .line 260
-    .line 261
-    invoke-direct {p0}, Lorg/levimc/launcher/ui/activities/BaseActivity;->refreshNewsBadge()V
 
     .line 262
     .line 263
@@ -2975,18 +2634,6 @@
     return-void
 .end method
 
-.method public static synthetic t(Lorg/levimc/launcher/ui/activities/BaseActivity;Lorg/levimc/launcher/core/news/NewsFeed;Ljava/lang/Throwable;)V
-    .locals 0
-
-    .line 1
-    invoke-direct {p0, p1, p2}, Lorg/levimc/launcher/ui/activities/BaseActivity;->lambda$refreshNewsBadge$8(Lorg/levimc/launcher/core/news/NewsFeed;Ljava/lang/Throwable;)V
-
-    .line 2
-    .line 3
-    .line 4
-    return-void
-.end method
-
 .method public static bridge synthetic u(Lorg/levimc/launcher/ui/activities/BaseActivity;)Landroid/os/Handler;
     .locals 0
 
@@ -2996,18 +2643,6 @@
     .line 2
     .line 3
     return-object p0
-.end method
-
-.method public static bridge synthetic v(Lorg/levimc/launcher/ui/activities/BaseActivity;)V
-    .locals 0
-
-    .line 1
-    invoke-direct {p0}, Lorg/levimc/launcher/ui/activities/BaseActivity;->refreshNewsBadge()V
-
-    .line 2
-    .line 3
-    .line 4
-    return-void
 .end method
 
 .method private wrapWithNavBar(Landroid/view/View;)V
@@ -3858,13 +3493,6 @@
     return-void
 .end method
 
-.method public onNewsChanged()V
-    .locals 0
-
-    .line 1
-    return-void
-.end method
-
 .method public onPause()V
     .locals 2
 
@@ -4066,10 +3694,6 @@
     .line 87
     invoke-virtual {p0}, Lorg/levimc/launcher/ui/activities/BaseActivity;->refreshNavAccountUI()V
 
-    .line 88
-    .line 89
-    .line 90
-    invoke-direct {p0}, Lorg/levimc/launcher/ui/activities/BaseActivity;->refreshNewsBadge()V
 
     .line 91
     .line 92
@@ -4102,49 +3726,6 @@
     invoke-super {p0}, Lg/i;->onStart()V
 
     .line 2
-    .line 3
-    .line 4
-    iget-boolean v0, p0, Lorg/levimc/launcher/ui/activities/BaseActivity;->newsReceiverRegistered:Z
-
-    .line 5
-    .line 6
-    if-nez v0, :cond_0
-
-    .line 7
-    .line 8
-    iget-object v0, p0, Lorg/levimc/launcher/ui/activities/BaseActivity;->newsReceiver:Landroid/content/BroadcastReceiver;
-
-    .line 9
-    .line 10
-    new-instance v1, Landroid/content/IntentFilter;
-
-    .line 11
-    .line 12
-    const-string v2, "org.levimc.launcher.action.NEWS_CHANGED"
-
-    .line 13
-    .line 14
-    invoke-direct {v1, v2}, Landroid/content/IntentFilter;-><init>(Ljava/lang/String;)V
-
-    .line 15
-    .line 16
-    .line 17
-    const/4 v2, 0x4
-
-    .line 18
-    invoke-static {p0, v0, v1, v2}, Lg0/b;->d(Landroid/content/Context;Landroid/content/BroadcastReceiver;Landroid/content/IntentFilter;I)V
-
-    .line 19
-    .line 20
-    .line 21
-    const/4 v0, 0x1
-
-    .line 22
-    iput-boolean v0, p0, Lorg/levimc/launcher/ui/activities/BaseActivity;->newsReceiverRegistered:Z
-
-    .line 23
-    .line 24
-    :cond_0
     return-void
 .end method
 
@@ -4155,38 +3736,9 @@
     invoke-static {p0}, Lorg/levimc/launcher/util/LauncherBackgroundController;->stopped(Landroid/app/Activity;)V
 
     .line 2
-    .line 3
-    .line 4
-    iget-boolean v0, p0, Lorg/levimc/launcher/ui/activities/BaseActivity;->newsReceiverRegistered:Z
-
-    .line 5
-    .line 6
-    if-eqz v0, :cond_0
-
-    .line 7
-    .line 8
-    iget-object v0, p0, Lorg/levimc/launcher/ui/activities/BaseActivity;->newsReceiver:Landroid/content/BroadcastReceiver;
-
-    .line 9
-    .line 10
-    invoke-virtual {p0, v0}, Landroid/content/Context;->unregisterReceiver(Landroid/content/BroadcastReceiver;)V
-
-    .line 11
-    .line 12
-    .line 13
-    const/4 v0, 0x0
-
-    .line 14
-    iput-boolean v0, p0, Lorg/levimc/launcher/ui/activities/BaseActivity;->newsReceiverRegistered:Z
-
-    .line 15
-    .line 16
-    :cond_0
     invoke-super {p0}, Lg/i;->onStop()V
 
-    .line 17
-    .line 18
-    .line 19
+    .line 3
     return-void
 .end method
 
