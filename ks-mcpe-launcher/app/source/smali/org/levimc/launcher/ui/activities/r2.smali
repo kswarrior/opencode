@@ -304,27 +304,6 @@
 
     .line 126
     :pswitch_9
-    iget-object v0, p0, Lorg/levimc/launcher/ui/activities/r2;->d:Ljava/lang/Object;
-
-    .line 127
-    .line 128
-    check-cast v0, Lorg/levimc/launcher/ui/activities/AboutActivity;
-
-    .line 129
-    .line 130
-    iget-object v1, p0, Lorg/levimc/launcher/ui/activities/r2;->h:Ljava/lang/Object;
-
-    .line 131
-    .line 132
-    check-cast v1, Ljava/lang/String;
-
-    .line 133
-    .line 134
-    invoke-static {v0, v1, p1}, Lorg/levimc/launcher/ui/activities/AboutActivity;->w(Lorg/levimc/launcher/ui/activities/AboutActivity;Ljava/lang/String;Landroid/view/View;)V
-
-    .line 135
-    .line 136
-    .line 137
     return-void
 
     .line 138

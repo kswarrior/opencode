@@ -222,23 +222,6 @@
     .line 47
     .line 48
     .line 49
-    instance-of p1, p0, Lorg/levimc/launcher/ui/activities/MainActivity;
-
-    .line 50
-    .line 51
-    if-eqz p1, :cond_1
-
-    .line 52
-    .line 53
-    check-cast p0, Lorg/levimc/launcher/ui/activities/MainActivity;
-
-    .line 54
-    .line 55
-    invoke-virtual {p0}, Lorg/levimc/launcher/ui/activities/MainActivity;->setTextMinecraftVersion()V
-
-    .line 56
-    .line 57
-    .line 58
     :cond_1
     :goto_0
     return-void

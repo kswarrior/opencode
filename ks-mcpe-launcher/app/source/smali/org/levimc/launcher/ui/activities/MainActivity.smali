@@ -3587,24 +3587,6 @@
     .locals 1
 
     .line 1
-    new-instance p1, Landroid/content/Intent;
-
-    .line 2
-    .line 3
-    const-class v0, Lorg/levimc/launcher/ui/activities/QuickLaunchActivity;
-
-    .line 4
-    .line 5
-    invoke-direct {p1, p0, v0}, Landroid/content/Intent;-><init>(Landroid/content/Context;Ljava/lang/Class;)V
-
-    .line 6
-    .line 7
-    .line 8
-    invoke-virtual {p0, p1}, Lorg/levimc/launcher/ui/activities/BaseActivity;->startActivity(Landroid/content/Intent;)V
-
-    .line 9
-    .line 10
-    .line 11
     return-void
 .end method
 
