@@ -1591,7 +1591,7 @@
     sput-boolean v1, Lorg/levimc/launcher/core/mods/ModManager;->preloaderLoaded:Z
     :try_end_1
     .catch Ljava/lang/UnsatisfiedLinkError; {:try_start_1 .. :try_end_1} :catch_0
-    .catchall {:try_start_1 .. :try_end_1} :catchall_0
+    .catchall {:try_start_1 .. :try_end_1} :catchall_1
 
     .line 38
     .line 39
@@ -1616,8 +1616,67 @@
     .line 46
     .line 47
     .line 48
-    :goto_0
-    sget-boolean v1, Lorg/levimc/launcher/core/mods/ModManager;->preloaderLoaded:Z
+    goto :goto_0
+
+    .line 49
+    :catchall_1
+    move-exception v1
+
+    .line 50
+    :try_start_3
+    const-string v2, "ModManager"
+
+    .line 51
+    .line 52
+    const-string v3, "Unexpected error loading preloader: "
+
+    .line 53
+    invoke-virtual {v1}, Ljava/lang/Throwable;->getClass()Ljava/lang/Class;
+
+    .line 54
+    move-result-object v3
+
+    .line 55
+    invoke-virtual {v3}, Ljava/lang/Class;->getSimpleName()Ljava/lang/String;
+
+    .line 56
+    move-result-object v3
+
+    .line 57
+    invoke-virtual {v1}, Ljava/lang/Throwable;->getMessage()Ljava/lang/String;
+
+    .line 58
+    move-result-object v4
+
+    .line 59
+    new-instance v5, Ljava/lang/StringBuilder;
+
+    .line 60
+    invoke-direct {v5, v3}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
+
+    .line 61
+    const-string v3, ": "
+
+    .line 62
+    invoke-virtual {v5, v3}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    .line 63
+    invoke-virtual {v5, v4}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    .line 64
+    invoke-virtual {v5}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+
+    .line 65
+    move-result-object v3
+
+    .line 66
+    invoke-static {v2, v3, v1}, Landroid/util/Log;->e(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
+    :try_end_3
+    .catchall {:try_start_3 .. :try_end_3} :catchall_0
+
+    .line 67
+    .line 68
+    goto :goto_0
 
     .line 49
     .line 50
