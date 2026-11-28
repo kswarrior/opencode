@@ -2148,7 +2148,100 @@
 
     const-string p2, "ModManager"
 
-    invoke-static {p2, p0, p1}, Landroid/util/Log;->e(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
+    .line 4
+    new-instance v3, Ljava/lang/StringBuilder;
+
+    .line 4
+    const-string v4, "UnsatisfiedLinkError: "
+
+    .line 4
+    invoke-direct {v3, v4}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
+
+    .line 4
+    invoke-virtual {p1}, Ljava/lang/Throwable;->getMessage()Ljava/lang/String;
+
+    .line 4
+    move-result-object v4
+
+    .line 4
+    invoke-virtual {v3, v4}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    .line 4
+    invoke-virtual {v3}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+
+    .line 4
+    move-result-object v3
+
+    .line 4
+    invoke-static {p2, v3, p1}, Landroid/util/Log;->e(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
+
+    return v1
+
+    :catchall_0
+    move-exception p1
+
+    .line 5
+    new-instance p2, Ljava/lang/StringBuilder;
+
+    const-string v0, "Unexpected error in nativeLoadMod for "
+
+    invoke-direct {p2, v0}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
+
+    invoke-virtual {p2, p0}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    invoke-virtual {p2}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+
+    move-result-object p0
+
+    const-string p2, "ModManager"
+
+    .line 5
+    new-instance v3, Ljava/lang/StringBuilder;
+
+    .line 5
+    const-string v4, "Unexpected error: "
+
+    .line 5
+    invoke-direct {v3, v4}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
+
+    .line 5
+    invoke-virtual {p1}, Ljava/lang/Throwable;->getClass()Ljava/lang/Class;
+
+    .line 5
+    move-result-object v4
+
+    .line 5
+    invoke-virtual {v4}, Ljava/lang/Class;->getSimpleName()Ljava/lang/String;
+
+    .line 5
+    move-result-object v4
+
+    .line 5
+    invoke-virtual {v3, v4}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    .line 5
+    const-string v4, ": "
+
+    .line 5
+    invoke-virtual {v3, v4}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    .line 5
+    invoke-virtual {p1}, Ljava/lang/Throwable;->getMessage()Ljava/lang/String;
+
+    .line 5
+    move-result-object v4
+
+    .line 5
+    invoke-virtual {v3, v4}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    .line 5
+    invoke-virtual {v3}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+
+    .line 5
+    move-result-object v3
+
+    .line 5
+    invoke-static {p2, v3, p1}, Landroid/util/Log;->e(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
 
     return v1
 .end method
