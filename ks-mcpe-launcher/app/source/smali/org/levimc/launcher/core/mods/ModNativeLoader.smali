@@ -1596,7 +1596,7 @@
 .end method
 
 .method public static loadEnabledSoMods(Lorg/levimc/launcher/core/mods/ModManager;Ljava/io/File;Lorg/levimc/launcher/core/mods/ModNativeLoader$LoadListener;)V
-    .locals 11
+    .locals 14
 
     .line 2
     invoke-virtual {p0}, Lorg/levimc/launcher/core/mods/ModManager;->getCurrentVersion()Lorg/levimc/launcher/core/versions/GameVersion;

@@ -1494,7 +1494,7 @@
 .end method
 
 .method public static ensurePreloaderLoaded()Z
-    .locals 4
+    .locals 6
 
     .line 1
     sget-boolean v0, Lorg/levimc/launcher/core/mods/ModManager;->preloaderLoaded:Z
@@ -2047,7 +2047,7 @@
 .end method
 
 .method public static initializeLoadedMod(Ljava/lang/String;Ljava/lang/String;Lorg/levimc/launcher/core/mods/Mod;)Z
-    .locals 4
+    .locals 5
 
     .line 2
     invoke-static {}, Lorg/levimc/launcher/core/mods/ModManager;->ensurePreloaderLoaded()Z
