@@ -1100,95 +1100,49 @@
     .locals 5
 
     .line 1
-    new-instance v0, Ljava/io/File;
-
-    .line 2
-    .line 3
-    invoke-static {p0, p1}, Lorg/levimc/launcher/util/LauncherStorage;->getVersionRoot(Landroid/content/Context;Ljava/lang/String;)Ljava/io/File;
-
-    .line 4
-    .line 5
-    .line 6
-    move-result-object p0
-
-    .line 7
-    const-string p1, "mods"
-
-    .line 8
-    .line 9
-    invoke-direct {v0, p0, p1}, Ljava/io/File;-><init>(Ljava/io/File;Ljava/lang/String;)V
-
-    .line 10
-    .line 11
-    .line 12
-    invoke-static {v0}, Lorg/levimc/launcher/util/LauncherStorage;->ensureDir(Ljava/io/File;)Z
-
-    .line 13
-    invoke-static {v0}, Lorg/levimc/launcher/util/LauncherStorage;->hasAnyFile(Ljava/io/File;)Z
-
-    .line 14
-    move-result v1
-
-    .line 15
-    if-nez v1, :cond_return_private
-
-    .line 16
     const-string v2, "/sdcard/levimc"
 
-    .line 17
+    .line 2
     new-instance v3, Ljava/io/File;
 
-    .line 18
+    .line 3
     invoke-direct {v3, v2}, Ljava/io/File;-><init>(Ljava/lang/String;)V
 
-    .line 19
+    .line 4
     const-string v2, "minecraft"
 
-    .line 20
+    .line 5
     new-instance v4, Ljava/io/File;
 
-    .line 21
+    .line 6
     invoke-direct {v4, v3, v2}, Ljava/io/File;-><init>(Ljava/io/File;Ljava/lang/String;)V
 
-    .line 22
+    .line 7
     invoke-static {p1}, Lorg/levimc/launcher/util/LauncherStorage;->sanitizeProfileId(Ljava/lang/String;)Ljava/lang/String;
 
-    .line 23
+    .line 8
     move-result-object v2
 
-    .line 24
+    .line 9
     new-instance v3, Ljava/io/File;
 
-    .line 25
+    .line 10
     invoke-direct {v3, v4, v2}, Ljava/io/File;-><init>(Ljava/io/File;Ljava/lang/String;)V
 
-    .line 26
+    .line 11
     const-string v2, "mods"
 
-    .line 27
+    .line 12
     new-instance v4, Ljava/io/File;
 
-    .line 28
+    .line 13
     invoke-direct {v4, v3, v2}, Ljava/io/File;-><init>(Ljava/io/File;Ljava/lang/String;)V
 
-    .line 29
+    .line 14
     invoke-static {v4}, Lorg/levimc/launcher/util/LauncherStorage;->ensureDir(Ljava/io/File;)Z
 
-    .line 30
-    invoke-static {v4}, Lorg/levimc/launcher/util/LauncherStorage;->hasAnyFile(Ljava/io/File;)Z
-
-    .line 31
-    move-result v2
-
-    .line 32
-    if-eqz v2, :cond_return_private
-
-    .line 33
+    .line 15
     return-object v4
-
-    .line 34
-    :cond_return_private
-    return-object v0
 .end method
 
 .method public static getSharedCacheRoot(Landroid/content/Context;)Ljava/io/File;
