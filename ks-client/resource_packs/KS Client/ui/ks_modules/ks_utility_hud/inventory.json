@@ -692,7 +692,8 @@
           "bindings": [
             {
               "binding_type": "collection_details",
-              "binding_collection_name": "$target_collection"
+              "binding_collection_name": "$target_collection",
+              "binding_condition": "once"
             },
             {
               "binding_name": "#item_id_aux",

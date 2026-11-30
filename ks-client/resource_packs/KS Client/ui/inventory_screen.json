@@ -23,13 +23,7 @@
       {
         "requires": "($touch and not $is_pregame)",
         "$screen_bg_content": "common.empty_panel",
-        "$screen_content": "ksui_main.overlay_screen_content",
-        "$screen_animations": [
-          "@common.screen_exit_animation_push_fade",
-          "@common.screen_exit_animation_pop_fade",
-          "@common.screen_entrance_animation_push_fade",
-          "@common.screen_entrance_animation_pop_fade"
-        ]
+        "$screen_content": "ksui_main.overlay_screen_content"
       },
       {
         "requires": "(not $touch and not $is_pregame)",
