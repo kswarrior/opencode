@@ -339,6 +339,18 @@ How it works:
 
 In-game: Settings → Global Resources → KS Client gear (or world Resource Packs) → change a value → it applies instantly, including already-spawned mobs.
 
+### 2.23 Potion + Icons (`textures/items/potion_bottle_*.png`)
+
+What it is: every potion bottle gets its effect icon drawn on the bottle — normal, splash and lingering variants, plus the empty bottle.
+
+How it works:
+- 61 vanilla-path PNG overrides in `textures/items/` (`potion_bottle_<effect>.png`, `potion_bottle_splash_<effect>.png`, `potion_bottle_lingering_<effect>.png`, `potion_bottle_empty.png`), 60× 32×32 + empty 16×16.
+- No `item_texture.json` entry is needed: the vanilla `atlas.items` already maps these paths, so the files override by path. No UI JSON, manifest, subpack or `_global_variables.json` change.
+- Added to both `texture_list.json` and `textures_list.json` (rebuilt from disk, 1803 entries each).
+- Source: LAZY_LEGEND — Potion + v1.3 (manifest 1.0.1); only the potion PNGs were taken (no manifest, pack icon, checkbox/powder-snow/dressing-room textures or copyright files). See `copyright.txt` entry 26.
+
+In-game: potions show the effect icon over the bottle art in the inventory/hotbar; splash and lingering keep their distinct bottle shapes.
+
 ---
 
 ## 3. Project Structure
@@ -352,9 +364,9 @@ ks-client/
 │   ├── check_player_animation_loop.py ← strict-JSON / dotfile / loop / shield-armor-sword / refs / mct loop checker
 │   └── recheck_player_animation.sh    ← bash wrapper (iterations delay)
 ├── out/                             ← mct validate outputs (9 files: `ks client.*` + `ks-clean.*` + `ks-client.*`, each csv/mcr.json/report.html)
-├── release/                         ← shippable .mcpack (11 files: v1.0.0, v1.0.1, v1.0.2, v1.0.4, v1.0.5, v1.0.6, v1.0.7, v1.0.8, v1.0.9, v1.0.11, v1.0.12)
+├── release/                         ← shippable .mcpack (12 files: v1.0.0, v1.0.1, v1.0.2, v1.0.4, v1.0.5, v1.0.6, v1.0.7, v1.0.8, v1.0.9, v1.0.11, v1.0.12, v1.0.13)
 ├── resource_packs/KS Client/
-│   ├── manifest.json                ← name KS Client, v1.0.12, format v3, min_engine 1.21.130, no subpacks, authors, `settings` (Pack Settings screen)
+│   ├── manifest.json                ← name KS Client, v1.0.13, format v3, min_engine 1.21.130, no subpacks, authors, `settings` (Pack Settings screen)
 │   ├── pack_icon.png
 │   ├── biomes_client.json           ← forces ks:fullbright in all 71 biomes (default + 70 per-biome, NoFog-all water colors)
 │   ├── fogs/ks_fullbright.json      ← nofog: air/weather render + water/lava/powder-snow 4000–10000
@@ -367,8 +379,8 @@ ks-client/
 │   ├── textures/ (blocks/items/ui/gui/c_ui/environment/colormap/misc/health_bar/…)
 │   │   ├── terrain_texture.json (atlas.terrain, 1322 entries: +hopper_outside_east/north/south/west)
 │   │   ├── item_texture.json (atlas.items — `mace` + 17 door icons)
-│   │   ├── texture_list.json + textures_list.json (identical, 1724 entries, rebuilt from disk: PNG+TGA, no dangling)
-│   │   ├── blocks/ (1309 PNGs + hopper_outside/ 4 + hopper_top/ 12 BlockTrace) / items/ (17 door PNGs + mace.png + bow_pulling_0/1/2) / misc/ (vignette + clean pumpkinblur) / ui/ (233 PNGs incl. chat art + 18 ks_uhud + 14 ks_utility_inventory + Baku transparent set) / c_ui/ (8 files, all wired) / health_bar/ (62 files) / entity/chest (trapped + trapped_double BlockTrace) + entity/attachable (mace.png)
+│   │   ├── texture_list.json + textures_list.json (identical, 1803 entries, rebuilt from disk: PNG+TGA, no dangling)
+│   │   ├── blocks/ (1309 PNGs + hopper_outside/ 4 + hopper_top/ 12 BlockTrace) / items/ (17 door PNGs + mace.png + bow_pulling_0/1/2 + 61 potion_bottle_*) / misc/ (vignette + clean pumpkinblur) / ui/ (233 PNGs incl. chat art + 18 ks_uhud + 14 ks_utility_inventory + Baku transparent set) / c_ui/ (8 files, all wired) / health_bar/ (62 files) / entity/chest (trapped + trapped_double BlockTrace) + entity/attachable (mace.png)
 │   ├── texts/en_US.lang + languages.json
 │   ├── ui/
 │   │   ├── _global_variables.json   ← ALL user config (see §5)
@@ -392,7 +404,7 @@ ks-client/
 
 ## 4. Installation & Usage In-Game
 
-1. Copy a file from `release/` (e.g. `KS-Client-v1.0.12.mcpack`) to your Bedrock device and open it — Minecraft imports “KS Client”.
+1. Copy a file from `release/` (e.g. `KS-Client-v1.0.13.mcpack`) to your Bedrock device and open it — Minecraft imports “KS Client”.
 2. **Activate:** Settings → Storage / Resource Packs → My Packs → KS Client → Activate (top of list, above other UI packs). No subpacks — the top-right Settings menu is always on.
 3. **Use:**
    - Start screen → `TAP TO START` / skin preview with idle bob / bell inbox / KS settings + dressing buttons (HUD SETTINGS gear button removed).
@@ -451,7 +463,7 @@ No subpacks ship (`manifest.json` has no `subpacks` key — removed; the old `hi
 
 - **Blocks (`atlas.terrain`, `terrain_texture.json`, 1322 entries):** full vanilla set — planks/logs/leaves, ores (incl. deepslate variants, untouched vanilla), concrete/powder, terracotta/glazed, shulker boxes, candles, copper (block/door/trapdoor + oxidized/weathered/exposed), cherry/mangrove/pale_oak, crimson/warped, deep-dark/sculk, amethyst, command blocks, campfire, cauldron, composter, bookshelf, TNT, sponge, ice/packed/blue, coral (alive/dead/fans), glass (clear + 16 colors + panes + tinted), doors/trapdoors (glass style, 48 entries), destroy stages, debug, plus BlockTrace directional hopper (`hopper_top` 16-frame + `hopper_outside_east/north/south/west` 16-frame each, via `blocks.json` hopper face mapping; `hopper_inside/outside` fallbacks kept).
 - **Trapped chest (BlockTrace, selective):** `textures/entity/chest/trapped.png` + `trapped_double.png` (legacy top-level `entity/trapped*.png` copies removed). Normal / double-normal / ender chests NOT taken — left vanilla. No ores taken.
-- **Items (`atlas.items` = mace + 17 door icons):** `mace.png` registered as `mace` (custom icon + `item.mace.name`); 17 door PNGs (`door_acacia`…`door_wood`, `bamboo/cherry/copper/crimson/mangrove/pale_oak/warped/exposed/oxidized/weathered`) registered with explicit atlas entries; bow draw indicators `bow_pulling_0/1/2.png` override vanilla by path (unregistered, listed in both texture lists);
+- **Items (`atlas.items` = mace + 17 door icons):** `mace.png` registered as `mace` (custom icon + `item.mace.name`); 17 door PNGs (`door_acacia`…`door_wood`, `bamboo/cherry/copper/crimson/mangrove/pale_oak/warped/exposed/oxidized/weathered`) registered with explicit atlas entries; bow draw indicators `bow_pulling_0/1/2.png` override vanilla by path (unregistered, listed in both texture lists); potion bottles `potion_bottle_*.png` (61 files, 60× 32×32 + empty 16×16) override all normal/splash/lingering potions by path (unregistered, listed in both texture lists; `copyright.txt` entry 26);
 - **UI:** `hotbar_0-8 + caps + selected` (KS connected art), `ks_*` kit, `ks_uhud/*` (18 files — totem/elytra/chestplate/switch/offhand/alert/toggle/help), `ks_utility_inventory/*` (14 files — grid/armor/hotbar cells, quick-item + option icons, tab/close art), `c_ui/*` (8 files — close/craft/effect_bg, all wired), `ks_touch/hide_gui`, `ksb_slot_button (+pressed)`, `ksb_numb_1-9`, chat art (`bl_bt/black_ovr/blank/null` + `texture_assets/chat_icons/`), every mob-effect icon, joystick/buttons/D-pad, crosshair indicator `ks_crosshair_default/entity.png` (15×15 default + mob-hit variant, 1st-person only via `hud_crosshair_overlay.json`; dead crosshair copy PNGs removed, no atlas), plus Baku Transparent Glass UI V3 transparent inventory/crafting/dialog/tab/recipe-book textures (path overrides; `copyright.txt` entry 21).
 - **Hammer (active):** `textures/entity/attachable/mace.png` (held 3D model) + `textures/items/mace.png` (icon).
 - **Environment:** `clouds/sun/end_sky/end_portal_colors/rain/snow/weather/overworld_cubemap/destroy_stage_0-9`.
@@ -501,15 +513,19 @@ and what was taken — in [`copyright.txt`](./copyright.txt) in the project
 home (not shipped inside the `.mcpack`). Check that file before
 redistributing: some upstream licenses require the creator's permission.
 
+Latest merge: **Potion + potion bottle icons** — LAZY_LEGEND (Potion + v1.3, manifest 1.0.1); see `copyright.txt` entry 26.
+
 `generated_with: minecraft_creator_tools 0.19.0`.
 
 ---
 
 ## 12. Version History
 
-`release/` contains the retained shippable builds (11 files: v1.0.0, v1.0.1, v1.0.2, v1.0.4, v1.0.5, v1.0.6, v1.0.7, v1.0.8, v1.0.9, v1.0.11, v1.0.12):
+`release/` contains the retained shippable builds (12 files: v1.0.0, v1.0.1, v1.0.2, v1.0.4, v1.0.5, v1.0.6, v1.0.7, v1.0.8, v1.0.9, v1.0.11, v1.0.12, v1.0.13):
 
-**`v1.0.12`** (current released build — elytra/chestplate swapper click fix: scan buttons use explicit layers (elytra 4 > chestplate 3 > cleaner 2) with the cleaner ordered first, so a matching chestplate/elytra scan always wins the tap instead of the cleaner (one-click swap both ways, works with a full inventory); chestplate filter now covers all six chestplates (leather/chainmail/iron/diamond/golden/netherite, removed the bogus golden-axe ID 327); validation 0 errors / 0 warnings)
+**`v1.0.13`** (current released build — Potion + potion bottle icons: all normal/splash/lingering potions get the effect icon on the bottle (61 vanilla-path PNGs, 60× 32×32 + empty 16×16, no atlas change); texture lists rebuilt from disk (1803 entries each); validation 0 errors / 0 warnings)
+
+**`v1.0.12`** (previous — elytra/chestplate swapper click fix: scan buttons use explicit layers (elytra 4 > chestplate 3 > cleaner 2) with the cleaner ordered first, so a matching chestplate/elytra scan always wins the tap instead of the cleaner (one-click swap both ways, works with a full inventory); chestplate filter now covers all six chestplates (leather/chainmail/iron/diamond/golden/netherite, removed the bogus golden-axe ID 327); validation 0 errors / 0 warnings)
 
 **`v1.0.11`** (previous — Utility HUD elytra/chestplate swapper: draggable 40×40 button in the non-touch inventory and touch overlay, `armor_items` chest-slot probe with inventory/hotbar scanners from Utility Inventory v1.0.2, chest-slot cleaner, four new 22×22 `elytra`/`chestplate` (+ `_pressed`) icons and `$ks_uhud_elytra_*` config; validation 0 errors / 0 warnings)
 
@@ -533,7 +549,7 @@ redistributing: some upstream licenses require the creator's permission.
 
 **`v1.0.0`** (older — fresh baseline from the latest codebase; retained for history)
 
-Current (`manifest.json`): `KS Client v1.0.12`, format v3, `min_engine_version "1.21.130"`. See `out/*.report.html` for per-version validation diffs.
+Current (`manifest.json`): `KS Client v1.0.13`, format v3, `min_engine_version "1.21.130"`. See `out/*.report.html` for per-version validation diffs.
 
 ---
 
