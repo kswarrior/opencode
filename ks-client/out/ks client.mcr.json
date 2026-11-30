@@ -13,10 +13,10 @@
     "entityTypeResourceCount": 82,
     "behaviorPackAnimationCount": 0,
     "behaviorPackAnimationControllerCount": 0,
-    "overallSize": 4383959,
+    "overallSize": 4383709,
     "fileCounts": 1980,
     "folderCounts": 46,
-    "contentSize": 4383959,
+    "contentSize": 4383709,
     "contentFileCounts": 1980,
     "contentFolderCounts": 46,
     "fileCount": 1980,
@@ -240,14 +240,14 @@
       },
       "userInterface.size": {
         "instanceCount": 32,
-        "total": 224923,
+        "total": 224673,
         "max": 50168,
         "min": 61,
-        "average": 7029
+        "average": 7021
       },
       "userInterface.lines": {
         "instanceCount": 32,
-        "total": 8097,
+        "total": 8087,
         "max": 1784,
         "min": 1,
         "average": 253
@@ -930,9 +930,9 @@
     "internalProcessingErrorSummary": "",
     "warningSummary": "",
     "testFailSummary": "",
-    "infoGenerationTime": 2423,
-    "endToEndGenerationTime": 2992,
-    "reds": 452433,
+    "infoGenerationTime": 2378,
+    "endToEndGenerationTime": 2937,
+    "reds": 451933,
     "summary": {
       "BASEGAMEVER": {
         "2": {
@@ -3669,14 +3669,14 @@
       "fs": {
         "size": {
           "instanceCount": 32,
-          "total": 224923,
+          "total": 224673,
           "max": 50168,
           "min": 61,
-          "average": 7029
+          "average": 7021
         },
         "lines": {
           "instanceCount": 32,
-          "total": 8097,
+          "total": 8087,
           "max": 1784,
           "min": 1,
           "average": 253
@@ -3975,7 +3975,7 @@
       "iTp": 7,
       "gId": "PACKSIZE",
       "gIx": 101,
-      "d": 4383959
+      "d": 4383709
     },
     {
       "iTp": 7,
@@ -3993,7 +3993,7 @@
       "iTp": 7,
       "gId": "PACKSIZE",
       "gIx": 104,
-      "d": 4383959
+      "d": 4383709
     },
     {
       "iTp": 7,
