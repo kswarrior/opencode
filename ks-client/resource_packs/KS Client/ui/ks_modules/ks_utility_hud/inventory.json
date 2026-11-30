@@ -313,12 +313,6 @@
               "button_up_right_of_first_refusal": true
             },
             {
-              "from_button_id": "button.slot1",
-              "to_button_id": "button.container_auto_place",
-              "mapping_type": "global",
-              "consume_event": false
-            },
-            {
               "from_button_id": "button.menu_ok",
               "to_button_id": "button.container_auto_place",
               "mapping_type": "focused",
@@ -360,12 +354,6 @@
         "mapping_type": "pressed",
         "consume_event": false,
         "button_up_right_of_first_refusal": true
-      },
-      {
-        "from_button_id": "button.slot1",
-        "to_button_id": "button.container_auto_place",
-        "mapping_type": "global",
-        "consume_event": false
       },
       {
         "from_button_id": "button.menu_ok",
