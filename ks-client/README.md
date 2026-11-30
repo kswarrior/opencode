@@ -216,7 +216,7 @@ What it is: The Bone Breaker style 3D mace for the mace slot (Kareo Gamerz 3D Ma
 How it works:
 - `attachables/mace.attachable.json` (`minecraft:mace`): `entity_alphatest` (+ glint) materials, `geometry.mace`, `animation.mace.first/third_person_hold` wired by `c.is_first_person`, `controller.render.item_default`.
 - `animations/mace.animation.json` (looping hold poses): both hold animations scale bone `mace` from `ks:hammer` (`query.is_pack_setting_enabled`) and `ks:hammer_scale` (`query.get_pack_setting`); a disabled hammer scales to 0.
-- `models/entity/attachable/mace.geo.json` (`geometry.mace`, 64×64), `textures/entity/attachable/mace.png` (held model), `textures/items/mace.png` (inventory icon, registered as `mace` in `item_texture.json` `atlas.items`), `item.mace.name` in `texts/en_US.lang`.
+- `models/entity/attachable/mace.geo.json` (`geometry.mace`, 16×16 UV space + `spikes` bone, 32×32 texture), `textures/entity/attachable/mace.png` (held model), `textures/items/mace.png` (inventory icon, registered as `mace` in `item_texture.json` `atlas.items`), `item.mace.name` = The Bone Breaker in `texts/en_US.lang`.
 - No `_global_variables.json` / `_ui_defs.json` changes (attachable + atlas entry load by path/ID). `manifest.json` v3 settings drive the toggle/scale.
 
 In-game: hold or view a mace → 3D hammer model; inventory shows the custom icon + name.

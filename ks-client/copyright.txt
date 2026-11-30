@@ -87,8 +87,9 @@ here. Respect their licenses — get permission before redistributing.
             `textures/health_bar/` (only the hide_until_hurt variant was
             left out; no subpack added)
 
-10. 3D Hammer (Getting Over It Hammer hold/item model, direct)
-    Author : Kareo Gamerz — 3D Mace HD+ V1.0.8 (kareo_gamerz3 variant)
+10. 3D Hammer (The Bone Breaker hold/item model, direct)
+    Author : Kareo Gamerz — 3D Mace HD+ V1.0.8 (kareo_gamerz2 variant;
+             previously shipped kareo_gamerz3 "Getting Over It" — replaced)
     Source : https://www.mcpedl.com/ (3D Mace HD+ V1.0.8)
     Note   : (C) 2025 Kareo Gamerz — re-upload/modify/redistribute only
              with the creator's permission.
