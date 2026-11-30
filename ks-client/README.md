@@ -67,7 +67,7 @@
 | 29 | Transparent Glass UI | Baku — Transparent Glass UI V3 (selective texture merge) | Transparent/low-opacity inventory, crafting, dialog, tab and recipe-book textures so the world shows through open screens; KS connected-hotbar art kept (`hotbar_*`/`selected_hotbar_slot` not overwritten). No UI JSON or manifest changes. |
 | 30 | Side Tooltip Items (Top Left) | itzriyo157 Side Tooltip Items v1.0.0 (top_left variant, rebranded `$ks_tooltip_*`) | Touch item-details tooltip pinned to the top-left corner instead of floating over the touched inventory slot (`common.selected_item_details` anchor override + `ks_sti_alpha` fade, factory re-enabled behind `$ks_tooltip_v`; corner via `$ks_tooltip_anchor`, fade via `$ks_tooltip_alpha_duration`) |
 | 31 | Bundle Item Counter | itzriyo157 Bundle Item Counter V0-1 (rebranded `ks_bundle_counter`) | Bundle contents count drawn on hotbar/container/inventory grid cells; the vanilla bundle storage bar is replaced by text and hidden in container/inventory cells |
-| 32 | Utility Inventory Touch Overlay | itzriyo157 Utility Inventory v1.0.2 (inventory only, rebranded `ksui_*`) | Touch Inventory replacement: custom 9×4 grid + hotbar, recipe book with search/tabs, crafting panel, quick-item modes, tools/slot cyclers, inventory/settings panel. KS armor durability panel is kept and wired to the overlay's Armor Display toggle; the KS draggable fast-totem button is inserted into the overlay root (`$ks_uhud_totem_v`). Elytra swapper, offhand slot, quick buttons and armor equip/unequip were not merged. Non-touch inventory stays KS/vanilla |
+| 32 | Utility Inventory Touch Overlay | itzriyo157 Utility Inventory v1.0.2 (inventory only, rebranded `ksui_*`) | Touch Inventory replacement: custom 9×4 grid + hotbar, recipe book with search/tabs, crafting panel, quick-item modes, tools/slot cyclers, inventory/settings panel. KS armor durability panel is kept and wired to the overlay's Armor Display toggle; the KS draggable fast-totem button is inserted into the overlay root (`$ks_uhud_totem_v`). Elytra swapper, offhand slot, quick buttons and armor equip/unequip were not merged. Non-touch inventory stays KS/vanilla. Performance: cycler cells are created only when enabled, the tools cycler builds only its six visible cells, Quick Totem scanner bindings run once, and the touch overlay has no fade animations |
 | 33 | In-Game Pack Settings (manifest v3) | OS Client settings pattern (oSkullo, technique reference only) | Minecraft's native pack settings screen (no UI JSON needed): health-bar display mode (Always / Only When Hurt / Off), heart icon on/off, HP digits on/off, bar-size slider, bar-height slider, 3D hammer on/off and hammer size slider. Read live via `query.get_pack_setting` / `query.is_pack_setting_enabled` / `query.is_pack_setting_selected` in `animations/health_bar.json` + `animations/mace.animation.json` |
 
 ---
@@ -310,10 +310,11 @@ What it is: on touch devices, opening Inventory now shows Utility Inventory's cu
 
 How it works:
 - `ui/ks_modules/ks_utility_inventory/`: `common.json`, `features.json`, `inventory.json`, `main.json` (all registered in `_ui_defs.json`; namespaces `ksui_common/features/inventory/main`). `utils.json` was omitted because it only held armor equip/unequip helpers; `bindings.json` was omitted because its remaining slot lists became unused after the elytra swapper was removed.
-- `ui/inventory_screen.json`: `crafting.inventory_screen` gains `variables` — touch (`$touch and not $is_pregame`) sets `$screen_content: "ksui_main.overlay_screen_content"` with the upstream fade animations; keyboard/controller keeps `crafting._inventory_screen_content`. `ui/inventory_screen_pocket.json` applies the same touch override to the pocket screen.
+- `ui/inventory_screen.json`: `crafting.inventory_screen` gains `variables` — touch (`$touch and not $is_pregame`) sets `$screen_content: "ksui_main.overlay_screen_content"` with no screen fade animations (low-end performance); keyboard/controller keeps `crafting._inventory_screen_content`. `ui/inventory_screen_pocket.json` applies the same touch override to the pocket screen.
 - Overlay content: `player_inventory` (custom grid + armor slots + hotbar), `recipe_book` (search, filter, tabs), `crafting_panel` (gated by `$ksui_4552ca`), quick-item modes, tools cycler (`$ksui_c54aa6`), slot cycler (`$ksui_db22bc`), the KS draggable fast-totem button (same Quick Totem scanner as the non-touch inventory, gated by `$ks_uhud_totem_v`), and the settings panel (`armor_display`, `tools_cycler`, `slot_cycler`, recipe-book toggle, close).
 - Armor: the overlay's `armor_durability_panel` reuses KS `ks_uhud.ks_uhud_item_durability` and the `armor_items` collection, gated by `$ks_uhud_armor_v`; its `#visible` binding reads the Utility Inventory `armor_display_tog`, so the Armor Display option controls the KS durability panel. Utility Inventory's own armor display is not included.
 - Not merged: elytra swapper, offhand slot, quick buttons, armor equip/unequip, and the source `default_screen_content` (non-touch). All `ryUI_*` namespaces/vars were renamed to `ksui_*`; textures were copied to `textures/ui/ks_utility_inventory/` (14 files actually referenced by the merged UI).
+- Performance: tools/slot cycler cells are only created while their toggle is on (the tools cycler builds the six clipped cells, not all 27 inventory slots); Quick Totem scanner `collection_details` bind once; the touch overlay skips screen fade animations.
 - Config in `ui/_global_variables.json`: `$ksui_*` defaults (armor/tools on, slot cycler/crafting/recipe book off); `$ksui_fb42e3` is set `true` so the inventory and settings panel are shown when the screen opens (upstream default `false`).
 - Merged from Utility Inventory v1.0.2 (itzriyo157); attribution: `copyright.txt` entry 24.
 
@@ -504,7 +505,9 @@ redistributing: some upstream licenses require the creator's permission.
 
 `release/` contains the retained shippable builds (8 files: v1.0.0, v1.0.1, v1.0.2, v1.0.4, v1.0.5, v1.0.6, v1.0.7, v1.0.8):
 
-**`v1.0.8`** (current — mace hold/inventory model replaced with Kareo Gamerz 3D Mace HD+ “The Bone Breaker” (`kareo_gamerz2`) + item name; version strings bumped; validation 0 errors / 0 warnings)
+**`Unreleased`** (inventory performance pass for low-end touch devices — touch overlay fade animations removed; tools/slot cycler cells only created while enabled; tools cycler builds 6 clipped cells instead of 27; Quick Totem scanner `collection_details` bind once; validation 0 errors / 0 warnings)
+
+**`v1.0.8`** (current released build — mace hold/inventory model replaced with Kareo Gamerz 3D Mace HD+ “The Bone Breaker” (`kareo_gamerz2`) + item name; version strings bumped; validation 0 errors / 0 warnings)
 
 **`v1.0.7`** (previous — native in-game Pack Settings via manifest v3 (`settings`: health bar mode/icon/digits/size/height + 3D hammer on/off/size); min engine raised to 1.21.130; health-bar/mace Molang wiring; validation 0 errors / 0 warnings)
 
@@ -532,7 +535,7 @@ Current (`manifest.json`): `KS Client v1.0.8`, format v3, `min_engine_version "1
 - **Resource-pack only** — no behavior pack, no scripts, no cheats-flag. Safe for Realms/servers (server needs not install it; each player installs locally).
 - **Load order:** put KS Client at the **top** of Global Resources / World Resource Packs so its `hud/start/inventory` overrides win.
 - **Conflicts:** any other UI/HUD pack (other custom HUDs, F3 menus, hotbar packs) — pick one. Fullbright conflicts with mood/fog packs.
-- **Performance:** no subpacks to manage (Settings menu is always on); fullbright slightly increases GPU load (more visible chunks).
+- **Performance:** no subpacks to manage (Settings menu is always on); fullbright slightly increases GPU load (more visible chunks). The touch inventory skips fade animations and only builds its tools/slot cycler cells while those toggles are on; the tools cycler builds six visible cells instead of 27.
 
 ---
 
