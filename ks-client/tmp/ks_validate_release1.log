@@ -1156,3 +1156,5 @@ Processing project 1/1: ks-client
 [2026-11-30T17:57:27.710Z] [MESSAGE ] Unexpected file type found in zip file: desktop.ini
 [2026-11-30T17:57:27.713Z] [MESSAGE ] Unexpected file type found in zip file: desktop.ini
 [2026-11-30T17:57:27.713Z] [MESSAGE ] Unexpected file type found in zip file: desktop.ini
+[2026-11-30T18:02:24.476Z] [MESSAGE ] Received SIGTERM signal - initiating graceful shutdown...
+[2026-11-30T18:02:24.477Z] [MESSAGE ] Graceful shutdown complete.
