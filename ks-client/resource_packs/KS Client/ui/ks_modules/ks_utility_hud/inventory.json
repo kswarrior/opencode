@@ -1375,6 +1375,11 @@
         }
       },
       {
+        "fast_elytra@ks_uhud.ks_uhud_fast_elytra": {
+          "ignored": "(not $ks_uhud_elytra_v)"
+        }
+      },
+      {
         "offhand_switch": {
           "type": "collection_panel",
           "size": [

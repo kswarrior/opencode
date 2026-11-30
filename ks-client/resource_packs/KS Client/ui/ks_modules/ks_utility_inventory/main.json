@@ -86,6 +86,11 @@
         "fast_totem@ks_uhud.ks_uhud_fast_totem": {
           "ignored": "(not $ks_uhud_totem_v)"
         }
+      },
+      {
+        "fast_elytra@ks_uhud.ks_uhud_fast_elytra": {
+          "ignored": "(not $ks_uhud_elytra_v)"
+        }
       }
     ]
   },
