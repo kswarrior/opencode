@@ -1,0 +1,62 @@
+{
+  // - Generals
+  // Quick Button size for Default Inventory Mode
+  "$ryUI_fb4915": [46, 46],
+  // Show Inventory Overlay Success info text
+  "$ryUI_ada46b": true,
+
+  // Features Toggle Default State,
+  // Change to `true` if you want to show a feature by default.
+  "$ryUI_e6b647": true, // Armor Display
+  "$ryUI_acf17b": true, // Offhand Slot
+  "$ryUI_c54aa6": true, // Tools Cycler
+  "$ryUI_db22bc": false, // Slot Cycler
+  "$ryUI_c61570": false, // Quick Buttons Options
+  "$ryUI_4552ca": false, // Crafting Panel
+  "$ryUI_df3dda": false, // Recipe Book
+  "$ryUI_fb42e3": false, // Inventory and Menu Settings
+
+  // - Menu Settings
+  "$ryUI_f16262": "bottom_middle", // Position/Anchor
+  "$ryUI_e291fa": [0, -26], // Offset
+
+  // - Armor Display
+  "$ryUI_72052d": "bottom_middle", // Position/Anchor
+  "$ryUI_aef4a3": [0, -28], // Offset
+
+  // - Tools Cycle
+  // Limit Tools Cycler slots shown to 6 slots.
+  "$ryUI_93ea24": true,
+
+  // - Fast Totem Quick Button
+  "$ryUI_d7a603": true, // Toggle default state
+  "$ryUI_aa8a5a": "top_right", // Position/Anchor
+  "$ryUI_b44a1a": [-32, 32], // Offset
+  "$ryUI_f30109": [52, 52], // Size
+  "$ryUI_c50de5": 0.6, // Alpha
+
+  // - Elytra Swapper Quick Button
+  "$ryUI_b0ae2d": true, // Toggle default state
+  "$ryUI_a99bda": "top_left", // Position/Anchor
+  "$ryUI_bb50d7": [32, 16], // Offset
+  "$ryUI_b30ee9": [52, 52], // Size
+  "$ryUI_f941ac": 0.6, // Alpha
+
+
+  // - Item IDs
+  "$ryUI_a7251d": 578, // Totem
+  "$ryUI_d82d3e": 574, // Elytra
+  "$ryUI_dcc473": ":346:347:348:349:350:351:352:353:625:626:627:628:", // Armors
+  "$ryUI_ddf32a": ":327:351:626:", // Chestplates
+  
+  // Excluded items in Tools Cycler
+  "$ryUI_f5891c": ":338:339:340:341:342:343:344:345:346:347:348:349:350:351:352:353:354:355:356:357:623:624:625:336:749:750:751:752:",
+
+// ~~~
+
+  // For compability with other packs
+  "$is_utility_inventory_pack": true,
+
+  "$ryUI_60ea37": "($touch and (not $is_pregame))"
+// ryUI - Utility Inventory v1.0.0 - @ItzRiyo157
+}
