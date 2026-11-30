@@ -163,7 +163,7 @@
 	"$ks_uhud_elytra_offset": [ 0, "50%" ],
 	"$ks_uhud_elytra_alpha": 0.7,
 	"$ks_uhud_elytra_id": 574,
-	"$ks_uhud_chestplate_ids": ":327:351:626:",
+	"$ks_uhud_chestplate_ids": ":339:343:347:351:355:626:",
 
 	// === Side Tooltip Items v1.0.0 (itzriyo157, rebranded) ===
 	// Touch item-details tooltip corner: top_left (default), top_middle,

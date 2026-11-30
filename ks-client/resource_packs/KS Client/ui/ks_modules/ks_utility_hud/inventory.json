@@ -274,7 +274,7 @@
       {
         "action_button": {
           "type": "button",
-          "layer": 2,
+          "layer": 3,
           "size": "$ks_uhud_elytra_size",
           "anchor_from": "top_left",
           "anchor_to": "top_left",
@@ -621,6 +621,9 @@
         "state@ks_uhud.ks_uhud_elytra_state": {}
       },
       {
+        "chestplate_cleaner@ks_uhud.ks_uhud_elytra_cleaner": {}
+      },
+      {
         "elytra_scan@ks_uhud.ks_uhud_elytra_scanner": {
           "$item_filter": "((#item_id_aux / 65536) = $ks_uhud_elytra_id)",
           "bindings": [
@@ -645,9 +648,6 @@
             }
           ]
         }
-      },
-      {
-        "chestplate_cleaner@ks_uhud.ks_uhud_elytra_cleaner": {}
       },
       {
         "default": {
