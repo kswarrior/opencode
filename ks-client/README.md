@@ -345,7 +345,7 @@ What it is: every potion bottle gets its effect icon drawn on the bottle — nor
 
 How it works:
 - 61 vanilla-path PNG overrides in `textures/items/` (`potion_bottle_<effect>.png`, `potion_bottle_splash_<effect>.png`, `potion_bottle_lingering_<effect>.png`, `potion_bottle_empty.png`), 60× 32×32 + empty 16×16.
-- The `potion_bottle_lingering` array (21 vanilla paths) is registered in `item_texture.json` so the two lingering textures that are not present as files in the validator's vanilla RP folder (fire resistance, water breathing) are linked; the other 40 potion paths override by path. No UI JSON, manifest, subpack or `_global_variables.json` change.
+- The `potion_bottle_lingering` array (21 vanilla paths) is registered in `item_texture.json` so the two lingering textures that are not present as files in the validator's vanilla RP folder (fire resistance, water breathing) are linked; the other 41 potion paths (20 normal, 20 splash, empty) override by path. No UI JSON, manifest, subpack or `_global_variables.json` change.
 - Added to both `texture_list.json` and `textures_list.json` (rebuilt from disk, 1803 entries each).
 - Source: LAZY_LEGEND — Potion + v1.3 (manifest 1.0.1); only the potion PNGs were taken (no manifest, pack icon, checkbox/powder-snow/dressing-room textures or copyright files). See `copyright.txt` entry 26.
 
