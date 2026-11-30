@@ -665,7 +665,7 @@
         "default": {
           "type": "image",
           "alpha": "$ks_uhud_elytra_alpha",
-          "texture": "textures/ui/ks_uhud/elytra",
+          "texture": "#texture",
           "property_bag": {
             "#true": "elytra",
             "#false": "chestplate"
@@ -689,7 +689,7 @@
         "hover": {
           "type": "image",
           "alpha": "$ks_uhud_elytra_alpha",
-          "texture": "textures/ui/ks_uhud/elytra",
+          "texture": "#texture",
           "property_bag": {
             "#true": "elytra",
             "#false": "chestplate"
@@ -714,7 +714,7 @@
           "ignored": "(not $touch)",
           "type": "image",
           "alpha": "$ks_uhud_elytra_alpha",
-          "texture": "textures/ui/ks_uhud/elytra_pressed",
+          "texture": "#texture",
           "property_bag": {
             "#true": "elytra_pressed",
             "#false": "chestplate_pressed"
