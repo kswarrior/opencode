@@ -21,6 +21,31 @@
     "oxidized_copper_door": { "textures": ["textures/items/oxidized_copper_door.png"] },
     "pale_oak_door": { "textures": ["textures/items/pale_oak_door.png"] },
     "warped_door": { "textures": ["textures/items/warped_door.png"] },
-    "weathered_copper_door": { "textures": ["textures/items/weathered_copper_door.png"] }
+    "weathered_copper_door": { "textures": ["textures/items/weathered_copper_door.png"] },
+    "potion_bottle_lingering": {
+      "textures": [
+        "textures/items/potion_bottle_lingering",
+        "textures/items/potion_bottle_lingering_moveSpeed",
+        "textures/items/potion_bottle_lingering_moveSlowdown",
+        "textures/items/potion_bottle_lingering_damageBoost",
+        "textures/items/potion_bottle_lingering_heal",
+        "textures/items/potion_bottle_lingering_harm",
+        "textures/items/potion_bottle_lingering_jump",
+        "textures/items/potion_bottle_lingering_regeneration",
+        "textures/items/potion_bottle_lingering_fireResistance",
+        "textures/items/potion_bottle_lingering_waterBreathing",
+        "textures/items/potion_bottle_lingering_invisibility",
+        "textures/items/potion_bottle_lingering_nightVision",
+        "textures/items/potion_bottle_lingering_weakness",
+        "textures/items/potion_bottle_lingering_poison",
+        "textures/items/potion_bottle_lingering_wither",
+        "textures/items/potion_bottle_lingering_turtleMaster",
+        "textures/items/potion_bottle_lingering_slowFall",
+        "textures/items/potion_bottle_lingering_windCharged",
+        "textures/items/potion_bottle_lingering_weaving",
+        "textures/items/potion_bottle_lingering_oozing",
+        "textures/items/potion_bottle_lingering_infested"
+      ]
+    }
   }
 }
