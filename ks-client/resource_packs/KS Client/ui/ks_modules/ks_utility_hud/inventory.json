@@ -627,6 +627,7 @@
       {
         "elytra_scan@ks_uhud.ks_uhud_elytra_scanner": {
           "$item_filter": "((#item_id_aux / 65536) = $ks_uhud_elytra_id)",
+          "$slot_layer": 4,
           "bindings": [
             {
               "binding_type": "view",
@@ -640,6 +641,7 @@
       {
         "chestplate_scan@ks_uhud.ks_uhud_elytra_scanner": {
           "$item_filter": "(not (#ks_uhud_chestplate_ids - #item_id_class = #ks_uhud_chestplate_ids))",
+          "$slot_layer": 3,
           "bindings": [
             {
               "binding_type": "view",
