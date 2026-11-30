@@ -13,10 +13,10 @@
     "entityTypeResourceCount": 82,
     "behaviorPackAnimationCount": 0,
     "behaviorPackAnimationControllerCount": 0,
-    "overallSize": 4384005,
+    "overallSize": 4383959,
     "fileCounts": 1980,
     "folderCounts": 46,
-    "contentSize": 4384005,
+    "contentSize": 4383959,
     "contentFileCounts": 1980,
     "contentFolderCounts": 46,
     "fileCount": 1980,
@@ -240,10 +240,10 @@
       },
       "userInterface.size": {
         "instanceCount": 32,
-        "total": 224985,
+        "total": 224923,
         "max": 50168,
         "min": 61,
-        "average": 7031
+        "average": 7029
       },
       "userInterface.lines": {
         "instanceCount": 32,
@@ -324,17 +324,17 @@
       },
       "UIGlobalVariables.size": {
         "instanceCount": 1,
-        "total": 5834,
-        "max": 5834,
-        "min": 5834,
-        "average": 5834
+        "total": 5850,
+        "max": 5850,
+        "min": 5850,
+        "average": 5850
       },
       "UIGlobalVariables.lines": {
         "instanceCount": 1,
-        "total": 169,
-        "max": 169,
-        "min": 169,
-        "average": 169
+        "total": 170,
+        "max": 170,
+        "min": 170,
+        "average": 170
       },
       "texture.size": {
         "instanceCount": 1517,
@@ -414,19 +414,19 @@
         "count": 1754
       },
       "textures.uniqueTextureHandlesEstimated": {
-        "count": 106
+        "count": 104
       },
       "textures.uniqueTexturePaths": {
-        "count": 112
+        "count": 110
       },
       "textures.uniqueJSONUITextureReferences": {
         "count": 29
       },
       "textures.uniqueJSONUITexturePaths": {
-        "count": 42
+        "count": 40
       },
       "textures.uniqueJSONUITextureVanillaPaths": {
-        "count": 22
+        "count": 23
       },
       "textures.uniqueEntityTexturePaths": {
         "count": 62
@@ -930,9 +930,9 @@
     "internalProcessingErrorSummary": "",
     "warningSummary": "",
     "testFailSummary": "",
-    "infoGenerationTime": 2803,
-    "endToEndGenerationTime": 3361,
-    "reds": 452557,
+    "infoGenerationTime": 2395,
+    "endToEndGenerationTime": 2976,
+    "reds": 452433,
     "summary": {
       "BASEGAMEVER": {
         "2": {
@@ -1621,7 +1621,7 @@
         "205": {
           "title": "Vanilla Reference",
           "defaultMessage": "Link to vanilla texture item; avoid if possible",
-          "recommendations": 467
+          "recommendations": 470
         }
       },
       "VALFILE": {
@@ -3669,10 +3669,10 @@
       "fs": {
         "size": {
           "instanceCount": 32,
-          "total": 224985,
+          "total": 224923,
           "max": 50168,
           "min": 61,
-          "average": 7031
+          "average": 7029
         },
         "lines": {
           "instanceCount": 32,
@@ -3795,17 +3795,17 @@
       "fs": {
         "size": {
           "instanceCount": 1,
-          "total": 5834,
-          "max": 5834,
-          "min": 5834,
-          "average": 5834
+          "total": 5850,
+          "max": 5850,
+          "min": 5850,
+          "average": 5850
         },
         "lines": {
           "instanceCount": 1,
-          "total": 169,
-          "max": 169,
-          "min": 169,
-          "average": 169
+          "total": 170,
+          "max": 170,
+          "min": 170,
+          "average": 170
         }
       }
     },
@@ -3975,7 +3975,7 @@
       "iTp": 7,
       "gId": "PACKSIZE",
       "gIx": 101,
-      "d": 4384005
+      "d": 4383959
     },
     {
       "iTp": 7,
@@ -3993,7 +3993,7 @@
       "iTp": 7,
       "gId": "PACKSIZE",
       "gIx": 104,
-      "d": 4384005
+      "d": 4383959
     },
     {
       "iTp": 7,
@@ -4860,19 +4860,19 @@
           "count": 1754
         },
         "uniqueTextureHandlesEstimated": {
-          "count": 106
+          "count": 104
         },
         "uniqueTexturePaths": {
-          "count": 112
+          "count": 110
         },
         "uniqueJSONUITextureReferences": {
           "count": 29
         },
         "uniqueJSONUITexturePaths": {
-          "count": 42
+          "count": 40
         },
         "uniqueJSONUITextureVanillaPaths": {
-          "count": 22
+          "count": 23
         },
         "uniqueEntityTexturePaths": {
           "count": 62
@@ -8770,6 +8770,27 @@
       "gIx": 205,
       "p": "/ui/ks_hud_config.json",
       "d": "textures/ui/black"
+    },
+    {
+      "iTp": 6,
+      "gId": "UNLINK",
+      "gIx": 205,
+      "p": "/ui/ks_modules/ks_utility_hud/inventory.json",
+      "d": "#texture"
+    },
+    {
+      "iTp": 6,
+      "gId": "UNLINK",
+      "gIx": 205,
+      "p": "/ui/ks_modules/ks_utility_hud/inventory.json",
+      "d": "#texture"
+    },
+    {
+      "iTp": 6,
+      "gId": "UNLINK",
+      "gIx": 205,
+      "p": "/ui/ks_modules/ks_utility_hud/inventory.json",
+      "d": "#texture"
     },
     {
       "iTp": 6,
