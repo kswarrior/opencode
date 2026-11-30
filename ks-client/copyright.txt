@@ -443,6 +443,22 @@ here. Respect their licenses — get permission before redistributing.
                 ks:health_bar_mode/icon/digits/scale/y, ks:hammer/scale),
                 `animations/health_bar.json`, `animations/mace.animation.json`
 
+26. Potion + — potion bottle icons (normal / splash / lingering)
+    Author : LAZY_LEGEND — Potion + v1.3 (manifest 1.0.1)
+    Source : https://edge.mcpedl.com/files/9453/782/Potion-v1.3.mcpack?ft=e548ce3625adabc95718485409c45a60&bd=5ilc578g5s
+             (staged in ./tmp/merge_potion_v1.3/ for diff; upstream
+              manifest, pack_icon.png, checkbox/powder_snow/
+              dressing_room_capes textures and ©Copyright.txt NOT taken)
+    Note   : © 2026 LAZY_LEGEND — free for personal gameplay; re-upload,
+             modification and distribution on other sites/platforms need
+             explicit permission. Get permission before redistributing.
+             Only the 61 vanilla-path potion bottle PNGs were taken
+             (60× 32×32 + empty 16×16); no owner names, namespaces, paths
+             or UI remain.
+    Now    : `textures/items/potion_bottle_*.png` (61 files,
+             vanilla-path override, no atlas change; added to both
+             `texture_list.json` / `textures_list.json`)
+
 Removed again after merge (no longer in pack, kept here for history):
 - Durability Viewer V-2.5 [RP] — EchoRif/ya_rifat (merged earlier as KS DV; replaced by the full Utility HUD V-1.5 merge in entry 20)
 - Recolourful Containers BE 1.4 LIGHT — Vi_Tul + Ashura (added in v1.3.x, removed by v1.3.4 restore to v1.2.9 contents)
