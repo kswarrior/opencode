@@ -232,7 +232,7 @@ PACK,111,"Info","","Resource Pack Min Engine Version","1.21.130","/manifest.json
 PACK,112,"Info","","Resource Pack Uuid","3cb32de7-ef64-4969-a447-dadba4bf9a8f","/manifest.json",
 PACK,113,"Info","","Resource Pack Manifest",,"/manifest.json",
 PACK,114,"Info","","Resource Pack Name","KS Client","/manifest.json",
-PACK,115,"Info","","Resource Pack Description","KS Client v1.0.9 by KS Warrior","/manifest.json",
+PACK,115,"Info","","Resource Pack Description","KS Client v1.0.11 by KS Warrior","/manifest.json",
 PACK,117,"Info","","Resource Pack Format Version",3,"/manifest.json",
 PACKFILECOUNT,1,"Test success","","Pack File Count completed successfully",,"",
 PACKMETADATA,1,"Test success","","General info completed successfully",,"",

@@ -13,10 +13,10 @@
     "entityTypeResourceCount": 82,
     "behaviorPackAnimationCount": 0,
     "behaviorPackAnimationControllerCount": 0,
-    "overallSize": 4383709,
+    "overallSize": 4383717,
     "fileCounts": 1980,
     "folderCounts": 46,
-    "contentSize": 4383709,
+    "contentSize": 4383717,
     "contentFileCounts": 1980,
     "contentFolderCounts": 46,
     "fileCount": 1980,
@@ -27,7 +27,7 @@
     "minResourcePackMinEngineVersionString": "1.21.130",
     "minResourcePackMinEngineVersion": 11021130,
     "defaultResourcePackName": "KS Client",
-    "defaultResourcePackDescription": "KS Client v1.0.9 by KS Warrior",
+    "defaultResourcePackDescription": "KS Client v1.0.11 by KS Warrior",
     "subpackCount": 0,
     "entityTypeComponents": [],
     "blockTypeComponents": [],
@@ -114,10 +114,10 @@
       },
       "resourcePackManifest.size": {
         "instanceCount": 1,
-        "total": 1479,
-        "max": 1479,
-        "min": 1479,
-        "average": 1479
+        "total": 1483,
+        "max": 1483,
+        "min": 1483,
+        "average": 1483
       },
       "resourcePackManifest.lines": {
         "instanceCount": 1,
@@ -240,7 +240,7 @@
       },
       "userInterface.size": {
         "instanceCount": 32,
-        "total": 224673,
+        "total": 224674,
         "max": 50168,
         "min": 61,
         "average": 7021
@@ -282,10 +282,10 @@
       },
       "languageTranslations.size": {
         "instanceCount": 1,
-        "total": 1384,
-        "max": 1384,
-        "min": 1384,
-        "average": 1384
+        "total": 1387,
+        "max": 1387,
+        "min": 1387,
+        "average": 1387
       },
       "languageTranslations.lines": {
         "instanceCount": 1,
@@ -930,9 +930,9 @@
     "internalProcessingErrorSummary": "",
     "warningSummary": "",
     "testFailSummary": "",
-    "infoGenerationTime": 2378,
-    "endToEndGenerationTime": 2937,
-    "reds": 451933,
+    "infoGenerationTime": 2372,
+    "endToEndGenerationTime": 2935,
+    "reds": 451935,
     "summary": {
       "BASEGAMEVER": {
         "2": {
@@ -3480,10 +3480,10 @@
       "fs": {
         "size": {
           "instanceCount": 1,
-          "total": 1479,
-          "max": 1479,
-          "min": 1479,
-          "average": 1479
+          "total": 1483,
+          "max": 1483,
+          "min": 1483,
+          "average": 1483
         },
         "lines": {
           "instanceCount": 1,
@@ -3669,7 +3669,7 @@
       "fs": {
         "size": {
           "instanceCount": 32,
-          "total": 224673,
+          "total": 224674,
           "max": 50168,
           "min": 61,
           "average": 7021
@@ -3732,10 +3732,10 @@
       "fs": {
         "size": {
           "instanceCount": 1,
-          "total": 1384,
-          "max": 1384,
-          "min": 1384,
-          "average": 1384
+          "total": 1387,
+          "max": 1387,
+          "min": 1387,
+          "average": 1387
         },
         "lines": {
           "instanceCount": 1,
@@ -3936,7 +3936,7 @@
       "gId": "PACK",
       "gIx": 115,
       "p": "/manifest.json",
-      "d": "KS Client v1.0.9 by KS Warrior"
+      "d": "KS Client v1.0.11 by KS Warrior"
     },
     {
       "iTp": 2,
@@ -3975,7 +3975,7 @@
       "iTp": 7,
       "gId": "PACKSIZE",
       "gIx": 101,
-      "d": 4383709
+      "d": 4383717
     },
     {
       "iTp": 7,
@@ -3993,7 +3993,7 @@
       "iTp": 7,
       "gId": "PACKSIZE",
       "gIx": 104,
-      "d": 4383709
+      "d": 4383717
     },
     {
       "iTp": 7,
