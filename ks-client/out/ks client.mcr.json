@@ -930,8 +930,8 @@
     "internalProcessingErrorSummary": "",
     "warningSummary": "",
     "testFailSummary": "",
-    "infoGenerationTime": 2429,
-    "endToEndGenerationTime": 3001,
+    "infoGenerationTime": 2803,
+    "endToEndGenerationTime": 3361,
     "reds": 452557,
     "summary": {
       "BASEGAMEVER": {
