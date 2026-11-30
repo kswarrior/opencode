@@ -1,0 +1,13 @@
+{
+	"recipe_inventory_screen_content": {
+		"modifications": [
+			{
+				"array_name": "controls",
+				"operation": "insert_front",
+				"value": {
+					"utility_inventory_content@ryUI_main.default_screen_content": {}
+				}
+			}
+		]
+	}
+}

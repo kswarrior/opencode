@@ -1,0 +1,47 @@
+{
+  "format_version": 2,
+  "header": {
+    "description": "v1.0.2 §7Rebuild§f MCBE 26.40+ by @§eItzRiyo157§f\n§7A Powerful Texture Pack that adds various QoL features to the Hud with Inventory Overlay.\n§6Read the Curseforge post for details.",
+    "name": "Utility Inventory §7[Inventory Overlay]§f",
+    "uuid": "b373da7f-6a08-42b6-102f-c1a3a290717c",
+    "version": [1, 0, 2],
+    "min_engine_version": [1, 21, 100]
+  },
+  "modules": [
+    {
+      "description": "Created By @ItzRiyo157",
+      "type": "resources",
+      "uuid": "b373da7f-6aa8-42b6-102f-c11aa290717c",
+      "version": [1, 0, 2]
+    }
+  ],
+  "subpacks": [
+    {
+      "folder_name": "default",
+      "name": "Default Inventory Mode",
+      "memory_tier": 0
+    },
+    {
+      "folder_name": "overlay",
+      "name": "Inventory Overlay Mode (Only Support Touch)",
+      "memory_tier": 0
+    }
+  ],
+  "settings": [
+    {
+      "type": "input",
+      "default": "https://discord.gg/n35gR2PXMb",
+      "text": "My Discord Server",
+      "name": "dc"
+    },
+    {
+      "type": "input",
+      "default": "https://youtube.com/@Itzriyo157",
+      "text": "My Youtube Channel",
+      "name": "yt"
+    }
+  ],
+  "metadata": {
+    "authors": [ "itzriyo157" ]
+  }
+}
