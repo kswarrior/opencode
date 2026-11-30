@@ -412,12 +412,17 @@ here. Respect their licenses — get permission before redistributing.
                 `ui/inventory_screen_pocket.json` via
                 `ksui_main.overlay_screen_content`; 14 referenced textures copied to
                 `textures/ui/ks_utility_inventory/`; `$ksui_*` defaults in
-                `ui/_global_variables.json`. Only the inventory UI was
-                merged: the source armor display, elytra swapper,
-                fast-totem button, offhand slot, quick buttons,
-                equip/unequip helpers, subpacks, HUD screen edits, pack
-                icon, manifest and README were not taken. The overlay's
-                Armor Display toggle is wired to KS Client's existing
+                `ui/_global_variables.json`. The inventory UI was
+                merged; the source armor display, fast-totem button,
+                offhand slot, quick buttons, equip/unequip helpers,
+                subpacks, HUD screen edits, pack icon, manifest and
+                README were not taken. The source elytra-swapper
+                behavior was reimplemented in
+                `ks_uhud.ks_uhud_fast_elytra`, and its quick-button
+                frames plus 16x16 elytra/chestplate icons were used to
+                build new 22x22 `textures/ui/ks_uhud/elytra*.png` and
+                `chestplate*.png` composites. The overlay's Armor
+                Display toggle is wired to KS Client's existing
                 `ks_uhud.ks_uhud_item_durability` armor panel.
 
 25. In-Game Pack Settings (manifest v3 format + Molang pack-setting query pattern)
