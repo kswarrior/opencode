@@ -54,7 +54,7 @@
 | 16 | Full Vanilla Texture Override | vanilla-resampled | `atlas.terrain` = 1322 entries in `terrain_texture.json` (`textures/blocks/` = 1309 PNGs + hopper_outside/ 4 + hopper_top/ 12 BlockTrace, `textures/ui/` = 233 PNGs incl. chat art + 14 `ks_uhud` Utility HUD icons + 14 `ks_utility_inventory` assets + Baku transparent set), door item icons registered in `atlas.items` (mace + 17 doors), environment (clouds/sun/moon/rain/snow/end sky + `overworld_cubemap/`, `destroy_stage_0-9`), colormap, misc, `health_bar/` (62 files) |
 | 17 | Clear Chat Screen | KS Client | Transparent chat: hidden background, overlay text shade, autocomplete/tab buttons (`ui/chat_screen.json` vanilla override + `ks_chat_tweaks`, always on) |
 | 18 | Health Bar (Always Display) | KS Client | Billboard bars + numeric HP over all 81 mobs + players (82 entities), always visible by default; Pack Settings can switch to only-when-hurt/off, hide heart/HP digits, resize and move it; merged at top level, no subpack |
-| 19 | 3D Hammer | KS Client | Getting Over It style 3D hammer (hold + inventory model, `attachables/mace.attachable.json`, `atlas.items` entry, default on; Pack Settings can hide/resize it) |
+| 19 | 3D Hammer | KS Client | The Bone Breaker style 3D mace (Kareo Gamerz 3D Mace HD+ hold + inventory model, `attachables/mace.attachable.json`, `atlas.items` entry, default on; Pack Settings can hide/resize it) |
 | 20 | Status Readout (Top Left) | KS Client | Stacked readout — client version + position — top-left corner, always on (`ui/fps_hud.json` + `root_panel` hook, no subpack; `entity/player.json` carries health-bar only, no FPS digits) |
 | 21 | BlockTrace Selective (trapped + hopper) | FrostAlpha BlockTrace | Trapped chest only (`entity/chest/trapped` + `trapped_double`, + legacy `entity/trapped*`); directional hopper (`hopper_outside` left/right + powered, `hopper_top` down/up/north/south/west/east + powered via `blocks.json` + `terrain_texture.json`). Normal / double-normal / ender / ores NOT taken — vanilla kept |
 | 22 | Bow Draw Indicators | ZenXveda Ultimate PvP Pro v1.8.9 (selective) | Draw-stage bow art (`textures/items/bow_pulling_0/1/2.png`, vanilla-path override, no atlas change), always on |
@@ -211,7 +211,7 @@ In-game: look at any mob or player → bar + HP digits above head; defaults matc
 
 ### 2.14 3D Hammer (KS Client: `attachables/`, `animations/`, `models/`, `textures/`)
 
-What it is: Getting Over It style 3D hammer for the mace slot — hold pose + inventory icon (default on; Pack Settings §2.22 can hide it or resize it).
+What it is: The Bone Breaker style 3D mace for the mace slot (Kareo Gamerz 3D Mace HD+ `kareo_gamerz2` model) — hold pose + inventory icon (default on; Pack Settings §2.22 can hide it or resize it).
 
 How it works:
 - `attachables/mace.attachable.json` (`minecraft:mace`): `entity_alphatest` (+ glint) materials, `geometry.mace`, `animation.mace.first/third_person_hold` wired by `c.is_first_person`, `controller.render.item_default`.
