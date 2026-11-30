@@ -274,7 +274,7 @@
       {
         "action_button": {
           "type": "button",
-          "layer": 3,
+          "layer": "$slot_layer",
           "size": "$ks_uhud_elytra_size",
           "anchor_from": "top_left",
           "anchor_to": "top_left",
@@ -574,6 +574,7 @@
     "anchor_from": "top_left",
     "anchor_to": "top_left",
     "$item_filter|default": "((#item_id_aux / 65536) = $ks_uhud_elytra_id)",
+    "$slot_layer|default": 3,
     "controls": [
       {
         "inv_slots@ks_uhud.ks_uhud_elytra_inv_slots": {}
