@@ -56,8 +56,17 @@ being published; never bulk-delete other versions.
 - Alias: `ksmcpe`
 - Certificate SHA-256:
   `8e69a2842dcc3acb26f1423a5e9a5317c4b911c939d3aad644ece2b5234e6315`
+  (recorded for the published 1.0.14/1.0.15 assets)
 - Certificate SHA-1:
   `737ede4c23bceaf2562f6ccbb498a41c1ad70e12`
+
+Workspace caveat: the keystore currently checked into this workspace signs
+with certificate SHA-256
+`8993bf49b20176785b55cd0fa567d226d30b389b37c715f0d22765e4831b586c`
+and that is the key used by the checked-in `release/*.apk` assets. Verify
+the actual keystore with `keytool`/`apksigner` before publishing, and warn
+the user if it does not match the fingerprint of the published build they
+expect users to upgrade from.
 
 This key replaced the missing `1.0.12`/`1.0.13` key. Installs from `1.0.13`
 and older cannot update in place to `1.0.14` or later; users must uninstall
