@@ -12,4 +12,7 @@ versionInfo:
 resourcesInfo:
   packageId: 127
 doNotCompress:
+- arsc
+- dex
+- gif
 - png

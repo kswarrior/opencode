@@ -162,7 +162,7 @@ if [ "$DEX_NAME" != "classes.dex" ]; then
 fi
 (
     cd "$UI_DEX"
-    zip -q -u "$UNSIGNED" "$DEX_NAME"
+    zip -q -0 -u "$UNSIGNED" "$DEX_NAME"
 )
 
 log "aligning"
@@ -238,6 +238,8 @@ printf '%s\n' "$BADGING" | grep -q "launchable-activity: name='com.ks.android.mc
 unzip -l "$OUTPUT" > "$WORKDIR/zip-list.txt"
 grep -q "$DEX_NAME" "$WORKDIR/zip-list.txt" \
     || die "KS UI dex $DEX_NAME missing"
+unzip -lv "$OUTPUT" | grep -E '[[:space:]]resources\.arsc$' | grep -q 'Stored' \
+    || die "resources.arsc must be uncompressed (Stored)"
 unzip -p "$OUTPUT" "$DEX_NAME" | strings > "$WORKDIR/ui-dex-strings.txt"
 grep -q 'HomeActivity' "$WORKDIR/ui-dex-strings.txt" \
     || die "HomeActivity missing from $DEX_NAME"
