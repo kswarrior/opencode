@@ -5,7 +5,14 @@ description: Use when publishing, replacing, or verifying KS MCPL (KS MCPE Launc
 
 # KS MCPL release
 
-> Product name is now **KS MCPL** (app label "KS MPL", package `com.ks.android.mcpe.launcher`). New release assets use the `KS-MCPL-<version>.apk` naming; older assets keep the legacy `KS-MCPE-Launcher-<version>.apk` names.
+> Product name is now **KS MCPL** (app label "KS MCPL", package `com.ks.android.mcpe.launcher`). New release assets use the `KS-MCPL-<version>.apk` naming; older assets keep the legacy `KS-MCPE-Launcher-<version>.apk` names.
+>
+> **Workspace status:** `app/source` now builds the UI-only start screen as
+> `KS-MCPL-2.0.0.apk` (versionCode `20000`, no native libraries). The 1.0.x
+> assets below are the last published hybrid builds from the tree now
+> archived under `app/old`. Do not publish 2.0.0 until the user explicitly
+> asks; check its signer against the installed 1.0.15 build first, because
+> an update with a different key requires an uninstall.
 
 Builds are published to:
 
