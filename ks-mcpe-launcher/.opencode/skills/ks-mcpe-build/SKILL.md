@@ -8,10 +8,11 @@ description: Use when building, rebuilding, patching, signing, or verifying the 
 The project now has two trees:
 
 - `app/source` - the **new app** (`2.0.0`, versionCode `20000`). It is a
-  standalone UI-only build that keeps the KS Start screen: LoadingActivity,
-  HomeActivity, and LaunchingActivity, plus the KS resources and the local 3D
-  skin viewer. It has no LeviLauncher engine, no native libraries, and no
-  engine pages.
+  standalone KS Start build with LoadingActivity, HomeActivity,
+  LaunchingActivity, InstallationActivity, and StorageActivity, plus the KS
+  resources and local 3D skin viewer. Minecraft is launched through its own
+  Play-installed activity; no LeviLauncher engine, native libraries, or engine
+  pages are bundled.
 - `app/old` - the **archived 1.0.15 hybrid** (LeviLauncher 1.7.1 engine plus
   KS UI). Keep it for reference. Never build or publish it unless the user
   explicitly asks; `app/build.sh` always builds `app/source`.
@@ -49,16 +50,18 @@ Requirements: Java 21+, Python 3, curl, zip, Android build-tools (`aapt2`,
 
 ## Workspace layout
 
-- `app/source/AndroidManifest.xml` - three KS activities only; LoadingActivity
-  is the launcher.
+- `app/source/AndroidManifest.xml` - five KS activities; LoadingActivity is
+  the launcher. Home, Launching, Installation, and Storage are not exported.
 - `app/source/res` - only the `ks_` resources: layouts (`ks_activity_*`,
   `ks_sign_in_dialog`, `ks_account_*`), drawables, launcher icon, colors,
   strings, and `KsTheme`.
 - `app/source/ui-src` - the KS Java UI (`BaseActivity`, `LoadingActivity`,
-  `HomeActivity`, `LaunchingActivity`, `GameLauncher`, `Res`,
-  `EngineLauncher`). `GameLauncher` starts the installed
-  Minecraft via a plain Android activity launch; `EngineLauncher` is only a
-  fallback bridge for the optional feature pages.
+  `HomeActivity`, `LaunchingActivity`, `InstallationActivity`,
+  `StorageActivity`, `MinecraftInstallation`, `PlayStore`, `StorageManager`,
+  `GameLauncher`, `Res`). `MinecraftInstallation` requires the Google Play
+  installer and certificate continuity; `GameLauncher` starts the installed
+  Minecraft via a plain Android activity launch; `StorageManager` manages the
+  app-private worlds/add-ons/backups library.
 - `app/source/smali_classes2` - `com/mio/skin` (3D preview),
   `com/tungsten/fclcore/util/skin` (skin normalization), and the Kotlin
   standard library. Copied from the archive; do not edit unless fixing the
@@ -101,27 +104,26 @@ Requirements: Java 21+, Python 3, curl, zip, Android build-tools (`aapt2`,
 ## Launch behavior
 
 `GameLauncher` is the app's own launch path and does **not** load, hook, or
-host the game runtime. It resolves `com.mojang.minecraftpe` with
-`PackageManager`, then uses `getLaunchIntentForPackage` (falling back to the
-leanback intent and a `MAIN`/`LAUNCHER` activity query) and starts that
+host the game runtime. `MinecraftInstallation` requires the
+`com.android.vending` installer, reads the signing certificate, and checks an
+optional build-time pin (`ks_mc_cert_pins`, empty by default) or the local Play
+certificate history (`SharedPreferences` `ks_mc_verification` / `cert_pins`).
+On success, `GameLauncher` uses `getLaunchIntentForPackage` (falling back to
+the leanback intent and a `MAIN`/`LAUNCHER` activity query) and starts that
 activity. Minecraft therefore runs in its own process. The manifest must keep
-the `<queries><package android:name="com.mojang.minecraftpe" /></queries>`
-entry so Android 11+ package visibility works.
+both `<queries><package .../></queries>` entries for `com.mojang.minecraftpe`
+and `com.android.vending` so Android 11+ package visibility works.
 
-`EngineLauncher` is kept only as an optional reflection bridge for the
-archived feature pages:
+The home primary action is dynamic: missing game -> GET MINECRAFT (Play);
+verified + launchable -> LAUNCH; otherwise REVIEW -> InstallationActivity.
+CONTENT opens StorageActivity worlds, MODS opens add-ons, INSTANCES opens
+installation details, and SETTINGS opens a dialog. Sign-in shows an
+unavailable message because the archived account classes are not bundled.
+Do not re-add the archived engine unless the user explicitly asks.
 
-```
-VersionManager.get(Context)
-  -> loadAllVersions()
-  -> getSelectedVersion()
-```
-
-Those classes are not bundled, so `isAvailable()` returns `false` and only
-the engine-backed home buttons (CONTENT, MODS, INSTANCES, SETTINGS) show
-their existing error toasts. Skin import, emotes, and the 3D preview work
-locally. Do not re-add the archived engine unless the user explicitly asks;
-an in-app game runtime is a separate, much larger project.
+The KS library lives at `filesDir/ks_storage/{worlds,addons,backups}`; it is
+not Minecraft's live private data. Imports/exports use SAF document pickers,
+and `.ksbackup` files are ZIPs of the KS library only.
 
 ## Verify a build
 
@@ -140,8 +142,9 @@ Expected:
 - Package `com.ks.android.mcpe.launcher`, versionName `2.0.0`, versionCode
   `20000`, launcher `com.ks.android.mcpe.launcher.LoadingActivity`.
 - `classes.dex` contains `HomeActivity`, `LoadingActivity`,
-  `LaunchingActivity`, and `GameLauncher`; `classes2.dex` contains
-  `SkinViewer` and `NormalizedSkin`.
+  `LaunchingActivity`, `InstallationActivity`, `StorageActivity`,
+  `MinecraftInstallation`, and `GameLauncher`; `classes2.dex` contains
+  `SkinViewer` and `NormalizedSkin`. `EngineLauncher` must be absent.
 - No `lib/` directory is required.
 - `resources.arsc` is `Stored` (uncompressed) and 4-byte aligned. A deflated
   `resources.arsc` makes Android reject the APK with
@@ -164,7 +167,8 @@ unzip -p "$APK" classes2.dex | strings | grep -q SkinViewer
   the archived engine tree back in without an explicit task.
 - Keep `app/old` intact as the reference for the previous hybrid.
 - Keep the `ks_` resource prefix and the `Res` name resolution
-  (`ks_` + layout/id/string/drawable name).
+  (`ks_` + layout/id/string/drawable name). Do not pass an already-prefixed
+  ID name to `Res.view`/`Res.layout`; it adds `ks_` itself.
 - Do not rename or delete the skin viewer smali packages or their Kotlin
   dependencies; the home layout inflates `com.mio.skin.SkinViewer` by name.
 - Keep the signing key stable between releases. If the keystore fingerprint

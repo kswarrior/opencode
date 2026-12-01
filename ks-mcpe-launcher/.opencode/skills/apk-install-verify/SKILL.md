@@ -6,8 +6,9 @@ description: Use when installing or testing the KS MCPL APK (com.ks.android.mcpe
 # APK install and device verification
 
 Current package: `com.ks.android.mcpe.launcher`, new app version `2.0.0`
-(versionCode `20000`). It is the UI-only KS Start build with no native
-libraries, so it installs on any ABI.
+(versionCode `20000`). It is the KS Start build with no native libraries, so
+it installs on any ABI. It verifies the Play-installed Minecraft package and
+launches it externally; it does not bundle the game.
 
 The archived 1.0.15 hybrid under `app/old` used the same package and was
 `arm64-v8a` only. Do not confuse its APKs (`KS-MCPE-Launcher-*` /
@@ -76,26 +77,36 @@ Expected flow:
 1. `com.ks.android.mcpe.launcher/.LoadingActivity`
 2. `com.ks.android.mcpe.launcher/.HomeActivity` after the progress animation
 3. `com.ks.android.mcpe.launcher/.LaunchingActivity` when LAUNCH is tapped
+4. `com.ks.android.mcpe.launcher/.InstallationActivity` from REVIEW/INSTANCES
+5. `com.ks.android.mcpe.launcher/.StorageActivity` from CONTENT/MODS/settings
 
 A live PID and a resumed KS activity, with no `FATAL EXCEPTION`, means the
 app boots. Watch `KsHome` for 3D-viewer reflection errors: the home page must
 still render if the viewer fails, but a missing `com.mio.skin.*` class would
-mean the copied dex is incomplete.
+mean the copied dex is incomplete. The home status pill must resolve
+`ks_home_game_status`; `InstallationActivity` resolves IDs through `Res` and
+must not pass `ks_` itself.
 
 ## Testing LAUNCH
 
-`LaunchingActivity` checks for `com.mojang.minecraftpe`, then `GameLauncher`
-starts the game's own launcher activity. Expected:
+`LaunchingActivity` calls `MinecraftInstallation.inspect`, then
+`GameLauncher` rechecks and starts the game's own launcher activity. Expected:
 
-- Minecraft not installed -> missing-installation screen.
-- Minecraft installed -> KS shows "MINECRAFT LAUNCHED" and Minecraft opens in
-  its own process/task. This is a direct launch, not in-app hosting, so do not
-  expect the KS UI (or the game) to appear embedded in one process.
-- Minecraft installed but no launchable activity -> launch-failed screen.
+- Minecraft not installed -> missing-installation screen with OPEN PLAY STORE.
+- Installed by Google Play and certificate-accepted -> KS shows "MINECRAFT
+  LAUNCHED" and Minecraft opens in its own process/task.
+- Sideloaded, certificate mismatch, or unreadable certificate -> LAUNCH
+  BLOCKED with OPEN PLAY STORE.
+- Installed/verified but no launchable activity -> LAUNCH FAILED with VIEW
+  INSTALLATION.
 
-Verify the foreground package changes to `com.mojang.minecraftpe`; the KS
-process may remain alive behind it. CONTENT/MODS/INSTANCES/SETTINGS still
-show error toasts because their engine activities are not bundled.
+This is a direct launch, not in-app hosting, so do not expect the KS UI or the
+game to appear embedded in one process. Verify the foreground package changes
+to `com.mojang.minecraftpe`; the KS process may remain alive behind it.
+CONTENT/MODS now open the KS worlds/add-ons library; INSTANCES opens
+InstallationActivity; SETTINGS opens a dialog. Sign-in reports that the
+account manager is unavailable. There is no official build-time certificate
+pin by default: Play source plus local certificate continuity is the policy.
 
 ## Diagnosing install failures
 
@@ -107,7 +118,7 @@ show error toasts because their engine activities are not bundled.
 | `INSTALL_FAILED_INVALID_APK` | Corrupt or misaligned APK | Rebuild; `zipalign -f -p 4`; re-sign |
 | "There was a problem parsing the package" / `INSTALL_PARSE_FAILED_RESOURCES_ARSC_COMPRESSED` | `resources.arsc` was deflated | Keep `arsc` in `apktool.yml` `doNotCompress` and rebuild |
 | `INSTALL_PARSE_FAILED_NO_CERTIFICATES` | Unsigned or broken signature | Re-sign with `apksigner` (v1+v2+v3) |
-| `INSTALL_FAILED_INSUFFICIENT_STORAGE` | No space | Free space; the new APK is under 1 MB |
+| `INSTALL_FAILED_INSUFFICIENT_STORAGE` | No space | Free space; the new APK is about 2 MB |
 
 ## With the mobile-mcp server
 
