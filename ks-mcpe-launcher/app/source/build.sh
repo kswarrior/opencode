@@ -6,8 +6,9 @@ set -euo pipefail
 #     Kotlin standard library it needs) are packaged by apktool.
 #   * ui-src supplies the KS Java UI (Loading, Home, Launching), compiled into
 #     an extra classesN.dex and injected into the APK.
-#   * The LeviLauncher launch engine is not part of this app; engine bridge
-#     classes stay available so the start flow fails gracefully on device.
+#   * Launching is a direct Android activity launch of the installed Minecraft
+#     (GameLauncher); the game runs in its own process. The LeviLauncher engine
+#     is not part of this app and is not copied.
 #
 # Requirements: Java 21+, Python 3, curl, zip, Android SDK build-tools.
 

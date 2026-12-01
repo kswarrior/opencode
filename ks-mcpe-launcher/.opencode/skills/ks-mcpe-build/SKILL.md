@@ -1,6 +1,6 @@
 ---
 name: ks-mcpe-build
-description: Use when building, rebuilding, patching, signing, or verifying the KS MCPL APK (com.ks.android.mcpe.launcher), including the new UI-only KS Start screen in app/source, the archived LeviLauncher 1.7.1 hybrid in app/old, classes3.dex injection, zipalign, and apksigner checks. Trigger on ks-mcpe-launcher, app/build.sh, app/source, KS MCPL 2.0.0, com.ks.android.mcpe.launcher, or hybrid/archive work in this repository.
+description: Use when building, rebuilding, patching, signing, or verifying the KS MCPL APK (com.ks.android.mcpe.launcher), including the new UI-only KS Start screen in app/source, the direct Minecraft launch in GameLauncher, the archived LeviLauncher 1.7.1 hybrid in app/old, dex injection, zipalign, and apksigner checks. Trigger on ks-mcpe-launcher, app/build.sh, app/source, KS MCPL 2.0.0, com.ks.android.mcpe.launcher, or hybrid/archive work in this repository.
 ---
 
 # KS MCPL build
