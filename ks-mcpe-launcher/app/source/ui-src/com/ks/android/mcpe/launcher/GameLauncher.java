@@ -2,9 +2,7 @@ package com.ks.android.mcpe.launcher;
 
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
-import android.content.Context;
 import android.content.Intent;
-import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.os.SystemClock;
 import android.util.Log;
@@ -51,15 +49,6 @@ final class GameLauncher {
     }
 
     private GameLauncher() {
-    }
-
-    static boolean isInstalled(Context context) {
-        try {
-            context.getPackageManager().getPackageInfo(MINECRAFT_PACKAGE, 0);
-            return true;
-        } catch (PackageManager.NameNotFoundException notFound) {
-            return false;
-        }
     }
 
     static String runtimeAbi() {
@@ -169,11 +158,6 @@ final class GameLauncher {
             default:
                 return "Minecraft launch was blocked";
         }
-    }
-
-    private static String versionName(PackageInfo info) {
-        return info.versionName == null || info.versionName.isEmpty()
-                ? "unknown" : info.versionName;
     }
 
     private static void step(StepListener listener, int step) {
