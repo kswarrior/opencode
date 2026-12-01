@@ -56,7 +56,7 @@ Requirements: Java 21+, Python 3, curl, zip, Android build-tools (`aapt2`,
   strings, and `KsTheme`.
 - `app/source/ui-src` - the KS Java UI (`BaseActivity`, `LoadingActivity`,
   `HomeActivity`, `LaunchingActivity`, `GameLauncher`, `Res`,
-  `EngineLauncher`, `SkinApplier`). `GameLauncher` starts the installed
+  `EngineLauncher`). `GameLauncher` starts the installed
   Minecraft via a plain Android activity launch; `EngineLauncher` is only a
   fallback bridge for the optional feature pages.
 - `app/source/smali_classes2` - `com/mio/skin` (3D preview),
