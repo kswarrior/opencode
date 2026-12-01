@@ -1,63 +1,63 @@
 ---
 name: apk-install-verify
-description: Use when installing or testing the KS MCPE Launcher APK on an Android emulator or device, reproducing "app not installed" reports, or interpreting INSTALL_FAILED_* errors for this project. Covers side-by-side install with LeviLauncher, the arm64-only constraint, launching the Java UI, and logcat checks.
+description: Use when installing or testing the KS MCPL APK (com.ks.android.mcpe.launcher) on an Android emulator or device, reproducing "app not installed" reports, or interpreting INSTALL_FAILED_* errors for this project. Covers the UI-only 2.0.0 start screens, the archived 1.0.15 hybrid, dex layout, and logcat checks.
 ---
 
 # APK install and device verification
 
-Current package: `com.ks.android.mcpe.launcher` (hybrid build, version `1.0.1`).
-The original LeviLauncher package is `org.levimc.launcher`; the archived 1.1.5
-KS clone used `com.ks.mcpe.launcher`. Do not mix them up.
+Current package: `com.ks.android.mcpe.launcher`, new app version `2.0.0`
+(versionCode `20000`). It is the UI-only KS Start build with no native
+libraries, so it installs on any ABI.
 
-The hybrid APK contains only `arm64-v8a` native libraries. An x86_64 emulator
-normally cannot install it (`INSTALL_FAILED_NO_MATCHING_ABIS`). Use an arm64
-physical device, an arm64 host/emulator, or an emulator with working ARM
-translation. Static checks are still mandatory before publishing.
-
-No device was attached to the build runner used for `1.0.1`; that build has
-only been statically verified.
+The archived 1.0.15 hybrid under `app/old` used the same package and was
+`arm64-v8a` only. Do not confuse its APKs (`KS-MCPE-Launcher-*` /
+`KS-MCPL-1.0.*`) with the new `KS-MCPL-2.0.0.apk`.
 
 ## Pre-install checks
 
 ```bash
 BT=/usr/local/lib/android/sdk/build-tools/37.0.0
-APK=ks-mcpe-launcher/release/KS-MCPE-Launcher-1.0.1.apk
+APK=ks-mcpe-launcher/release/KS-MCPL-2.0.0.apk
 
 $BT/aapt2 dump badging "$APK" | head -8
 $BT/zipalign -c -p 4 "$APK"
 $BT/apksigner verify --print-certs "$APK" | head -5
-unzip -l "$APK" | grep -E 'classes[23]?\.dex|lib/arm64-v8a/libgxcore.so'
-sha256sum -c "$APK.sha256"
+unzip -l "$APK" | grep -E 'classes[0-9]*\.dex|assets/img/alex\.png'
+sha256sum -c "$APK.sha256"   # run from ks-mcpe-launcher/release
 ```
 
-Expected: package `com.ks.android.mcpe.launcher`, versionCode `10001`,
-versionName `1.0.1`, minSdk 28, targetSdk 35, signer SHA-256
-`b96de202630add26d6f4e23df2fc15b1de9e727f2ba82d40b85c46708be9ae98`.
+Expected: package `com.ks.android.mcpe.launcher`, versionCode `20000`,
+versionName `2.0.0`, minSdk 28, targetSdk 35, launcher
+`com.ks.android.mcpe.launcher.LoadingActivity`, dex files `classes.dex` (KS
+UI) and `classes2.dex` (skin viewer/Kotlin), no `lib/` directory.
+
+The signing certificate is whatever `release/signing/ks-mcpe.keystore`
+contains; in this workspace it is SHA-256
+`8993bf49b20176785b55cd0fa567d226d30b389b37c715f0d22765e4831b586c`,
+the same key that signed the checked-in `release/*.apk` assets. Confirm with
+`apksigner`/`keytool` before reporting an upgrade failure.
 
 ## Install test
-
-Install the original LeviLauncher first when testing side-by-side behavior,
-then the KS APK. This catches signature-permission and provider-authority
-collisions.
 
 ```bash
 ADB=/usr/local/lib/android/sdk/platform-tools/adb
 $ADB devices
-$ADB install -r /path/to/LeviLauncher-v1.7.1-release.apk
-$ADB install -r ks-mcpe-launcher/release/KS-MCPE-Launcher-1.0.1.apk
-$ADB shell pm list packages | grep -E 'levimc|ks\.android\.mcpe'
+$ADB install -r ks-mcpe-launcher/release/KS-MCPL-2.0.0.apk
+$ADB shell pm list packages | grep 'ks\.android\.mcpe'
 ```
 
-Both installs must print `Success`.
-
-If `1.0.0` is installed, `1.0.1` has a different signing key. Uninstall first:
+If an older KS build is installed with a different signing key, the install
+fails with `INSTALL_FAILED_UPDATE_INCOMPATIBLE`. Uninstall the old package
+first and warn that this may delete launcher data:
 
 ```bash
 $ADB uninstall com.ks.android.mcpe.launcher
-$ADB install ks-mcpe-launcher/release/KS-MCPE-Launcher-1.0.1.apk
+$ADB install ks-mcpe-launcher/release/KS-MCPL-2.0.0.apk
 ```
 
-Uninstalling may delete launcher data and settings. Warn the user.
+To test side-by-side with the original LeviLauncher, install
+`org.levimc.launcher` first; the new manifest has no providers or signature
+permissions, so collisions are not expected.
 
 ## Launch test
 
@@ -65,54 +65,44 @@ Uninstalling may delete launcher data and settings. Warn the user.
 $ADB logcat -c
 $ADB shell monkey -p com.ks.android.mcpe.launcher \
   -c android.intent.category.LAUNCHER 1
-sleep 20
+sleep 12
 $ADB shell pidof com.ks.android.mcpe.launcher
 $ADB shell dumpsys activity activities | grep -E 'mResumedActivity' | head -1
-$ADB logcat -d | grep -E 'FATAL EXCEPTION|AndroidRuntime|KsEngineLauncher|KsLaunchingActivity' | head -80
+$ADB logcat -d | grep -E 'FATAL EXCEPTION|AndroidRuntime|KsHome|KsLaunchingActivity' | head -80
 ```
 
 Expected flow:
 
 1. `com.ks.android.mcpe.launcher/.LoadingActivity`
-2. `com.ks.android.mcpe.launcher/.HomeActivity` after loading
+2. `com.ks.android.mcpe.launcher/.HomeActivity` after the progress animation
 3. `com.ks.android.mcpe.launcher/.LaunchingActivity` when LAUNCH is tapped
 
 A live PID and a resumed KS activity, with no `FATAL EXCEPTION`, means the
-hybrid app boots.
+app boots. Watch `KsHome` for 3D-viewer reflection errors: the home page must
+still render if the viewer fails, but a missing `com.mio.skin.*` class would
+mean the copied dex is incomplete.
 
 ## Testing LAUNCH
 
-`LaunchingActivity` checks for `com.mojang.minecraftpe` before calling the
-engine. To exercise the engine path:
+`LaunchingActivity` checks for `com.mojang.minecraftpe`, then for the
+LeviLauncher engine. This build has no engine, so the expected result is:
 
-1. Install a legitimate Minecraft Bedrock build for `arm64-v8a`.
-2. Ensure its package is visible to the launcher (`pm list packages`).
-3. Tap LAUNCH and watch for `MinecraftLoadingActivity`, then the game.
+- Minecraft not installed -> missing-installation screen.
+- Minecraft installed -> "launch engine is missing" failure screen.
 
-If Minecraft is not installed, the expected result is the missing-installation
-screen, not a crash. That still verifies the UI path but not the engine.
-
-Without Minecraft, check the engine bridge statically instead:
-
-```bash
-unzip -p "$APK" classes3.dex >/tmp/classes3.dex
-# baksmali/decode the APK and confirm EngineLauncher references:
-# VersionManager.get, loadAllVersions, getSelectedVersion,
-# MinecraftLauncher.<init>(Context), launch(Intent, GameVersion, Callback)
-```
+Both are correct and must not crash. CONTENT/MODS/INSTANCES/SETTINGS/sign-in
+also show error toasts because their engine activities are not bundled.
 
 ## Diagnosing install failures
 
 | Error | Likely cause | Fix |
 | --- | --- | --- |
-| `INSTALL_FAILED_NO_MATCHING_ABIS` | APK is `arm64-v8a` only; device/emulator is x86_64 | Use an arm64 device or ARM-translation emulator |
-| `INSTALL_FAILED_UPDATE_INCOMPATIBLE` | Different signing key, e.g. `1.0.0` -> `1.0.1` | Uninstall the old package first; warn about data loss |
+| `INSTALL_FAILED_NO_MATCHING_ABIS` | Wrong APK; the archived hybrid is arm64-only | Install `KS-MCPL-2.0.0.apk` (universal) or use an arm64 device |
+| `INSTALL_FAILED_UPDATE_INCOMPATIBLE` | Old KS build signed with another key | Uninstall the old package first; warn about data loss |
 | `INSTALL_FAILED_VERSION_DOWNGRADE` | Lower versionCode than installed | Install a higher versionCode or uninstall |
-| `INSTALL_FAILED_DUPLICATE_PERMISSION` | Signature permission still uses `org.levimc.launcher` while the original is installed | Rebuild from the patched tree; check `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` in the manifest |
-| `INSTALL_FAILED_CONFLICTING_PROVIDER` | Provider authority not renamed | Check all `android:authorities` use `com.ks.android.mcpe.launcher` |
 | `INSTALL_FAILED_INVALID_APK` | Corrupt or misaligned APK | Rebuild; `zipalign -f -p 4`; re-sign |
 | `INSTALL_PARSE_FAILED_NO_CERTIFICATES` | Unsigned or broken signature | Re-sign with `apksigner` (v1+v2+v3) |
-| `INSTALL_FAILED_INSUFFICIENT_STORAGE` | No space | Free space; the APK is ~36 MB |
+| `INSTALL_FAILED_INSUFFICIENT_STORAGE` | No space | Free space; the new APK is under 1 MB |
 
 ## With the mobile-mcp server
 
