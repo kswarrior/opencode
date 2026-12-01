@@ -256,13 +256,22 @@ grep -q "$DEX_NAME" "$WORKDIR/zip-list.txt" \
 unzip -lv "$OUTPUT" | grep -E '[[:space:]]resources\.arsc$' | grep -q 'Stored' \
     || die "resources.arsc must be uncompressed (Stored)"
 unzip -p "$OUTPUT" "$DEX_NAME" | strings > "$WORKDIR/ui-dex-strings.txt"
-grep -q 'HomeActivity' "$WORKDIR/ui-dex-strings.txt" \
-    || die "HomeActivity missing from $DEX_NAME"
+for symbol in HomeActivity LaunchingActivity EngineLauncher InstallationActivity StorageActivity; do
+    grep -q "$symbol" "$WORKDIR/ui-dex-strings.txt" \
+        || die "$symbol missing from $DEX_NAME"
+done
+unzip -p "$OUTPUT" classes.dex | strings > "$WORKDIR/engine-dex-strings.txt"
+for symbol in MinecraftLauncher MinecraftLoadingActivity MinecraftActivity LauncherApplication; do
+    grep -q "$symbol" "$WORKDIR/engine-dex-strings.txt" \
+        || die "$symbol missing from classes.dex"
+done
 unzip -p "$OUTPUT" classes2.dex | strings > "$WORKDIR/skin-dex-strings.txt"
 grep -q 'SkinViewer' "$WORKDIR/skin-dex-strings.txt" \
     || die "SkinViewer missing from classes2.dex"
 grep -q 'NormalizedSkin' "$WORKDIR/skin-dex-strings.txt" \
     || die "NormalizedSkin missing from classes2.dex"
+grep -q 'lib/arm64-v8a/libpreloader.so' "$WORKDIR/zip-list.txt" \
+    || die "libpreloader.so missing from APK"
 
 log "built $OUTPUT"
 log "sha256 $(cut -d ' ' -f 1 "$OUTPUT.sha256")"

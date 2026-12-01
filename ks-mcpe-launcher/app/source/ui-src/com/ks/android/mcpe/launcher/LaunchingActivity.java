@@ -24,6 +24,7 @@ import java.util.Locale;
 public class LaunchingActivity extends BaseActivity {
 
     private static final String TAG = "KsLaunchingActivity";
+    private static final String MINECRAFT_PACKAGE = "com.mojang.minecraftpe";
     private static final long CHECK_DELAY_MS = 300L;
     private static final long START_DELAY_MS = 250L;
     private static final int MAX_LOG_LINES = 64;
