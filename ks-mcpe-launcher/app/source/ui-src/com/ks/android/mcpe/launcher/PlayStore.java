@@ -1,7 +1,6 @@
 package com.ks.android.mcpe.launcher;
 
 import android.app.Activity;
-import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.net.Uri;
 import android.util.Log;
@@ -24,12 +23,12 @@ final class PlayStore {
         try {
             activity.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(MARKET_URL)));
             return;
-        } catch (ActivityNotFoundException | RuntimeException ignored) {
+        } catch (RuntimeException ignored) {
             Log.w(TAG, "Google Play app is unavailable; using the browser listing");
         }
         try {
             activity.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(WEB_URL)));
-        } catch (ActivityNotFoundException | RuntimeException error) {
+        } catch (RuntimeException error) {
             Log.e(TAG, "No browser is available for the Play listing", error);
             Toast.makeText(activity, Res.string(activity, "play_store_failed"),
                     Toast.LENGTH_LONG).show();
