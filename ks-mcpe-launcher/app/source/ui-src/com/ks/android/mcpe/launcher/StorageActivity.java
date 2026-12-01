@@ -114,8 +114,8 @@ public class StorageActivity extends BaseActivity {
         styleTab(tabAddons, StorageManager.SECTION_ADDONS.equals(section));
         styleTab(tabBackups, StorageManager.SECTION_BACKUPS.equals(section));
 
-        sectionTitle.setText(Res.string(this, sectionTitleKey()));
-        sectionDesc.setText(Res.string(this, sectionDescKey()));
+        sectionTitle.setText(sectionTitleKey());
+        sectionDesc.setText(sectionDescKey());
         backupView.setVisibility(StorageManager.SECTION_BACKUPS.equals(section)
                 ? View.VISIBLE : View.GONE);
 

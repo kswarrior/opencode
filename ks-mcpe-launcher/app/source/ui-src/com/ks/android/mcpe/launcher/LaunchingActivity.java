@@ -359,6 +359,10 @@ public class LaunchingActivity extends BaseActivity {
         logo.setAlpha(1f);
     }
 
+    private void showFailure(int titleRes, CharSequence detail) {
+        showFailure(titleRes, detail, FailureAction.FINISH);
+    }
+
     private void showFailure(int titleRes, CharSequence detail,
                              FailureAction action) {
         failureAction = action;

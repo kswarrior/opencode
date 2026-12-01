@@ -219,9 +219,17 @@ final class MinecraftInstallation {
 
     private static String gameAbi(PackageInfo info, String fallback) {
         ApplicationInfo application = info.applicationInfo;
-        if (application != null && application.primaryCpuAbi != null
-                && !application.primaryCpuAbi.isEmpty()) {
-            return application.primaryCpuAbi;
+        if (application != null) {
+            String nativeDir = application.nativeLibraryDir;
+            if (nativeDir != null) {
+                int marker = nativeDir.lastIndexOf("/lib/");
+                if (marker >= 0 && marker + 5 < nativeDir.length()) {
+                    String abi = nativeDir.substring(marker + 5);
+                    if (!abi.isEmpty()) {
+                        return abi;
+                    }
+                }
+            }
         }
         return fallback;
     }

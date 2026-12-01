@@ -2,6 +2,7 @@ package com.ks.android.mcpe.launcher;
 
 import android.content.Intent;
 import android.content.res.ColorStateList;
+import android.text.TextUtils;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.TextView;
@@ -32,7 +33,7 @@ public class InstallationActivity extends BaseActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(Res.layout(this, "ks_activity_installation"));
+        setContentView(Res.layout(this, "activity_installation"));
 
         statusView = findViewById(Res.view(this, "ks_installation_status"));
         detailView = findViewById(Res.view(this, "ks_installation_detail"));
@@ -216,11 +217,11 @@ public class InstallationActivity extends BaseActivity {
         }
     }
 
-    private int certificateText(MinecraftInstallation installation) {
+    private String certificateText(MinecraftInstallation installation) {
         if (installation.certificateDigests.isEmpty()) {
-            return Res.string(this, "installation_value_none");
+            return getString(Res.string(this, "installation_value_none"));
         }
-        return 0;
+        return TextUtils.join("\n", installation.certificateDigests);
     }
 
     private String valueOrUnknown(String value) {
