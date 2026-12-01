@@ -4,6 +4,7 @@ import android.app.AlertDialog;
 import android.app.Dialog;
 import android.content.Context;
 import android.content.Intent;
+import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Color;
@@ -62,14 +63,6 @@ public class HomeActivity extends BaseActivity {
             "org.levimc.launcher.ui.activities.MsftLoginActivity";
     private static final String FEATURE_SETTINGS_CLASS =
             "org.levimc.launcher.settings.FeatureSettings";
-    private static final String CONTENT_ACTIVITY_CLASS =
-            "org.levimc.launcher.ui.activities.ContentManagementActivity";
-    private static final String MODS_ACTIVITY_CLASS =
-            "org.levimc.launcher.ui.activities.ModsFullscreenActivity";
-    private static final String INSTANCES_ACTIVITY_CLASS =
-            "org.levimc.launcher.ui.activities.InstancesActivity";
-    private static final String SETTINGS_ACTIVITY_CLASS =
-            "org.levimc.launcher.ui.activities.SettingsActivity";
     private static final int ACCOUNT_MENU_WIDTH_DP = 252;
     private static final int ACCOUNT_MENU_MAX_HEIGHT_DP = 240;
 

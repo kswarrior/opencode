@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      Optional SHA-256 signing-certificate pins for com.mojang.minecraftpe.
+      Leave empty unless a trusted pin is published for the build. When empty,
+      KS MCPL requires a Google Play install source and records the certificate
+      locally on first check, then compares future updates against that record.
+    -->
+    <string-array name="ks_mc_cert_pins" />
+</resources>
