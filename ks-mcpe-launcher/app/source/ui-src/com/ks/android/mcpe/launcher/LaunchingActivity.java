@@ -1,5 +1,6 @@
 package com.ks.android.mcpe.launcher;
 
+import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.os.Build;
@@ -27,6 +28,12 @@ public class LaunchingActivity extends BaseActivity {
     private static final long START_DELAY_MS = 250L;
     private static final int MAX_LOG_LINES = 64;
 
+    private enum FailureAction {
+        FINISH,
+        OPEN_PLAY,
+        OPEN_DETAILS
+    }
+
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final SimpleDateFormat timeFormat = new SimpleDateFormat("HH:mm:ss", Locale.US);
     private final List<String> logLines = new ArrayList<>();
@@ -42,6 +49,8 @@ public class LaunchingActivity extends BaseActivity {
     private ScrollView logScroll;
     private long startedAt;
     private boolean launchStarted;
+    private boolean checking;
+    private FailureAction failureAction = FailureAction.FINISH;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -61,7 +70,7 @@ public class LaunchingActivity extends BaseActivity {
 
         startedAt = SystemClock.elapsedRealtime();
         versionView.setText(getString(Res.string(this, "version_format"), appVersionName()));
-        actionView.setOnClickListener(view -> finishWithFade());
+        actionView.setOnClickListener(view -> handleAction());
 
         fillInfo();
         setStep(GameLauncher.STEP_CHECK);
@@ -104,15 +113,53 @@ public class LaunchingActivity extends BaseActivity {
     }
 
     private void checkInstallation() {
-        if (isFinishing()) {
+        if (isFinishing() || checking) {
             return;
         }
-        if (!isMinecraftInstalled()) {
+        checking = true;
+        statusView.setText(Res.string(this, "launching_checking"));
+        detailView.setText(Res.string(this, "launching_detail"));
+        new Thread(() -> {
+            MinecraftInstallation installation =
+                    MinecraftInstallation.inspect(this);
+            runOnUiThread(() -> {
+                checking = false;
+                if (!isFinishing() && !isDestroyed()) {
+                    onInspection(installation);
+                }
+            });
+        }, "ks-mcpe-verify").start();
+    }
+
+    private void onInspection(MinecraftInstallation installation) {
+        updateInfo(installation);
+        appendLog(Res.string(this, "launch_log_installer"),
+                installation.installer == null
+                        ? getString(Res.string(this, "value_unknown"))
+                        : installation.installer);
+        appendLog(Res.string(this, "launch_log_cert"),
+                MinecraftInstallation.shortDigest(installation.primaryDigest));
+
+        if (!installation.installed) {
             appendLog(Res.string(this, "launch_log_missing"));
             showFailure(Res.string(this, "missing_title"),
-                    getString(Res.string(this, "missing_detail")));
+                    getString(Res.string(this, "missing_detail")),
+                    FailureAction.OPEN_PLAY);
             return;
         }
+        if (installation.trust != MinecraftInstallation.Trust.VERIFIED_PLAY) {
+            showBlocked(installation);
+            return;
+        }
+        if (!installation.launchable) {
+            appendLog(Res.string(this, "launch_log_no_activity"));
+            showFailure(Res.string(this, "launch_failed_title"),
+                    getString(Res.string(this, "launch_no_activity")),
+                    FailureAction.OPEN_DETAILS);
+            return;
+        }
+
+        logVerified(installation.pinMode);
         appendLog(Res.string(this, "launch_log_installed"));
         appendLog(Res.string(this, "launch_log_engine_ready"));
         statusView.setText(Res.string(this, "launching_starting"));
@@ -121,13 +168,69 @@ public class LaunchingActivity extends BaseActivity {
         handler.postDelayed(this::startMinecraft, START_DELAY_MS);
     }
 
-    private boolean isMinecraftInstalled() {
-        return GameLauncher.isInstalled(this);
+    private void updateInfo(MinecraftInstallation installation) {
+        TextView minecraftView = findViewById(Res.view(this, "launching_info_minecraft"));
+        TextView engineView = findViewById(Res.view(this, "launching_info_engine"));
+        if (installation.installed) {
+            minecraftView.setText(getString(Res.string(this, "info_build"),
+                    installation.versionName,
+                    Long.valueOf(installation.versionCode)));
+        } else {
+            minecraftView.setText(Res.string(this, "info_not_installed"));
+        }
+        boolean ready = installation.trust == MinecraftInstallation.Trust.VERIFIED_PLAY
+                && installation.launchable;
+        engineView.setText(Res.string(this,
+                ready ? "launch_info_verified" : "launch_info_blocked"));
+    }
+
+    private void showBlocked(MinecraftInstallation installation) {
+        int detailRes;
+        FailureAction action = FailureAction.OPEN_PLAY;
+        switch (installation.trust) {
+            case UNVERIFIED_SOURCE:
+                appendLog(Res.string(this, "launch_log_unverified"));
+                detailRes = Res.string(this, "launch_blocked_source");
+                break;
+            case CERT_MISMATCH:
+                appendLog(Res.string(this, "launch_log_mismatch"));
+                detailRes = Res.string(this, "launch_blocked_cert");
+                break;
+            case CERT_UNAVAILABLE:
+                appendLog(Res.string(this, "launch_log_cert_unavailable"));
+                detailRes = Res.string(this, "launch_blocked_cert_missing");
+                break;
+            case ERROR:
+            default:
+                detailRes = Res.string(this, "launch_failed_detail");
+                action = FailureAction.OPEN_DETAILS;
+                break;
+        }
+        showFailure(Res.string(this, "launch_blocked_title"),
+                getString(detailRes), action);
+    }
+
+    private void logVerified(MinecraftInstallation.PinMode pinMode) {
+        switch (pinMode) {
+            case BUILD_PIN:
+                appendLog(Res.string(this, "launch_log_verified_pin"));
+                break;
+            case RECORDED:
+                appendLog(Res.string(this, "launch_log_verified_recorded"));
+                break;
+            case CONTINUITY:
+                appendLog(Res.string(this, "launch_log_verified_continuity"));
+                break;
+            default:
+                appendLog(Res.string(this, "launch_log_verified_play"));
+                break;
+        }
     }
 
     private PackageInfo minecraftPackage() {
         try {
-            return getPackageManager().getPackageInfo(GameLauncher.MINECRAFT_PACKAGE, 0);
+            return getPackageManager().getPackageInfo(
+                    GameLauncher.MINECRAFT_PACKAGE, 0);
         } catch (PackageManager.NameNotFoundException notFound) {
             return null;
         }
@@ -152,6 +255,34 @@ public class LaunchingActivity extends BaseActivity {
             @Override
             public void onFailed(Throwable error) {
                 Log.e(TAG, "Launch failed", error);
+                if (error instanceof GameLauncher.LaunchBlockedException) {
+                    MinecraftInstallation installation =
+                            ((GameLauncher.LaunchBlockedException) error).installation;
+                    updateInfo(installation);
+                    if (!installation.installed) {
+                        appendLog(Res.string(LaunchingActivity.this,
+                                "launch_log_missing"));
+                        showFailure(Res.string(LaunchingActivity.this,
+                                        "missing_title"),
+                                getString(Res.string(LaunchingActivity.this,
+                                        "missing_detail")),
+                                FailureAction.OPEN_PLAY);
+                    } else if (installation.trust
+                            == MinecraftInstallation.Trust.VERIFIED_PLAY
+                            && !installation.launchable) {
+                        appendLog(Res.string(LaunchingActivity.this,
+                                "launch_log_no_activity"));
+                        showFailure(Res.string(LaunchingActivity.this,
+                                        "launch_failed_title"),
+                                getString(Res.string(LaunchingActivity.this,
+                                        "launch_no_activity")),
+                                FailureAction.OPEN_DETAILS);
+                    } else {
+                        showBlocked(installation);
+                    }
+                    launchStarted = false;
+                    return;
+                }
                 String reason = describeError(error);
                 appendLog(Res.string(LaunchingActivity.this, "launch_log_failed"), reason);
                 if (!isFinishing()) {
@@ -218,6 +349,8 @@ public class LaunchingActivity extends BaseActivity {
 
     private void showLaunched() {
         setStep(GameLauncher.STEP_START);
+        failureAction = FailureAction.FINISH;
+        actionView.setText(Res.string(this, "back_to_home"));
         titleView.setText(Res.string(this, "launched_title"));
         statusView.setText(Res.string(this, "launching_starting"));
         detailView.setText(Res.string(this, "launched_detail"));
@@ -226,13 +359,45 @@ public class LaunchingActivity extends BaseActivity {
         logo.setAlpha(1f);
     }
 
-    private void showFailure(int titleRes, CharSequence detail) {
+    private void showFailure(int titleRes, CharSequence detail,
+                             FailureAction action) {
+        failureAction = action;
         titleView.setText(titleRes);
         statusView.setText(titleRes);
         detailView.setText(detail);
+        actionView.setText(actionText(action));
         progressView.setVisibility(View.GONE);
         actionView.setVisibility(View.VISIBLE);
         logo.setAlpha(0.4f);
+    }
+
+    private int actionText(FailureAction action) {
+        switch (action) {
+            case OPEN_PLAY:
+                return Res.string(this, "open_play_store");
+            case OPEN_DETAILS:
+                return Res.string(this, "view_installation");
+            case FINISH:
+            default:
+                return Res.string(this, "back_to_home");
+        }
+    }
+
+    private void handleAction() {
+        switch (failureAction) {
+            case OPEN_PLAY:
+                PlayStore.open(this);
+                finishWithFade();
+                break;
+            case OPEN_DETAILS:
+                startActivity(new Intent(this, InstallationActivity.class));
+                finishWithFade();
+                break;
+            case FINISH:
+            default:
+                finishWithFade();
+                break;
+        }
     }
 
     private long appVersionCode() {

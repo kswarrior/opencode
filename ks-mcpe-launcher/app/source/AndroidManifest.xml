@@ -9,6 +9,7 @@
 
     <queries>
         <package android:name="com.mojang.minecraftpe" />
+        <package android:name="com.android.vending" />
     </queries>
 
     <application
@@ -40,6 +41,20 @@
 
         <activity
             android:name="com.ks.android.mcpe.launcher.LaunchingActivity"
+            android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|density|fontScale"
+            android:exported="false"
+            android:screenOrientation="sensorLandscape"
+            android:theme="@style/KsTheme" />
+
+        <activity
+            android:name="com.ks.android.mcpe.launcher.InstallationActivity"
+            android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|density|fontScale"
+            android:exported="false"
+            android:screenOrientation="sensorLandscape"
+            android:theme="@style/KsTheme" />
+
+        <activity
+            android:name="com.ks.android.mcpe.launcher.StorageActivity"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|density|fontScale"
             android:exported="false"
             android:screenOrientation="sensorLandscape"
