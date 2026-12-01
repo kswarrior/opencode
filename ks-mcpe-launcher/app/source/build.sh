@@ -240,6 +240,8 @@ grep -q 'HomeActivity' "$WORKDIR/ui-dex-strings.txt" \
 unzip -p "$OUTPUT" classes2.dex | strings > "$WORKDIR/skin-dex-strings.txt"
 grep -q 'SkinViewer' "$WORKDIR/skin-dex-strings.txt" \
     || die "SkinViewer missing from classes2.dex"
+grep -q 'NormalizedSkin' "$WORKDIR/skin-dex-strings.txt" \
+    || die "NormalizedSkin missing from classes2.dex"
 
 log "built $OUTPUT"
 log "sha256 $(cut -d ' ' -f 1 "$OUTPUT.sha256")"
