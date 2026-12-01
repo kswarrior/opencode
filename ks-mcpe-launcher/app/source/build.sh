@@ -147,10 +147,12 @@ while IFS= read -r entry; do
     esac
     [ "$index" -gt "$LAST_DEX" ] && LAST_DEX="$index"
 done < <(unzip -Z1 "$UNSIGNED" | grep -E '^classes([0-9]+)?\.dex$' || true)
-NEXT_DEX=$((LAST_DEX + 1))
-if [ "$NEXT_DEX" -eq 1 ]; then
+if ! unzip -Z1 "$UNSIGNED" | grep -qx 'classes.dex'; then
+    # Android only loads classesN.dex from classes.dex upwards, so the UI dex
+    # must fill the primary slot when the apktool output starts at classes2.
     DEX_NAME="classes.dex"
 else
+    NEXT_DEX=$((LAST_DEX + 1))
     DEX_NAME="classes$NEXT_DEX.dex"
 fi
 
