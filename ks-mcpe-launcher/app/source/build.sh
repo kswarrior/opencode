@@ -1,19 +1,19 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Build the KS MCPL start UI:
-#   * resources, manifest, and the copied 3D skin viewer (com.mio.skin + the
-#     Kotlin standard library it needs) are packaged by apktool.
-#   * ui-src supplies the KS Java UI (Loading, Home, Launching), compiled into
-#     an extra classesN.dex and injected into the APK.
-#   * Launching is a direct Android activity launch of the installed Minecraft
-#     (GameLauncher); the game runs in its own process. The LeviLauncher engine
-#     is not part of this app and is not copied.
+# Build the KS MCPL in-app launcher:
+#   * app/old/source supplies the LeviLauncher runtime, native libraries,
+#     engine resources, and the bundled 3D skin viewer.
+#   * app/source supplies the KS manifest, resources, and Java UI; those files
+#     are overlaid onto the engine before apktool packages the APK.
+#   * ui-src is compiled into an extra classesN.dex. Launching uses
+#     EngineLauncher and renders Minecraft inside KS MCPL.
 #
 # Requirements: Java 21+, Python 3, curl, zip, Android SDK build-tools.
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd -- "$SCRIPT_DIR/../.." && pwd)"
+ENGINE_DIR="${ENGINE_DIR:-$PROJECT_ROOT/app/old/source}"
 
 APP_ID="${APP_ID:-com.ks.android.mcpe.launcher}"
 APP_VERSION="${APP_VERSION:-2.0.0}"
@@ -81,14 +81,21 @@ ANDROID_JAR="$PLATFORM/android.jar"
 [ -f "$SCRIPT_DIR/apktool.yml" ] || die "missing apktool.yml"
 [ -d "$SCRIPT_DIR/res" ] || die "missing res/"
 [ -d "$SCRIPT_DIR/ui-src" ] || die "missing ui-src/"
-[ -f "$SCRIPT_DIR/smali_classes2/com/mio/skin/SkinRenderer.smali" ] \
-    || die "missing skin viewer classes under smali_classes2/com/mio/skin"
-[ -f "$SCRIPT_DIR/smali_classes2/com/mio/skin/SkinViewer.smali" ] \
-    || die "missing skin viewer classes under smali_classes2/com/mio/skin"
-[ -f "$SCRIPT_DIR/smali_classes2/com/tungsten/fclcore/util/skin/NormalizedSkin.smali" ] \
-    || die "missing skin normalization classes under smali_classes2/com/tungsten"
-[ -f "$SCRIPT_DIR/smali_classes2/kotlin/jvm/internal/Intrinsics.smali" ] \
-    || die "missing Kotlin stdlib under smali_classes2/kotlin (required by the 3D skin viewer)"
+[ -d "$ENGINE_DIR" ] || die "missing engine source at $ENGINE_DIR"
+[ -f "$ENGINE_DIR/smali/org/levimc/launcher/core/minecraft/MinecraftLauncher.smali" ] \
+    || die "missing MinecraftLauncher in engine source"
+[ -f "$ENGINE_DIR/smali/org/levimc/launcher/core/minecraft/MinecraftActivity.smali" ] \
+    || die "missing MinecraftActivity in engine source"
+[ -f "$ENGINE_DIR/lib/arm64-v8a/libpreloader.so" ] \
+    || die "missing libpreloader.so in engine source"
+[ -f "$ENGINE_DIR/smali_classes2/com/mio/skin/SkinRenderer.smali" ] \
+    || die "missing skin viewer classes under engine smali_classes2/com/mio/skin"
+[ -f "$ENGINE_DIR/smali_classes2/com/mio/skin/SkinViewer.smali" ] \
+    || die "missing skin viewer classes under engine smali_classes2/com/mio/skin"
+[ -f "$ENGINE_DIR/smali_classes2/com/tungsten/fclcore/util/skin/NormalizedSkin.smali" ] \
+    || die "missing skin normalization classes under engine smali_classes2/com/tungsten"
+[ -f "$ENGINE_DIR/smali_classes2/kotlin/jvm/internal/Intrinsics.smali" ] \
+    || die "missing Kotlin stdlib under engine smali_classes2/kotlin"
 
 if [ ! -f "$APKTOOL_JAR" ]; then
     log "downloading apktool $APKTOOL_VERSION"
@@ -104,9 +111,16 @@ log "using build-tools $(basename "$BUILD_TOOLS"), platform $(basename "$PLATFOR
 rm -rf "$WORKDIR"
 mkdir -p "$DECODED" "$UI_CLASSES" "$UI_DEX" "$DIST" "$(dirname "$KEYSTORE")"
 
-log "copying start UI tree"
-tar -C "$SCRIPT_DIR" --exclude=./build --exclude=./dist -cf - . \
-    | tar -C "$DECODED" -xf -
+log "copying LeviLauncher engine"
+tar -C "$ENGINE_DIR" -cf - . | tar -C "$DECODED" -xf -
+
+log "overlaying KS manifest, resources, assets, and UI"
+cp "$SCRIPT_DIR/AndroidManifest.xml" "$DECODED/AndroidManifest.xml"
+cp "$SCRIPT_DIR/apktool.yml" "$DECODED/apktool.yml"
+tar -C "$SCRIPT_DIR/res" --exclude='./values/strings.xml' -cf - . \
+    | tar -C "$DECODED/res" -xf -
+tar -C "$SCRIPT_DIR/assets" -cf - . | tar -C "$DECODED/assets" -xf -
+tar -C "$SCRIPT_DIR/ui-src" -cf - . | tar -C "$DECODED/ui-src" -xf -
 
 log "writing version $APP_VERSION ($APP_VERSION_CODE)"
 python3 - "$DECODED" "$APP_ID" "$APP_VERSION" "$APP_VERSION_CODE" <<'PY'
@@ -128,12 +142,12 @@ manifest.write_text(text)
 PY
 
 log "compiling KS UI"
-find "$SCRIPT_DIR/ui-src" -name '*.java' -print0 \
+find "$DECODED/ui-src" -name '*.java' -print0 \
     | xargs -0 javac --release 11 -classpath "$ANDROID_JAR" -d "$UI_CLASSES"
 find "$UI_CLASSES" -name '*.class' -print0 \
     | xargs -0 "$D8" --release --min-api 28 --lib "$ANDROID_JAR" --output "$UI_DEX"
 
-log "building start UI resources and skin viewer dex"
+log "building engine resources and app dex"
 java -jar "$APKTOOL_JAR" b "$DECODED" -o "$UNSIGNED"
 
 LAST_DEX=0
