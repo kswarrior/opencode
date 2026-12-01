@@ -157,7 +157,9 @@ else
 fi
 
 log "injecting KS UI as $DEX_NAME"
-cp "$UI_DEX/classes.dex" "$UI_DEX/$DEX_NAME"
+if [ "$DEX_NAME" != "classes.dex" ]; then
+    cp "$UI_DEX/classes.dex" "$UI_DEX/$DEX_NAME"
+fi
 (
     cd "$UI_DEX"
     zip -q -u "$UNSIGNED" "$DEX_NAME"
