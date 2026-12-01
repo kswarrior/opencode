@@ -23,7 +23,6 @@ import java.util.Locale;
 public class LaunchingActivity extends BaseActivity {
 
     private static final String TAG = "KsLaunchingActivity";
-    private static final String MINECRAFT_PACKAGE = "com.mojang.minecraftpe";
     private static final long CHECK_DELAY_MS = 300L;
     private static final long START_DELAY_MS = 250L;
     private static final int MAX_LOG_LINES = 64;
@@ -65,19 +64,19 @@ public class LaunchingActivity extends BaseActivity {
         actionView.setOnClickListener(view -> finishWithFade());
 
         fillInfo();
-        setStep(EngineLauncher.STEP_CHECK);
+        setStep(GameLauncher.STEP_CHECK);
         appendLog(Res.string(this, "launch_log_launcher"),
                 appVersionName(), Long.valueOf(appVersionCode()));
         appendLog(Res.string(this, "launch_log_device"),
                 deviceName(), Build.VERSION.RELEASE,
-                Integer.valueOf(Build.VERSION.SDK_INT), EngineLauncher.runtimeAbi());
+                Integer.valueOf(Build.VERSION.SDK_INT), GameLauncher.runtimeAbi());
         PackageInfo minecraft = minecraftPackage();
         if (minecraft != null) {
             appendLog(Res.string(this, "launch_log_mc_version"),
                     minecraftVersionName(minecraft),
                     Long.valueOf(minecraft.getLongVersionCode()));
         }
-        appendLog(Res.string(this, "launch_log_engine_label"), EngineLauncher.ENGINE_LABEL);
+        appendLog(Res.string(this, "launch_log_engine_label"), GameLauncher.ENGINE_LABEL);
         appendLog(Res.string(this, "launch_log_checking"));
 
         handler.postDelayed(this::checkInstallation, CHECK_DELAY_MS);
@@ -97,13 +96,11 @@ public class LaunchingActivity extends BaseActivity {
                     minecraftVersionName(minecraft),
                     Long.valueOf(minecraft.getLongVersionCode())));
         }
-        engineView.setText(EngineLauncher.isAvailable()
-                ? EngineLauncher.ENGINE_LABEL
-                : getString(Res.string(this, "info_unavailable")));
+        engineView.setText(GameLauncher.ENGINE_LABEL);
         deviceView.setText(deviceName());
         systemView.setText(getString(Res.string(this, "info_system_value"),
                 Build.VERSION.RELEASE, Integer.valueOf(Build.VERSION.SDK_INT),
-                EngineLauncher.runtimeAbi()));
+                GameLauncher.runtimeAbi()));
     }
 
     private void checkInstallation() {
@@ -117,12 +114,6 @@ public class LaunchingActivity extends BaseActivity {
             return;
         }
         appendLog(Res.string(this, "launch_log_installed"));
-        if (!EngineLauncher.isAvailable()) {
-            appendLog(Res.string(this, "launch_log_engine_missing"));
-            showFailure(Res.string(this, "launch_failed_title"),
-                    getString(Res.string(this, "engine_missing_detail")));
-            return;
-        }
         appendLog(Res.string(this, "launch_log_engine_ready"));
         statusView.setText(Res.string(this, "launching_starting"));
         detailView.setText(Res.string(this, "launching_starting"));
@@ -131,12 +122,12 @@ public class LaunchingActivity extends BaseActivity {
     }
 
     private boolean isMinecraftInstalled() {
-        return minecraftPackage() != null;
+        return GameLauncher.isInstalled(this);
     }
 
     private PackageInfo minecraftPackage() {
         try {
-            return getPackageManager().getPackageInfo(MINECRAFT_PACKAGE, 0);
+            return getPackageManager().getPackageInfo(GameLauncher.MINECRAFT_PACKAGE, 0);
         } catch (PackageManager.NameNotFoundException notFound) {
             return null;
         }
@@ -147,7 +138,7 @@ public class LaunchingActivity extends BaseActivity {
             return;
         }
         launchStarted = true;
-        EngineLauncher.launch(this, new EngineLauncher.Callback() {
+        GameLauncher.launch(this, new GameLauncher.Callback() {
             @Override
             public void onStarted() {
                 appendLog(Res.string(LaunchingActivity.this, "launch_log_started"));
@@ -170,7 +161,7 @@ public class LaunchingActivity extends BaseActivity {
                     launchStarted = false;
                 }
             }
-        }, new EngineLauncher.StepListener() {
+        }, new GameLauncher.StepListener() {
             @Override
             public void onStep(int step) {
                 runOnUiThread(() -> {
@@ -194,7 +185,7 @@ public class LaunchingActivity extends BaseActivity {
     private void setStep(int step) {
         if (stepView != null) {
             stepView.setText(getString(Res.string(this, "launch_step"),
-                    Integer.valueOf(step), Integer.valueOf(EngineLauncher.TOTAL_STEPS)));
+                    Integer.valueOf(step), Integer.valueOf(GameLauncher.TOTAL_STEPS)));
         }
     }
 
@@ -226,7 +217,7 @@ public class LaunchingActivity extends BaseActivity {
     }
 
     private void showLaunched() {
-        setStep(EngineLauncher.STEP_START);
+        setStep(GameLauncher.STEP_START);
         titleView.setText(Res.string(this, "launched_title"));
         statusView.setText(Res.string(this, "launching_starting"));
         detailView.setText(Res.string(this, "launched_detail"));
