@@ -84,6 +84,8 @@ ANDROID_JAR="$PLATFORM/android.jar"
     || die "missing skin viewer classes under smali_classes2/com/mio/skin"
 [ -f "$SCRIPT_DIR/smali_classes2/com/mio/skin/SkinViewer.smali" ] \
     || die "missing skin viewer classes under smali_classes2/com/mio/skin"
+[ -f "$SCRIPT_DIR/smali_classes2/com/tungsten/fclcore/util/skin/NormalizedSkin.smali" ] \
+    || die "missing skin normalization classes under smali_classes2/com/tungsten"
 [ -f "$SCRIPT_DIR/smali_classes2/kotlin/jvm/internal/Intrinsics.smali" ] \
     || die "missing Kotlin stdlib under smali_classes2/kotlin (required by the 3D skin viewer)"
 
