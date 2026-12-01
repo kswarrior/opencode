@@ -17,15 +17,16 @@ text.
 - **HomeActivity** (`ks_activity_home`) — main home: 3D skin viewer, skin
   import, emotes, account sign-in menu, launch/content/mods buttons.
 - **LaunchingActivity** (`ks_activity_launching`) — launch screen: checks for
-  the Minecraft installation and shows status/logs. Because the engine is not
-  bundled, it stops at the "engine missing" state instead of starting the
-  game.
+  the Minecraft installation, then starts the installed Minecraft's own
+  launcher activity through the original `GameLauncher` (a plain Android
+  intent). It does not load or host the game runtime; Minecraft runs in its
+  own process.
 
-The home page keeps the full visual layout. Actions that belong to the
-archived engine (LAUNCH's game handoff, CONTENT, MODS, INSTANCES, SETTINGS,
-Microsoft sign-in) stay wired through the original strings and fail
-gracefully with a toast while the engine is absent. Skin import, emote
-playback, and the 3D preview are local and fully functional.
+The home page keeps the full visual layout. LAUNCH starts Minecraft directly
+when `com.mojang.minecraftpe` is installed. Engine-backed pages (CONTENT,
+MODS, INSTANCES, SETTINGS, engine sign-in) stay unavailable because the
+archived engine is not bundled. Skin import, emote playback, and the 3D
+preview are local and fully functional.
 
 ## Archived hybrid (app/old/source)
 The previous app shipped the LeviLauncher 1.7.1 engine plus all engine pages

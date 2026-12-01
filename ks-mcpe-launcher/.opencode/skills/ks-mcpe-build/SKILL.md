@@ -55,8 +55,10 @@ Requirements: Java 21+, Python 3, curl, zip, Android build-tools (`aapt2`,
   `ks_sign_in_dialog`, `ks_account_*`), drawables, launcher icon, colors,
   strings, and `KsTheme`.
 - `app/source/ui-src` - the KS Java UI (`BaseActivity`, `LoadingActivity`,
-  `HomeActivity`, `LaunchingActivity`, `Res`, `EngineLauncher`,
-  `SkinApplier`).
+  `HomeActivity`, `LaunchingActivity`, `GameLauncher`, `Res`,
+  `EngineLauncher`, `SkinApplier`). `GameLauncher` starts the installed
+  Minecraft via a plain Android activity launch; `EngineLauncher` is only a
+  fallback bridge for the optional feature pages.
 - `app/source/smali_classes2` - `com/mio/skin` (3D preview),
   `com/tungsten/fclcore/util/skin` (skin normalization), and the Kotlin
   standard library. Copied from the archive; do not edit unless fixing the
@@ -96,23 +98,30 @@ Requirements: Java 21+, Python 3, curl, zip, Android build-tools (`aapt2`,
   build fills `classes.dex` when apktool produces only `classes2.dex`. Never
   leave a gap in the dex sequence.
 
-## Engine bridge (kept from the hybrid)
+## Launch behavior
 
-`EngineLauncher` still reflects into the LeviLauncher classes:
+`GameLauncher` is the app's own launch path and does **not** load, hook, or
+host the game runtime. It resolves `com.mojang.minecraftpe` with
+`PackageManager`, then uses `getLaunchIntentForPackage` (falling back to the
+leanback intent and a `MAIN`/`LAUNCHER` activity query) and starts that
+activity. Minecraft therefore runs in its own process. The manifest must keep
+the `<queries><package android:name="com.mojang.minecraftpe" /></queries>`
+entry so Android 11+ package visibility works.
+
+`EngineLauncher` is kept only as an optional reflection bridge for the
+archived feature pages:
 
 ```
 VersionManager.get(Context)
   -> loadAllVersions()
   -> getSelectedVersion()
-  -> new MinecraftLauncher(Context)
-  -> launch(Intent, GameVersion, LaunchCallback)
 ```
 
-Those classes are not bundled now, so `isAvailable()` returns `false` and
-`LaunchingActivity` stops at the engine-missing state. Home buttons that used
-the engine (CONTENT, MODS, INSTANCES, SETTINGS, Microsoft sign-in) show their
-existing error toasts. Skin import, emotes, and the 3D preview work locally.
-Do not remove this bridge: it is the hook for adding the engine back later.
+Those classes are not bundled, so `isAvailable()` returns `false` and only
+the engine-backed home buttons (CONTENT, MODS, INSTANCES, SETTINGS) show
+their existing error toasts. Skin import, emotes, and the 3D preview work
+locally. Do not re-add the archived engine unless the user explicitly asks;
+an in-app game runtime is a separate, much larger project.
 
 ## Verify a build
 
@@ -130,9 +139,9 @@ Expected:
 
 - Package `com.ks.android.mcpe.launcher`, versionName `2.0.0`, versionCode
   `20000`, launcher `com.ks.android.mcpe.launcher.LoadingActivity`.
-- `classes.dex` contains `HomeActivity`, `LoadingActivity`, and
-  `LaunchingActivity`; `classes2.dex` contains `SkinViewer` and
-  `NormalizedSkin`.
+- `classes.dex` contains `HomeActivity`, `LoadingActivity`,
+  `LaunchingActivity`, and `GameLauncher`; `classes2.dex` contains
+  `SkinViewer` and `NormalizedSkin`.
 - No `lib/` directory is required.
 - `resources.arsc` is `Stored` (uncompressed) and 4-byte aligned. A deflated
   `resources.arsc` makes Android reject the APK with
