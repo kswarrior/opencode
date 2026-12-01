@@ -15,18 +15,29 @@ text.
 - **LoadingActivity** (`ks_activity_loading`) — splash with animated progress
   bar; opens HomeActivity when the animation completes.
 - **HomeActivity** (`ks_activity_home`) — main home: 3D skin viewer, skin
-  import, emotes, account sign-in menu, launch/content/mods buttons.
-- **LaunchingActivity** (`ks_activity_launching`) — launch screen: checks for
-  the Minecraft installation, then starts the installed Minecraft's own
-  launcher activity through the original `GameLauncher` (a plain Android
-  intent). It does not load or host the game runtime; Minecraft runs in its
-  own process.
+  import, emotes, account area, installation status pill, and dynamic primary
+  action. A missing game shows GET MINECRAFT, a verified install shows LAUNCH,
+  and a blocked install shows REVIEW.
+- **LaunchingActivity** (`ks_activity_launching`) — verifies the installed
+  `com.mojang.minecraftpe` package, then starts its own launcher activity with
+  a plain Android intent. The log records the installer, signing certificate
+  digest, verification mode, ABI, and handoff timing. It does not load or host
+  the game runtime; Minecraft runs in its own process.
+- **InstallationActivity** (`ks_activity_installation`) — single-installation
+  details: package, version/build, device/game ABI, installer, launchability,
+  signing-certificate digest, and Play/certificate-continuity status.
+- **StorageActivity** (`ks_activity_storage`) — KS-owned worlds, add-ons, and
+  backups. Imports/exports use the Android document picker; backups are
+  `.ksbackup` ZIPs of the KS library only.
 
-The home page keeps the full visual layout. LAUNCH starts Minecraft directly
-when `com.mojang.minecraftpe` is installed. Engine-backed pages (CONTENT,
-MODS, INSTANCES, SETTINGS, engine sign-in) stay unavailable because the
-archived engine is not bundled. Skin import, emote playback, and the 3D
-preview are local and fully functional.
+The home page keeps the full visual layout. CONTENT opens the worlds library,
+MODS opens the add-ons library, INSTANCES opens installation details, and
+SETTINGS opens a settings dialog. Minecraft must be installed by Google Play
+(`com.android.vending`) and pass certificate continuity against the local Play
+record; no build-time official certificate pin is bundled. Sideloaded copies
+are intentionally blocked. The account area remains visible, but sign-in shows
+an unavailable message because the archived engine's account classes are not
+bundled. Skin import, emote playback, and the 3D preview are local features.
 
 ## Archived hybrid (app/old/source)
 The previous app shipped the LeviLauncher 1.7.1 engine plus all engine pages
