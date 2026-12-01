@@ -84,14 +84,18 @@ mean the copied dex is incomplete.
 
 ## Testing LAUNCH
 
-`LaunchingActivity` checks for `com.mojang.minecraftpe`, then for the
-LeviLauncher engine. This build has no engine, so the expected result is:
+`LaunchingActivity` checks for `com.mojang.minecraftpe`, then `GameLauncher`
+starts the game's own launcher activity. Expected:
 
 - Minecraft not installed -> missing-installation screen.
-- Minecraft installed -> "launch engine is missing" failure screen.
+- Minecraft installed -> KS shows "MINECRAFT LAUNCHED" and Minecraft opens in
+  its own process/task. This is a direct launch, not in-app hosting, so do not
+  expect the KS UI (or the game) to appear embedded in one process.
+- Minecraft installed but no launchable activity -> launch-failed screen.
 
-Both are correct and must not crash. CONTENT/MODS/INSTANCES/SETTINGS/sign-in
-also show error toasts because their engine activities are not bundled.
+Verify the foreground package changes to `com.mojang.minecraftpe`; the KS
+process may remain alive behind it. CONTENT/MODS/INSTANCES/SETTINGS still
+show error toasts because their engine activities are not bundled.
 
 ## Diagnosing install failures
 
