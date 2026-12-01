@@ -6,18 +6,15 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
-import android.content.pm.ResolveInfo;
-import android.os.Build;
 import android.os.SystemClock;
 import android.util.Log;
-
-import java.util.List;
 
 /**
  * Starts the installed Minecraft with a plain Android activity launch.
  *
- * <p>This intentionally does not load or host the game runtime: it uses the
- * game's own launcher activity and lets Android run it in Minecraft's process.
+ * <p>This intentionally does not load or host the game runtime: it verifies the
+ * Google Play installation, then uses the game's own launcher activity and lets
+ * Android run it in Minecraft's process.
  */
 final class GameLauncher {
 
@@ -40,9 +37,18 @@ final class GameLauncher {
     static final int TOTAL_STEPS = 4;
     static final String ENGINE_LABEL = "Direct launch";
 
-    static final String MINECRAFT_PACKAGE = "com.mojang.minecraftpe";
+    static final String MINECRAFT_PACKAGE = MinecraftInstallation.PACKAGE;
 
     private static final String TAG = "KsGameLauncher";
+
+    static final class LaunchBlockedException extends IllegalStateException {
+        final MinecraftInstallation installation;
+
+        LaunchBlockedException(MinecraftInstallation installation) {
+            super(blockedMessage(installation));
+            this.installation = installation;
+        }
+    }
 
     private GameLauncher() {
     }
@@ -57,12 +63,7 @@ final class GameLauncher {
     }
 
     static String runtimeAbi() {
-        String[] abis = android.os.Process.is64Bit()
-                ? Build.SUPPORTED_64_BIT_ABIS : Build.SUPPORTED_32_BIT_ABIS;
-        if (abis.length > 0) {
-            return abis[0];
-        }
-        return Build.SUPPORTED_ABIS.length > 0 ? Build.SUPPORTED_ABIS[0] : "unknown";
+        return MinecraftInstallation.deviceAbi();
     }
 
     static void launch(Activity activity, Callback callback, StepListener listener) {
@@ -77,26 +78,32 @@ final class GameLauncher {
             log(activity, listener, "launch_log_engine_loading");
 
             step(listener, STEP_CHECK);
-            PackageManager manager = activity.getPackageManager();
-            PackageInfo info;
-            try {
-                info = manager.getPackageInfo(MINECRAFT_PACKAGE, 0);
-            } catch (PackageManager.NameNotFoundException notFound) {
-                throw new IllegalStateException(
-                        "Minecraft Bedrock Edition is not installed", notFound);
+            MinecraftInstallation installation =
+                    MinecraftInstallation.inspect(activity);
+            if (!installation.installed) {
+                throw new LaunchBlockedException(installation);
             }
-            log(activity, listener, "launch_log_abi", runtimeAbi());
+            log(activity, listener, "launch_log_abi", installation.abi);
             log(activity, listener, "launch_log_selected",
-                    versionName(info), Long.toString(info.getLongVersionCode()));
+                    installation.versionName,
+                    Long.toString(installation.versionCode));
+            log(activity, listener, "launch_log_installer",
+                    installation.installer == null
+                            ? "unknown" : installation.installer);
+            log(activity, listener, "launch_log_cert",
+                    MinecraftInstallation.shortDigest(
+                            installation.primaryDigest));
+            if (installation.trust != MinecraftInstallation.Trust.VERIFIED_PLAY) {
+                throw new LaunchBlockedException(installation);
+            }
+            if (!installation.launchable) {
+                throw new LaunchBlockedException(installation);
+            }
+            logVerified(activity, listener, installation.pinMode);
 
             step(listener, STEP_ENGINE);
-            Intent intent = manager.getLaunchIntentForPackage(MINECRAFT_PACKAGE);
-            if (intent == null) {
-                intent = manager.getLeanbackLaunchIntentForPackage(MINECRAFT_PACKAGE);
-            }
-            if (intent == null) {
-                intent = resolveLauncherIntent(manager);
-            }
+            PackageManager manager = activity.getPackageManager();
+            Intent intent = MinecraftInstallation.resolveLaunchIntent(manager);
             if (intent == null) {
                 throw new IllegalStateException(
                         "Minecraft is installed but has no launchable activity");
@@ -124,19 +131,44 @@ final class GameLauncher {
         }
     }
 
-    private static Intent resolveLauncherIntent(PackageManager manager) {
-        Intent query = new Intent(Intent.ACTION_MAIN)
-                .addCategory(Intent.CATEGORY_LAUNCHER)
-                .setPackage(MINECRAFT_PACKAGE);
-        List<ResolveInfo> activities = manager.queryIntentActivities(query, 0);
-        if (activities == null || activities.isEmpty()) {
-            return null;
+    private static void logVerified(Activity activity, StepListener listener,
+                                    MinecraftInstallation.PinMode pinMode) {
+        switch (pinMode) {
+            case BUILD_PIN:
+                log(activity, listener, "launch_log_verified_pin");
+                break;
+            case RECORDED:
+                log(activity, listener, "launch_log_verified_recorded");
+                break;
+            case CONTINUITY:
+                log(activity, listener, "launch_log_verified_continuity");
+                break;
+            default:
+                log(activity, listener, "launch_log_verified_play");
+                break;
         }
-        ResolveInfo best = activities.get(0);
-        Intent intent = new Intent(Intent.ACTION_MAIN);
-        intent.addCategory(Intent.CATEGORY_LAUNCHER);
-        intent.setClassName(best.activityInfo.packageName, best.activityInfo.name);
-        return intent;
+    }
+
+    private static String blockedMessage(MinecraftInstallation installation) {
+        switch (installation.trust) {
+            case NOT_INSTALLED:
+                return "Minecraft Bedrock Edition is not installed";
+            case UNVERIFIED_SOURCE:
+                return "Minecraft was not installed by Google Play";
+            case CERT_MISMATCH:
+                return "Minecraft signing certificate does not match the Play record";
+            case CERT_UNAVAILABLE:
+                return "Android did not expose the Minecraft signing certificate";
+            case ERROR:
+                return "Minecraft installation could not be inspected";
+            case VERIFIED_PLAY:
+                if (!installation.launchable) {
+                    return "Minecraft is installed but has no launchable activity";
+                }
+                return "Minecraft launch was blocked";
+            default:
+                return "Minecraft launch was blocked";
+        }
     }
 
     private static String versionName(PackageInfo info) {
