@@ -100,6 +100,7 @@ public class HomeActivity extends BaseActivity {
 
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final ExecutorService avatarExecutor = Executors.newFixedThreadPool(2);
+    private final ExecutorService statusExecutor = Executors.newSingleThreadExecutor();
     private final Map<String, Bitmap> avatarCache = new HashMap<>();
 
     private TextView signInButton;
@@ -109,6 +110,9 @@ public class HomeActivity extends BaseActivity {
     private PopupWindow accountMenu;
     private ImageView instanceButton;
     private ImageView settingsButton;
+    private TextView launchButton;
+    private TextView gameStatusView;
+    private long statusRequestId;
 
     private View glowA;
     private View glowB;
@@ -123,7 +127,8 @@ public class HomeActivity extends BaseActivity {
 
         View brand = findViewById(Res.view(this, "home_brand"));
         View hint = findViewById(Res.view(this, "home_hint"));
-        TextView launchButton = findViewById(Res.view(this, "launch_button"));
+        launchButton = findViewById(Res.view(this, "launch_button"));
+        gameStatusView = findViewById(Res.view(this, "home_game_status"));
         instanceButton = findViewById(Res.view(this, "home_instance"));
         settingsButton = findViewById(Res.view(this, "home_settings"));
         View addSkinButton = findViewById(Res.view(this, "home_add_skin"));
@@ -133,6 +138,7 @@ public class HomeActivity extends BaseActivity {
 
         animateIn(brand, 0L);
         animateIn(hint, 90L);
+        animateIn(gameStatusView, 110L);
         animateIn(launchButton, 160L);
         animateIn(instanceButton, 150L);
         animateIn(settingsButton, 145L);
@@ -147,14 +153,15 @@ public class HomeActivity extends BaseActivity {
         startAmbientAnimation();
 
         launchButton.setOnClickListener(view -> openLauncher());
-        instanceButton.setOnClickListener(view -> openInstances());
-        settingsButton.setOnClickListener(view -> openSettings());
+        gameStatusView.setOnClickListener(view -> openInstallation());
+        instanceButton.setOnClickListener(view -> openInstallation());
+        settingsButton.setOnClickListener(view -> showSettings());
         addSkinButton.setOnClickListener(view -> pickSkin());
         emoteButton.setOnClickListener(view -> showEmotes());
-        contentButton.setOnClickListener(view -> openEnginePage(view,
-                CONTENT_ACTIVITY_CLASS, "content_no_game", "content_failed"));
-        modsButton.setOnClickListener(view -> openEnginePage(view,
-                MODS_ACTIVITY_CLASS, "mods_no_game", "mods_failed"));
+        contentButton.setOnClickListener(view ->
+                openStorage(StorageManager.SECTION_WORLDS));
+        modsButton.setOnClickListener(view ->
+                openStorage(StorageManager.SECTION_ADDONS));
 
         signInButton = findViewById(Res.view(this, "home_sign_in"));
         accountCard = findViewById(Res.view(this, "home_account_card"));
@@ -432,6 +439,7 @@ public class HomeActivity extends BaseActivity {
     protected void onResume() {
         super.onResume();
         refreshAccountUi();
+        refreshMinecraftStatus();
         invokeViewerMethod(resumeMethod);
     }
 
@@ -446,6 +454,7 @@ public class HomeActivity extends BaseActivity {
     protected void onDestroy() {
         dismissAccountMenu();
         avatarExecutor.shutdownNow();
+        statusExecutor.shutdownNow();
         super.onDestroy();
     }
 
@@ -471,7 +480,34 @@ public class HomeActivity extends BaseActivity {
                 .start();
     }
 
+    private boolean accountManagerAvailable() {
+        try {
+            Class.forName(ACCOUNT_STORE_CLASS);
+            Class.forName(LOGIN_ACTIVITY_CLASS);
+            return true;
+        } catch (ClassNotFoundException | RuntimeException ignored) {
+            return false;
+        }
+    }
+
+    private void showAccountUnavailable() {
+        new AlertDialog.Builder(this)
+                .setTitle(Res.string(this, "account_unavailable_title"))
+                .setMessage(Res.string(this, "account_unavailable_detail"))
+                .setPositiveButton(android.R.string.ok, null)
+                .show();
+    }
+
     private void refreshAccountUi() {
+        if (!accountManagerAvailable()) {
+            signInButton.setVisibility(View.VISIBLE);
+            accountCard.setVisibility(View.GONE);
+            accountNameView.setText("");
+            accountAvatarView.setImageResource(
+                    Res.drawable(this, "avatar_placeholder"));
+            dismissAccountMenu();
+            return;
+        }
         Object account = activeAccount();
         syncManagedLogin(account != null);
         if (account == null) {
