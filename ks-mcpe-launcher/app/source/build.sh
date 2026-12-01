@@ -232,12 +232,12 @@ printf '%s\n' "$BADGING" | grep -q "launchable-activity: name='com.ks.android.mc
 unzip -l "$OUTPUT" > "$WORKDIR/zip-list.txt"
 grep -q "$DEX_NAME" "$WORKDIR/zip-list.txt" \
     || die "KS UI dex $DEX_NAME missing"
-if ! unzip -p "$OUTPUT" "$DEX_NAME" | strings | grep -q 'HomeActivity'; then
-    die "HomeActivity missing from $DEX_NAME"
-fi
-if ! unzip -p "$OUTPUT" classes2.dex 2>/dev/null | strings | grep -q 'SkinViewer'; then
-    die "SkinViewer missing from classes2.dex"
-fi
+unzip -p "$OUTPUT" "$DEX_NAME" | strings > "$WORKDIR/ui-dex-strings.txt"
+grep -q 'HomeActivity' "$WORKDIR/ui-dex-strings.txt" \
+    || die "HomeActivity missing from $DEX_NAME"
+unzip -p "$OUTPUT" classes2.dex | strings > "$WORKDIR/skin-dex-strings.txt"
+grep -q 'SkinViewer' "$WORKDIR/skin-dex-strings.txt" \
+    || die "SkinViewer missing from classes2.dex"
 
 log "built $OUTPUT"
 log "sha256 $(cut -d ' ' -f 1 "$OUTPUT.sha256")"
