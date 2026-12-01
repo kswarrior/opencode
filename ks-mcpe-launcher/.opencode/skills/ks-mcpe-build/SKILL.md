@@ -134,7 +134,12 @@ Expected:
   `LaunchingActivity`; `classes2.dex` contains `SkinViewer` and
   `NormalizedSkin`.
 - No `lib/` directory is required.
-- `resources.arsc` is `Stored` and 4-byte aligned.
+- `resources.arsc` is `Stored` (uncompressed) and 4-byte aligned. A deflated
+  `resources.arsc` makes Android reject the APK with
+  `INSTALL_PARSE_FAILED_RESOURCES_ARSC_COMPRESSED` ("there was a problem
+  parsing the package"). Keep `arsc` in `apktool.yml` `doNotCompress`; the
+  build also checks it.
+- `classes.dex` and `classes2.dex` are stored uncompressed and aligned.
 
 Quick dex presence check:
 

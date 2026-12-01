@@ -101,6 +101,7 @@ also show error toasts because their engine activities are not bundled.
 | `INSTALL_FAILED_UPDATE_INCOMPATIBLE` | Old KS build signed with another key | Uninstall the old package first; warn about data loss |
 | `INSTALL_FAILED_VERSION_DOWNGRADE` | Lower versionCode than installed | Install a higher versionCode or uninstall |
 | `INSTALL_FAILED_INVALID_APK` | Corrupt or misaligned APK | Rebuild; `zipalign -f -p 4`; re-sign |
+| "There was a problem parsing the package" / `INSTALL_PARSE_FAILED_RESOURCES_ARSC_COMPRESSED` | `resources.arsc` was deflated | Keep `arsc` in `apktool.yml` `doNotCompress` and rebuild |
 | `INSTALL_PARSE_FAILED_NO_CERTIFICATES` | Unsigned or broken signature | Re-sign with `apksigner` (v1+v2+v3) |
 | `INSTALL_FAILED_INSUFFICIENT_STORAGE` | No space | Free space; the new APK is under 1 MB |
 
