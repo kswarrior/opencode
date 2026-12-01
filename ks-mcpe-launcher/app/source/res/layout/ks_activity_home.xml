@@ -81,6 +81,30 @@
         </LinearLayout>
     </LinearLayout>
 
+    <TextView
+        android:id="@+id/ks_home_game_status"
+        android:layout_width="wrap_content"
+        android:layout_height="34dp"
+        android:layout_gravity="top|start"
+        android:layout_marginStart="28dp"
+        android:layout_marginTop="92dp"
+        android:background="@drawable/ks_status_pill"
+        android:clickable="true"
+        android:drawableStart="@drawable/ks_status_dot"
+        android:drawablePadding="8dp"
+        android:focusable="true"
+        android:fontFamily="sans-serif-medium"
+        android:gravity="center_vertical"
+        android:includeFontPadding="false"
+        android:letterSpacing="0.10"
+        android:maxWidth="380dp"
+        android:paddingStart="14dp"
+        android:paddingEnd="14dp"
+        android:singleLine="true"
+        android:text="@string/ks_home_status_checking"
+        android:textColor="@color/ks_gray_200"
+        android:textSize="10sp" />
+
     <LinearLayout
         android:id="@+id/ks_home_hint"
         android:layout_width="wrap_content"

@@ -548,56 +548,11 @@ public class HomeActivity extends BaseActivity {
         }
     }
 
-    private void openEnginePage(View button, String activityClass,
-                                String noGameKey, String failedKey) {
-        if (!EngineLauncher.isAvailable()) {
-            Toast.makeText(this, Res.string(this, failedKey),
-                    Toast.LENGTH_LONG).show();
+    private void openAccountLogin() {
+        if (!accountManagerAvailable()) {
+            showAccountUnavailable();
             return;
         }
-        button.setEnabled(false);
-        button.setAlpha(0.55f);
-        new Thread(() -> {
-            boolean ready = false;
-            Throwable error = null;
-            try {
-                ready = EngineLauncher.prepareVersionManager(this);
-            } catch (Throwable failure) {
-                error = failure;
-            }
-            final boolean hasVersion = ready;
-            final Throwable cause = error;
-            runOnUiThread(() -> {
-                if (isFinishing() || isDestroyed()) {
-                    return;
-                }
-                button.setEnabled(true);
-                button.setAlpha(1f);
-                if (cause != null) {
-                    Log.e(TAG, "Could not prepare " + activityClass, cause);
-                    Toast.makeText(this, Res.string(this, failedKey),
-                            Toast.LENGTH_LONG).show();
-                    return;
-                }
-                if (!hasVersion) {
-                    Toast.makeText(this, Res.string(this, noGameKey),
-                            Toast.LENGTH_LONG).show();
-                    return;
-                }
-                try {
-                    Intent intent = new Intent();
-                    intent.setClassName(getPackageName(), activityClass);
-                    startActivity(intent);
-                } catch (RuntimeException failure) {
-                    Log.e(TAG, "Could not open " + activityClass, failure);
-                    Toast.makeText(this, Res.string(this, failedKey),
-                            Toast.LENGTH_LONG).show();
-                }
-            });
-        }, "ks-engine-page").start();
-    }
-
-    private void openAccountLogin() {
         try {
             Dialog dialog = new Dialog(this);
             dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
@@ -641,6 +596,10 @@ public class HomeActivity extends BaseActivity {
     }
 
     private void openAccountLogin(String method) {
+        if (!accountManagerAvailable()) {
+            showAccountUnavailable();
+            return;
+        }
         try {
             Intent intent = new Intent();
             intent.setClassName(getPackageName(), LOGIN_ACTIVITY_CLASS);
@@ -888,30 +847,126 @@ public class HomeActivity extends BaseActivity {
         return Math.round(value * getResources().getDisplayMetrics().density);
     }
 
-    private void openInstances() {
+    private void refreshMinecraftStatus() {
+        final long ticket = ++statusRequestId;
+        gameStatusView.setText(Res.string(this, "home_status_checking"));
+        gameStatusView.setCompoundDrawableTintList(ColorStateList.valueOf(
+                Res.color(this, "gray_500")));
+        statusExecutor.execute(() -> {
+            MinecraftInstallation installation =
+                    MinecraftInstallation.inspect(this);
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed() || ticket != statusRequestId) {
+                    return;
+                }
+                applyMinecraftStatus(installation);
+            });
+        });
+    }
+
+    private void applyMinecraftStatus(MinecraftInstallation installation) {
+        if (!installation.installed) {
+            gameStatusView.setText(Res.string(this, "home_status_missing"));
+            gameStatusView.setCompoundDrawableTintList(ColorStateList.valueOf(
+                    Res.color(this, "gray_600")));
+            setLaunchAction(Res.string(this, "get_minecraft"),
+                    () -> PlayStore.open(this));
+            return;
+        }
+
+        String version = installation.versionName;
+        if (installation.trust == MinecraftInstallation.Trust.VERIFIED_PLAY) {
+            if (!installation.launchable) {
+                gameStatusView.setText(getString(
+                        Res.string(this, "home_status_no_launch"), version));
+                gameStatusView.setCompoundDrawableTintList(ColorStateList.valueOf(
+                        Res.color(this, "gray_300")));
+                setLaunchAction(Res.string(this, "review"), this::openInstallation);
+                return;
+            }
+            gameStatusView.setText(getString(
+                    Res.string(this, "home_status_verified"), version));
+            gameStatusView.setCompoundDrawableTintList(ColorStateList.valueOf(
+                    Res.color(this, "white")));
+            setLaunchAction(Res.string(this, "launch"), this::openLauncher);
+            return;
+        }
+
+        int textRes;
+        switch (installation.trust) {
+            case UNVERIFIED_SOURCE:
+                textRes = Res.string(this, "home_status_unverified");
+                break;
+            case CERT_MISMATCH:
+                textRes = Res.string(this, "home_status_mismatch");
+                break;
+            case CERT_UNAVAILABLE:
+                textRes = Res.string(this, "home_status_cert_unavailable");
+                break;
+            default:
+                textRes = Res.string(this, "home_status_error");
+                break;
+        }
+        gameStatusView.setText(getString(textRes, version));
+        gameStatusView.setCompoundDrawableTintList(ColorStateList.valueOf(
+                Res.color(this, "gray_300")));
+        setLaunchAction(Res.string(this, "review"), this::openInstallation);
+    }
+
+    private void setLaunchAction(int textRes, Runnable action) {
+        launchButton.setText(textRes);
+        launchButton.setOnClickListener(view -> action.run());
+    }
+
+    private void openInstallation() {
+        startActivity(new Intent(this, InstallationActivity.class));
+        applyFadeTransition();
+    }
+
+    private void openStorage(String section) {
+        Intent intent = new Intent(this, StorageActivity.class);
+        intent.putExtra(StorageActivity.EXTRA_SECTION, section);
+        startActivity(intent);
+        applyFadeTransition();
+    }
+
+    private void showSettings() {
+        String[] items = {
+                getString(Res.string(this, "settings_installation")),
+                getString(Res.string(this, "settings_storage")),
+                getString(Res.string(this, "settings_play")),
+                getString(Res.string(this, "settings_about"))
+        };
         try {
-            Intent intent = new Intent();
-            intent.setClassName(getPackageName(), INSTANCES_ACTIVITY_CLASS);
-            startActivity(intent);
-            applyFadeTransition();
+            new AlertDialog.Builder(this)
+                    .setTitle(Res.string(this, "settings_title"))
+                    .setItems(items, (dialog, which) -> {
+                        if (which == 0) {
+                            openInstallation();
+                        } else if (which == 1) {
+                            openStorage(StorageManager.SECTION_BACKUPS);
+                        } else if (which == 2) {
+                            PlayStore.open(this);
+                        } else {
+                            showAbout();
+                        }
+                    })
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show();
         } catch (RuntimeException error) {
-            Log.e(TAG, "Could not open InstancesActivity", error);
-            Toast.makeText(this, Res.string(this, "instances_failed"),
+            Log.e(TAG, "Could not show settings", error);
+            Toast.makeText(this, Res.string(this, "settings_failed"),
                     Toast.LENGTH_LONG).show();
         }
     }
 
-    private void openSettings() {
-        try {
-            Intent intent = new Intent();
-            intent.setClassName(getPackageName(), SETTINGS_ACTIVITY_CLASS);
-            startActivity(intent);
-            applyFadeTransition();
-        } catch (RuntimeException error) {
-            Log.e(TAG, "Could not open SettingsActivity", error);
-            Toast.makeText(this, Res.string(this, "settings_failed"),
-                    Toast.LENGTH_LONG).show();
-        }
+    private void showAbout() {
+        new AlertDialog.Builder(this)
+                .setTitle(Res.string(this, "about_title"))
+                .setMessage(getString(Res.string(this, "about_message"),
+                        appVersionName()))
+                .setPositiveButton(android.R.string.ok, null)
+                .show();
     }
 
     private void startAmbientAnimation() {
