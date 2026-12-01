@@ -225,8 +225,19 @@ final class MinecraftInstallation {
                 int marker = nativeDir.lastIndexOf("/lib/");
                 if (marker >= 0 && marker + 5 < nativeDir.length()) {
                     String abi = nativeDir.substring(marker + 5);
-                    if (!abi.isEmpty()) {
-                        return abi;
+                    switch (abi) {
+                        case "arm64":
+                            return "arm64-v8a";
+                        case "arm":
+                            return "armeabi-v7a";
+                        case "x86":
+                        case "x86_64":
+                            return abi;
+                        default:
+                            if (!abi.isEmpty()) {
+                                return abi;
+                            }
+                            break;
                     }
                 }
             }
