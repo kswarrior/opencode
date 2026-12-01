@@ -244,17 +244,21 @@ public class LaunchingActivity extends BaseActivity {
         GameLauncher.launch(this, new GameLauncher.Callback() {
             @Override
             public void onStarted() {
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
                 appendLog(Res.string(LaunchingActivity.this, "launch_log_started"));
                 appendLog(Res.string(LaunchingActivity.this, "launch_log_sequence"),
                         Long.valueOf(SystemClock.elapsedRealtime() - startedAt));
-                if (!isFinishing()) {
-                    showLaunched();
-                }
+                showLaunched();
             }
 
             @Override
             public void onFailed(Throwable error) {
                 Log.e(TAG, "Launch failed", error);
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
                 if (error instanceof GameLauncher.LaunchBlockedException) {
                     MinecraftInstallation installation =
                             ((GameLauncher.LaunchBlockedException) error).installation;
