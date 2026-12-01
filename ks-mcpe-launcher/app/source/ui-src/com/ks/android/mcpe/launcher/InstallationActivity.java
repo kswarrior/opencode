@@ -35,23 +35,23 @@ public class InstallationActivity extends BaseActivity {
         super.onCreate(savedInstanceState);
         setContentView(Res.layout(this, "activity_installation"));
 
-        statusView = findViewById(Res.view(this, "ks_installation_status"));
-        detailView = findViewById(Res.view(this, "ks_installation_detail"));
-        stateValue = findViewById(Res.view(this, "ks_installation_value_state"));
-        packageValue = findViewById(Res.view(this, "ks_installation_value_package"));
-        versionValue = findViewById(Res.view(this, "ks_installation_value_version"));
-        buildValue = findViewById(Res.view(this, "ks_installation_value_build"));
-        deviceAbiValue = findViewById(Res.view(this, "ks_installation_value_device_abi"));
-        gameAbiValue = findViewById(Res.view(this, "ks_installation_value_game_abi"));
-        installerValue = findViewById(Res.view(this, "ks_installation_value_installer"));
-        launchValue = findViewById(Res.view(this, "ks_installation_value_launch"));
-        pinValue = findViewById(Res.view(this, "ks_installation_value_pin"));
-        certValue = findViewById(Res.view(this, "ks_installation_value_cert"));
-        playView = findViewById(Res.view(this, "ks_installation_play"));
-        launchView = findViewById(Res.view(this, "ks_installation_launch"));
+        statusView = findViewById(Res.view(this, "installation_status"));
+        detailView = findViewById(Res.view(this, "installation_detail"));
+        stateValue = findViewById(Res.view(this, "installation_value_state"));
+        packageValue = findViewById(Res.view(this, "installation_value_package"));
+        versionValue = findViewById(Res.view(this, "installation_value_version"));
+        buildValue = findViewById(Res.view(this, "installation_value_build"));
+        deviceAbiValue = findViewById(Res.view(this, "installation_value_device_abi"));
+        gameAbiValue = findViewById(Res.view(this, "installation_value_game_abi"));
+        installerValue = findViewById(Res.view(this, "installation_value_installer"));
+        launchValue = findViewById(Res.view(this, "installation_value_launch"));
+        pinValue = findViewById(Res.view(this, "installation_value_pin"));
+        certValue = findViewById(Res.view(this, "installation_value_cert"));
+        playView = findViewById(Res.view(this, "installation_play"));
+        launchView = findViewById(Res.view(this, "installation_launch"));
 
         TextView versionLabel = findViewById(
-                Res.view(this, "ks_installation_version_label"));
+                Res.view(this, "installation_version_label"));
         versionLabel.setText(getString(Res.string(this, "version_format"),
                 appVersionName()));
 
@@ -62,9 +62,9 @@ public class InstallationActivity extends BaseActivity {
                 applyFadeTransition();
             }
         });
-        findViewById(Res.view(this, "ks_installation_refresh"))
+        findViewById(Res.view(this, "installation_refresh"))
                 .setOnClickListener(view -> refresh());
-        findViewById(Res.view(this, "ks_installation_back"))
+        findViewById(Res.view(this, "installation_back"))
                 .setOnClickListener(view -> finishWithFade());
     }
 
