@@ -12,7 +12,7 @@ set -euo pipefail
 # Requirements: Java 21+, Python 3, curl, zip, Android SDK build-tools.
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-PROJECT_ROOT="$(cd -- "$SCRIPT_DIR/../.." && pwd)"
+PROJECT_ROOT="$(cd -- "$SCRIPT_DIR/../../.." && pwd)"
 
 APP_ID="${APP_ID:-com.ks.android.mcpe.launcher}"
 APP_VERSION="${APP_VERSION:-1.0.3}"
