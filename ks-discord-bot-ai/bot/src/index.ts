@@ -1,4 +1,5 @@
 import { Events } from "discord.js";
+import { createServer } from "node:http";
 import { loadSettings } from "./config/settings.js";
 import { createDiscordClient } from "./discord/client.js";
 import { DiscordMessageHandler } from "./discord/messageHandler.js";
@@ -34,6 +35,15 @@ async function main(): Promise<void> {
     new DiscordMessageHandler(client, settings, memory, responseService);
   }
 
+  const port = Number(process.env.PORT ?? 10000);
+  const server = createServer((_req, res) => {
+    res.writeHead(200, { "Content-Type": "application/json" });
+    res.end(JSON.stringify({ status: "ok" }));
+  });
+  server.listen(port, "0.0.0.0", () => {
+    logger.info(`Health server listening on port ${port}`);
+  });
+
   client.once(Events.ClientReady, () => {
     logger.info("Discord AI bot is online", {
       user: client.user?.tag,
@@ -48,6 +58,7 @@ async function main(): Promise<void> {
   const shutdown = async (signal: string): Promise<void> => {
     logger.info(`Received ${signal}; shutting down.`);
     await client.destroy();
+    await server.close();
     process.exit(0);
   };
   process.once("SIGINT", () => void shutdown("SIGINT"));
