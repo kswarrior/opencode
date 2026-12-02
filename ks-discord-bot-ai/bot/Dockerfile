@@ -14,5 +14,7 @@ RUN npm install \
     && npm prune --omit=dev
 
 ENV NODE_ENV=production
+ENV PORT=10000
+EXPOSE 10000
 
 CMD ["node", "dist/src/index.js"]
