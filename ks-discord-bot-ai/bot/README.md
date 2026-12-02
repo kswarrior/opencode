@@ -159,7 +159,7 @@ Attachments are never downloaded or executed. By default the model receives atta
 ## Project layout
 
 ```text
-discord-ai-bot/
+bot/
 ├── src/
 │   ├── index.ts
 │   ├── discord/       # client, shared-channel handler, private-thread panel, history, queue
