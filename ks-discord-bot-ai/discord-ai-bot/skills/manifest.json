@@ -1,0 +1,10 @@
+{
+  "skills": [
+    {
+      "name": "coding",
+      "description": "Help with programming, debugging, code review, software architecture, and developer tooling.",
+      "keywords": ["code", "coding", "programming", "typescript", "javascript", "python", "rust", "golang", "go", "debug", "bug", "compiler", "api", "function", "class", "html", "css", "react", "node", "discord.js"],
+      "file": "example-skill.md"
+    }
+  ]
+}
