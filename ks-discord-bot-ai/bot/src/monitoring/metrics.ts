@@ -46,6 +46,7 @@ export interface MetricsSnapshot {
   generatedAt: number;
   startedAt: number;
   uptimeSeconds: number;
+  fatalError: string | null;
   logs: MetricLogEntry[];
   queue: {
     capacity: number;
@@ -86,6 +87,7 @@ class BotMetrics {
     latencyHistory: [],
   };
   private messagesDelivered = 0;
+  private fatalError: string | null = null;
   private conversationCounter: (() => number) | undefined;
 
   recordLog(level: MetricLogLevel, message: string): void {
@@ -122,6 +124,10 @@ class BotMetrics {
   recordMessagesDelivered(count: number): void {
     if (count <= 0) return;
     this.messagesDelivered += count;
+  }
+
+  markFatal(message: string): void {
+    this.fatalError = message;
   }
 
   registerConversationCounter(counter: () => number): void {
@@ -171,6 +177,7 @@ class BotMetrics {
       generatedAt: Date.now(),
       startedAt: this.startedAt,
       uptimeSeconds: Math.floor((Date.now() - this.startedAt) / 1000),
+      fatalError: this.fatalError,
       logs: this.logs.map((entry) => ({ ...entry })),
       queue: {
         capacity: this.queueCapacity,

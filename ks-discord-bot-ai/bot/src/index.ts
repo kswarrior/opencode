@@ -63,5 +63,6 @@ async function main(): Promise<void> {
 
 main().catch((error: unknown) => {
   logger.error("Fatal startup error", error);
+  metrics.markFatal(error instanceof Error ? error.message : "Unknown startup error");
   process.exitCode = 1;
 });

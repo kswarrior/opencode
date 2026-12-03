@@ -1286,26 +1286,29 @@
     return Math.max(0, Math.min(100, value));
   }
 
-  function setConnection(online, ready) {
-    var stateText = !online ? "Disconnected" : ready ? "Online" : "Starting";
-    var subText = !online ? "No connection to dashboard" : ready ? "Gateway ready" : "Waiting for gateway";
+  function setConnection(online, ready, fatal) {
+    var faulted = Boolean(fatal);
+    var stateText = !online ? "Disconnected" : faulted ? "Faulted" : ready ? "Online" : "Starting";
+    var subText = !online ? "No connection to dashboard" : faulted ? "Startup failed" : ready ? "Gateway ready" : "Waiting for gateway";
     setText("sidebarState", stateText);
     setText("sidebarSub", subText);
     var liveText = $("liveText");
-    if (liveText) liveText.textContent = !online ? "Offline" : ready ? "Live" : "Starting";
+    if (liveText) liveText.textContent = !online ? "Offline" : faulted ? "Faulted" : ready ? "Live" : "Starting";
 
-    var dotClass = "status-dot " + (online && ready ? "online" : "offline");
+    var healthy = online && ready && !faulted;
+    var dotClass = "status-dot " + (healthy ? "online" : "offline");
     ["sidebarDot", "liveDot"].forEach(function (id) {
       var el = $(id);
       if (el) el.className = dotClass;
     });
     var pill = $("livePill");
-    if (pill) pill.className = "live-pill" + (online && ready ? " online" : "");
+    if (pill) pill.className = "live-pill" + (healthy ? " online" : "");
   }
 
   function render(data) {
     var ready = Boolean(data.discord && data.discord.ready);
-    setConnection(true, ready);
+    var fatal = data.fatalError || null;
+    setConnection(true, ready, fatal);
 
     setText("pageTitle", viewMeta[state.view][0]);
     setText("pageSubtitle", viewMeta[state.view][1]);
@@ -1316,10 +1319,12 @@
     setText("navQueueDepth", String(data.queue.depth));
     setText("navLogCount", String(data.logs.length));
 
-    setText("overviewStatus", ready ? "Bot is online" : "Bot is starting");
-    setText("overviewStatusNote", ready
-      ? (data.discord.tag || "Discord bot") + " connected to " + formatNumber(data.discord.guilds) + " guild" + (data.discord.guilds === 1 ? "" : "s") + "."
-      : "Waiting for the Discord gateway to become ready.");
+    setText("overviewStatus", fatal ? "Startup failed" : ready ? "Bot is online" : "Bot is starting");
+    setText("overviewStatusNote", fatal
+      ? fatal
+      : ready
+        ? (data.discord.tag || "Discord bot") + " connected to " + formatNumber(data.discord.guilds) + " guild" + (data.discord.guilds === 1 ? "" : "s") + "."
+        : "Waiting for the Discord gateway to become ready.");
     setText("heroModel", data.config.model || "--");
     setText("heroUptime", formatDuration(data.uptimeSeconds));
     setText("heroTag", data.discord.tag || "--");
@@ -1429,7 +1434,7 @@
   }
 
   function renderOffline() {
-    setConnection(false, false);
+    setConnection(false, false, null);
     setText("updatedAt", "stale");
     setText("overviewStatus", "Dashboard offline");
     setText("overviewStatusNote", "The last status request failed. Retrying automatically.");
