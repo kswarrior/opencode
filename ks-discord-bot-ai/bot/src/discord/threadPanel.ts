@@ -356,13 +356,17 @@ export class PrivateThreadChatController {
           .setLabel("Delete Chat")
           .setStyle(ButtonStyle.Danger),
       );
-      const welcome = await thread.send({
-        content: "How can I assist you?",
+      const welcomeCard = await thread.send({
         embeds: [welcomeEmbed],
         components: [welcomeRow],
         allowedMentions: { users: [interaction.user.id] },
       });
-      memory.append(toConversationEntry(welcome, this.botUserId));
+      memory.append(toConversationEntry(welcomeCard, this.botUserId));
+      const welcomePrompt = await thread.send({
+        content: "How can I assist you?",
+        allowedMentions: { parse: [] },
+      });
+      memory.append(toConversationEntry(welcomePrompt, this.botUserId));
       // Add only the requesting member after the welcome message and memory are ready.
       // Moderators with Manage Threads can view it through Discord permissions.
       await thread.members.add(interaction.user.id);
