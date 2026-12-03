@@ -36,7 +36,7 @@ async function main(): Promise<void> {
   metrics.registerConversationCounter(() => controller.getActiveConversationCount());
 
   const port = Number(process.env.PORT ?? 10000);
-  const server = await startMonitoringServer({ client, settings, port });
+  const monitoring = await startMonitoringServer({ client, settings, port });
 
   client.once(Events.ClientReady, () => {
     logger.info("Discord AI bot is online", {
@@ -52,7 +52,7 @@ async function main(): Promise<void> {
   const shutdown = async (signal: string): Promise<void> => {
     logger.info(`Received ${signal}; shutting down.`);
     await client.destroy();
-    await server.close();
+    await monitoring.close();
     process.exit(0);
   };
   process.once("SIGINT", () => void shutdown("SIGINT"));

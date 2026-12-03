@@ -14,7 +14,7 @@ import { OpenAICompatibleClient } from "../src/ai/provider.js";
 import { makeThreadName } from "../src/discord/threadPanel.js";
 import { startMonitoringServer } from "../src/monitoring/server.js";
 import type { Client } from "discord.js";
-import type { AddressInfo } from "node:net";
+import { WebSocket } from "ws";
 
 const charCounter: TokenCounter = { count: (text) => [...text].length };
 
@@ -472,10 +472,9 @@ test("monitoring dashboard serves live status without exposing secrets", async (
     ws: { ping: 41 },
     guilds: { cache: new Map([["guild-1", {}]]) },
   } as unknown as Client;
-  const server = await startMonitoringServer({ client: fakeClient, settings, port: 0 });
+  const monitoring = await startMonitoringServer({ client: fakeClient, settings, port: 0 });
   try {
-    const address = server.address() as AddressInfo;
-    const baseUrl = `http://127.0.0.1:${address.port}`;
+    const baseUrl = `http://127.0.0.1:${monitoring.port}`;
 
     const statusResponse = await fetch(`${baseUrl}/api/status`);
     assert.equal(statusResponse.status, 200);
@@ -500,9 +499,20 @@ test("monitoring dashboard serves live status without exposing secrets", async (
     assert.equal(healthBody.status, "ok");
     assert.equal(healthBody.ready, true);
     assert.equal(typeof healthBody.timestamp, "number");
+
+    const websocket = new WebSocket(`ws://127.0.0.1:${monitoring.port}/ws`);
+    try {
+      const firstMessage = await new Promise<string>((resolve, reject) => {
+        websocket.once("message", (data) => resolve(data.toString()));
+        websocket.once("error", reject);
+      });
+      const streamed = JSON.parse(firstMessage) as { discord: { ready: boolean }; config: { model: string } };
+      assert.equal(streamed.discord.ready, true);
+      assert.equal(streamed.config.model, settings.model);
+    } finally {
+      websocket.close();
+    }
   } finally {
-    await new Promise<void>((resolve, reject) => {
-      server.close((error) => error ? reject(error) : resolve());
-    });
+    await monitoring.close();
   }
 });

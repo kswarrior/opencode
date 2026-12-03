@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { WebSocket, WebSocketServer } from "ws";
 import type { Client } from "discord.js";
 import type { Settings } from "../config/settings.js";
 import { metrics } from "./metrics.js";
@@ -22,7 +23,17 @@ export interface MonitoringServerOptions {
   cwd?: string;
 }
 
-export async function startMonitoringServer(options: MonitoringServerOptions): Promise<Server> {
+export interface MonitoringServerHandle {
+  server: Server;
+  port: number;
+  close(): Promise<void>;
+}
+
+const WEBSOCKET_PATH = "/ws";
+const BROADCAST_INTERVAL_MS = 2000;
+const HEARTBEAT_INTERVAL_MS = 30000;
+
+export async function startMonitoringServer(options: MonitoringServerOptions): Promise<MonitoringServerHandle> {
   const { client, settings, port } = options;
   const dashboardPath = options.cwd
     ? path.resolve(options.cwd, "public/index.html")
@@ -55,8 +66,86 @@ export async function startMonitoringServer(options: MonitoringServerOptions): P
     });
   });
 
-  logger.info(`Monitoring dashboard listening on port ${port}`, { dashboardPath });
-  return server;
+  const address = server.address();
+  const listeningPort = typeof address === "object" && address !== null ? address.port : port;
+  const wss = new WebSocketServer({ noServer: true });
+  const clients = new Set<WebSocket>();
+
+  server.on("upgrade", (request, socket, head) => {
+    let pathname = "";
+    try {
+      pathname = new URL(request.url ?? "/", "http://localhost").pathname;
+    } catch {
+      socket.destroy();
+      return;
+    }
+    if (pathname !== WEBSOCKET_PATH) {
+      socket.destroy();
+      return;
+    }
+    wss.handleUpgrade(request, socket, head, (websocket) => {
+      wss.emit("connection", websocket, request);
+    });
+  });
+
+  wss.on("connection", (websocket) => {
+    clients.add(websocket);
+    websocket.send(JSON.stringify(buildStatus(client, settings)));
+    websocket.on("message", (raw) => {
+      let message: unknown;
+      try {
+        message = JSON.parse(raw.toString());
+      } catch {
+        return;
+      }
+      if (isPingMessage(message) && websocket.readyState === WebSocket.OPEN) {
+        websocket.send(JSON.stringify({ type: "pong", timestamp: Date.now() }));
+      }
+    });
+    websocket.on("close", () => clients.delete(websocket));
+    websocket.on("error", () => clients.delete(websocket));
+  });
+
+  const broadcastTimer = setInterval(() => {
+    if (clients.size === 0) return;
+    const payload = JSON.stringify(buildStatus(client, settings));
+    for (const websocket of clients) {
+      if (websocket.readyState === WebSocket.OPEN) {
+        websocket.send(payload);
+      } else {
+        clients.delete(websocket);
+      }
+    }
+  }, BROADCAST_INTERVAL_MS);
+
+  const heartbeatTimer = setInterval(() => {
+    for (const websocket of clients) {
+      if (websocket.readyState === WebSocket.OPEN) websocket.ping();
+      else clients.delete(websocket);
+    }
+  }, HEARTBEAT_INTERVAL_MS);
+
+  let closing = false;
+  const close = async (): Promise<void> => {
+    if (closing) return;
+    closing = true;
+    clearInterval(broadcastTimer);
+    clearInterval(heartbeatTimer);
+    for (const websocket of clients) websocket.terminate();
+    clients.clear();
+    await new Promise<void>((resolve) => wss.close(() => resolve()));
+    await new Promise<void>((resolve, reject) => {
+      server.close((error) => error ? reject(error) : resolve());
+    });
+  };
+
+  logger.info(`Monitoring dashboard listening on port ${listeningPort}`, { dashboardPath, websocketPath: WEBSOCKET_PATH });
+  return { server, port: listeningPort, close };
+}
+
+function isPingMessage(value: unknown): boolean {
+  return typeof value === "object" && value !== null && !Array.isArray(value) &&
+    (value as { type?: unknown }).type === "ping";
 }
 
 async function handleRequest(
