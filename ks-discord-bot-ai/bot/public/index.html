@@ -1484,6 +1484,67 @@
     return "/api/status";
   }
 
+  function resolveAuthUrl() {
+    var override = queryOverride("api");
+    if (override) {
+      if (/\/status(?=$|\?)/u.test(override)) return override.replace(/\/status(?=$|\?)/u, "/auth");
+      return override.replace(/\/+$/u, "") + "/auth";
+    }
+    if (isLocalHost()) return PUBLIC_WSS_ORIGIN.replace(/^wss:/u, "https:") + "/api/auth";
+    return "/api/auth";
+  }
+
+  function withAuthToken(url) {
+    if (!state.token) return url;
+    try {
+      var parsed = new URL(url, window.location.href);
+      parsed.searchParams.set("token", state.token);
+      return parsed.toString();
+    } catch (error) {
+      return url;
+    }
+  }
+
+  function authHeaders() {
+    var headers = { Accept: "application/json" };
+    if (state.token) headers.Authorization = "Bearer " + state.token;
+    return headers;
+  }
+
+  function readStoredToken() {
+    try {
+      var raw = window.sessionStorage.getItem(AUTH_TOKEN_KEY);
+      if (!raw) return null;
+      var parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed.token !== "string" || !parsed.token) return null;
+      if (typeof parsed.expiresAt === "number" && parsed.expiresAt <= Date.now()) {
+        window.sessionStorage.removeItem(AUTH_TOKEN_KEY);
+        return null;
+      }
+      return parsed;
+    } catch (error) {
+      return null;
+    }
+  }
+
+  function storeToken(token, expiresAt) {
+    state.token = token;
+    try {
+      window.sessionStorage.setItem(AUTH_TOKEN_KEY, JSON.stringify({ token: token, expiresAt: expiresAt }));
+    } catch (error) {
+      return;
+    }
+  }
+
+  function clearStoredToken() {
+    state.token = null;
+    try {
+      window.sessionStorage.removeItem(AUTH_TOKEN_KEY);
+    } catch (error) {
+      return;
+    }
+  }
+
   function setStreamState(status) {
     state.streamStatus = status;
     setText("configWsState", status === "connected"
@@ -1543,7 +1604,7 @@
     if (state.socket && (state.socket.readyState === WebSocket.OPEN || state.socket.readyState === WebSocket.CONNECTING)) return;
     var socket;
     try {
-      socket = new WebSocket(resolveWebSocketUrl());
+      socket = new WebSocket(withAuthToken(resolveWebSocketUrl()));
     } catch (error) {
       setStreamState("reconnecting");
       scheduleReconnect();
@@ -1590,6 +1651,221 @@
       setStreamState("reconnecting");
       scheduleReconnect();
     };
+  }
+
+  function stopStreaming() {
+    stopHeartbeat();
+    if (state.reconnectTimer !== null) {
+      window.clearTimeout(state.reconnectTimer);
+      state.reconnectTimer = null;
+    }
+    var socket = state.socket;
+    state.socket = null;
+    state.socketConnected = false;
+    state.reconnectAttempt = 0;
+    if (!socket) return;
+    socket.onopen = null;
+    socket.onmessage = null;
+    socket.onerror = null;
+    socket.onclose = null;
+    try {
+      socket.close();
+    } catch (error) {
+      return;
+    }
+  }
+
+  function startPollTimer() {
+    if (state.pollTimer !== null) return;
+    state.pollTimer = window.setInterval(function () {
+      if (state.socketConnected || document.hidden || !state.authenticated) return;
+      setStreamState("polling");
+      refresh();
+    }, FALLBACK_REFRESH_MS);
+  }
+
+  function stopPollTimer() {
+    if (state.pollTimer === null) return;
+    window.clearInterval(state.pollTimer);
+    state.pollTimer = null;
+  }
+
+  function setAuthError(message) {
+    setText("authError", message || "");
+  }
+
+  function setAuthBusy(busy) {
+    state.authBusy = busy;
+    var submit = $("authSubmit");
+    if (!submit) return;
+    submit.disabled = busy;
+    submit.textContent = busy ? "Checking passcode..." : "Unlock console";
+  }
+
+  function showAuthGate(mode, message) {
+    state.authGateMode = mode;
+    state.authenticated = false;
+    document.body.classList.add("auth-locked");
+    document.body.classList.remove("auth-checking");
+    var gate = $("authGate");
+    if (gate) gate.classList.add("visible");
+    var checking = mode === "checking";
+    var form = $("authForm");
+    if (form) form.hidden = checking;
+    setText("authTitle", checking ? "Checking access" : "Enter passcode");
+    setText("authCopy", message || (checking
+      ? "Verifying your saved dashboard session."
+      : "This monitoring console is protected. Enter the PASSCODE configured on the server."));
+    setAuthError("");
+    if (checking) return;
+    setAuthBusy(false);
+    var input = $("authInput");
+    if (!input) return;
+    input.value = "";
+    window.setTimeout(function () { input.focus(); }, 30);
+  }
+
+  function handleUnauthorized() {
+    state.authRequired = true;
+    state.authenticated = false;
+    clearStoredToken();
+    stopStreaming();
+    stopPollTimer();
+    renderOffline();
+    showAuthGate("locked", "Your session expired. Enter the passcode to reconnect.");
+  }
+
+  async function handleAuthSubmit(event) {
+    event.preventDefault();
+    if (state.authBusy) return;
+    var input = $("authInput");
+    if (!input) return;
+    var passcode = input.value.trim();
+    if (!passcode) {
+      setAuthError("Enter the passcode to continue.");
+      input.focus();
+      return;
+    }
+
+    setAuthBusy(true);
+    setAuthError("");
+    try {
+      var response = await fetch(resolveAuthUrl(), {
+        method: "POST",
+        cache: "no-store",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ passcode: passcode })
+      });
+      if (response.status === 401) {
+        setAuthError("Incorrect passcode. Try again.");
+        input.select();
+        return;
+      }
+      if (response.status === 429) {
+        setAuthError("Too many attempts. Wait a few minutes and try again.");
+        return;
+      }
+      if (response.status === 400) {
+        state.authRequired = false;
+        beginDashboard();
+        return;
+      }
+      if (!response.ok) throw new Error("HTTP " + response.status);
+      var payload = await response.json();
+      if (!payload || typeof payload.token !== "string") throw new Error("Invalid auth response");
+      state.authRequired = true;
+      storeToken(payload.token, payload.expiresAt);
+      input.value = "";
+      beginDashboard();
+    } catch (error) {
+      setAuthError("Could not reach the monitoring server. Check the connection and try again.");
+    } finally {
+      setAuthBusy(false);
+    }
+  }
+
+  function bindAuthEvents() {
+    var form = $("authForm");
+    if (form) form.addEventListener("submit", handleAuthSubmit);
+    var reveal = $("authReveal");
+    if (reveal) {
+      reveal.addEventListener("click", function () {
+        var input = $("authInput");
+        if (!input) return;
+        var show = input.type === "password";
+        input.type = show ? "text" : "password";
+        reveal.setAttribute("aria-label", show ? "Hide passcode" : "Show passcode");
+        reveal.setAttribute("aria-pressed", show ? "true" : "false");
+        input.focus();
+      });
+    }
+  }
+
+  async function bootstrap() {
+    showAuthGate("checking", "Verifying whether this dashboard requires a passcode.");
+    var info = null;
+    try {
+      var infoResponse = await fetch(resolveAuthUrl(), { cache: "no-store", headers: { Accept: "application/json" } });
+      if (infoResponse.ok) info = await infoResponse.json();
+    } catch (error) {
+      info = null;
+    }
+
+    if (!info || typeof info.required !== "boolean") {
+      beginDashboard();
+      return;
+    }
+
+    state.authRequired = Boolean(info.required);
+    if (!state.authRequired) {
+      beginDashboard();
+      return;
+    }
+
+    var stored = readStoredToken();
+    if (!stored) {
+      showAuthGate("locked", "Enter the passcode configured on the server.");
+      return;
+    }
+
+    state.token = stored.token;
+    showAuthGate("checking", "Verifying your saved dashboard session.");
+    try {
+      var statusResponse = await fetch(resolveStatusUrl(), { cache: "no-store", headers: authHeaders() });
+      if (statusResponse.status === 401) {
+        clearStoredToken();
+        showAuthGate("locked", "Your saved session expired. Enter the passcode again.");
+        return;
+      }
+      if (!statusResponse.ok) throw new Error("HTTP " + statusResponse.status);
+      var data = await statusResponse.json();
+      beginDashboard(data);
+    } catch (error) {
+      beginDashboard();
+    }
+  }
+
+  function beginDashboard(initialData) {
+    state.authenticated = true;
+    document.body.classList.remove("auth-checking", "auth-locked");
+    var gate = $("authGate");
+    if (gate) gate.classList.remove("visible");
+    setAuthError("");
+    if (!state.started) {
+      state.started = true;
+      bindEvents();
+    }
+    switchView(state.view);
+    startPollTimer();
+    if (initialData) {
+      state.data = initialData;
+      state.online = true;
+      state.lastFetchAt = Date.now();
+      render(initialData);
+    } else {
+      refresh();
+    }
+    connectWebSocket();
   }
 
   function setConnection(online, ready, fatal) {
@@ -1735,6 +2011,7 @@
     setText("configChannel", data.config.discordChannelId || "--");
     setText("configLogLevel", data.config.logLevel || "--");
     setText("configWsUrl", resolveWebSocketUrl());
+    setText("configAuth", state.authRequired ? "Passcode protected" : "Open");
 
     renderLogs();
     requestAnimationFrame(drawCharts);
@@ -2002,7 +2279,7 @@
     }
 
     document.addEventListener("visibilitychange", function () {
-      if (document.hidden) return;
+      if (document.hidden || !state.authenticated) return;
       if (!state.socketConnected) connectWebSocket();
       refresh();
     });
@@ -2010,7 +2287,11 @@
 
   async function refresh() {
     try {
-      var response = await fetch(resolveStatusUrl(), { cache: "no-store", headers: { Accept: "application/json" } });
+      var response = await fetch(resolveStatusUrl(), { cache: "no-store", headers: authHeaders() });
+      if (response.status === 401) {
+        handleUnauthorized();
+        return;
+      }
       if (!response.ok) throw new Error("HTTP " + response.status);
       var data = await response.json();
       state.data = data;
@@ -2018,6 +2299,7 @@
       state.lastFetchAt = Date.now();
       render(data);
     } catch (error) {
+      if (!state.authenticated) return;
       state.online = false;
       renderOffline();
     }
@@ -2026,15 +2308,8 @@
   function start() {
     var hash = window.location.hash.replace("#", "");
     if (viewMeta[hash]) state.view = hash;
-    bindEvents();
-    switchView(state.view);
-    connectWebSocket();
-    refresh();
-    window.setInterval(function () {
-      if (state.socketConnected || document.hidden) return;
-      setStreamState("polling");
-      refresh();
-    }, FALLBACK_REFRESH_MS);
+    bindAuthEvents();
+    void bootstrap();
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
