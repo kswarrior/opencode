@@ -1291,9 +1291,6 @@
     var subText = !online ? "No connection to dashboard" : ready ? "Gateway ready" : "Waiting for gateway";
     setText("sidebarState", stateText);
     setText("sidebarSub", subText);
-    setText("liveText", !online ? "Offline" : ready ? "Live" : "Starting");
-    setText("livePill", "");
-
     var liveText = $("liveText");
     if (liveText) liveText.textContent = !online ? "Offline" : ready ? "Live" : "Starting";
 
@@ -1347,7 +1344,6 @@
     setText("queueActive", data.queue.active ? "Running" : "Idle");
     setText("queueDepth", data.queue.depth + " pending");
     setText("queueCapacity", "Capacity " + data.queue.capacity);
-    setText("queueBar", "");
     var queueBar = $("queueBar");
     if (queueBar) queueBar.style.width = clampPercent(percent).toFixed(1) + "%";
     var progress = $("queueProgress");
@@ -1581,14 +1577,12 @@
 
   function drawCharts() {
     var data = state.data;
-    if (!data || state.view !== "overview" && state.view !== "ai") {
-      if (!data) return;
-    }
+    if (!data) return;
     if (state.view === "overview") {
-      drawLineChart($("overviewChart"), data ? data.ai.latencyHistory : []);
+      drawLineChart($("overviewChart"), data.ai.latencyHistory);
     }
     if (state.view === "ai") {
-      drawLineChart($("aiChart"), data ? data.ai.latencyHistory : []);
+      drawLineChart($("aiChart"), data.ai.latencyHistory);
     }
   }
 

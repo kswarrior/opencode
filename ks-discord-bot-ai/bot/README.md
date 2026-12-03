@@ -16,6 +16,7 @@ A TypeScript + Node.js + discord.js chatbot with a persistent panel in one dedic
 - Reply reference IDs and best-effort referenced-message fetching.
 - Safe attachment metadata handling. Files are not downloaded or executed. Optional image URL input is limited to Discord CDN image attachments and requires explicit opt-in.
 - Long responses are split into Discord-sized chunks. Mass mentions are disabled on bot sends.
+- Built-in monochrome monitoring dashboard and JSON status API served on the same HTTP port as the health check.
 
 ## Requirements
 
@@ -48,6 +49,30 @@ npm start
 ```
 
 Run tests with `npm test` and type-check with `npm run typecheck`.
+
+## Monitoring dashboard
+
+The bot process also serves a web dashboard on `PORT` (default `10000`). It binds to `0.0.0.0` so Render and container platforms can route to it. The Dockerfile starts the Discord bot and the dashboard together; no separate service is required.
+
+| Route | Purpose |
+|---|---|
+| `GET /` | Monochrome monitoring dashboard |
+| `GET /api/status` | Live JSON snapshot used by the dashboard |
+| `GET /health` | Health check JSON with bot readiness |
+| `GET /healthz` | Alias of `/health` |
+
+The dashboard shows real process data and counters collected while the bot runs: Discord readiness, gateway ping, guild count, uptime, active RAM conversations, queue depth and counters, AI request success/latency, provider-reported token usage, in-memory logs, process memory, host resources, and non-secret configuration. It refreshes every four seconds. API keys and Discord tokens are never returned by the API or rendered in the UI.
+
+The dashboard has a dark black, white, and gray visual system, small corner radii, inline SVG icons, an always-open sidebar on desktop, and a three-line menu button with an off-canvas sidebar on phone-sized screens. Dashboard files live in `public/` and are copied into the image by the Dockerfile.
+
+To run the container:
+
+```bash
+docker build -t discord-ai-bot .
+docker run --env-file .env -p 10000:10000 discord-ai-bot
+```
+
+Set the health check path on Render to `/health`. Queue and AI counters, token totals, and the log buffer reset when the process restarts.
 
 
 ## Environment variables
@@ -85,6 +110,8 @@ Run tests with `npm test` and type-check with `npm run typecheck`.
 | `SYSTEM_PROMPT_PATH` | `config/system-prompt.md` | System prompt file |
 | `SKILLS_DIR` | `skills` | Skill directory |
 | `SKILLS_MANIFEST` | `skills/manifest.json` | Skill manifest path |
+| `PORT` | `10000` | HTTP port for the dashboard and health endpoints (Render sets this automatically) |
+| `LOG_LEVEL` | `info` | Console and dashboard log level: `debug`, `info`, `warn`, or `error` |
 
 All numeric settings are validated during startup. The supplied defaults are starting points; tune them against the selected model and your expected traffic.
 
@@ -164,10 +191,12 @@ bot/
 │   ├── index.ts
 │   ├── discord/       # client, shared-channel handler, private-thread panel, history, queue
 │   ├── ai/            # provider API client, response delivery, context builder
+│   ├── monitoring/    # metrics store, dashboard API, health endpoints
 │   ├── memory/        # RAM-only history manager
 │   ├── skills/        # manifest-driven skill loading
 │   ├── config/        # validated environment settings
 │   └── utils/         # logger, tokenizer, message formatter
+├── public/index.html  # monitoring dashboard UI
 ├── config/system-prompt.md
 ├── skills/manifest.json
 ├── skills/example-skill.md
