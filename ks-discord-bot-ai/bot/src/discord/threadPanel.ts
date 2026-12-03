@@ -104,6 +104,8 @@ export class PrivateThreadChatController {
     const ownedThreads = [...active.threads.values()].filter((thread) => this.isOwnedPrivateThread(thread));
     for (const thread of ownedThreads) {
       const history = await new HistoryLoader(this.settings).load(thread, this.botUserId);
+      const ownerId = findThreadOwnerId(history);
+      if (ownerId) this.threadOwners.set(thread.id, ownerId);
       const memory = this.getOrCreateMemory(thread.id);
       memory.loadRecovered(history);
     }
@@ -219,6 +221,8 @@ export class PrivateThreadChatController {
 
     const promise = (async (): Promise<MemoryManager> => {
       const history = await new HistoryLoader(this.settings).load(thread, this.botUserId);
+      const ownerId = findThreadOwnerId(history);
+      if (ownerId) this.threadOwners.set(thread.id, ownerId);
       const memory = this.getOrCreateMemory(thread.id);
       memory.loadRecovered(history);
       this.queue.markPreviouslySeen(history.map((entry) => entry.id).filter((id) => !this.inFlightLiveIds.has(id)));
@@ -283,9 +287,11 @@ export class PrivateThreadChatController {
         ?? interaction.user.globalName
         ?? interaction.user.username;
       const activeThreads = await parentChannel.threads.fetchActive();
-      const userThreads = [...activeThreads.threads.values()].filter((activeThread) =>
-        this.isOwnedPrivateThread(activeThread) && isThreadNameForUser(activeThread.name, requesterName),
-      );
+      const userThreads = [...activeThreads.threads.values()].filter((activeThread) => {
+        if (!this.isOwnedPrivateThread(activeThread)) return false;
+        const ownerId = this.threadOwners.get(activeThread.id);
+        return ownerId ? ownerId === interaction.user.id : isThreadNameForUser(activeThread.name, requesterName);
+      });
       if (userThreads.length >= this.settings.maxThreadsPerUser) {
         await interaction.editReply({
           content: `You already have ${this.settings.maxThreadsPerUser} active private AI chats. Archive or delete one before creating another.`,
@@ -310,6 +316,7 @@ export class PrivateThreadChatController {
         autoArchiveDuration: ThreadAutoArchiveDuration.OneDay,
         reason: `Private AI chat requested by ${interaction.user.id}`,
       });
+      this.threadOwners.set(thread.id, interaction.user.id);
       const memory = this.getOrCreateMemory(thread.id);
 
       const welcome = await thread.send({
@@ -325,6 +332,7 @@ export class PrivateThreadChatController {
       if (thread) {
         await thread.delete("Cleaning up an incompletely created private AI chat").catch(() => undefined);
         this.memories.delete(thread.id);
+        this.threadOwners.delete(thread.id);
       }
       await interaction.editReply({
         content: "I couldn't create your private AI chat. Please ask an administrator to check the bot's Create Private Threads, Manage Threads, and Send Messages in Threads permissions.",
@@ -390,6 +398,17 @@ export function isThreadNameForUser(threadName: string, name: string): boolean {
     if (threadName === makeThreadName(name, suffix)) return true;
   }
   return false;
+}
+
+const THREAD_OWNER_PATTERN = /Welcome <@!?(\d+)>! This is your private AI conversation\./u;
+
+export function findThreadOwnerId(history: readonly ConversationEntry[]): string | undefined {
+  for (const entry of history) {
+    if (entry.source !== "bot") continue;
+    const match = entry.content.match(THREAD_OWNER_PATTERN);
+    if (match) return match[1];
+  }
+  return undefined;
 }
 
 async function attachReferencedContent(message: Message, entry: ConversationEntry): Promise<void> {

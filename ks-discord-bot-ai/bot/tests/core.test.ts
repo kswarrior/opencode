@@ -11,7 +11,7 @@ import { SerializedQueue } from "../src/discord/queue.js";
 import { splitDiscordMessage, stripContextMetadata } from "../src/ai/response.js";
 import { SkillLoader } from "../src/skills/loader.js";
 import { OpenAICompatibleClient } from "../src/ai/provider.js";
-import { chooseThreadName, isThreadNameForUser, makeThreadName } from "../src/discord/threadPanel.js";
+import { chooseThreadName, findThreadOwnerId, isThreadNameForUser, makeThreadName } from "../src/discord/threadPanel.js";
 import { startMonitoringServer } from "../src/monitoring/server.js";
 import type { Client } from "discord.js";
 import { WebSocket } from "ws";
@@ -506,6 +506,17 @@ test("thread name selection respects the per-member limit and reuses free suffix
   assert.equal(isThreadNameForUser("KS Warrior Pro", "KS Warrior Pro"), true);
   assert.equal(isThreadNameForUser("KS Warrior Pro-5", "KS Warrior Pro"), true);
   assert.equal(isThreadNameForUser("Someone Else", "KS Warrior Pro"), false);
+});
+
+test("thread ownership is recovered from the welcome message", () => {
+  const welcome = makeEntry(
+    "welcome",
+    "Welcome <@123456789>! This is your private AI conversation. Send a message here whenever you're ready.",
+    1,
+    "assistant",
+  );
+  assert.equal(findThreadOwnerId([welcome]), "123456789");
+  assert.equal(findThreadOwnerId([makeEntry("member", "Hello", 2)]), undefined);
 });
 
 test("response service builds context from the supplied private-thread memory", async () => {
