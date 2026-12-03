@@ -509,14 +509,21 @@ test("thread name selection respects the per-member limit and reuses free suffix
 });
 
 test("thread ownership is recovered from the welcome message", () => {
-  const welcome = makeEntry(
-    "welcome",
+  const legacyWelcome = makeEntry(
+    "legacy-welcome",
     "Welcome <@123456789>! This is your private AI conversation. Send a message here whenever you're ready.",
     1,
     "assistant",
   );
-  assert.equal(findThreadOwnerId([welcome]), "123456789");
-  assert.equal(findThreadOwnerId([makeEntry("member", "Hello", 2)]), undefined);
+  const cardWelcome = makeEntry(
+    "card-welcome",
+    "How can I assist you?\n\n[Embed 1] KS AI Chat | You are <@987654321>!\n\n> Ask about KS Warrior-related topics",
+    2,
+    "assistant",
+  );
+  assert.equal(findThreadOwnerId([legacyWelcome]), "123456789");
+  assert.equal(findThreadOwnerId([cardWelcome]), "987654321");
+  assert.equal(findThreadOwnerId([makeEntry("member", "Hello", 3)]), undefined);
 });
 
 test("response service builds context from the supplied private-thread memory", async () => {

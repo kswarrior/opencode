@@ -6,6 +6,7 @@ A TypeScript + Node.js + discord.js chatbot with a persistent panel in one dedic
 
 - A persistent embed card with a **Create Private AI Chat** button; no slash commands, prefixes, or mentions are required.
 - Up to `MAX_THREADS_PER_USER` active private threads per member, named after the member (`Name`, `Name-1`, `Name-2`, ...), each with isolated RAM history and no cross-user context sharing.
+- Each private chat opens with a `KS AI Chat` welcome card, quick topic suggestions, and **New Thread** / **Delete Chat** buttons.
 - One serialized generation worker (`AI_CONCURRENCY=1`) with a short configurable ingestion window, event deduplication, backpressure notices, and chronological batch ordering.
 - Startup recovery from recent messages in each active bot-owned private thread; recovered messages are context only and are never re-answered.
 - RAM-only per-thread history with a strict message-count FIFO cap. Every successfully delivered assistant chunk is added only after Discord confirms it was sent.
@@ -182,6 +183,7 @@ Attachments are never downloaded or executed. By default the model receives atta
 - Discord's Message Content Intent must be enabled both in the Developer Portal and in the code (it is requested here).
 - In `private_threads` mode, the configured guild text channel contains one persistent panel; the bot only responds to eligible messages in private threads it created beneath that channel. It does not answer ordinary messages posted in the panel channel.
 - Each button click creates a new private thread with its own RAM-only history and context window, up to `MAX_THREADS_PER_USER` active threads per member. Threads are named from the member's display name and then numbered (`Name`, `Name-1`, `Name-2`, ...); free suffixes are reused after a thread is archived or deleted. Conversations from different members are never mixed. The thread auto-archives after one day of inactivity. A new message reactivates it, and the bot reloads its recent Discord messages into RAM before answering.
+- The welcome card offers **New Thread** to open another chat for the same member, subject to the active-thread limit, and **Delete Chat** to remove the current private thread.
 - The button creates a private thread with `invitable=false`, adds only the requesting member, and leaves moderators with `Manage Threads` access according to Discord's native permissions. The panel message is found and updated on restart rather than duplicated.
 - Private-thread privacy is enforced by Discord: only invited members and moderators with `Manage Threads` can view the thread. The bot cannot hide a thread from server administrators who have permission to manage threads or administrator access.
 - In `channel` mode, the legacy shared-channel behavior remains available.
