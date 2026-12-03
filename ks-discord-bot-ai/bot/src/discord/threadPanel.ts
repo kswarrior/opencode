@@ -344,15 +344,46 @@ export class PrivateThreadChatController {
   }
 }
 
-export function makeThreadName(username: string): string {
-  const safe = username
-    .normalize("NFKD")
-    .toLowerCase()
-    .replace(/[^a-z0-9-]+/gu, "-")
-    .replace(/-{2,}/gu, "-")
-    .replace(/^-|-$/gu, "")
-    .slice(0, 85);
-  return `ai-${safe || "chat"}`.slice(0, 100);
+const MAX_THREAD_NAME_LENGTH = 100;
+const MAX_THREAD_SUFFIX = 50;
+const FALLBACK_THREAD_NAME = "chat";
+
+function truncateThreadName(value: string, limit: number): string {
+  if (value.length <= limit) return value.trim();
+  let truncated = value.slice(0, Math.max(0, limit));
+  if (/[\uD800-\uDBFF]$/u.test(truncated)) truncated = truncated.slice(0, -1);
+  return truncated.trim();
+}
+
+export function makeThreadName(name: string, suffix?: number): string {
+  const normalized = name
+    .normalize("NFC")
+    .replace(/[\u0000-\u001f\u007f]+/gu, " ")
+    .replace(/\s+/gu, " ")
+    .trim();
+  const base = truncateThreadName(normalized, MAX_THREAD_NAME_LENGTH) || FALLBACK_THREAD_NAME;
+  if (suffix === undefined || suffix < 1) return base;
+  const suffixText = `-${suffix}`;
+  const truncatedBase = truncateThreadName(base, MAX_THREAD_NAME_LENGTH - suffixText.length) || FALLBACK_THREAD_NAME;
+  return `${truncatedBase}${suffixText}`;
+}
+
+export function chooseThreadName(name: string, usedNames: ReadonlySet<string>, maxThreads: number): string | undefined {
+  const base = makeThreadName(name);
+  if (!usedNames.has(base)) return base;
+  for (let suffix = 1; suffix < maxThreads; suffix += 1) {
+    const candidate = makeThreadName(name, suffix);
+    if (!usedNames.has(candidate)) return candidate;
+  }
+  return undefined;
+}
+
+export function isThreadNameForUser(threadName: string, name: string): boolean {
+  if (threadName === makeThreadName(name)) return true;
+  for (let suffix = 1; suffix <= MAX_THREAD_SUFFIX; suffix += 1) {
+    if (threadName === makeThreadName(name, suffix)) return true;
+  }
+  return false;
 }
 
 async function attachReferencedContent(message: Message, entry: ConversationEntry): Promise<void> {

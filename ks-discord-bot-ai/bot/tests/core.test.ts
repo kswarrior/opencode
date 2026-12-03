@@ -11,7 +11,7 @@ import { SerializedQueue } from "../src/discord/queue.js";
 import { splitDiscordMessage, stripContextMetadata } from "../src/ai/response.js";
 import { SkillLoader } from "../src/skills/loader.js";
 import { OpenAICompatibleClient } from "../src/ai/provider.js";
-import { makeThreadName } from "../src/discord/threadPanel.js";
+import { chooseThreadName, isThreadNameForUser, makeThreadName } from "../src/discord/threadPanel.js";
 import { startMonitoringServer } from "../src/monitoring/server.js";
 import type { Client } from "discord.js";
 import { WebSocket } from "ws";
@@ -52,6 +52,7 @@ function makeSettings(overrides: Partial<Settings> = {}): Settings {
     tokenizerModule: undefined,
     visionImageTokenReservation: 512,
     maxPendingMessages: 100,
+    maxThreadsPerUser: 5,
     maxActiveSkills: 3,
     aiConcurrency: 1,
     messageIngestWindowMs: 0,
@@ -80,7 +81,7 @@ test("generic provider environment variables are loaded and BASE_URL is normaliz
     "DISCORD_BOT_TOKEN", "DISCORD_CHANNEL_ID", "AI_CHAT_MODE", "API_KEY", "MODEL", "BASE_URL",
     "API_BASE_URL", "NVIDIA_API_KEY", "NVIDIA_MODEL", "NVIDIA_BASE_URL",
     "MODEL_CONTEXT_TOKENS", "MAX_OUTPUT_TOKENS", "REQUEST_OVERHEAD_TOKENS",
-    "CONTEXT_SAFETY_MARGIN_TOKENS",
+    "CONTEXT_SAFETY_MARGIN_TOKENS", "MAX_THREADS_PER_USER",
   ];
   const previous = new Map(keys.map((key) => [key, process.env[key]]));
   try {
