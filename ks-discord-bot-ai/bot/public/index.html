@@ -659,7 +659,7 @@
           <small id="sidebarSub">Waiting for data</small>
         </span>
       </div>
-      <p class="sidebar-note">Auto-refresh every 4 seconds</p>
+      <p class="sidebar-note" id="streamState">Connecting to WSS</p>
     </div>
   </aside>
 
@@ -1207,15 +1207,23 @@
 (function () {
   "use strict";
 
-  var REFRESH_MS = 4000;
+  var FALLBACK_REFRESH_MS = 12000;
   var MAX_RECENT_LOGS = 6;
+  var WS_PATH = "/ws";
+  var PUBLIC_WSS_ORIGIN = "wss://discord-ai-bot-7lmw.onrender.com";
   var state = {
     data: null,
     online: false,
     view: "overview",
     logLevel: "all",
     logQuery: "",
-    lastFetchAt: 0
+    lastFetchAt: 0,
+    socket: null,
+    socketConnected: false,
+    reconnectAttempt: 0,
+    reconnectTimer: null,
+    heartbeatTimer: null,
+    streamStatus: "connecting"
   };
 
   var viewMeta = {
@@ -1286,6 +1294,123 @@
     return Math.max(0, Math.min(100, value));
   }
 
+  function isLocalHost() {
+    var host = window.location.hostname;
+    return host === "localhost" || host === "127.0.0.1" || host === "0.0.0.0" || host === "::1";
+  }
+
+  function resolveWebSocketUrl() {
+    if (isLocalHost()) return PUBLIC_WSS_ORIGIN + WS_PATH;
+    var protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+    return protocol + "//" + window.location.host + WS_PATH;
+  }
+
+  function resolveStatusUrl() {
+    if (isLocalHost()) return PUBLIC_WSS_ORIGIN.replace(/^wss:/u, "https:") + "/api/status";
+    return "/api/status";
+  }
+
+  function setStreamState(status) {
+    state.streamStatus = status;
+    var note = $("streamState");
+    if (note) {
+      note.textContent = status === "connected"
+        ? "WSS connected - live updates"
+        : status === "polling"
+          ? "WSS reconnecting - HTTP fallback active"
+          : status === "connecting"
+            ? "Connecting to WSS"
+            : "WSS reconnecting";
+    }
+    var updated = $("updatedAt");
+    if (updated && status !== "connected") {
+      updated.textContent = status === "connecting" ? "connecting" : status === "polling" ? "polling" : "reconnecting";
+    }
+  }
+
+  function stopHeartbeat() {
+    if (state.heartbeatTimer !== null) {
+      window.clearInterval(state.heartbeatTimer);
+      state.heartbeatTimer = null;
+    }
+  }
+
+  function startHeartbeat() {
+    stopHeartbeat();
+    state.heartbeatTimer = window.setInterval(function () {
+      if (!state.socket || state.socket.readyState !== WebSocket.OPEN) return;
+      try {
+        state.socket.send(JSON.stringify({ type: "ping", timestamp: Date.now() }));
+      } catch (error) {
+        return;
+      }
+    }, 20000);
+  }
+
+  function scheduleReconnect() {
+    if (state.reconnectTimer !== null) return;
+    var attempt = state.reconnectAttempt;
+    state.reconnectAttempt = Math.min(attempt + 1, 8);
+    var delay = Math.min(15000, 1000 * Math.pow(2, Math.min(attempt, 4))) + Math.floor(Math.random() * 400);
+    state.reconnectTimer = window.setTimeout(function () {
+      state.reconnectTimer = null;
+      connectWebSocket();
+    }, delay);
+  }
+
+  function connectWebSocket() {
+    if (state.socket && (state.socket.readyState === WebSocket.OPEN || state.socket.readyState === WebSocket.CONNECTING)) return;
+    var socket;
+    try {
+      socket = new WebSocket(resolveWebSocketUrl());
+    } catch (error) {
+      setStreamState("reconnecting");
+      scheduleReconnect();
+      return;
+    }
+    state.socket = socket;
+    setStreamState("connecting");
+
+    socket.onopen = function () {
+      state.socketConnected = true;
+      state.reconnectAttempt = 0;
+      setStreamState("connected");
+      startHeartbeat();
+      refresh();
+    };
+
+    socket.onmessage = function (event) {
+      var message;
+      try {
+        message = JSON.parse(event.data);
+      } catch (error) {
+        return;
+      }
+      if (!message || message.type === "pong" || typeof message.generatedAt !== "number") return;
+      state.data = message;
+      state.online = true;
+      state.lastFetchAt = Date.now();
+      if (!state.socketConnected) {
+        state.socketConnected = true;
+        setStreamState("connected");
+        startHeartbeat();
+      }
+      render(message);
+    };
+
+    socket.onerror = function () {
+      try { socket.close(); } catch (error) { return; }
+    };
+
+    socket.onclose = function () {
+      if (state.socket === socket) state.socket = null;
+      state.socketConnected = false;
+      stopHeartbeat();
+      setStreamState("reconnecting");
+      scheduleReconnect();
+    };
+  }
+
   function setConnection(online, ready, fatal) {
     var faulted = Boolean(fatal);
     var stateText = !online ? "Disconnected" : faulted ? "Faulted" : ready ? "Online" : "Starting";
@@ -1312,7 +1437,7 @@
 
     setText("pageTitle", viewMeta[state.view][0]);
     setText("pageSubtitle", viewMeta[state.view][1]);
-    setText("updatedAt", timeFormat.format(new Date(data.generatedAt)));
+    setText("updatedAt", timeFormat.format(new Date(data.generatedAt)) + (state.socketConnected ? " WSS" : ""));
     document.title = viewMeta[state.view][0] + " | KS AI Bot Monitor";
 
     setText("sidebarSub", "Up " + formatDuration(data.uptimeSeconds));
@@ -1695,13 +1820,15 @@
     }
 
     document.addEventListener("visibilitychange", function () {
-      if (!document.hidden) refresh();
+      if (document.hidden) return;
+      if (!state.socketConnected) connectWebSocket();
+      refresh();
     });
   }
 
   async function refresh() {
     try {
-      var response = await fetch("/api/status", { cache: "no-store", headers: { Accept: "application/json" } });
+      var response = await fetch(resolveStatusUrl(), { cache: "no-store", headers: { Accept: "application/json" } });
       if (!response.ok) throw new Error("HTTP " + response.status);
       var data = await response.json();
       state.data = data;
@@ -1719,8 +1846,13 @@
     if (viewMeta[hash]) state.view = hash;
     bindEvents();
     switchView(state.view);
+    connectWebSocket();
     refresh();
-    window.setInterval(refresh, REFRESH_MS);
+    window.setInterval(function () {
+      if (state.socketConnected || document.hidden) return;
+      setStreamState("polling");
+      refresh();
+    }, FALLBACK_REFRESH_MS);
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);

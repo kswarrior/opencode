@@ -205,6 +205,7 @@ function send(response: ServerResponse, status: number, contentType: string, bod
     "Content-Type": contentType,
     "Content-Length": Buffer.byteLength(body),
     "Cache-Control": "no-store",
+    "Access-Control-Allow-Origin": "*",
     "X-Content-Type-Options": "nosniff",
     "X-Frame-Options": "DENY",
     "Referrer-Policy": "no-referrer",
