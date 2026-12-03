@@ -524,6 +524,123 @@
 
   .footer-note { margin: 22px 0 0; color: var(--text-dim); font-size: 11px; }
 
+  body.auth-checking .app,
+  body.auth-locked .app { visibility: hidden; }
+
+  .auth-gate {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: none;
+    place-items: center;
+    padding: 24px;
+    background:
+      radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.05), transparent 46%),
+      var(--bg);
+  }
+
+  .auth-gate.visible { display: grid; }
+
+  .auth-card {
+    width: 100%;
+    max-width: 380px;
+    padding: 26px;
+    background: var(--panel);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+  }
+
+  .auth-card [hidden] { display: none !important; }
+
+  .auth-mark {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin-bottom: 16px;
+    color: var(--text);
+    background: #121212;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+  }
+
+  .auth-mark svg { width: 22px; height: 22px; }
+
+  .auth-card h2 { margin: 0; font-size: 20px; font-weight: 650; letter-spacing: -0.02em; }
+  .auth-copy { margin: 7px 0 0; color: var(--text-muted); font-size: 12px; }
+
+  .auth-form { display: flex; flex-direction: column; gap: 10px; margin-top: 20px; }
+  .auth-label { color: var(--text-dim); font-size: 10px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; }
+  .auth-input-wrap { position: relative; }
+
+  .auth-input {
+    width: 100%;
+    padding: 10px 40px 10px 11px;
+    color: var(--text);
+    background: var(--bg-soft);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    font-family: var(--mono);
+    font-size: 13px;
+    letter-spacing: 0.1em;
+    outline: none;
+  }
+
+  .auth-input:focus { border-color: var(--text-muted); box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.06); }
+  .auth-input::placeholder { color: var(--text-dim); letter-spacing: 0.04em; }
+
+  .auth-reveal {
+    position: absolute;
+    top: 50%;
+    right: 4px;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    color: var(--text-dim);
+    background: transparent;
+    border: 0;
+    border-radius: var(--radius-sm);
+    transform: translateY(-50%);
+  }
+
+  .auth-reveal:hover { color: var(--text); background: var(--panel-hover); }
+  .auth-reveal svg { width: 17px; height: 17px; }
+
+  .auth-submit {
+    padding: 10px 12px;
+    color: var(--black);
+    background: var(--text);
+    border: 1px solid var(--text);
+    border-radius: var(--radius-sm);
+    font-weight: 650;
+  }
+
+  .auth-submit:hover { background: var(--white); }
+  .auth-submit:disabled { cursor: default; opacity: 0.55; }
+
+  .auth-error { min-height: 17px; margin: 10px 0 0; color: var(--text-muted); font-size: 11px; }
+
+  .auth-meta {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    margin: 16px 0 0;
+    padding-top: 14px;
+    color: var(--text-dim);
+    border-top: 1px solid var(--border);
+    font-size: 11px;
+    line-height: 1.5;
+  }
+
+  .auth-meta svg { width: 14px; height: 14px; flex: 0 0 14px; margin-top: 1px; }
+
+  @media (max-width: 480px) {
+    .auth-gate { padding: 16px; }
+    .auth-card { padding: 22px; }
+  }
+
   @media (max-width: 1120px) {
     .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .hero { flex-direction: column; align-items: stretch; }
@@ -583,7 +700,41 @@
   }
 </style>
 </head>
-<body>
+<body class="auth-checking">
+<div class="auth-gate visible" id="authGate" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+  <div class="auth-card">
+    <span class="auth-mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="square">
+        <rect x="4.5" y="10" width="15" height="10" rx="1.5"></rect>
+        <path d="M8 10V7a4 4 0 018 0v3M12 14v2.5"></path>
+      </svg>
+    </span>
+    <p class="eyebrow">Restricted access</p>
+    <h2 id="authTitle">Checking access</h2>
+    <p class="auth-copy" id="authCopy">Verifying whether this dashboard requires a passcode.</p>
+    <form class="auth-form" id="authForm" hidden novalidate>
+      <label class="auth-label" for="authInput">Passcode</label>
+      <div class="auth-input-wrap">
+        <input class="auth-input" id="authInput" name="passcode" type="password" autocomplete="current-password" spellcheck="false" maxlength="256" placeholder="Enter passcode">
+        <button class="auth-reveal" id="authReveal" type="button" aria-label="Show passcode" aria-pressed="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" aria-hidden="true">
+            <path d="M2.5 12S6 6.5 12 6.5 21.5 12 21.5 12 18 17.5 12 17.5 2.5 12 2.5 12z"></path>
+            <circle cx="12" cy="12" r="2.5"></circle>
+          </svg>
+        </button>
+      </div>
+      <button class="auth-submit" id="authSubmit" type="submit">Unlock console</button>
+    </form>
+    <p class="auth-error" id="authError" role="status" aria-live="polite"></p>
+    <p class="auth-meta">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" aria-hidden="true">
+        <rect x="5" y="10" width="14" height="10" rx="1.5"></rect>
+        <path d="M8 10V7a4 4 0 018 0v3"></path>
+      </svg>
+      <span>Session-only access. The passcode is verified by the bot server and is never stored in this page.</span>
+    </p>
+  </div>
+</div>
 <div class="app">
   <aside class="sidebar" id="sidebar" aria-label="Sidebar navigation">
     <div class="brand">
@@ -1194,6 +1345,7 @@
               <dl class="kv"><dt>Log level</dt><dd id="configLogLevel">--</dd></dl>
               <dl class="kv"><dt>WSS endpoint</dt><dd class="wrap" id="configWsUrl">--</dd></dl>
               <dl class="kv"><dt>WSS state</dt><dd id="configWsState">--</dd></dl>
+              <dl class="kv"><dt>Access</dt><dd id="configAuth">--</dd></dl>
             </div>
           </article>
 
@@ -1213,6 +1365,7 @@
   var MAX_RECENT_LOGS = 6;
   var WS_PATH = "/ws";
   var PUBLIC_WSS_ORIGIN = "wss://discord-ai-bot-7lmw.onrender.com";
+  var AUTH_TOKEN_KEY = "ks_dashboard_token";
   var state = {
     data: null,
     online: false,
@@ -1225,7 +1378,14 @@
     reconnectAttempt: 0,
     reconnectTimer: null,
     heartbeatTimer: null,
-    streamStatus: "connecting"
+    pollTimer: null,
+    streamStatus: "connecting",
+    started: false,
+    authenticated: false,
+    authRequired: false,
+    authBusy: false,
+    authGateMode: "checking",
+    token: null
   };
 
   var viewMeta = {
