@@ -149,15 +149,15 @@ export class ContextBuilder {
 }
 
 export function formatEntry(entry: ConversationEntry, imageCount = entry.imageUrls?.length ?? 0, imagesOmitted = false): string {
-  const author = entry.role === "assistant" ? "Assistant" : `${entry.authorName} (member ${entry.authorId})`;
-  const reply = entry.replyToId
-    ? `\n[Replying to ${entry.replyToAuthor ?? "an unavailable member"}; message ID ${entry.replyToId}]`
-    : "";
   const imageHint = imageCount > 0 ? `\n[Image attachments: ${imageCount}]` : imagesOmitted ? "\n[Some image attachments were not visually processed due to model or context limits.]" : "";
   const completeness = entry.content.includes("[Message content truncated") || entry.content.includes("[Attachment metadata only")
     ? "\n[Some message content is unavailable or omitted; do not assume it is complete.]"
     : "";
-  return `[${author} | message ID ${entry.id}]${reply}\n${entry.content}${imageHint}${completeness}`;
+  if (entry.role === "assistant") return `${entry.content}${imageHint}${completeness}`;
+  const reply = entry.replyToId
+    ? `\n[Replying to ${entry.replyToAuthor ?? "an unavailable member"}; message ID ${entry.replyToId}]`
+    : "";
+  return `[${entry.authorName} (member ${entry.authorId}) | message ID ${entry.id}]${reply}\n${entry.content}${imageHint}${completeness}`;
 }
 
 
