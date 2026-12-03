@@ -1,3 +1,4 @@
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { readFile } from "node:fs/promises";
 import os from "node:os";
@@ -32,6 +33,30 @@ export interface MonitoringServerHandle {
 const WEBSOCKET_PATH = "/ws";
 const BROADCAST_INTERVAL_MS = 2000;
 const HEARTBEAT_INTERVAL_MS = 30000;
+const SESSION_COOKIE = "ks_dashboard_session";
+const SESSION_TTL_MS = 24 * 60 * 60 * 1000;
+const AUTH_BODY_LIMIT_BYTES = 4096;
+const AUTH_FAILURE_WINDOW_MS = 5 * 60 * 1000;
+const AUTH_MAX_FAILURES = 10;
+
+interface AuthFailure {
+  count: number;
+  resetAt: number;
+}
+
+interface AuthState {
+  required: boolean;
+  passcode: string;
+  sessions: Map<string, number>;
+  failures: Map<string, AuthFailure>;
+}
+
+const CORS_HEADERS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, HEAD, POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type, Authorization",
+  "Access-Control-Max-Age": "600",
+};
 
 export async function startMonitoringServer(options: MonitoringServerOptions): Promise<MonitoringServerHandle> {
   const { client, settings, port } = options;
@@ -46,7 +71,7 @@ export async function startMonitoringServer(options: MonitoringServerOptions): P
   }
 
   const server = createServer((request, response) => {
-    void handleRequest(request, response, client, settings, dashboardHtml).catch((error: unknown) => {
+    void handleRequest(request, response, client, settings, dashboardHtml, auth).catch((error: unknown) => {
       logger.error("Monitoring request failed", error);
       if (!response.headersSent) {
         response.writeHead(500, { "Content-Type": "application/json; charset=utf-8" });
@@ -70,16 +95,28 @@ export async function startMonitoringServer(options: MonitoringServerOptions): P
   const listeningPort = typeof address === "object" && address !== null ? address.port : port;
   const wss = new WebSocketServer({ noServer: true });
   const clients = new Set<WebSocket>();
+  const passcode = (process.env.PASSCODE ?? "").trim();
+  const auth: AuthState = {
+    required: passcode.length > 0,
+    passcode,
+    sessions: new Map(),
+    failures: new Map(),
+  };
 
   server.on("upgrade", (request, socket, head) => {
-    let pathname = "";
+    let requestUrl: URL;
     try {
-      pathname = new URL(request.url ?? "/", "http://localhost").pathname;
+      requestUrl = new URL(request.url ?? "/", "http://localhost");
     } catch {
       socket.destroy();
       return;
     }
-    if (pathname !== WEBSOCKET_PATH) {
+    if (requestUrl.pathname !== WEBSOCKET_PATH) {
+      socket.destroy();
+      return;
+    }
+    if (!isAuthorized(request, requestUrl, auth)) {
+      socket.write("HTTP/1.1 401 Unauthorized\r\nConnection: close\r\nContent-Length: 0\r\n\r\n");
       socket.destroy();
       return;
     }
@@ -154,17 +191,47 @@ async function handleRequest(
   client: Client,
   settings: Settings,
   dashboardHtml: string,
+  auth: AuthState,
 ): Promise<void> {
   const method = request.method ?? "GET";
+  const requestUrl = new URL(request.url ?? "/", "http://localhost");
+  const pathname = requestUrl.pathname;
+
+  if (method === "OPTIONS") {
+    response.writeHead(204, CORS_HEADERS);
+    response.end();
+    return;
+  }
+
+  if (pathname === "/api/auth") {
+    if (method === "GET" || method === "HEAD") {
+      send(
+        response,
+        200,
+        "application/json; charset=utf-8",
+        JSON.stringify({ required: auth.required }),
+        method === "HEAD",
+      );
+      return;
+    }
+    if (method === "POST") {
+      await handleAuthRequest(request, response, auth);
+      return;
+    }
+    send(response, 405, "application/json; charset=utf-8", JSON.stringify({ error: "method_not_allowed" }), false);
+    return;
+  }
+
   if (method !== "GET" && method !== "HEAD") {
     send(response, 405, "application/json; charset=utf-8", JSON.stringify({ error: "method_not_allowed" }), method === "HEAD");
     return;
   }
 
-  const requestUrl = new URL(request.url ?? "/", "http://localhost");
-  const pathname = requestUrl.pathname;
-
   if (pathname === "/api/status") {
+    if (!isAuthorized(request, requestUrl, auth)) {
+      send(response, 401, "application/json; charset=utf-8", JSON.stringify({ error: "unauthorized" }), method === "HEAD");
+      return;
+    }
     send(
       response,
       200,
@@ -205,7 +272,7 @@ function send(response: ServerResponse, status: number, contentType: string, bod
     "Content-Type": contentType,
     "Content-Length": Buffer.byteLength(body),
     "Cache-Control": "no-store",
-    "Access-Control-Allow-Origin": "*",
+    ...CORS_HEADERS,
     "X-Content-Type-Options": "nosniff",
     "X-Frame-Options": "DENY",
     "Referrer-Policy": "no-referrer",
@@ -213,6 +280,154 @@ function send(response: ServerResponse, status: number, contentType: string, bod
   });
   if (headOnly) response.end();
   else response.end(body);
+}
+
+async function handleAuthRequest(
+  request: IncomingMessage,
+  response: ServerResponse,
+  auth: AuthState,
+): Promise<void> {
+  if (!auth.required) {
+    send(response, 400, "application/json; charset=utf-8", JSON.stringify({ error: "passcode_not_configured" }), false);
+    return;
+  }
+
+  const key = clientKey(request);
+  if (isRateLimited(auth, key)) {
+    send(response, 429, "application/json; charset=utf-8", JSON.stringify({ error: "too_many_attempts" }), false);
+    return;
+  }
+
+  let payload: unknown;
+  try {
+    payload = await readJsonBody(request);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "";
+    if (message === "body_too_large") {
+      send(response, 413, "application/json; charset=utf-8", JSON.stringify({ error: "body_too_large" }), false);
+    } else {
+      send(response, 400, "application/json; charset=utf-8", JSON.stringify({ error: "invalid_json" }), false);
+    }
+    return;
+  }
+
+  const supplied = typeof payload === "object" && payload !== null && !Array.isArray(payload) &&
+    typeof (payload as { passcode?: unknown }).passcode === "string"
+    ? (payload as { passcode: string }).passcode
+    : "";
+  if (!matchesPasscode(supplied, auth.passcode)) {
+    recordAuthFailure(auth, key);
+    send(response, 401, "application/json; charset=utf-8", JSON.stringify({ error: "invalid_passcode" }), false);
+    return;
+  }
+
+  auth.failures.delete(key);
+  const now = Date.now();
+  for (const [token, expiresAt] of auth.sessions) {
+    if (expiresAt <= now) auth.sessions.delete(token);
+  }
+  const token = randomBytes(32).toString("hex");
+  const expiresAt = now + SESSION_TTL_MS;
+  auth.sessions.set(token, expiresAt);
+
+  const forwardedProto = request.headers["x-forwarded-proto"];
+  const secure = (Array.isArray(forwardedProto) ? forwardedProto[0] : forwardedProto)?.split(",")[0]?.trim() === "https";
+  const cookie = `${SESSION_COOKIE}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${Math.floor(SESSION_TTL_MS / 1000)}${secure ? "; Secure" : ""}`;
+  response.setHeader("Set-Cookie", cookie);
+  send(
+    response,
+    200,
+    "application/json; charset=utf-8",
+    JSON.stringify({ token, expiresAt, required: true }),
+    false,
+  );
+}
+
+function isAuthorized(request: IncomingMessage, requestUrl: URL, auth: AuthState): boolean {
+  if (!auth.required) return true;
+  const token = bearerToken(request) ?? requestUrl.searchParams.get("token") ?? cookieToken(request);
+  if (!token) return false;
+  const expiresAt = auth.sessions.get(token);
+  if (!expiresAt) return false;
+  if (expiresAt <= Date.now()) {
+    auth.sessions.delete(token);
+    return false;
+  }
+  return true;
+}
+
+function bearerToken(request: IncomingMessage): string | undefined {
+  const header = request.headers.authorization;
+  if (!header) return undefined;
+  const [scheme, ...rest] = header.split(" ");
+  if (scheme?.toLowerCase() !== "bearer") return undefined;
+  const token = rest.join(" ").trim();
+  return token || undefined;
+}
+
+function cookieToken(request: IncomingMessage): string | undefined {
+  const header = request.headers.cookie;
+  if (!header) return undefined;
+  for (const part of header.split(";")) {
+    const [name, ...rest] = part.trim().split("=");
+    if (name === SESSION_COOKIE) return decodeURIComponent(rest.join("="));
+  }
+  return undefined;
+}
+
+function matchesPasscode(supplied: string, expected: string): boolean {
+  const left = createHash("sha256").update(supplied).digest();
+  const right = createHash("sha256").update(expected).digest();
+  return timingSafeEqual(left, right);
+}
+
+function isRateLimited(auth: AuthState, key: string): boolean {
+  const failure = auth.failures.get(key);
+  if (!failure) return false;
+  if (failure.resetAt <= Date.now()) {
+    auth.failures.delete(key);
+    return false;
+  }
+  return failure.count >= AUTH_MAX_FAILURES;
+}
+
+function recordAuthFailure(auth: AuthState, key: string): void {
+  const now = Date.now();
+  const existing = auth.failures.get(key);
+  auth.failures.set(key, existing && existing.resetAt > now
+    ? { count: existing.count + 1, resetAt: existing.resetAt }
+    : { count: 1, resetAt: now + AUTH_FAILURE_WINDOW_MS });
+}
+
+function clientKey(request: IncomingMessage): string {
+  const forwarded = request.headers["x-forwarded-for"];
+  const first = (Array.isArray(forwarded) ? forwarded[0] : forwarded)?.split(",")[0]?.trim();
+  return first || request.socket.remoteAddress || "unknown";
+}
+
+function readJsonBody(request: IncomingMessage): Promise<unknown> {
+  return new Promise<unknown>((resolve, reject) => {
+    let size = 0;
+    const chunks: Buffer[] = [];
+    request.on("data", (chunk: Buffer) => {
+      size += chunk.length;
+      if (size > AUTH_BODY_LIMIT_BYTES) {
+        reject(new Error("body_too_large"));
+        request.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
+    request.on("end", () => {
+      try {
+        const text = Buffer.concat(chunks).toString("utf8").trim();
+        resolve(text ? JSON.parse(text) : {});
+      } catch {
+        reject(new Error("invalid_json"));
+      }
+    });
+    request.on("error", reject);
+  });
 }
 
 function buildStatus(client: Client, settings: Settings): Record<string, unknown> {
