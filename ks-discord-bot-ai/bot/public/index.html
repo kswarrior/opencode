@@ -1722,6 +1722,12 @@
     var input = $("authInput");
     if (!input) return;
     input.value = "";
+    input.type = "password";
+    var reveal = $("authReveal");
+    if (reveal) {
+      reveal.setAttribute("aria-label", "Show passcode");
+      reveal.setAttribute("aria-pressed", "false");
+    }
     window.setTimeout(function () { input.focus(); }, 30);
   }
 
