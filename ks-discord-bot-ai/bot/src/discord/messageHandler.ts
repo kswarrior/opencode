@@ -129,6 +129,10 @@ export class DiscordMessageHandler {
     await this.responses.respond(message, currentEntry);
   }
 
+  getActiveConversationCount(): number {
+    return this.memory.size > 0 ? 1 : 0;
+  }
+
   async waitForIdle(): Promise<void> {
     await this.queue.waitForIdle();
   }

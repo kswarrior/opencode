@@ -314,6 +314,10 @@ export class PrivateThreadChatController {
     this.creatingUsers.delete(interaction.user.id);
   }
 
+  getActiveConversationCount(): number {
+    return this.memories.size;
+  }
+
   async waitForIdle(): Promise<void> {
     await this.queue.waitForIdle();
   }
