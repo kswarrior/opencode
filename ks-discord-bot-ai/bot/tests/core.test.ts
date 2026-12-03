@@ -472,7 +472,7 @@ test("monitoring dashboard serves live status without exposing secrets", async (
     ws: { ping: 41 },
     guilds: { cache: new Map([["guild-1", {}]]) },
   } as unknown as Client;
-  const server = await startMonitoringServer({ client: fakeClient, settings, port: 0, cwd: process.cwd() });
+  const server = await startMonitoringServer({ client: fakeClient, settings, port: 0 });
   try {
     const address = server.address() as AddressInfo;
     const baseUrl = `http://127.0.0.1:${address.port}`;

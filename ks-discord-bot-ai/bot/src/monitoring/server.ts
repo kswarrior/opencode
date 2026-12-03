@@ -2,6 +2,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { readFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import type { Client } from "discord.js";
 import type { Settings } from "../config/settings.js";
 import { metrics } from "./metrics.js";
@@ -23,7 +24,9 @@ export interface MonitoringServerOptions {
 
 export async function startMonitoringServer(options: MonitoringServerOptions): Promise<Server> {
   const { client, settings, port } = options;
-  const dashboardPath = path.resolve(options.cwd ?? process.cwd(), "public/index.html");
+  const dashboardPath = options.cwd
+    ? path.resolve(options.cwd, "public/index.html")
+    : fileURLToPath(new URL("../../../public/index.html", import.meta.url));
   let dashboardHtml = FALLBACK_HTML;
   try {
     dashboardHtml = await readFile(dashboardPath, "utf8");
