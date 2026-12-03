@@ -58,10 +58,13 @@ The bot process also serves a web dashboard on `PORT` (default `10000`). It bind
 |---|---|
 | `GET /` | Monochrome monitoring dashboard |
 | `GET /api/status` | Live JSON snapshot used by the dashboard |
+| `GET /ws` | Continuous WebSocket status stream (WSS behind HTTPS) |
 | `GET /health` | Health check JSON with bot readiness |
 | `GET /healthz` | Alias of `/health` |
 
-The dashboard shows real process data and counters collected while the bot runs: Discord readiness, gateway ping, guild count, uptime, active RAM conversations, queue depth and counters, AI request success/latency, provider-reported token usage, in-memory logs, process memory, host resources, and non-secret configuration. It refreshes every four seconds. API keys and Discord tokens are never returned by the API or rendered in the UI.
+The dashboard shows real process data and counters collected while the bot runs: Discord readiness, gateway ping, guild count, uptime, active RAM conversations, queue depth and counters, AI request success/latency, provider-reported token usage, in-memory logs, process memory, host resources, and non-secret configuration. API keys and Discord tokens are never returned by the API or rendered in the UI.
+
+The browser keeps a persistent WebSocket connection to `/ws` instead of relying only on polling. The dashboard pushes a fresh status snapshot every two seconds, sends protocol heartbeats, and the browser reconnects automatically with backoff if the connection drops. While disconnected, it falls back to periodic HTTP status requests. On the Render deployment the browser uses `wss://discord-ai-bot-7lmw.onrender.com/ws`; when the dashboard is opened from `localhost`, it connects to that same public Render WSS address instead of a local socket. The public origin is set by `PUBLIC_WSS_ORIGIN` in `public/index.html`.
 
 The dashboard has a dark black, white, and gray visual system, small corner radii, inline SVG icons, an always-open sidebar on desktop, and a three-line menu button with an off-canvas sidebar on phone-sized screens. Dashboard files live in `public/` and are copied into the image by the Dockerfile.
 
