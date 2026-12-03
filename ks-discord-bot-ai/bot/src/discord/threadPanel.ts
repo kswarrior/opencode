@@ -275,7 +275,10 @@ export class PrivateThreadChatController {
       await interaction.deferReply({ ephemeral: true });
       const parentChannel = this.parentChannel;
       if (!parentChannel) throw new Error("AI panel parent channel is unavailable.");
-      const requesterName = interaction.member?.displayName ?? interaction.user.globalName ?? interaction.user.username;
+      const requesterMember = interaction.member;
+      const requesterName = (requesterMember && "displayName" in requesterMember ? requesterMember.displayName : undefined)
+        ?? interaction.user.globalName
+        ?? interaction.user.username;
       const activeThreads = await parentChannel.threads.fetchActive();
       const userThreads = [...activeThreads.threads.values()].filter((activeThread) =>
         this.isOwnedPrivateThread(activeThread) && isThreadNameForUser(activeThread.name, requesterName),

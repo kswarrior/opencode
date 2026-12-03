@@ -95,11 +95,15 @@ test("generic provider environment variables are loaded and BASE_URL is normaliz
     process.env.MAX_OUTPUT_TOKENS = "1024";
     process.env.REQUEST_OVERHEAD_TOKENS = "256";
     process.env.CONTEXT_SAFETY_MARGIN_TOKENS = "512";
+    delete process.env.MAX_THREADS_PER_USER;
 
     const settings = loadSettings();
     assert.equal(settings.apiKey, "generic-provider-key");
     assert.equal(settings.model, "provider/model-a");
     assert.equal(settings.baseUrl, "https://api.provider.example/v1");
+    assert.equal(settings.maxThreadsPerUser, 5);
+    process.env.MAX_THREADS_PER_USER = "8";
+    assert.equal(loadSettings().maxThreadsPerUser, 8);
   } finally {
     for (const [key, value] of previous) {
       if (value === undefined) delete process.env[key];
@@ -463,11 +467,45 @@ test("recovered history IDs are marked seen so delayed gateway replays do not tr
 });
 
 
-test("private AI thread names are Discord-safe and bounded", () => {
-  assert.equal(makeThreadName("KS Warrior Pro"), "ai-ks-warrior-pro");
-  assert.equal(makeThreadName("✨"), "ai-chat");
+test("private AI thread names use the member name with numbered suffixes", () => {
+  assert.equal(makeThreadName("KS Warrior Pro"), "KS Warrior Pro");
+  assert.equal(makeThreadName("KS Warrior Pro", 1), "KS Warrior Pro-1");
+  assert.equal(makeThreadName("  Alice \n /  Bob  "), "Alice / Bob");
+  assert.equal(makeThreadName("✨"), "✨");
   assert.ok(makeThreadName("x".repeat(200)).length <= 100);
-  assert.match(makeThreadName("Alice / Bob"), /^ai-[a-z0-9-]+$/u);
+  const longSuffixName = makeThreadName("x".repeat(200), 4);
+  assert.ok(longSuffixName.length <= 100);
+  assert.ok(longSuffixName.endsWith("-4"));
+});
+
+test("thread name selection respects the per-member limit and reuses free suffixes", () => {
+  assert.equal(chooseThreadName("KS Warrior Pro", new Set(), 5), "KS Warrior Pro");
+  assert.equal(chooseThreadName("KS Warrior Pro", new Set(["KS Warrior Pro"]), 5), "KS Warrior Pro-1");
+  assert.equal(
+    chooseThreadName(
+      "KS Warrior Pro",
+      new Set(["KS Warrior Pro", "KS Warrior Pro-1", "KS Warrior Pro-3"]),
+      5,
+    ),
+    "KS Warrior Pro-2",
+  );
+  assert.equal(
+    chooseThreadName(
+      "KS Warrior Pro",
+      new Set([
+        "KS Warrior Pro",
+        "KS Warrior Pro-1",
+        "KS Warrior Pro-2",
+        "KS Warrior Pro-3",
+        "KS Warrior Pro-4",
+      ]),
+      5,
+    ),
+    undefined,
+  );
+  assert.equal(isThreadNameForUser("KS Warrior Pro", "KS Warrior Pro"), true);
+  assert.equal(isThreadNameForUser("KS Warrior Pro-5", "KS Warrior Pro"), true);
+  assert.equal(isThreadNameForUser("Someone Else", "KS Warrior Pro"), false);
 });
 
 test("response service builds context from the supplied private-thread memory", async () => {
