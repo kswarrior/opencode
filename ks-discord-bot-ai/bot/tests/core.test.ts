@@ -12,6 +12,9 @@ import { splitDiscordMessage } from "../src/ai/response.js";
 import { SkillLoader } from "../src/skills/loader.js";
 import { OpenAICompatibleClient } from "../src/ai/provider.js";
 import { makeThreadName } from "../src/discord/threadPanel.js";
+import { startMonitoringServer } from "../src/monitoring/server.js";
+import type { Client } from "discord.js";
+import type { AddressInfo } from "node:net";
 
 const charCounter: TokenCounter = { count: (text) => [...text].length };
 
@@ -459,4 +462,47 @@ test("response service builds context from the supplied private-thread memory", 
   await service.respond(fakeTrigger, privateMemory.snapshot()[0]!, privateMemory);
   assert.deepEqual(capturedIds, ["private-1"]);
   assert.deepEqual(sharedMemory.snapshot().map((entry) => entry.id), ["shared-1"]);
+});
+
+test("monitoring dashboard serves live status without exposing secrets", async () => {
+  const settings = makeSettings();
+  const fakeClient = {
+    isReady: () => true,
+    user: { tag: "test-bot#0001", id: "bot-id" },
+    ws: { ping: 41 },
+    guilds: { cache: new Map([["guild-1", {}]]) },
+  } as unknown as Client;
+  const server = await startMonitoringServer({ client: fakeClient, settings, port: 0, cwd: process.cwd() });
+  try {
+    const address = server.address() as AddressInfo;
+    const baseUrl = `http://127.0.0.1:${address.port}`;
+
+    const statusResponse = await fetch(`${baseUrl}/api/status`);
+    assert.equal(statusResponse.status, 200);
+    const payload = await statusResponse.text();
+    assert.equal(payload.includes(settings.discordToken), false);
+    assert.equal(payload.includes(settings.apiKey), false);
+    const status = JSON.parse(payload) as {
+      discord: { ready: boolean; ping: number };
+      config: { model: string };
+    };
+    assert.equal(status.discord.ready, true);
+    assert.equal(status.discord.ping, 41);
+    assert.equal(status.config.model, settings.model);
+
+    const dashboard = await fetch(`${baseUrl}/`);
+    assert.equal(dashboard.status, 200);
+    assert.match(await dashboard.text(), /KS AI Bot/u);
+
+    const health = await fetch(`${baseUrl}/health`);
+    assert.equal(health.status, 200);
+    const healthBody = await health.json() as { status: string; ready: boolean; timestamp: number };
+    assert.equal(healthBody.status, "ok");
+    assert.equal(healthBody.ready, true);
+    assert.equal(typeof healthBody.timestamp, "number");
+  } finally {
+    await new Promise<void>((resolve, reject) => {
+      server.close((error) => error ? reject(error) : resolve());
+    });
+  }
 });
