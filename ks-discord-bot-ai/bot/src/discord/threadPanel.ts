@@ -292,17 +292,13 @@ export class PrivateThreadChatController {
         const ownerId = this.threadOwners.get(activeThread.id);
         return ownerId ? ownerId === interaction.user.id : isThreadNameForUser(activeThread.name, requesterName);
       });
-      if (userThreads.length >= this.settings.maxThreadsPerUser) {
-        await interaction.editReply({
-          content: `You already have ${this.settings.maxThreadsPerUser} active private AI chats. Archive or delete one before creating another.`,
-        });
-        return;
-      }
-      const threadName = chooseThreadName(
-        requesterName,
-        new Set(userThreads.map((activeThread) => activeThread.name)),
-        this.settings.maxThreadsPerUser,
-      );
+      const threadName = userThreads.length >= this.settings.maxThreadsPerUser
+        ? undefined
+        : chooseThreadName(
+          requesterName,
+          new Set(userThreads.map((activeThread) => activeThread.name)),
+          this.settings.maxThreadsPerUser,
+        );
       if (!threadName) {
         await interaction.editReply({
           content: `You already have ${this.settings.maxThreadsPerUser} active private AI chats. Archive or delete one before creating another.`,
