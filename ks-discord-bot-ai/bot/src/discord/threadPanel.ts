@@ -30,6 +30,7 @@ const PANEL_TITLE = "AI Assistant";
 export class PrivateThreadChatController {
   private readonly queue: SerializedQueue<Message>;
   private readonly memories = new Map<string, MemoryManager>();
+  private readonly threadOwners = new Map<string, string>();
   private readonly threadLoads = new Map<string, Promise<MemoryManager>>();
   private readonly startupBuffer = new Map<string, Message>();
   private readonly inFlightLiveIds = new Set<string>();
@@ -62,6 +63,7 @@ export class PrivateThreadChatController {
     this.client.on(Events.MessageCreate, (message) => this.onMessage(message));
     this.client.on(Events.ThreadDelete, (thread) => {
       this.memories.delete(thread.id);
+      this.threadOwners.delete(thread.id);
       this.threadLoads.delete(thread.id);
     });
     this.client.on(Events.ThreadUpdate, (_previous, thread) => {
@@ -69,6 +71,7 @@ export class PrivateThreadChatController {
       // so release their RAM cache instead of retaining idle conversations forever.
       if (thread.parentId === this.settings.discordChannelId && thread.archived) {
         this.memories.delete(thread.id);
+        this.threadOwners.delete(thread.id);
       }
     });
     this.client.on(Events.InteractionCreate, (interaction) => {
