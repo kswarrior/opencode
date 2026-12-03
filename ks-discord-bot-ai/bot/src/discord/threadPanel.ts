@@ -269,12 +269,25 @@ export class PrivateThreadChatController {
     }
   }
 
-  private async createPrivateChat(interaction: import("discord.js").ButtonInteraction): Promise<void> {
-    const isOurPanel = interaction.message.author.id === this.botUserId &&
-      interaction.message.embeds.some((embed) => embed.footer?.text === PANEL_MARKER);
-    if (interaction.channelId !== this.settings.discordChannelId || !interaction.guild || !isOurPanel) {
+  private async createPrivateChat(interaction: ButtonInteraction, fromWelcome = false): Promise<void> {
+    const isOurMessage = interaction.message.author.id === this.botUserId;
+    if (!interaction.guild || !isOurMessage) {
       await interaction.reply({ content: "This chat button is not available here.", ephemeral: true });
       return;
+    }
+    if (fromWelcome) {
+      const thread = interaction.channel;
+      const isWelcomeCard = interaction.message.embeds.some((embed) => embed.title === WELCOME_TITLE);
+      if (!isWelcomeCard || !thread?.isThread() || !this.isOwnedPrivateThread(thread as ThreadChannel)) {
+        await interaction.reply({ content: "This chat button is not available here.", ephemeral: true });
+        return;
+      }
+    } else {
+      const isOurPanel = interaction.message.embeds.some((embed) => embed.footer?.text === PANEL_MARKER);
+      if (interaction.channelId !== this.settings.discordChannelId || !isOurPanel) {
+        await interaction.reply({ content: "This chat button is not available here.", ephemeral: true });
+        return;
+      }
     }
     if (!this.initialized || !this.parentChannel) {
       await interaction.reply({ content: "The AI chat panel is still starting. Please try again in a moment.", ephemeral: true });
@@ -324,8 +337,29 @@ export class PrivateThreadChatController {
       this.threadOwners.set(thread.id, interaction.user.id);
       const memory = this.getOrCreateMemory(thread.id);
 
+      const welcomeEmbed = new EmbedBuilder()
+        .setColor(0x5865f2)
+        .setTitle(WELCOME_TITLE)
+        .setDescription(
+          `You are <@${interaction.user.id}>!\n\n` +
+          "> Ask about KS Warrior-related topics\n" +
+          "> General questions and conversation\n" +
+          "> Coding help and debugging",
+        );
+      const welcomeRow = new ActionRowBuilder<ButtonBuilder>().addComponents(
+        new ButtonBuilder()
+          .setCustomId(NEW_THREAD_BUTTON_ID)
+          .setLabel("New Thread")
+          .setStyle(ButtonStyle.Secondary),
+        new ButtonBuilder()
+          .setCustomId(DELETE_THREAD_BUTTON_ID)
+          .setLabel("Delete Chat")
+          .setStyle(ButtonStyle.Danger),
+      );
       const welcome = await thread.send({
-        content: `Welcome <@${interaction.user.id}>! This is your private AI conversation. Send a message here whenever you're ready.`,
+        content: "How can I assist you?",
+        embeds: [welcomeEmbed],
+        components: [welcomeRow],
         allowedMentions: { users: [interaction.user.id] },
       });
       memory.append(toConversationEntry(welcome, this.botUserId));
@@ -351,6 +385,26 @@ export class PrivateThreadChatController {
       await interaction.editReply({ content: `Your private AI chat is ready: <#${thread.id}>` })
         .catch((error: unknown) => logger.warn("Private chat was created but its ephemeral confirmation failed", error));
       logger.info("Created private AI thread", { threadId: thread.id, requesterId: interaction.user.id });
+    }
+  }
+
+  private async deletePrivateChat(interaction: ButtonInteraction): Promise<void> {
+    const thread = interaction.channel;
+    const isWelcomeCard = interaction.message.author.id === this.botUserId &&
+      interaction.message.embeds.some((embed) => embed.title === WELCOME_TITLE);
+    if (!isWelcomeCard || !thread?.isThread() || !this.isOwnedPrivateThread(thread as ThreadChannel)) {
+      await interaction.reply({ content: "This chat button is not available here.", ephemeral: true });
+      return;
+    }
+    try {
+      await interaction.deferReply({ ephemeral: true });
+      await thread.delete("Private AI chat deleted by a member");
+      logger.info("Deleted private AI thread", { threadId: thread.id, requesterId: interaction.user.id });
+    } catch (error) {
+      logger.error("Failed to delete private AI thread", { threadId: thread.id, error });
+      await interaction.editReply({
+        content: "I couldn't delete this private AI chat. Please ask an administrator to check the bot's Manage Threads permission.",
+      }).catch(() => undefined);
     }
   }
 
@@ -405,13 +459,18 @@ export function isThreadNameForUser(threadName: string, name: string): boolean {
   return false;
 }
 
-const THREAD_OWNER_PATTERN = /Welcome <@!?(\d+)>! This is your private AI conversation\./u;
+const THREAD_OWNER_PATTERNS = [
+  /Welcome <@!?(\d+)>! This is your private AI conversation\./u,
+  new RegExp(`${WELCOME_TITLE} \\| You are <@!?(\\d+)>!`, "u"),
+];
 
 export function findThreadOwnerId(history: readonly ConversationEntry[]): string | undefined {
   for (const entry of history) {
     if (entry.source !== "bot") continue;
-    const match = entry.content.match(THREAD_OWNER_PATTERN);
-    if (match) return match[1];
+    for (const pattern of THREAD_OWNER_PATTERNS) {
+      const match = entry.content.match(pattern);
+      if (match) return match[1];
+    }
   }
   return undefined;
 }
