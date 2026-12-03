@@ -5,10 +5,10 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { MemoryManager, type ConversationEntry } from "../src/memory/manager.js";
 import { loadSettings, type Settings } from "../src/config/settings.js";
-import { ContextBuilder, SystemPromptLoader } from "../src/ai/contextBuilder.js";
+import { ContextBuilder, SystemPromptLoader, formatEntry } from "../src/ai/contextBuilder.js";
 import { truncateToTokenBudget, type TokenCounter } from "../src/utils/tokenizer.js";
 import { SerializedQueue } from "../src/discord/queue.js";
-import { splitDiscordMessage } from "../src/ai/response.js";
+import { splitDiscordMessage, stripContextMetadata } from "../src/ai/response.js";
 import { SkillLoader } from "../src/skills/loader.js";
 import { OpenAICompatibleClient } from "../src/ai/provider.js";
 import { makeThreadName } from "../src/discord/threadPanel.js";
@@ -186,6 +186,37 @@ test("context excludes later member messages from an earlier trigger", async () 
     assert.ok(!serialized.includes("FUTURE-ASSISTANT-RESPONSE"));
     assert.equal(result.messages.at(-1)?.role, "user", "the current trigger must be the final model message");
   });
+});
+
+test("assistant history is formatted without internal metadata labels", async () => {
+  const member = { ...makeEntry("7", "hello", 7), replyToId: "6", replyToAuthor: "Assistant" };
+  const assistant = { ...makeEntry("8", "hi there", 8, "assistant"), replyToId: "7", replyToAuthor: "Member 7" };
+  const memberText = formatEntry(member);
+  assert.match(memberText, /^\[Member 7 \(member member-7\) \| message ID 7\]/u);
+  assert.match(memberText, /\[Replying to Assistant; message ID 6\]/u);
+  assert.equal(formatEntry(assistant), "hi there");
+
+  await withPrompt(async (promptPath) => {
+    const settings = makeSettings();
+    const current = makeEntry("9", "how are you", 9);
+    const builder = new ContextBuilder(settings, charCounter, new SystemPromptLoader(promptPath));
+    const result = await builder.build([member, assistant, current], current, []);
+    const serialized = JSON.stringify(result.messages);
+    assert.equal(serialized.includes("Assistant | message ID"), false);
+    assert.equal(serialized.includes("Replying to an unavailable member"), false);
+    assert.ok(serialized.includes("hi there"));
+  });
+});
+
+test("leading context metadata is stripped from model output", () => {
+  const echoed = "[Assistant | message ID 1578094082193424384]\n[Replying to an unavailable member; message ID 1578094071657013381]\n\nMy name is KS AI.";
+  assert.equal(stripContextMetadata(echoed), "My name is KS AI.");
+  assert.equal(stripContextMetadata("[KS Warrior (member 123) | message ID 456]\nHello there."), "Hello there.");
+  assert.equal(stripContextMetadata("[Referenced message by Member 1; ID 42]\nThe answer is 42."), "The answer is 42.");
+  assert.equal(stripContextMetadata("[Assistant | message ID 1]\n"), "");
+  assert.equal(stripContextMetadata("Just a normal answer."), "Just a normal answer.");
+  const inline = "First line.\n[Assistant | message ID 1]\nSecond line.";
+  assert.equal(stripContextMetadata(inline), inline);
 });
 
 test("queue orders near-simultaneous events by timestamp and deduplicates IDs", async () => {
