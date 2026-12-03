@@ -59,9 +59,9 @@ export function toConversationEntry(
     source: isBotResponse ? "bot" : "member",
   };
   if (safeImageUrls.length > 0) entry.imageUrls = safeImageUrls;
-  if (message.reference?.messageId) entry.replyToId = message.reference.messageId;
-  if (reply?.messageId) entry.replyToId = reply.messageId;
-  if (reply?.authorName) entry.replyToAuthor = reply.authorName;
+  if (!isBotResponse && message.reference?.messageId) entry.replyToId = message.reference.messageId;
+  if (!isBotResponse && reply?.messageId) entry.replyToId = reply.messageId;
+  if (!isBotResponse && reply?.authorName) entry.replyToAuthor = reply.authorName;
   return entry;
 }
 

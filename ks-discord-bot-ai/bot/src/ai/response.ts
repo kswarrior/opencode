@@ -53,7 +53,7 @@ export class ResponseService {
         throw error;
       }
       aiRequest.succeed(result.usage);
-      const responseText = result.text.trim();
+      const responseText = stripContextMetadata(result.text);
       if (!responseText) throw new Error("The model returned an empty response.");
       const chunks = splitDiscordMessage(responseText, 1850);
       for (let index = 0; index < chunks.length; index += 1) {
@@ -104,6 +104,27 @@ function startTyping(channel: TextBasedChannel): () => void {
     stopped = true;
     clearInterval(timer);
   };
+}
+
+export function stripContextMetadata(text: string): string {
+  const lines = text.split("\n");
+  let index = 0;
+  while (index < lines.length) {
+    const line = (lines[index] ?? "").trim();
+    if (!line) {
+      index += 1;
+      continue;
+    }
+    if (!isContextMetadataLine(line)) break;
+    index += 1;
+  }
+  return lines.slice(index).join("\n").trim();
+}
+
+function isContextMetadataLine(line: string): boolean {
+  return /^\[[^\]]*\|\s*message ID \d+\]$/iu.test(line) ||
+    /^\[Replying to .*;\s*message ID \d+\]$/iu.test(line) ||
+    /^\[Referenced message by .*;\s*ID \d+\]$/iu.test(line);
 }
 
 /** Split without cutting a normal code fence where possible; keep every chunk below Discord's limit. */
