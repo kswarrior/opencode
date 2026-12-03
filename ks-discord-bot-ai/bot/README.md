@@ -66,6 +66,8 @@ The dashboard shows real process data and counters collected while the bot runs:
 
 The browser keeps a persistent WebSocket connection to `/ws` instead of relying only on polling. The dashboard pushes a fresh status snapshot every two seconds, sends protocol heartbeats, and the browser reconnects automatically with backoff if the connection drops. While disconnected, it falls back to periodic HTTP status requests. On the Render deployment the browser uses `wss://discord-ai-bot-7lmw.onrender.com/ws`; when the dashboard is opened from `localhost`, it connects to that same public Render WSS address instead of a local socket. The public origin is set by `PUBLIC_WSS_ORIGIN` in `public/index.html`.
 
+Set `PASSCODE` to require a passcode before the dashboard or live stream can be used. The UI then shows a passcode screen, verifies the entry against `/api/auth`, and keeps only the short-lived session token in `sessionStorage`; the passcode itself is never stored in the browser. `/api/status` and `/ws` reject unauthenticated requests, sessions expire after 24 hours, and repeated failures are rate-limited per client address. `/health` and `/healthz` stay open for platform health checks, while the dashboard HTML itself contains no runtime data. Leave `PASSCODE` empty to keep the dashboard open.
+
 The dashboard has a dark black, white, and gray visual system, small corner radii, inline SVG icons, an always-open sidebar on desktop, and a three-line menu button with an off-canvas sidebar on phone-sized screens. Dashboard files live in `public/` and are copied into the image by the Dockerfile.
 
 To run the container:
@@ -115,6 +117,7 @@ Set the health check path on Render to `/health`. Queue and AI counters, token t
 | `SKILLS_MANIFEST` | `skills/manifest.json` | Skill manifest path |
 | `PORT` | `10000` | HTTP port for the dashboard and health endpoints (Render sets this automatically) |
 | `LOG_LEVEL` | `info` | Console and dashboard log level: `debug`, `info`, `warn`, or `error` |
+| `PASSCODE` | unset | Optional passcode required to open the dashboard and access `/api/status` and `/ws`; empty keeps the dashboard open |
 
 All numeric settings are validated during startup. The supplied defaults are starting points; tune them against the selected model and your expected traffic.
 
