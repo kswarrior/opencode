@@ -1192,6 +1192,8 @@
               <dl class="kv"><dt>Max API retries</dt><dd id="configRetries">--</dd></dl>
               <dl class="kv"><dt>Discord channel ID</dt><dd id="configChannel">--</dd></dl>
               <dl class="kv"><dt>Log level</dt><dd id="configLogLevel">--</dd></dl>
+              <dl class="kv"><dt>WSS endpoint</dt><dd class="wrap" id="configWsUrl">--</dd></dl>
+              <dl class="kv"><dt>WSS state</dt><dd id="configWsState">--</dd></dl>
             </div>
           </article>
 
@@ -1324,6 +1326,13 @@
 
   function setStreamState(status) {
     state.streamStatus = status;
+    setText("configWsState", status === "connected"
+      ? "Connected"
+      : status === "polling"
+        ? "HTTP fallback"
+        : status === "connecting"
+          ? "Connecting"
+          : "Reconnecting");
     var note = $("streamState");
     if (note) {
       note.textContent = status === "connected"
@@ -1565,6 +1574,7 @@
     setText("configRetries", formatNumber(data.config.maxApiRetries));
     setText("configChannel", data.config.discordChannelId || "--");
     setText("configLogLevel", data.config.logLevel || "--");
+    setText("configWsUrl", resolveWebSocketUrl());
 
     renderLogs();
     requestAnimationFrame(drawCharts);
