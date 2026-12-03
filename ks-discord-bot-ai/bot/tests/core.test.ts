@@ -465,6 +465,8 @@ test("response service builds context from the supplied private-thread memory", 
 });
 
 test("monitoring dashboard serves live status without exposing secrets", async () => {
+  const previousPasscode = process.env.PASSCODE;
+  delete process.env.PASSCODE;
   const settings = makeSettings();
   const fakeClient = {
     isReady: () => true,
@@ -514,5 +516,117 @@ test("monitoring dashboard serves live status without exposing secrets", async (
     }
   } finally {
     await monitoring.close();
+    if (previousPasscode === undefined) delete process.env.PASSCODE;
+    else process.env.PASSCODE = previousPasscode;
+  }
+});
+
+test("monitoring dashboard requires the configured passcode", async () => {
+  const previousPasscode = process.env.PASSCODE;
+  const passcode = "dashboard-test-passcode";
+  process.env.PASSCODE = passcode;
+  const settings = makeSettings();
+  const fakeClient = {
+    isReady: () => true,
+    user: { tag: "test-bot#0001", id: "bot-id" },
+    ws: { ping: 41 },
+    guilds: { cache: new Map([["guild-1", {}]]) },
+  } as unknown as Client;
+  const monitoring = await startMonitoringServer({ client: fakeClient, settings, port: 0 });
+  try {
+    const baseUrl = `http://127.0.0.1:${monitoring.port}`;
+    const websocketUrl = `ws://127.0.0.1:${monitoring.port}/ws`;
+
+    const authInfo = await fetch(`${baseUrl}/api/auth`);
+    assert.equal(authInfo.status, 200);
+    assert.deepEqual(await authInfo.json(), { required: true });
+
+    const unauthorizedStatus = await fetch(`${baseUrl}/api/status`);
+    assert.equal(unauthorizedStatus.status, 401);
+
+    const unauthorizedSocket = new WebSocket(websocketUrl);
+    await new Promise<void>((resolve, reject) => {
+      const timer = setTimeout(() => {
+        unauthorizedSocket.terminate();
+        reject(new Error("unauthenticated WebSocket did not fail"));
+      }, 5000);
+      unauthorizedSocket.once("error", (error) => {
+        clearTimeout(timer);
+        assert.match(error.message, /401/u);
+        resolve();
+      });
+      unauthorizedSocket.once("open", () => {
+        clearTimeout(timer);
+        unauthorizedSocket.close();
+        reject(new Error("unauthenticated WebSocket connected"));
+      });
+    });
+
+    const failedLogin = await fetch(`${baseUrl}/api/auth`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ passcode: "wrong-passcode" }),
+    });
+    assert.equal(failedLogin.status, 401);
+
+    const login = await fetch(`${baseUrl}/api/auth`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ passcode }),
+    });
+    assert.equal(login.status, 200);
+    assert.match(login.headers.get("set-cookie") ?? "", /ks_dashboard_session=/u);
+    const session = await login.json() as { token: string; expiresAt: number; required: boolean };
+    assert.equal(typeof session.token, "string");
+    assert.ok(session.token.length >= 32);
+    assert.equal(session.required, true);
+    assert.ok(session.expiresAt > Date.now());
+
+    const bearerStatus = await fetch(`${baseUrl}/api/status`, {
+      headers: { Authorization: `Bearer ${session.token}` },
+    });
+    assert.equal(bearerStatus.status, 200);
+
+    const queryStatus = await fetch(`${baseUrl}/api/status?token=${encodeURIComponent(session.token)}`);
+    assert.equal(queryStatus.status, 200);
+
+    const cookieStatus = await fetch(`${baseUrl}/api/status`, {
+      headers: { Cookie: `ks_dashboard_session=${session.token}` },
+    });
+    assert.equal(cookieStatus.status, 200);
+
+    const health = await fetch(`${baseUrl}/health`);
+    assert.equal(health.status, 200);
+
+    const websocket = new WebSocket(`${websocketUrl}?token=${encodeURIComponent(session.token)}`);
+    try {
+      const firstMessage = await new Promise<string>((resolve, reject) => {
+        websocket.once("message", (data) => resolve(data.toString()));
+        websocket.once("error", reject);
+      });
+      const streamed = JSON.parse(firstMessage) as { discord: { ready: boolean } };
+      assert.equal(streamed.discord.ready, true);
+    } finally {
+      websocket.close();
+    }
+
+    for (let attempt = 0; attempt < 10; attempt += 1) {
+      const failed = await fetch(`${baseUrl}/api/auth`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ passcode: "wrong-passcode" }),
+      });
+      assert.equal(failed.status, 401);
+    }
+    const rateLimited = await fetch(`${baseUrl}/api/auth`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ passcode }),
+    });
+    assert.equal(rateLimited.status, 429);
+  } finally {
+    await monitoring.close();
+    if (previousPasscode === undefined) delete process.env.PASSCODE;
+    else process.env.PASSCODE = previousPasscode;
   }
 });
