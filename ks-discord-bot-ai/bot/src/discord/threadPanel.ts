@@ -25,7 +25,7 @@ const PANEL_TITLE = "AI Assistant";
 
 /**
  * Posts one persistent panel in the configured channel and gives each member
- * a separate private thread with its own RAM-only conversation history.
+ * up to a configurable number of private threads with isolated RAM history.
  */
 export class PrivateThreadChatController {
   private readonly queue: SerializedQueue<Message>;
@@ -135,10 +135,10 @@ export class PrivateThreadChatController {
       .setTitle(PANEL_TITLE)
       .setDescription(
         "Start a conversation with the AI assistant.\n\n" +
-        "Select the button below to create your own private chat. Your conversation is visible only to you, the AI bot, and server moderators who can manage threads.",
+        `Select the button below to create your own private chat. You can keep up to ${this.settings.maxThreadsPerUser} active chats at a time. Your conversation is visible only to you, the AI bot, and server moderators who can manage threads.`,
       )
       .addFields(
-        { name: "Private conversations", value: "Each member receives a separate private thread.", inline: true },
+        { name: "Private conversations", value: `Each member can create up to ${this.settings.maxThreadsPerUser} active private threads.`, inline: true },
         { name: "Conversation memory", value: "The AI remembers context within that thread while it is running.", inline: true },
       )
       .setFooter({ text: PANEL_MARKER });

@@ -22,6 +22,7 @@ export interface Settings {
   tokenizerModule: string | undefined;
   visionImageTokenReservation: number;
   maxPendingMessages: number;
+  maxThreadsPerUser: number;
   maxActiveSkills: number;
   aiConcurrency: number;
   messageIngestWindowMs: number;
@@ -125,6 +126,7 @@ export function loadSettings(cwd = process.cwd()): Settings {
     tokenizerModule: process.env.TOKENIZER_MODULE?.trim() || undefined,
     visionImageTokenReservation: integer("VISION_IMAGE_TOKEN_RESERVATION", 512, 64, 100000),
     maxPendingMessages: integer("MAX_PENDING_MESSAGES", 100, 1, 10000),
+    maxThreadsPerUser: integer("MAX_THREADS_PER_USER", 5, 1, 50),
     maxActiveSkills: integer("MAX_ACTIVE_SKILLS", 3, 0, 20),
     aiConcurrency: integer("AI_CONCURRENCY", 1, 1, 1),
     messageIngestWindowMs: integer("MESSAGE_INGEST_WINDOW_MS", 150, 0, 5000),
