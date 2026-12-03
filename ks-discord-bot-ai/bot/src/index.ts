@@ -1,5 +1,4 @@
 import { Events } from "discord.js";
-import { createServer } from "node:http";
 import { loadSettings } from "./config/settings.js";
 import { createDiscordClient } from "./discord/client.js";
 import { DiscordMessageHandler } from "./discord/messageHandler.js";
@@ -11,6 +10,8 @@ import { SystemPromptLoader, ContextBuilder } from "./ai/contextBuilder.js";
 import { OpenAICompatibleClient } from "./ai/provider.js";
 import { ResponseService } from "./ai/response.js";
 import { logger } from "./utils/logger.js";
+import { metrics } from "./monitoring/metrics.js";
+import { startMonitoringServer } from "./monitoring/server.js";
 
 async function main(): Promise<void> {
   const settings = loadSettings();
@@ -29,20 +30,13 @@ async function main(): Promise<void> {
     provider,
     () => client.user?.id ?? "",
   );
-  if (settings.aiChatMode === "private_threads") {
-    new PrivateThreadChatController(client, settings, responseService);
-  } else {
-    new DiscordMessageHandler(client, settings, memory, responseService);
-  }
+  const controller = settings.aiChatMode === "private_threads"
+    ? new PrivateThreadChatController(client, settings, responseService)
+    : new DiscordMessageHandler(client, settings, memory, responseService);
+  metrics.registerConversationCounter(() => controller.getActiveConversationCount());
 
   const port = Number(process.env.PORT ?? 10000);
-  const server = createServer((_req, res) => {
-    res.writeHead(200, { "Content-Type": "application/json" });
-    res.end(JSON.stringify({ status: "ok" }));
-  });
-  server.listen(port, "0.0.0.0", () => {
-    logger.info(`Health server listening on port ${port}`);
-  });
+  const server = await startMonitoringServer({ client, settings, port });
 
   client.once(Events.ClientReady, () => {
     logger.info("Discord AI bot is online", {
