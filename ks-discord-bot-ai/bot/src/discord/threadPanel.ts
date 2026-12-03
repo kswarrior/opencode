@@ -275,7 +275,28 @@ export class PrivateThreadChatController {
       await interaction.deferReply({ ephemeral: true });
       const parentChannel = this.parentChannel;
       if (!parentChannel) throw new Error("AI panel parent channel is unavailable.");
-      const threadName = makeThreadName(interaction.user.username);
+      const requesterName = interaction.member?.displayName ?? interaction.user.globalName ?? interaction.user.username;
+      const activeThreads = await parentChannel.threads.fetchActive();
+      const userThreads = [...activeThreads.threads.values()].filter((activeThread) =>
+        this.isOwnedPrivateThread(activeThread) && isThreadNameForUser(activeThread.name, requesterName),
+      );
+      if (userThreads.length >= this.settings.maxThreadsPerUser) {
+        await interaction.editReply({
+          content: `You already have ${this.settings.maxThreadsPerUser} active private AI chats. Archive or delete one before creating another.`,
+        });
+        return;
+      }
+      const threadName = chooseThreadName(
+        requesterName,
+        new Set(userThreads.map((activeThread) => activeThread.name)),
+        this.settings.maxThreadsPerUser,
+      );
+      if (!threadName) {
+        await interaction.editReply({
+          content: `You already have ${this.settings.maxThreadsPerUser} active private AI chats. Archive or delete one before creating another.`,
+        });
+        return;
+      }
       thread = await parentChannel.threads.create({
         name: threadName,
         type: ChannelType.PrivateThread,
@@ -302,8 +323,9 @@ export class PrivateThreadChatController {
       await interaction.editReply({
         content: "I couldn't create your private AI chat. Please ask an administrator to check the bot's Create Private Threads, Manage Threads, and Send Messages in Threads permissions.",
       }).catch(() => undefined);
-      this.creatingUsers.delete(interaction.user.id);
       return;
+    } finally {
+      this.creatingUsers.delete(interaction.user.id);
     }
 
     if (thread) {
@@ -311,7 +333,6 @@ export class PrivateThreadChatController {
         .catch((error: unknown) => logger.warn("Private chat was created but its ephemeral confirmation failed", error));
       logger.info("Created private AI thread", { threadId: thread.id, requesterId: interaction.user.id });
     }
-    this.creatingUsers.delete(interaction.user.id);
   }
 
   getActiveConversationCount(): number {
