@@ -6,6 +6,7 @@ import {
   EmbedBuilder,
   Events,
   ThreadAutoArchiveDuration,
+  type ButtonInteraction,
   type Client,
   type Message,
   type TextChannel,
@@ -21,7 +22,10 @@ import { logger } from "../utils/logger.js";
 
 const PANEL_MARKER = "ks-ai-private-chat-panel:v1";
 const CREATE_CHAT_BUTTON_ID = "ks-ai:create-private-thread:v1";
+const NEW_THREAD_BUTTON_ID = "ks-ai:new-private-thread:v1";
+const DELETE_THREAD_BUTTON_ID = "ks-ai:delete-private-thread:v1";
 const PANEL_TITLE = "AI Assistant";
+const WELCOME_TITLE = "KS AI Chat";
 
 /**
  * Posts one persistent panel in the configured channel and gives each member
@@ -75,8 +79,13 @@ export class PrivateThreadChatController {
       }
     });
     this.client.on(Events.InteractionCreate, (interaction) => {
-      if (interaction.isButton() && interaction.customId === CREATE_CHAT_BUTTON_ID) {
+      if (!interaction.isButton()) return;
+      if (interaction.customId === CREATE_CHAT_BUTTON_ID) {
         void this.createPrivateChat(interaction);
+      } else if (interaction.customId === NEW_THREAD_BUTTON_ID) {
+        void this.createPrivateChat(interaction, true);
+      } else if (interaction.customId === DELETE_THREAD_BUTTON_ID) {
+        void this.deletePrivateChat(interaction);
       }
     });
     this.client.once(Events.ClientReady, () => {
