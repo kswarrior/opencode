@@ -1,4 +1,5 @@
 import { logger } from "../utils/logger.js";
+import { metrics } from "../monitoring/metrics.js";
 
 export type QueueOfferResult = "accepted" | "duplicate" | "full";
 
@@ -29,15 +30,28 @@ export class SerializedQueue<T> {
     private readonly timestampOf: (item: T) => number,
   ) {
     if (!Number.isInteger(capacity) || capacity < 1) throw new Error("Queue capacity must be positive.");
+    metrics.setQueueCapacity(capacity);
+    this.publishState();
   }
 
   enqueue(value: T, alreadyRecorded = false): QueueOfferResult {
-    if (this.stopped) return "full";
+    if (this.stopped) {
+      metrics.recordQueueOffer("full");
+      return "full";
+    }
     const id = this.idOf(value);
-    if (this.knownIds.has(id)) return "duplicate";
-    if (this.staging.length + this.pending.length >= this.capacity) return "full";
+    if (this.knownIds.has(id)) {
+      metrics.recordQueueOffer("duplicate");
+      return "duplicate";
+    }
+    if (this.staging.length + this.pending.length >= this.capacity) {
+      metrics.recordQueueOffer("full");
+      return "full";
+    }
     this.rememberId(id);
     this.staging.push({ id, timestamp: this.timestampOf(value), value, alreadyRecorded });
+    metrics.recordQueueOffer("accepted");
+    this.publishState();
     this.scheduleFlush();
     return "accepted";
   }
@@ -58,6 +72,7 @@ export class SerializedQueue<T> {
     if (this.ingestionTimer) clearTimeout(this.ingestionTimer);
     this.ingestionTimer = undefined;
     this.flush();
+    this.publishState();
   }
 
   get pendingCount(): number {
@@ -92,6 +107,7 @@ export class SerializedQueue<T> {
       this.pending.push(item);
       this.ensureDrain();
     }
+    this.publishState();
   }
 
   private ensureDrain(): void {
@@ -105,14 +121,19 @@ export class SerializedQueue<T> {
       while (this.pending.length > 0) {
         const item = this.pending.shift();
         if (!item) continue;
+        this.publishState();
         try {
           await this.processItem(item.value);
+          metrics.recordQueueProcessed(true);
         } catch (error) {
+          metrics.recordQueueProcessed(false);
           logger.error("Queue item failed; continuing with the next item", error);
         }
+        this.publishState();
       }
     } finally {
       this.running = false;
+      this.publishState();
       if (this.pending.length > 0) this.ensureDrain();
       else this.resolveIdleIfNeeded();
     }
@@ -126,6 +147,10 @@ export class SerializedQueue<T> {
       const expired = this.knownIdOrder.shift();
       if (expired) this.knownIds.delete(expired);
     }
+  }
+
+  private publishState(): void {
+    metrics.setQueueState(this.staging.length + this.pending.length, this.running);
   }
 
   private resolveIdleIfNeeded(): void {

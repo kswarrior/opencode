@@ -5,11 +5,12 @@ import {
 } from "discord.js";
 import type { Settings } from "../config/settings.js";
 import type { MemoryManager, ConversationEntry } from "../memory/manager.js";
-import type { OpenAICompatibleClient } from "./provider.js";
+import type { GenerateResult, OpenAICompatibleClient } from "./provider.js";
 import type { ContextBuilder } from "./contextBuilder.js";
 import type { SkillLoader } from "../skills/loader.js";
 import { toConversationEntry } from "../utils/messageFormatter.js";
 import { logger } from "../utils/logger.js";
+import { metrics } from "../monitoring/metrics.js";
 
 export class ResponseService {
   constructor(
@@ -38,12 +39,20 @@ export class ResponseService {
         selectedHistoryEntries: built.selectedHistoryEntries,
         omittedHistoryEntries: built.omittedHistoryEntries,
       });
-      const result = await this.provider.generate({
-        messages: built.messages,
-        maxTokens: this.settings.maxOutputTokens,
-        temperature: this.settings.apiTemperature,
-        stream: this.settings.apiStream,
-      });
+      const aiRequest = metrics.beginAiRequest();
+      let result: GenerateResult;
+      try {
+        result = await this.provider.generate({
+          messages: built.messages,
+          maxTokens: this.settings.maxOutputTokens,
+          temperature: this.settings.apiTemperature,
+          stream: this.settings.apiStream,
+        });
+      } catch (error) {
+        aiRequest.fail();
+        throw error;
+      }
+      aiRequest.succeed(result.usage);
       const responseText = result.text.trim();
       if (!responseText) throw new Error("The model returned an empty response.");
       const chunks = splitDiscordMessage(responseText, 1850);
@@ -53,6 +62,7 @@ export class ResponseService {
         const sent = await sendChunk(trigger, chunk, index === 0);
         // Commit only after Discord confirms delivery. Each actual chunk gets its own ID.
         memory.append(toConversationEntry(sent, this.botUserId()));
+        metrics.recordMessagesDelivered(1);
       }
     } catch (error) {
       logger.error("Unable to generate or deliver AI response", error);
