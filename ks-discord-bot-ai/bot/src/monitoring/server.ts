@@ -70,6 +70,14 @@ export async function startMonitoringServer(options: MonitoringServerOptions): P
     logger.warn("Dashboard HTML was not found; serving the fallback page", { path: dashboardPath });
   }
 
+  const passcode = (process.env.PASSCODE ?? "").trim();
+  const auth: AuthState = {
+    required: passcode.length > 0,
+    passcode,
+    sessions: new Map(),
+    failures: new Map(),
+  };
+
   const server = createServer((request, response) => {
     void handleRequest(request, response, client, settings, dashboardHtml, auth).catch((error: unknown) => {
       logger.error("Monitoring request failed", error);
@@ -95,13 +103,6 @@ export async function startMonitoringServer(options: MonitoringServerOptions): P
   const listeningPort = typeof address === "object" && address !== null ? address.port : port;
   const wss = new WebSocketServer({ noServer: true });
   const clients = new Set<WebSocket>();
-  const passcode = (process.env.PASSCODE ?? "").trim();
-  const auth: AuthState = {
-    required: passcode.length > 0,
-    passcode,
-    sessions: new Map(),
-    failures: new Map(),
-  };
 
   server.on("upgrade", (request, socket, head) => {
     let requestUrl: URL;
