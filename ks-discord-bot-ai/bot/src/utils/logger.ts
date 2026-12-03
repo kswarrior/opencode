@@ -1,3 +1,5 @@
+import { metrics } from "../monitoring/metrics.js";
+
 export type LogLevel = "debug" | "info" | "warn" | "error";
 
 const priorities: Record<LogLevel, number> = {
@@ -14,6 +16,7 @@ const minimumLevel: LogLevel = configuredLevel in priorities
 
 function write(level: LogLevel, message: string, details?: unknown): void {
   if (priorities[level] < priorities[minimumLevel]) return;
+  metrics.recordLog(level, message);
   const suffix = details === undefined ? "" : ` ${safeDetails(details)}`;
   const line = `${new Date().toISOString()} [${level.toUpperCase()}] ${message}${suffix}`;
   if (level === "error") console.error(line);
