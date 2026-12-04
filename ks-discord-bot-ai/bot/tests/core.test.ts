@@ -581,7 +581,13 @@ test("monitoring dashboard serves live status without exposing secrets", async (
 
     const dashboard = await fetch(`${baseUrl}/`);
     assert.equal(dashboard.status, 200);
-    assert.match(await dashboard.text(), /KS AI Bot/u);
+    const dashboardHtml = await dashboard.text();
+    assert.match(dashboardHtml, /KS AI Bot/u);
+    assert.equal(dashboardHtml.includes("discord-ai-bot-7lmw.onrender.com"), false);
+    assert.match(dashboardHtml, /window\.location\.host/u);
+    const contentSecurityPolicy = dashboard.headers.get("content-security-policy") ?? "";
+    assert.match(contentSecurityPolicy, /connect-src 'self' ws: wss:/u);
+    assert.equal(contentSecurityPolicy.includes("discord-ai-bot-7lmw.onrender.com"), false);
 
     const health = await fetch(`${baseUrl}/health`);
     assert.equal(health.status, 200);
