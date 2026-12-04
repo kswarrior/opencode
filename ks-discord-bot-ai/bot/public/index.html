@@ -1364,7 +1364,6 @@
   var FALLBACK_REFRESH_MS = 12000;
   var MAX_RECENT_LOGS = 6;
   var WS_PATH = "/ws";
-  var PUBLIC_WSS_ORIGIN = "wss://discord-ai-bot-7lmw.onrender.com";
   var AUTH_TOKEN_KEY = "ks_dashboard_token";
   var state = {
     data: null,
@@ -1456,11 +1455,6 @@
     return Math.max(0, Math.min(100, value));
   }
 
-  function isLocalHost() {
-    var host = window.location.hostname;
-    return host === "localhost" || host === "127.0.0.1" || host === "0.0.0.0" || host === "::1" || host === "[::1]";
-  }
-
   function queryOverride(name) {
     try {
       return new URLSearchParams(window.location.search).get(name);
@@ -1472,7 +1466,6 @@
   function resolveWebSocketUrl() {
     var override = queryOverride("ws");
     if (override) return override;
-    if (isLocalHost()) return PUBLIC_WSS_ORIGIN + WS_PATH;
     var protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
     return protocol + "//" + window.location.host + WS_PATH;
   }
@@ -1480,7 +1473,6 @@
   function resolveStatusUrl() {
     var override = queryOverride("api");
     if (override) return override;
-    if (isLocalHost()) return PUBLIC_WSS_ORIGIN.replace(/^wss:/u, "https:") + "/api/status";
     return "/api/status";
   }
 
@@ -1490,7 +1482,6 @@
       if (/\/status(?=$|\?)/u.test(override)) return override.replace(/\/status(?=$|\?)/u, "/auth");
       return override.replace(/\/+$/u, "") + "/auth";
     }
-    if (isLocalHost()) return PUBLIC_WSS_ORIGIN.replace(/^wss:/u, "https:") + "/api/auth";
     return "/api/auth";
   }
 
