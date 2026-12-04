@@ -1467,9 +1467,14 @@
     }
   }
 
+  function publicHttpOrigin() {
+    return PUBLIC_WSS_ORIGIN.replace(/^wss:/u, "https:").replace(/^ws:/u, "http:");
+  }
+
   function resolveWebSocketUrl() {
     var override = queryOverride("ws");
     if (override) return override;
+    if (PUBLIC_WSS_ORIGIN) return PUBLIC_WSS_ORIGIN + WS_PATH;
     var protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
     return protocol + "//" + window.location.host + WS_PATH;
   }
@@ -1477,6 +1482,7 @@
   function resolveStatusUrl() {
     var override = queryOverride("api");
     if (override) return override;
+    if (PUBLIC_WSS_ORIGIN) return publicHttpOrigin() + "/api/status";
     return "/api/status";
   }
 
@@ -1486,6 +1492,7 @@
       if (/\/status(?=$|\?)/u.test(override)) return override.replace(/\/status(?=$|\?)/u, "/auth");
       return override.replace(/\/+$/u, "") + "/auth";
     }
+    if (PUBLIC_WSS_ORIGIN) return publicHttpOrigin() + "/api/auth";
     return "/api/auth";
   }
 

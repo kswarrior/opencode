@@ -82,6 +82,12 @@ export async function startMonitoringServer(options: MonitoringServerOptions): P
     logger.warn("Dashboard HTML was not found; serving the fallback page", { paths: dashboardCandidates });
   }
 
+  const publicWssOrigin = normalizePublicWssOrigin(process.env.PUBLIC_WSS_ORIGIN);
+  if (publicWssOrigin) {
+    dashboardHtml = injectPublicWssOrigin(dashboardHtml, publicWssOrigin);
+  }
+  const contentSecurityPolicy = buildContentSecurityPolicy(publicWssOrigin);
+
   const passcode = (process.env.PASSCODE ?? "").trim();
   const auth: AuthState = {
     required: passcode.length > 0,
@@ -91,6 +97,7 @@ export async function startMonitoringServer(options: MonitoringServerOptions): P
   };
 
   const server = createServer((request, response) => {
+    response.setHeader("Content-Security-Policy", contentSecurityPolicy);
     void handleRequest(request, response, client, settings, dashboardHtml, auth).catch((error: unknown) => {
       logger.error("Monitoring request failed", error);
       if (!response.headersSent) {
@@ -289,10 +296,50 @@ function send(response: ServerResponse, status: number, contentType: string, bod
     "X-Content-Type-Options": "nosniff",
     "X-Frame-Options": "DENY",
     "Referrer-Policy": "no-referrer",
-    "Content-Security-Policy": "default-src 'self'; img-src 'self' data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self' ws: wss:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
   });
   if (headOnly) response.end();
   else response.end(body);
+}
+
+function normalizePublicWssOrigin(raw: string | undefined): string {
+  const value = (raw ?? "").trim();
+  if (!value) return "";
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    logger.warn("PUBLIC_WSS_ORIGIN is not a valid URL; ignoring", { value });
+    return "";
+  }
+  const protocol = url.protocol === "wss:" || url.protocol === "https:"
+    ? "wss:"
+    : url.protocol === "ws:" || url.protocol === "http:"
+      ? "ws:"
+      : "";
+  if (!protocol) {
+    logger.warn("PUBLIC_WSS_ORIGIN must use ws, wss, http, or https; ignoring", { value });
+    return "";
+  }
+  if (url.pathname !== "/" || url.search || url.hash) {
+    logger.warn("PUBLIC_WSS_ORIGIN should not include a path, query, or hash; using the origin only", { value });
+  }
+  return `${protocol}//${url.host}`;
+}
+
+function injectPublicWssOrigin(html: string, origin: string): string {
+  return html.replace(
+    'window.__PUBLIC_WSS_ORIGIN__ = "";',
+    `window.__PUBLIC_WSS_ORIGIN__ = ${JSON.stringify(origin)};`,
+  );
+}
+
+function buildContentSecurityPolicy(publicWssOrigin: string): string {
+  const connectSources = ["'self'", "ws:", "wss:"];
+  if (publicWssOrigin) {
+    const httpOrigin = publicWssOrigin.replace(/^wss:/u, "https:").replace(/^ws:/u, "http:");
+    connectSources.push(publicWssOrigin, httpOrigin);
+  }
+  return `default-src 'self'; img-src 'self' data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src ${connectSources.join(" ")}; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`;
 }
 
 async function handleAuthRequest(
