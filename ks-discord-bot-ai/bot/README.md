@@ -120,6 +120,7 @@ Set the health check path on Render to `/health`. Queue and AI counters, token t
 | `PORT` | `10000` | HTTP port for the dashboard and health endpoints (Render sets this automatically) |
 | `LOG_LEVEL` | `info` | Console and dashboard log level: `debug`, `info`, `warn`, or `error` |
 | `PASSCODE` | unset | Optional passcode required to open the dashboard and access `/api/status` and `/ws`; empty keeps the dashboard open |
+| `PUBLIC_WSS_ORIGIN` | unset | Optional public origin for dashboard WebSocket/API calls, e.g. `wss://my-bot.onrender.com`; empty connects to the origin that served the page |
 
 All numeric settings are validated during startup. The supplied defaults are starting points; tune them against the selected model and your expected traffic.
 

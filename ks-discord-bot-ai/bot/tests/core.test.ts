@@ -554,7 +554,9 @@ test("response service builds context from the supplied private-thread memory", 
 
 test("monitoring dashboard serves live status without exposing secrets", async () => {
   const previousPasscode = process.env.PASSCODE;
+  const previousPublicWssOrigin = process.env.PUBLIC_WSS_ORIGIN;
   delete process.env.PASSCODE;
+  delete process.env.PUBLIC_WSS_ORIGIN;
   const settings = makeSettings();
   const fakeClient = {
     isReady: () => true,
@@ -612,6 +614,34 @@ test("monitoring dashboard serves live status without exposing secrets", async (
     await monitoring.close();
     if (previousPasscode === undefined) delete process.env.PASSCODE;
     else process.env.PASSCODE = previousPasscode;
+    if (previousPublicWssOrigin === undefined) delete process.env.PUBLIC_WSS_ORIGIN;
+    else process.env.PUBLIC_WSS_ORIGIN = previousPublicWssOrigin;
+  }
+});
+
+test("monitoring dashboard injects PUBLIC_WSS_ORIGIN", async () => {
+  const previousPublicWssOrigin = process.env.PUBLIC_WSS_ORIGIN;
+  process.env.PUBLIC_WSS_ORIGIN = "https://bot.example.com/";
+  const settings = makeSettings();
+  const fakeClient = {
+    isReady: () => true,
+    user: { tag: "test-bot#0001", id: "bot-id" },
+    ws: { ping: 41 },
+    guilds: { cache: new Map([["guild-1", {}]]) },
+  } as unknown as Client;
+  const monitoring = await startMonitoringServer({ client: fakeClient, settings, port: 0 });
+  try {
+    const response = await fetch(`http://127.0.0.1:${monitoring.port}/`);
+    assert.equal(response.status, 200);
+    const html = await response.text();
+    assert.match(html, /window\.__PUBLIC_WSS_ORIGIN__ = "wss:\/\/bot\.example\.com";/u);
+    const contentSecurityPolicy = response.headers.get("content-security-policy") ?? "";
+    assert.match(contentSecurityPolicy, /wss:\/\/bot\.example\.com/u);
+    assert.match(contentSecurityPolicy, /https:\/\/bot\.example\.com/u);
+  } finally {
+    await monitoring.close();
+    if (previousPublicWssOrigin === undefined) delete process.env.PUBLIC_WSS_ORIGIN;
+    else process.env.PUBLIC_WSS_ORIGIN = previousPublicWssOrigin;
   }
 });
 
