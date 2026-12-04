@@ -60,14 +60,26 @@ const CORS_HEADERS = {
 
 export async function startMonitoringServer(options: MonitoringServerOptions): Promise<MonitoringServerHandle> {
   const { client, settings, port } = options;
-  const dashboardPath = options.cwd
-    ? path.resolve(options.cwd, "public/index.html")
-    : fileURLToPath(new URL("../../../public/index.html", import.meta.url));
+  const dashboardCandidates = options.cwd
+    ? [path.resolve(options.cwd, "public/index.html")]
+    : [
+        path.resolve(process.cwd(), "public/index.html"),
+        fileURLToPath(new URL("../../../public/index.html", import.meta.url)),
+        fileURLToPath(new URL("../../public/index.html", import.meta.url)),
+      ];
   let dashboardHtml = FALLBACK_HTML;
-  try {
-    dashboardHtml = await readFile(dashboardPath, "utf8");
-  } catch {
-    logger.warn("Dashboard HTML was not found; serving the fallback page", { path: dashboardPath });
+  let dashboardPath = dashboardCandidates[0] ?? "";
+  for (const candidate of new Set(dashboardCandidates)) {
+    try {
+      dashboardHtml = await readFile(candidate, "utf8");
+      dashboardPath = candidate;
+      break;
+    } catch {
+      continue;
+    }
+  }
+  if (dashboardHtml === FALLBACK_HTML) {
+    logger.warn("Dashboard HTML was not found; serving the fallback page", { paths: dashboardCandidates });
   }
 
   const passcode = (process.env.PASSCODE ?? "").trim();
