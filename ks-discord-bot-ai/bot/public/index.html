@@ -1357,6 +1357,7 @@
   </div>
 </div>
 
+<script>window.__PUBLIC_WSS_ORIGIN__ = "";</script>
 <script>
 (function () {
   "use strict";
@@ -1364,6 +1365,9 @@
   var FALLBACK_REFRESH_MS = 12000;
   var MAX_RECENT_LOGS = 6;
   var WS_PATH = "/ws";
+  var PUBLIC_WSS_ORIGIN = typeof window.__PUBLIC_WSS_ORIGIN__ === "string"
+    ? window.__PUBLIC_WSS_ORIGIN__.trim().replace(/\/+$/u, "")
+    : "";
   var AUTH_TOKEN_KEY = "ks_dashboard_token";
   var state = {
     data: null,
