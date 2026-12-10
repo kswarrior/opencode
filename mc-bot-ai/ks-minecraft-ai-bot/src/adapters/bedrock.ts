@@ -72,6 +72,7 @@ export class BedrockAdapter {
       `[Bedrock] Attempting connection to ${this.config.host}:${this.config.port} as ${this.config.username}`,
       `authentication=${this.config.bedrockOffline ? 'offline/no Microsoft login' : 'Microsoft/Xbox'}`,
       `version=${this.config.version || 'auto-detect'}`,
+      `transport=${this.config.bedrockTransport || 'raknet'}${this.config.bedrockNethernetSignalling ? `/${this.config.bedrockNethernetSignalling}` : ''}`,
     );
 
     const options: Record<string, unknown> = {
@@ -85,6 +86,13 @@ export class BedrockAdapter {
       pingTimeout: 10000,
       ...(this.config.version ? { version: this.config.version } : {}),
       ...(this.config.bedrockProfilesFolder ? { profilesFolder: this.config.bedrockProfilesFolder } : {}),
+      ...(this.config.bedrockTransport ? { transport: this.config.bedrockTransport } : {}),
+      ...(this.config.bedrockNethernetSignalling || this.config.bedrockSignallingUrl ? {
+        nethernet: {
+          ...(this.config.bedrockNethernetSignalling ? { signalling: this.config.bedrockNethernetSignalling } : {}),
+          ...(this.config.bedrockSignallingUrl ? { url: this.config.bedrockSignallingUrl } : {}),
+        },
+      } : {}),
     };
     this.log.info('[Bedrock] Creating protocol client; waiting for server advertisement and handshake.');
     this.client = bedrock.createClient(options) as BedrockClient;

@@ -36,6 +36,9 @@ export interface BotConfig {
     javaAuth: 'offline' | 'microsoft';
     bedrockOffline: boolean;
     bedrockProfilesFolder?: string;
+    bedrockTransport?: 'raknet' | 'nethernet';
+    bedrockNethernetSignalling?: 'lan' | 'http' | 'services';
+    bedrockSignallingUrl?: string;
   };
   autonomy: {
     enabled: boolean;

@@ -73,6 +73,16 @@ const javaAuth = read('JAVA_AUTH', 'offline').toLowerCase();
 if (javaAuth !== 'offline' && javaAuth !== 'microsoft') {
   throw new Error('JAVA_AUTH must be offline or microsoft');
 }
+const bedrockTransportRaw = read('BEDROCK_TRANSPORT').toLowerCase();
+if (bedrockTransportRaw && bedrockTransportRaw !== 'raknet' && bedrockTransportRaw !== 'nethernet') {
+  throw new Error('BEDROCK_TRANSPORT must be raknet or nethernet');
+}
+const bedrockTransport = bedrockTransportRaw === 'nethernet' ? 'nethernet' as const : bedrockTransportRaw === 'raknet' ? 'raknet' as const : undefined;
+const bedrockSignallingRaw = read('BEDROCK_SIGNALLING').toLowerCase();
+if (bedrockSignallingRaw && !['lan', 'http', 'services'].includes(bedrockSignallingRaw)) {
+  throw new Error('BEDROCK_SIGNALLING must be lan, http or services');
+}
+const bedrockNethernetSignalling = bedrockSignallingRaw === 'lan' || bedrockSignallingRaw === 'http' || bedrockSignallingRaw === 'services' ? bedrockSignallingRaw : undefined;
 
 const parseProtectedAreas = (): ProtectedArea[] => {
   const raw = read('PROTECTED_AREAS_JSON', '[]');
@@ -100,6 +110,9 @@ export const config: BotConfig = {
     javaAuth,
     bedrockOffline: bool('BEDROCK_OFFLINE', true),
     ...(read('BEDROCK_PROFILES_FOLDER') ? { bedrockProfilesFolder: read('BEDROCK_PROFILES_FOLDER') } : {}),
+    ...(bedrockTransport ? { bedrockTransport } : {}),
+    ...(bedrockNethernetSignalling ? { bedrockNethernetSignalling } : {}),
+    ...(read('BEDROCK_SIGNALLING_URL') ? { bedrockSignallingUrl: read('BEDROCK_SIGNALLING_URL') } : {}),
   },
   autonomy: {
     enabled: bool('AUTONOMY_ENABLED', true),
