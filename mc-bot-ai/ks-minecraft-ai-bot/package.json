@@ -24,13 +24,14 @@
     "diagnose:bedrock": "npm run build && node dist/scripts/diagnose-bedrock.js"
   },
   "dependencies": {
-    "better-sqlite3": "^13.2.0",
-    "mineflayer": "^4.39.0",
-    "mineflayer-pathfinder": "^2.4.5",
-    "mineflayer-collectblock": "^1.6.0",
-    "mineflayer-tool": "^1.2.0",
     "bedrock-protocol": "^3.61.0",
-    "minecraft-data": "^3.119.0"
+    "better-sqlite3": "^13.2.0",
+    "jsonwebtoken": "^9.0.3",
+    "minecraft-data": "^3.119.0",
+    "mineflayer": "^4.39.0",
+    "mineflayer-collectblock": "^1.6.0",
+    "mineflayer-pathfinder": "^2.4.5",
+    "mineflayer-tool": "^1.2.0"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
