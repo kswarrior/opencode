@@ -21,7 +21,8 @@
     "perf:check": "fast-anything check --runs 5 --max-slowdown 3",
     "test:integration": "npm run build && node dist/scripts/run-integration.js",
     "test:all": "npm test && npm run test:integration",
-    "diagnose:bedrock": "npm run build && node dist/scripts/diagnose-bedrock.js"
+    "diagnose:bedrock": "npm run build && node dist/scripts/diagnose-bedrock.js",
+    "postinstall": "node scripts/patch-deps.mjs"
   },
   "dependencies": {
     "bedrock-protocol": "^3.61.0",
