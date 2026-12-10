@@ -1,0 +1,40 @@
+{
+  "name": "ks-minecraft-ai-bot",
+  "version": "1.6.3",
+  "private": true,
+  "description": "Audited advanced TypeScript Minecraft AI agent for Java and Bedrock",
+  "type": "module",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "clean": "node --input-type=module -e \"import{rmSync}from'node:fs';rmSync('dist',{recursive:true,force:true})\"",
+    "build": "npm run clean && tsc -p tsconfig.json",
+    "start": "node dist/src/index.js",
+    "check": "tsc --noEmit -p tsconfig.json",
+    "test": "npm run build && node dist/scripts/run-tests.js",
+    "perf:doctor": "fast-anything doctor",
+    "perf:scan": "npm run build && fast-anything scan --duration 45 -- node dist/src/index.js",
+    "perf:status": "fast-anything status",
+    "perf:bench": "fast-anything bench",
+    "perf:check": "fast-anything check --runs 5 --max-slowdown 3",
+    "test:integration": "npm run build && node dist/scripts/run-integration.js",
+    "test:all": "npm test && npm run test:integration",
+    "diagnose:bedrock": "npm run build && node dist/scripts/diagnose-bedrock.js"
+  },
+  "dependencies": {
+    "better-sqlite3": "^13.2.0",
+    "mineflayer": "^4.39.0",
+    "mineflayer-pathfinder": "^2.4.5",
+    "mineflayer-collectblock": "^1.6.0",
+    "mineflayer-tool": "^1.2.0",
+    "bedrock-protocol": "^3.61.0",
+    "minecraft-data": "^3.119.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "tsx": "^4.20.0",
+    "typescript": "^5.8.3"
+  }
+}
