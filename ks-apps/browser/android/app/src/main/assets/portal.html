@@ -1074,6 +1074,7 @@ body.launching .recents {
   max-height: calc(100% - var(--search-dock-top) - 64px - 14px - env(safe-area-inset-bottom));
   margin: 0 auto;
   padding: 10px;
+  contain: layout style;
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -1626,6 +1627,18 @@ body.launching .search-panel {
   var searchHistoryPushed = false;
   var searchIgnorePop = false;
   var searchTopSites = [];
+  var searchTopSitesSignature = '';
+  var searchMatchIndex = [];
+  var searchRenderSignature = null;
+  var searchRenderTimer = 0;
+  var searchRenderDirty = false;
+  var searchEnginesLoaded = false;
+  var searchCachedEngine = 'google';
+  var searchCachedTemplate = '';
+  var searchCachedAiEngine = 'google';
+  var searchCachedEngineLabel = 'Google';
+  var searchCachedAiLabel = 'Google AI';
+  var searchDataRevision = 0;
   var suggestionIndex = -1;
   var searchAnimToken = 0;
   var removeIndex = -1;
@@ -2038,10 +2051,8 @@ body.launching .search-panel {
       && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   }
 
-  function searchEngineLabel() {
-    var key = searchEngine();
+  function engineLabelForKey(key, template) {
     if (SEARCH_ENGINE_NAMES[key]) return SEARCH_ENGINE_NAMES[key];
-    var template = searchTemplate();
     if (template) {
       var host = hostFromUrl(template.replace('%s', 'x'));
       if (host && host !== template) return host.replace(/^www\./, '');
@@ -2049,8 +2060,14 @@ body.launching .search-panel {
     return '';
   }
 
-  function aiEngineLabel() {
-    return AI_ENGINE_NAMES[aiModeEngine()] || '';
+  function ensureSearchEngines() {
+    if (searchEnginesLoaded) return;
+    searchEnginesLoaded = true;
+    searchCachedEngine = searchEngine();
+    searchCachedTemplate = searchTemplate();
+    searchCachedAiEngine = aiModeEngine();
+    searchCachedEngineLabel = engineLabelForKey(searchCachedEngine, searchCachedTemplate);
+    searchCachedAiLabel = AI_ENGINE_NAMES[searchCachedAiEngine] || '';
   }
 
   function loadSearchTopSites() {
@@ -2067,6 +2084,37 @@ body.launching .search-panel {
       items.push({ name: name, url: url });
     }
     return items;
+  }
+
+  function computeSearchTopSitesSignature() {
+    if (!searchTopSites.length) return '';
+    var parts = [];
+    for (var i = 0; i < searchTopSites.length; i++) {
+      parts.push(searchTopSites[i].name + '\n' + searchTopSites[i].url);
+    }
+    return parts.join('|');
+  }
+
+  function rebuildSearchMatchIndex() {
+    var index = [];
+    var lists = [bookmarks, recents, searchTopSites];
+    for (var l = 0; l < lists.length; l++) {
+      var list = lists[l] || [];
+      for (var i = 0; i < list.length; i++) {
+        var item = list[i];
+        if (!item || typeof item.name !== 'string' || typeof item.url !== 'string') continue;
+        if (!/^https?:\/\//i.test(item.url)) continue;
+        var name = item.name.replace(/\s+/g, ' ').trim().slice(0, 80) || hostFromUrl(item.url);
+        index.push({
+          name: name,
+          url: item.url,
+          lowerName: name.toLowerCase(),
+          lowerUrl: item.url.toLowerCase(),
+          host: hostFromUrl(item.url).toLowerCase()
+        });
+      }
+    }
+    searchMatchIndex = index;
   }
 
   function createSuggestionIcon(kind) {
@@ -2088,6 +2136,7 @@ body.launching .search-panel {
       var image = document.createElement('img');
       image.alt = '';
       image.loading = 'lazy';
+      image.decoding = 'async';
       image.referrerPolicy = 'no-referrer';
       image.src = src;
       image.onerror = function () { image.remove(); };
@@ -2096,19 +2145,19 @@ body.launching .search-panel {
     return icon;
   }
 
-  function addSuggestionLabel(key) {
+  function addSuggestionLabel(parent, key) {
     var label = document.createElement('p');
     label.className = 'suggestion-label';
     label.setAttribute('role', 'presentation');
     label.textContent = t(key);
-    searchList.appendChild(label);
+    parent.appendChild(label);
   }
 
-  function addSuggestionRow(options) {
+  function addSuggestionRow(parent, options, index) {
     var row = document.createElement('button');
     row.type = 'button';
     row.className = 'suggestion-row';
-    row.id = 'searchOpt' + searchList.querySelectorAll('.suggestion-row').length;
+    row.id = 'searchOpt' + index;
     row.setAttribute('role', 'option');
     row.setAttribute('aria-selected', 'false');
     row.appendChild(options.icon);
@@ -2125,11 +2174,8 @@ body.launching .search-panel {
       text.appendChild(subtitle);
     }
     row.appendChild(text);
-    row.addEventListener('click', function (event) {
-      event.preventDefault();
-      options.action();
-    });
-    searchList.appendChild(row);
+    row._searchAction = options.action;
+    parent.appendChild(row);
     return row;
   }
 
@@ -2144,25 +2190,14 @@ body.launching .search-panel {
     var q = String(query || '').toLowerCase();
     if (!q) return [];
     var candidates = [];
-    var lists = [bookmarks, recents, searchTopSites];
-    for (var l = 0; l < lists.length; l++) {
-      var list = lists[l] || [];
-      for (var i = 0; i < list.length; i++) {
-        var item = list[i];
-        if (!item || typeof item.name !== 'string' || typeof item.url !== 'string') continue;
-        var url = normalizeBookmarkUrl(item.url);
-        if (!url) continue;
-        var name = item.name.replace(/\s+/g, ' ').trim().slice(0, 80) || hostFromUrl(url);
-        var lowerName = name.toLowerCase();
-        var lowerUrl = url.toLowerCase();
-        var host = hostFromUrl(url).toLowerCase();
-        var score = 0;
-        if (lowerName.indexOf(q) === 0) score = 3;
-        else if (lowerName.indexOf(q) >= 0 || host.indexOf(q) >= 0) score = 2;
-        else if (lowerUrl.indexOf(q) >= 0) score = 1;
-        if (!score) continue;
-        candidates.push({ name: name, url: url, score: score });
-      }
+    for (var i = 0; i < searchMatchIndex.length; i++) {
+      var item = searchMatchIndex[i];
+      var score = 0;
+      if (item.lowerName.indexOf(q) === 0) score = 3;
+      else if (item.lowerName.indexOf(q) >= 0 || item.host.indexOf(q) >= 0) score = 2;
+      else if (item.lowerUrl.indexOf(q) >= 0) score = 1;
+      if (!score) continue;
+      candidates.push({ name: item.name, url: item.url, score: score });
     }
     candidates.sort(function (a, b) {
       return b.score - a.score || a.name.length - b.name.length;
@@ -2789,6 +2824,7 @@ body.launching .search-panel {
   }
 
   function renderRecents() {
+    searchDataRevision++;
     recentsNav.textContent = '';
     if (!recents.length) {
       var empty = document.createElement('p');
@@ -2970,6 +3006,7 @@ body.launching .search-panel {
   }
 
   function renderBookmarks() {
+    searchDataRevision++;
     bookmarksNav.textContent = '';
     for (var i = 0; i < bookmarks.length; i++) {
       bookmarksNav.appendChild(makeBookmarkTile(bookmarks[i], i));
