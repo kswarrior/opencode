@@ -147,6 +147,7 @@ body.is-loading .shell {
   gap: 8px;
 }
 .top-action {
+  position: relative;
   display: grid;
   place-items: center;
   width: 42px;
@@ -154,21 +155,44 @@ body.is-loading .shell {
   font-size: 14px;
   font-weight: 700;
   padding: 0;
-  border: 1px solid var(--glass-line);
-  border-radius: calc(var(--page-radius, 15px) * .87);
-  background: linear-gradient(135deg, rgba(255, 255, 255, .12), rgba(255, 255, 255, .035) 60%, rgba(255, 255, 255, .06));
-  box-shadow: 0 12px 26px rgba(0, 0, 0, .32), inset 0 1px 0 rgba(255, 255, 255, .14);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   color: var(--text);
   cursor: pointer;
+  isolation: isolate;
   -webkit-tap-highlight-color: transparent;
-  transition: transform .2s var(--ease), border-color .2s ease, background .2s ease;
+  filter: drop-shadow(0 10px 13px rgba(0, 0, 0, .32));
+  transition: transform .2s var(--ease), filter .2s ease;
+}
+.top-action::before,
+.top-action::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  -webkit-clip-path: polygon(29.289% 0, 70.711% 0, 100% 29.289%, 100% 70.711%, 70.711% 100%, 29.289% 100%, 0 70.711%, 0 29.289%);
+  clip-path: polygon(29.289% 0, 70.711% 0, 100% 29.289%, 100% 70.711%, 70.711% 100%, 29.289% 100%, 0 70.711%, 0 29.289%);
+  transition: background .2s ease;
+}
+.top-action::before {
+  inset: 0;
+  z-index: -2;
+  background: var(--glass-line);
+}
+.top-action::after {
+  inset: 1px;
+  z-index: -1;
+  background: linear-gradient(135deg, rgba(255, 255, 255, .12), rgba(255, 255, 255, .035) 60%, rgba(255, 255, 255, .06));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14);
 }
 .top-action svg {
   width: 20px;
   height: 20px;
 }
-.top-action:hover, .top-action:focus-visible {
-  border-color: rgba(255, 255, 255, .3);
+.top-action:hover::before, .top-action:focus-visible::before {
+  background: rgba(255, 255, 255, .3);
+}
+.top-action:hover::after, .top-action:focus-visible::after {
   background: linear-gradient(135deg, rgba(255, 255, 255, .17), rgba(255, 255, 255, .06) 60%, rgba(255, 255, 255, .09));
 }
 .top-action:active { transform: scale(.93); }
@@ -1464,6 +1488,12 @@ body.launching .search-panel {
   .omni, .mode-chip, .top-action, .tile, .recent-button, .search-panel, .search-chip {
     border-color: rgba(255, 255, 255, .82) !important;
     box-shadow: 0 0 0 1px rgba(0, 0, 0, .9) !important;
+  }
+  .top-action {
+    box-shadow: none !important;
+  }
+  .top-action::before {
+    background: rgba(255, 255, 255, .82) !important;
   }
   .mode-chip::before, .mode-chip::after {
     background-image: linear-gradient(180deg, #ffffff, #ffffff) !important;
