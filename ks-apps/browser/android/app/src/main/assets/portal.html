@@ -2319,6 +2319,11 @@ body.launching .search-panel {
 
   function scheduleSearchSuggestions() {
     searchRenderDirty = true;
+    if (suggestionIndex >= 0) {
+      suggestionIndex = -1;
+      input.removeAttribute('aria-activedescendant');
+      clearSuggestionHighlight();
+    }
     if (searchRenderTimer) window.clearTimeout(searchRenderTimer);
     searchRenderTimer = window.setTimeout(function () {
       searchRenderTimer = 0;
@@ -3339,11 +3344,22 @@ body.launching .search-panel {
   });
 
   input.addEventListener('input', function () {
-    if (searchOpen) renderSearchSuggestions();
+    if (searchOpen) scheduleSearchSuggestions();
+  });
+
+  searchList.addEventListener('click', function (event) {
+    var row = event.target;
+    while (row && row !== searchList && typeof row._searchAction !== 'function') {
+      row = row.parentNode;
+    }
+    if (!row || row === searchList) return;
+    event.preventDefault();
+    row._searchAction();
   });
 
   input.addEventListener('keydown', function (event) {
     if (!searchOpen || event.isComposing) return;
+    if (searchRenderDirty) flushSearchSuggestions();
     var rows = searchList.querySelectorAll('.suggestion-row');
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       if (!rows.length) return;
