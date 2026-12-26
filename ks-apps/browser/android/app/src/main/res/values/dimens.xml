@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <dimen name="browser_menu_width">248dp</dimen>
+    <dimen name="browser_menu_width">264dp</dimen>
     <dimen name="site_menu_width">288dp</dimen>
+    <dimen name="screen_gutter">16dp</dimen>
+    <dimen name="card_radius">16dp</dimen>
+    <dimen name="control_radius">14dp</dimen>
+    <dimen name="touch_target">48dp</dimen>
 </resources>

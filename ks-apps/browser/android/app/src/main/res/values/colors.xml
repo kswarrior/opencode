@@ -1,14 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ks_bg">#070707</color>
-    <color name="ks_toolbar">#111111</color>
-    <color name="ks_panel">#0B0B0B</color>
-    <color name="ks_panel_2">#141414</color>
-    <color name="ks_border">#4A4A4A</color>
+    <!-- KS Portal monochrome glass design tokens -->
+    <color name="ks_bg">#08090B</color>
+    <color name="ks_surface">#141519</color>
+    <color name="ks_elevated">#191B20</color>
+    <color name="ks_panel">#141519</color>
+    <color name="ks_panel_2">#191B20</color>
+    <color name="ks_toolbar">#141519</color>
+    <color name="ks_border">#292B30</color>
     <color name="ks_divider">#1FFFFFFF</color>
     <color name="ks_text">#F5F5F5</color>
-    <color name="ks_muted">#A3A3A3</color>
-    <color name="ks_accent">#7AB8FF</color>
-    <color name="ks_danger">#FF8A80</color>
-    <color name="ks_on_danger">#1B0505</color>
+    <color name="ks_muted">#A1A1AA</color>
+    <color name="ks_dim">#6F717A</color>
+    <color name="ks_accent">#F5F5F5</color>
+    <color name="ks_danger">#F5F5F5</color>
+    <color name="ks_on_danger">#08090B</color>
+    <color name="ks_glass">#14FFFFFF</color>
+    <color name="ks_glass_border">#26FFFFFF</color>
+    <color name="ks_ripple">#24FFFFFF</color>
+    <color name="ks_scrim">#B308090B</color>
 </resources>
