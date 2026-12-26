@@ -635,6 +635,49 @@ body.is-loading .shell {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08);
   overflow: hidden;
 }
+.sites .tile-logo {
+  --tile-cut: 10px;
+  --tile-border: 1px;
+  border: 0;
+  border-radius: 0;
+  clip-path: polygon(
+    var(--tile-cut) 0,
+    100% 0,
+    100% calc(100% - var(--tile-cut)),
+    calc(100% - var(--tile-cut)) 100%,
+    0 100%,
+    0 var(--tile-cut)
+  );
+  background: rgba(0, 0, 0, .22);
+  box-shadow: none;
+}
+.sites .tile-logo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: rgba(255, 255, 255, .12);
+  clip-path: polygon(evenodd,
+    var(--tile-cut) 0,
+    100% 0,
+    100% calc(100% - var(--tile-cut)),
+    calc(100% - var(--tile-cut)) 100%,
+    0 100%,
+    0 var(--tile-cut),
+    calc(var(--tile-cut) + var(--tile-border) * 0.4142) var(--tile-border),
+    calc(100% - var(--tile-border)) var(--tile-border),
+    calc(100% - var(--tile-border)) calc(100% - var(--tile-cut) - var(--tile-border) * 0.4142),
+    calc(100% - var(--tile-cut) - var(--tile-border) * 0.4142) calc(100% - var(--tile-border)),
+    var(--tile-border) calc(100% - var(--tile-border)),
+    var(--tile-border) calc(var(--tile-cut) + var(--tile-border) * 0.4142)
+  );
+  transition: background .18s ease;
+}
+.tile:hover .tile-logo::after,
+.tile:focus-visible .tile-logo::after {
+  background: rgba(255, 255, 255, .26);
+}
 .tile-logo img {
   position: absolute;
   inset: 0;
