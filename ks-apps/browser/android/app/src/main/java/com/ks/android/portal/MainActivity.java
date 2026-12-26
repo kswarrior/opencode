@@ -1111,6 +1111,16 @@ public class MainActivity extends Activity {
                     updateChrome(url);
                 }
                 restoreCacheMode(current);
+                if (isHomeUrl(url)) {
+                    current.evaluateJavascript(
+                            "window.KSPortalRefreshBackground&&window.KSPortalRefreshBackground();"
+                                    + "window.KSPortalRefreshPopupStyle&&window.KSPortalRefreshPopupStyle();"
+                                    + "window.KSPortalRefreshTabs&&window.KSPortalRefreshTabs();"
+                                    + "window.KSPortalRefreshBookmarks&&window.KSPortalRefreshBookmarks();"
+                                    + "window.KSPortalRefreshRecents&&window.KSPortalRefreshRecents();"
+                                    + "window.KSPortalRefreshHome&&window.KSPortalRefreshHome()",
+                            null);
+                }
             }
 
             @Override
