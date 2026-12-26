@@ -80,7 +80,7 @@ final class GroupPickerDialog {
         rows++;
         if (currentGroupId != 0) {
             addActionRow(activity, list, R.drawable.ic_close,
-                    R.string.tabs_remove_from_group, 0xFFA3A3A3,
+                    R.string.tabs_remove_from_group, 0xFFA1A1AA,
                     new View.OnClickListener() {
                         @Override
                         public void onClick(View view) {

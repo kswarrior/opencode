@@ -68,7 +68,7 @@ public final class LoginSaveDialog {
                     && content.getChildAt(0) instanceof ViewGroup) {
                 TextView notice = new TextView(activity);
                 notice.setText(warning);
-                notice.setTextColor(Color.parseColor("#FFB86B"));
+                notice.setTextColor(activity.getResources().getColor(R.color.ks_muted));
                 notice.setTextSize(12);
                 notice.setPadding(0, 12, 0, 0);
                 ((ViewGroup) content.getChildAt(0)).addView(notice);

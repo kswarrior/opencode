@@ -51,9 +51,9 @@ final class DialogStyle {
         if (sheet != null) {
             GradientDrawable background = new GradientDrawable(
                     GradientDrawable.Orientation.TOP_BOTTOM,
-                    new int[]{Color.argb(244, 28, 28, 30), Color.argb(248, 12, 12, 14)});
+                    new int[]{Color.rgb(25, 27, 32), Color.rgb(20, 21, 25)});
             background.setCornerRadius(dp(context, DialogStyleStore.getShape(context)));
-            background.setStroke(dp(context, 1), 0x40FFFFFF);
+            background.setStroke(dp(context, 1), 0xFF292B30);
             sheet.setBackground(background);
             sheet.setClipToOutline(true);
         }

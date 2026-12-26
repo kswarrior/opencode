@@ -18,9 +18,9 @@ import java.util.List;
 
 public class ToolbarActivity extends Activity {
     private static final int[] COLORS = {
-            0xFF7AB8FF, 0xFF6EE7B7, 0xFFC4B5FD, 0xFFF9A8D4,
-            0xFFFDBA74, 0xFFFCA5A5, 0xFF5EEAD4, 0xFFFDE68A,
-            0xFFFFFFFF, 0xFF9CA3AF, 0xFFFFD166
+            0xFFF5F5F5, 0xFFE4E4E7, 0xFFD4D4D8, 0xFFBFBFC7,
+            0xFFA1A1AA, 0xFF8A8A93, 0xFF71717A, 0xFF5C5C66,
+            0xFF52525B, 0xFF3F3F46, 0xFF292B30, 0xFF191B20
     };
     private static final int[] POSITION_EDGES = {
             FloatingToolbarToggle.EDGE_RIGHT,
@@ -239,8 +239,8 @@ public class ToolbarActivity extends Activity {
             GradientDrawable shape = new GradientDrawable();
             shape.setShape(GradientDrawable.OVAL);
             shape.setColor(color);
-            shape.setStroke(dp(color == selectedColor ? 3 : 1),
-                    color == selectedColor ? Color.WHITE : 0x40FFFFFF);
+            shape.setStroke(dp(color == selectedColor ? 2 : 1),
+                    color == selectedColor ? 0xFFF5F5F5 : 0xFF292B30);
             view.setBackground(shape);
             view.setSelected(color == selectedColor);
         }
@@ -261,7 +261,7 @@ public class ToolbarActivity extends Activity {
     }
 
     private void addModeChip(LinearLayout row, final String mode, int labelRes) {
-        TextView chip = createChip(labelRes, dp(42));
+        TextView chip = createChip(labelRes, dp(48));
         chip.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
@@ -277,7 +277,7 @@ public class ToolbarActivity extends Activity {
             }
         });
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                0, dp(42), 1f);
+                0, dp(48), 1f);
         params.setMargins(dp(2), 0, dp(2), 0);
         chip.setLayoutParams(params);
         row.addView(chip);
@@ -292,7 +292,7 @@ public class ToolbarActivity extends Activity {
                     : ToolbarSettingsStore.MODE_MOVEABLE.equals(selectedMode);
             chip.setSelected(selected);
             chip.setTextColor(selected
-                    ? 0xFF0B0B0B
+                    ? getResources().getColor(R.color.ks_on_danger)
                     : getResources().getColor(R.color.ks_text));
         }
     }
@@ -325,9 +325,9 @@ public class ToolbarActivity extends Activity {
                 container.addView(row, rowParams);
             }
             final int edge = POSITION_EDGES[i];
-            TextView chip = createChip(POSITION_LABELS[i], dp(40));
+            TextView chip = createChip(POSITION_LABELS[i], dp(48));
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                    0, dp(40), 1f);
+                    0, dp(48), 1f);
             params.setMargins(dp(3), 0, dp(3), 0);
             chip.setLayoutParams(params);
             chip.setOnClickListener(new View.OnClickListener() {
@@ -359,7 +359,7 @@ public class ToolbarActivity extends Activity {
             boolean selected = POSITION_EDGES[i] == selectedEdge;
             chip.setSelected(selected);
             chip.setTextColor(selected
-                    ? 0xFF0B0B0B
+                    ? getResources().getColor(R.color.ks_on_danger)
                     : getResources().getColor(R.color.ks_text));
         }
     }
@@ -371,9 +371,9 @@ public class ToolbarActivity extends Activity {
     }
 
     private void addAddressChip(LinearLayout container, final boolean bottom, int labelRes) {
-        TextView chip = createChip(labelRes, dp(42));
+        TextView chip = createChip(labelRes, dp(48));
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                0, dp(42), 1f);
+                0, dp(48), 1f);
         params.setMargins(dp(3), 0, dp(3), 0);
         chip.setLayoutParams(params);
         chip.setOnClickListener(new View.OnClickListener() {
@@ -394,7 +394,7 @@ public class ToolbarActivity extends Activity {
             boolean selected = i == 0 ? !addressBottom : addressBottom;
             chip.setSelected(selected);
             chip.setTextColor(selected
-                    ? 0xFF0B0B0B
+                    ? getResources().getColor(R.color.ks_on_danger)
                     : getResources().getColor(R.color.ks_text));
         }
     }

@@ -332,7 +332,7 @@ final class NotificationHelper {
             builder.setPriority(Notification.PRIORITY_LOW);
         }
         return builder.setSmallIcon(R.drawable.ic_file_download)
-                .setColor(0xFF7AB8FF);
+                .setColor(0xFFF5F5F5);
     }
 
     private static PendingIntent openDownloadsIntent(Context context) {

@@ -1173,7 +1173,7 @@ public class DownloadsActivity extends Activity {
             holder.name.setText(item.fileName);
             holder.status.setText(statusLine(item));
             holder.status.setTextColor(item.status == DownloadItem.STATUS_FAILED
-                    ? Color.parseColor("#FF9A9A") : getResources().getColor(R.color.ks_muted));
+                    ? getResources().getColor(R.color.ks_text) : getResources().getColor(R.color.ks_muted));
             holder.path.setText(item.filePath);
 
             if (item.status == DownloadItem.STATUS_PENDING

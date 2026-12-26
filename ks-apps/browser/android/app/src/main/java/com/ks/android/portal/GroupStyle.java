@@ -4,14 +4,14 @@ import android.graphics.Color;
 
 final class GroupStyle {
     static final String DEFAULT_ICON = "folder";
-    static final int DEFAULT_COLOR = 0xFF7AB8FF;
+    static final int DEFAULT_COLOR = 0xFFF5F5F5;
 
     static final String[] ICON_KEYS = {
             "folder", "globe", "home", "search", "download", "shield", "key", "bell"
     };
     static final int[] COLORS = {
-            0xFF7AB8FF, 0xFF6EE7B7, 0xFFC4B5FD, 0xFFF9A8D4,
-            0xFFFDBA74, 0xFFFCA5A5, 0xFF5EEAD4, 0xFFFDE68A
+            0xFFF5F5F5, 0xFFE4E4E7, 0xFFD4D4D8, 0xFFA1A1AA,
+            0xFFE4E4E7, 0xFF71717A, 0xFF52525B, 0xFF3F3F46
     };
 
     private GroupStyle() {

@@ -108,7 +108,7 @@ final class GroupEditDialog {
                     final String key = GroupStyle.ICON_KEYS[j];
                     ImageView icon = new ImageView(activity);
                     LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                            0, dp(activity, 44), 1f);
+                            0, dp(activity, 48), 1f);
                     int gap = dp(activity, 3);
                     params.setMargins(gap, gap, gap, gap);
                     icon.setLayoutParams(params);
@@ -150,7 +150,7 @@ final class GroupEditDialog {
                     final int color = GroupStyle.COLORS[j];
                     View swatch = new View(activity);
                     LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                            0, dp(activity, 38), 1f);
+                            0, dp(activity, 48), 1f);
                     int gap = dp(activity, 3);
                     params.setMargins(gap, gap, gap, gap);
                     swatch.setLayoutParams(params);
@@ -188,7 +188,7 @@ final class GroupEditDialog {
             ImageView icon = iconViews.get(i);
             boolean selected = selectedIcon.equals(String.valueOf(icon.getTag()));
             icon.setSelected(selected);
-            icon.setColorFilter(selected ? 0xFF0B0B0B : color);
+            icon.setColorFilter(selected ? 0xFF08090B : color);
         }
     }
 
@@ -200,8 +200,8 @@ final class GroupEditDialog {
             GradientDrawable shape = new GradientDrawable();
             shape.setShape(GradientDrawable.OVAL);
             shape.setColor(color);
-            shape.setStroke(dp(activity, color == selectedColor ? 3 : 1),
-                    color == selectedColor ? Color.WHITE : 0x40FFFFFF);
+            shape.setStroke(dp(activity, color == selectedColor ? 2 : 1),
+                    color == selectedColor ? 0xFFF5F5F5 : 0xFF292B30);
             view.setBackground(shape);
         }
     }

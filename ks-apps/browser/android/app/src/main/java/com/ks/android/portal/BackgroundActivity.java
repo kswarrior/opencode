@@ -148,7 +148,7 @@ public class BackgroundActivity extends Activity {
             chip.setFocusable(true);
             chip.setPadding(dp(6), 0, dp(6), 0);
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                    0, dp(38), 1f);
+                    0, dp(48), 1f);
             params.setMargins(gap, 0, gap, 0);
             chip.setLayoutParams(params);
             chip.setOnClickListener(new View.OnClickListener() {
@@ -181,7 +181,7 @@ public class BackgroundActivity extends Activity {
             boolean selected = TARGET_KEYS[i].equals(selectedTarget);
             chip.setSelected(selected);
             chip.setTextColor(selected
-                    ? Color.parseColor("#0B0B0B")
+                    ? getResources().getColor(R.color.ks_on_danger)
                     : getResources().getColor(R.color.ks_text));
         }
     }
