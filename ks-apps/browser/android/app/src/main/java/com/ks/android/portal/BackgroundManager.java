@@ -15,7 +15,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.File;
 
 final class BackgroundManager {
-    private static final String LAYER_TAG = "ks_background_layer";
+    static final String LAYER_TAG = "ks_background_layer";
     private static final int WEB_IMAGE_SIZE = 1440;
     private static final int SCREEN_IMAGE_SIZE = 2048;
 

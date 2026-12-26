@@ -83,7 +83,7 @@ abstract class ToggleSettingsActivity extends Activity {
 
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackgroundResource(R.drawable.bg_download_item);
+        InnerPageStyler.setBackgroundResource(this, card, R.drawable.bg_download_item);
         View row = inflater.inflate(R.layout.item_site_setting, card, false);
         ((TextView) row.findViewById(R.id.siteSettingTitle)).setText(titleRes);
         TextView description = row.findViewById(R.id.siteSettingDescription);
@@ -106,7 +106,7 @@ abstract class ToggleSettingsActivity extends Activity {
 
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackgroundResource(R.drawable.bg_download_item);
+        InnerPageStyler.setBackgroundResource(this, card, R.drawable.bg_download_item);
 
         for (int i = 0; i < settings.length; i++) {
             if (i > 0) {

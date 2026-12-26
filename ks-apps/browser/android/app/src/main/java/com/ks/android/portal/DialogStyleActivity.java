@@ -41,6 +41,7 @@ public class DialogStyleActivity extends Activity {
         });
 
         previewStage = findViewById(R.id.dialogStylePreviewStage);
+        InnerPageStyler.excludeSubtree(previewStage);
         previewScrim = findViewById(R.id.dialogStylePreviewScrim);
         previewSheet = findViewById(R.id.dialogStylePreviewSheet);
         dimValue = findViewById(R.id.dialogStyleDimValue);

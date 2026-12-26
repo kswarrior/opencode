@@ -71,13 +71,13 @@ public class SiteDataActivity extends Activity {
         LinearLayout header = new LinearLayout(this);
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        header.setBackgroundResource(R.drawable.bg_header_glass);
+        InnerPageStyler.setBackgroundResource(this, header, R.drawable.bg_header_glass);
         header.setMinimumHeight(dp(56));
         int padding = dp(7);
         header.setPadding(padding, padding, padding, padding);
 
         ImageButton back = new ImageButton(this);
-        back.setBackgroundResource(R.drawable.bg_toolbar_button);
+        InnerPageStyler.setBackgroundResource(this, back, R.drawable.bg_toolbar_button);
         back.setImageResource(R.drawable.ic_arrow_back);
         back.setContentDescription(getString(R.string.back));
         back.setScaleType(ImageButton.ScaleType.CENTER_INSIDE);
@@ -102,7 +102,7 @@ public class SiteDataActivity extends Activity {
         header.addView(title, titleParams);
 
         clearAll = new ImageButton(this);
-        clearAll.setBackgroundResource(R.drawable.bg_toolbar_button);
+        InnerPageStyler.setBackgroundResource(this, clearAll, R.drawable.bg_toolbar_button);
         clearAll.setImageResource(R.drawable.ic_delete);
         clearAll.setContentDescription(getString(R.string.site_data_clear_all));
         clearAll.setScaleType(ImageButton.ScaleType.CENTER_INSIDE);

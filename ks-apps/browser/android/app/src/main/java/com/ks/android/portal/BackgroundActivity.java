@@ -143,7 +143,8 @@ public class BackgroundActivity extends Activity {
             chip.setTextSize(11);
             chip.setTypeface(Typeface.DEFAULT_BOLD);
             chip.setGravity(Gravity.CENTER);
-            chip.setBackgroundResource(R.drawable.bg_choice_chip);
+            InnerPageStyler.setBackgroundResource(BackgroundActivity.this, chip,
+                    R.drawable.bg_choice_chip);
             chip.setClickable(true);
             chip.setFocusable(true);
             chip.setPadding(dp(6), 0, dp(6), 0);
@@ -252,8 +253,10 @@ public class BackgroundActivity extends Activity {
         TextView name = card.findViewById(R.id.backgroundPreviewName);
 
         if (choice.type == TYPE_ADD) {
-            card.setBackgroundResource(R.drawable.bg_choice_card_add);
-            frame.setBackgroundResource(R.drawable.bg_preview_add);
+            InnerPageStyler.setBackgroundResource(BackgroundActivity.this, card,
+                    R.drawable.bg_choice_card_add);
+            InnerPageStyler.setBackgroundResource(BackgroundActivity.this, frame,
+                    R.drawable.bg_preview_add);
             preview.setVisibility(View.GONE);
             plus.setVisibility(View.VISIBLE);
             name.setText(R.string.background_upload);

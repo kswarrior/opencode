@@ -219,7 +219,7 @@ public class SiteSettingsActivity extends Activity {
 
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackgroundResource(R.drawable.bg_download_item);
+        InnerPageStyler.setBackgroundResource(this, card, R.drawable.bg_download_item);
 
         for (int i = 0; i < PERMISSION_TITLES.length; i++) {
             if (i > 0) {
@@ -283,7 +283,7 @@ public class SiteSettingsActivity extends Activity {
 
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackgroundResource(R.drawable.bg_download_item);
+        InnerPageStyler.setBackgroundResource(this, card, R.drawable.bg_download_item);
 
         for (int i = 0; i < settings.length; i++) {
             if (i > 0) {
@@ -330,7 +330,7 @@ public class SiteSettingsActivity extends Activity {
 
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackgroundResource(R.drawable.bg_download_item);
+        InnerPageStyler.setBackgroundResource(this, card, R.drawable.bg_download_item);
 
         View row = getLayoutInflater().inflate(R.layout.item_site_setting, card, false);
         TextView title = row.findViewById(R.id.siteSettingTitle);
@@ -388,7 +388,7 @@ public class SiteSettingsActivity extends Activity {
 
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackgroundResource(R.drawable.bg_download_item);
+        InnerPageStyler.setBackgroundResource(this, card, R.drawable.bg_download_item);
 
         View row = getLayoutInflater().inflate(R.layout.item_site_setting, card, false);
         TextView title = row.findViewById(R.id.siteSettingTitle);
@@ -483,7 +483,7 @@ public class SiteSettingsActivity extends Activity {
 
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackgroundResource(R.drawable.bg_download_item);
+        InnerPageStyler.setBackgroundResource(this, card, R.drawable.bg_download_item);
 
         View row = getLayoutInflater().inflate(R.layout.item_site_setting, card, false);
         TextView title = row.findViewById(R.id.siteSettingTitle);

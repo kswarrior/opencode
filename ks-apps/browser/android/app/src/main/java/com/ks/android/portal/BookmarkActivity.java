@@ -667,7 +667,8 @@ public class BookmarkActivity extends Activity {
                         : LayoutInflater.from(BookmarkActivity.this)
                         .inflate(R.layout.item_folder, parent, false);
                 ((TextView) view.findViewById(R.id.folderName)).setText(row.folder.name);
-                view.setBackgroundResource(R.drawable.bg_download_item);
+                InnerPageStyler.setBackgroundResource(BookmarkActivity.this, view,
+                        R.drawable.bg_download_item);
                 final BookmarkRepository.Folder folder = row.folder;
                 view.setOnClickListener(new View.OnClickListener() {
                     @Override

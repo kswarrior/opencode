@@ -1082,7 +1082,8 @@ public class DownloadsActivity extends Activity {
 
     private void bindFileIcon(ViewHolder holder, DownloadItem item) {
         holder.icon.setClipToOutline(false);
-        holder.icon.setBackgroundResource(R.drawable.bg_file_icon);
+        InnerPageStyler.setBackgroundResource(DownloadsActivity.this, holder.icon,
+                R.drawable.bg_file_icon);
         holder.icon.setPadding(iconPadding, iconPadding, iconPadding, iconPadding);
         holder.icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
         int kind = mediaKind(item);
@@ -1113,7 +1114,8 @@ public class DownloadsActivity extends Activity {
         holder.icon.setColorFilter(null);
         holder.icon.setPadding(0, 0, 0, 0);
         holder.icon.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        holder.icon.setBackgroundResource(R.drawable.bg_app_icon);
+        InnerPageStyler.setBackgroundResource(DownloadsActivity.this, holder.icon,
+                R.drawable.bg_app_icon);
         holder.icon.setClipToOutline(true);
         holder.icon.setImageBitmap(bitmap);
     }
@@ -1166,9 +1168,10 @@ public class DownloadsActivity extends Activity {
             }
 
             final DownloadItem item = getItem(position);
-            convertView.setBackgroundResource(selectionMode
-                    && selected.contains(Long.valueOf(item.id))
-                    ? R.drawable.bg_choice_card_selected : R.drawable.bg_download_item);
+            InnerPageStyler.setBackgroundResource(DownloadsActivity.this, convertView,
+                    selectionMode && selected.contains(Long.valueOf(item.id))
+                            ? R.drawable.bg_choice_card_selected
+                            : R.drawable.bg_download_item);
             bindDownloadIcon(holder, item);
             holder.name.setText(item.fileName);
             holder.status.setText(statusLine(item));

@@ -3,7 +3,6 @@ package com.ks.android.portal;
 import android.app.Activity;
 import android.content.ClipData;
 import android.graphics.Bitmap;
-import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -762,10 +761,8 @@ public class TabsActivity extends Activity {
                 holder.count.setText(getString(R.string.tabs_group_count, count));
                 holder.icon.setImageResource(GroupStyle.iconRes(group.icon));
                 holder.icon.setColorFilter(group.color);
-                GradientDrawable iconBackground = new GradientDrawable();
-                iconBackground.setCornerRadius(dp(10));
-                iconBackground.setColor(GroupStyle.softColor(group.color));
-                holder.icon.setBackground(iconBackground);
+                InnerPageStyler.setGroupIconBackground(TabsActivity.this, holder.icon,
+                        GroupStyle.softColor(group.color));
                 holder.chevron.setImageResource(group.collapsed
                         ? R.drawable.ic_chevron_right : R.drawable.ic_chevron_down);
                 holder.more.setOnClickListener(new View.OnClickListener() {
@@ -831,9 +828,9 @@ public class TabsActivity extends Activity {
                 }
             });
             boolean active = tab.id == tabManager.getActiveTabId();
-            convertView.setBackgroundResource(active
-                    ? R.drawable.bg_choice_card_selected
-                    : R.drawable.bg_download_item);
+            InnerPageStyler.setBackgroundResource(TabsActivity.this, convertView,
+                    active ? R.drawable.bg_choice_card_selected
+                            : R.drawable.bg_download_item);
             bindFavicon(holder, tab);
             holder.more.setOnClickListener(new View.OnClickListener() {
                 @Override

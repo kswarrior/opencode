@@ -405,7 +405,7 @@ public class ToolbarActivity extends Activity {
         chip.setTextSize(12);
         chip.setTypeface(Typeface.DEFAULT_BOLD);
         chip.setGravity(Gravity.CENTER);
-        chip.setBackgroundResource(R.drawable.bg_choice_chip);
+        InnerPageStyler.setBackgroundResource(this, chip, R.drawable.bg_choice_chip);
         chip.setClickable(true);
         chip.setFocusable(true);
         chip.setMinHeight(height);
