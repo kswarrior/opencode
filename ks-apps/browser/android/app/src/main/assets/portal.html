@@ -1147,13 +1147,7 @@ body.launching .recents {
   transition: opacity .15s ease, transform .2s var(--ease), visibility 0s linear .2s;
 }
 body.searching {
-  overflow-x: hidden;
-}
-body.searching.search-results {
   overflow: hidden;
-}
-body.searching .shell {
-  padding-top: calc(var(--search-dock-top) + 58px);
 }
 body.searching .omni {
   position: fixed;
@@ -1172,13 +1166,13 @@ body.searching .omni:focus-within {
   background: linear-gradient(90deg, #ff3b3b 0%, #c80000 48%, #520000 100%) left bottom / 100% 2px no-repeat;
   box-shadow: none;
 }
-body.searching.search-results .search-scrim {
+body.searching .search-scrim {
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
   transition: opacity .2s ease, visibility 0s linear 0s;
 }
-body.searching.search-results .search-panel {
+body.searching .search-panel {
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
@@ -1354,9 +1348,12 @@ body.searching .omni > .omni-back { display: grid; }
 body.searching .top-actions,
 body.searching .wordmark,
 body.searching .brand,
-body.searching .bookmarks-label,
-body.searching .bookmarks-sites {
-  display: none;
+body.searching .mode-row,
+body.searching .section-label,
+body.searching .sites,
+body.searching .recents {
+  visibility: hidden;
+  pointer-events: none;
 }
 body.launching .search-scrim,
 body.launching .search-panel {
@@ -1524,6 +1521,25 @@ body.launching .search-panel {
           <path d="M10.6 15.4h2.8"/>
         </svg>
         <span>Incognito</span>
+      </button>
+      <button class="search-chip" id="searchChipHistory" type="button">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M13,3c-4.97,0 -9,4.03 -9,9L1,12l3.89,3.89 0.07,0.14L9,12L6,12c0,-3.87 3.13,-7 7,-7s7,3.13 7,7 -3.13,7 -7,7c-1.93,0 -3.68,-0.79 -4.94,-2.06l-1.42,1.42C8.27,19.99 10.51,21 13,21c4.97,0 9,-4.03 9,-9s-4.03,-9 -9,-9zM12,8v5l4.28,2.54 0.72,-1.21 -3.5,-2.08L13.5,8L12,8z"/>
+        </svg>
+        <span>History</span>
+      </button>
+      <button class="search-chip" id="searchChipDownloads" type="button">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M19,9h-4V3H9v6H5l7,7 7,-7zM5,18v2h14v-2H5z"/>
+        </svg>
+        <span>Downloads</span>
+      </button>
+      <button class="search-chip" id="searchChipTabs" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="4" y="7" width="13" height="12" rx="2"/>
+          <path d="M8 7V5.5A1.5 1.5 0 0 1 9.5 4h9A1.5 1.5 0 0 1 20 5.5v9a1.5 1.5 0 0 1-1.5 1.5H17"/>
+        </svg>
+        <span>Tabs</span>
       </button>
     </div>
     <div class="search-list" id="searchList" role="listbox" aria-label="Search suggestions"></div>
@@ -1703,6 +1719,9 @@ body.launching .search-panel {
   var omniBack = document.getElementById('omniBack');
   var searchChipAi = document.getElementById('searchChipAi');
   var searchChipIncognito = document.getElementById('searchChipIncognito');
+  var searchChipHistory = document.getElementById('searchChipHistory');
+  var searchChipDownloads = document.getElementById('searchChipDownloads');
+  var searchChipTabs = document.getElementById('searchChipTabs');
   var searchOpen = false;
   var searchHistoryPushed = false;
   var searchIgnorePop = false;
@@ -1883,7 +1902,9 @@ body.launching .search-panel {
       searchFeatures.setAttribute('aria-label', t('searchFeatures'));
       omniBack.setAttribute('aria-label', t('closeSearch'));
       var featureChips = [
-        [searchChipAi, 'aiMode'], [searchChipIncognito, 'incognito']
+        [searchChipAi, 'aiMode'], [searchChipIncognito, 'incognito'],
+        [searchChipHistory, 'history'], [searchChipDownloads, 'downloads'],
+        [searchChipTabs, 'tabs']
       ];
       for (var c = 0; c < featureChips.length; c++) {
         var chip = featureChips[c][0];
@@ -2326,19 +2347,10 @@ body.launching .search-panel {
     ].join('|');
   }
 
-  function syncSearchPanelState() {
-    var hasQuery = !!String(input.value || '').trim();
-    var active = searchOpen && hasQuery;
-    document.body.classList.toggle('search-results', active);
-    if (searchPanel) searchPanel.setAttribute('aria-hidden', active ? 'false' : 'true');
-    input.setAttribute('aria-expanded', active ? 'true' : 'false');
-  }
-
   function renderSearchSuggestions() {
     if (!searchList) return;
     var raw = String(input.value || '').trim();
     var signature = searchRenderSignatureFor(raw);
-    syncSearchPanelState();
     if (signature === searchRenderSignature) return;
     var fragment = document.createDocumentFragment();
     var optionCount = 0;
@@ -2381,6 +2393,41 @@ body.launching .search-panel {
             }, optionCount++);
           })(matches[m]);
         }
+      }
+    } else {
+      var seen = {};
+      function appendGroup(labelKey, items, limit) {
+        var chosen = [];
+        for (var i = 0; i < items.length && chosen.length < limit; i++) {
+          var item = items[i];
+          if (!item || typeof item.name !== 'string' || typeof item.url !== 'string') continue;
+          var url = item.url;
+          if (!url || seen[url]) continue;
+          seen[url] = true;
+          var name = item.name.replace(/\s+/g, ' ').trim().slice(0, 80) || hostFromUrl(url);
+          chosen.push({ name: name, url: url });
+        }
+        if (!chosen.length) return;
+        addSuggestionLabel(fragment, labelKey);
+        for (var j = 0; j < chosen.length; j++) {
+          (function (entry) {
+            addSuggestionRow(fragment, {
+              icon: createSuggestionFavicon(entry),
+              title: entry.name,
+              subtitle: entry.url,
+              action: function () { launch(entry.url); }
+            }, optionCount++);
+          })(chosen[j]);
+        }
+      }
+      appendGroup('recentSites', recents, 4);
+      appendGroup('bookmarks', bookmarks, 4);
+      appendGroup('topSites', searchTopSites, 4);
+      if (!optionCount) {
+        var empty = document.createElement('p');
+        empty.className = 'suggestion-empty';
+        empty.textContent = t('searchPrompt');
+        fragment.appendChild(empty);
       }
     }
     searchList.textContent = '';
@@ -2492,7 +2539,8 @@ body.launching .search-panel {
     searchOpen = true;
     form.style.zIndex = '';
     document.body.classList.add('searching');
-    syncSearchPanelState();
+    searchPanel.setAttribute('aria-hidden', 'false');
+    input.setAttribute('aria-expanded', 'true');
     syncSearchFeatures();
     searchAnimToken++;
     if (!prefersReducedMotion() && form.animate) {
@@ -2523,7 +2571,6 @@ body.launching .search-panel {
     var animToken = ++searchAnimToken;
     var fixedRect = form.getBoundingClientRect();
     input.blur();
-    document.body.classList.remove('search-results');
     searchPanel.setAttribute('aria-hidden', 'true');
     input.setAttribute('aria-expanded', 'false');
     input.removeAttribute('aria-activedescendant');
@@ -3592,9 +3639,7 @@ body.launching .search-panel {
   });
 
   input.addEventListener('input', function () {
-    if (!searchOpen) return;
-    syncSearchPanelState();
-    scheduleSearchSuggestions();
+    if (searchOpen) scheduleSearchSuggestions();
   });
 
   searchList.addEventListener('click', function (event) {
@@ -3650,6 +3695,21 @@ body.launching .search-panel {
     syncPrivateMode(incognito);
     updateModeUi();
     focusSearchInput();
+  });
+
+  bindSearchChip(searchChipHistory, function () {
+    closeSearchMode(false);
+    invokeNative('openHistory');
+  });
+
+  bindSearchChip(searchChipDownloads, function () {
+    closeSearchMode(false);
+    invokeNative('openDownloads');
+  });
+
+  bindSearchChip(searchChipTabs, function () {
+    closeSearchMode(false);
+    invokeNative('openTabs');
   });
 
   window.addEventListener('popstate', function () {

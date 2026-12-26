@@ -205,7 +205,7 @@ final class InnerPageStyler {
         if (contentView.getTag(R.id.inner_page_style_layout_listener) != null) {
             return;
         }
-        View.OnGlobalLayoutListener listener = new View.OnGlobalLayoutListener() {
+        ViewTreeObserver.OnGlobalLayoutListener listener = new ViewTreeObserver.OnGlobalLayoutListener() {
             @Override
             public void onGlobalLayout() {
                 if (activity.isFinishing() || activity.isDestroyed()) {
@@ -230,10 +230,11 @@ final class InnerPageStyler {
             return;
         }
         Object tag = contentView.getTag(R.id.inner_page_style_layout_listener);
-        if (tag instanceof View.OnGlobalLayoutListener) {
+        if (tag instanceof ViewTreeObserver.OnGlobalLayoutListener) {
             ViewTreeObserver observer = contentView.getViewTreeObserver();
             if (observer != null && observer.isAlive()) {
-                observer.removeOnGlobalLayoutListener((View.OnGlobalLayoutListener) tag);
+                observer.removeOnGlobalLayoutListener(
+                        (ViewTreeObserver.OnGlobalLayoutListener) tag);
             }
         }
         contentView.setTag(R.id.inner_page_style_layout_listener, null);
