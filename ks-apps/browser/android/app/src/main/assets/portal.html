@@ -160,7 +160,6 @@ body.is-loading .shell {
 }
 .dock-action {
   --dock-cut: 9px;
-  --dock-border: 1.5px;
   position: relative;
   flex: 1;
   min-width: 0;
@@ -195,58 +194,21 @@ body.is-loading .shell {
   overflow: hidden;
   isolation: isolate;
   -webkit-tap-highlight-color: transparent;
-  transition: transform .2s var(--ease), background .2s ease, color .2s ease, box-shadow .2s ease;
+  transition: transform .2s var(--ease), background .2s ease, color .2s ease;
 }
-.dock-action::before,
-.dock-action::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  background: var(--edge-line);
-  pointer-events: none;
-}
-.dock-action::before {
-  clip-path: polygon(
-    var(--dock-cut) 0,
-    0 var(--dock-cut),
-    0 calc(100% - var(--dock-cut)),
-    var(--dock-cut) 100%,
-    calc(var(--dock-cut) + var(--dock-border) * 1.4142) 100%,
-    var(--dock-border) calc(100% - var(--dock-cut) - var(--dock-border) * 0.4142),
-    var(--dock-border) calc(var(--dock-cut) + var(--dock-border) * 0.4142),
-    calc(var(--dock-cut) + var(--dock-border) * 1.4142) 0
-  );
-}
-.dock-action::after {
-  clip-path: polygon(
-    calc(100% - var(--dock-cut)) 0,
-    calc(100% - var(--dock-cut) - var(--dock-border) * 1.4142) 0,
-    calc(100% - var(--dock-border)) calc(var(--dock-cut) + var(--dock-border) * 0.4142),
-    calc(100% - var(--dock-border)) calc(100% - var(--dock-cut) - var(--dock-border) * 0.4142),
-    calc(100% - var(--dock-cut) - var(--dock-border) * 1.4142) 100%,
-    calc(100% - var(--dock-cut)) 100%,
-    100% calc(100% - var(--dock-cut)),
-    100% var(--dock-cut)
-  );
-}
-.dock-action > * { position: relative; z-index: 1; }
 .dock-action:hover, .dock-action:focus-visible {
   color: var(--text);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, .1), transparent 52%),
     linear-gradient(135deg, rgba(255, 255, 255, .14), rgba(255, 255, 255, .05) 55%, rgba(255, 255, 255, .09));
 }
-.dock-action:hover::before,
-.dock-action:hover::after,
-.dock-action:focus-visible::before,
-.dock-action:focus-visible::after {
-  background: var(--edge-line-strong);
-}
 .dock-action:active { transform: scale(.96); }
 .dock-action:focus-visible {
   outline: 0;
-  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .55);
+  color: #ffffff;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .14), transparent 52%),
+    linear-gradient(135deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, .07) 55%, rgba(255, 255, 255, .12));
 }
 .dock-icon {
   position: relative;
@@ -1609,7 +1571,7 @@ body.launching .search-panel {
     border-color: rgba(255, 255, 255, .82) !important;
     box-shadow: 0 0 0 1px rgba(0, 0, 0, .9) !important;
   }
-  .section-history::before, .dock-action::before, .dock-action::after {
+  .section-history::before {
     background: rgba(255, 255, 255, .82) !important;
   }
   .mode-chip::before, .mode-chip::after {
