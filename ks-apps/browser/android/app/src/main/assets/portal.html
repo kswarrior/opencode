@@ -1703,9 +1703,6 @@ body.launching .search-panel {
   var omniBack = document.getElementById('omniBack');
   var searchChipAi = document.getElementById('searchChipAi');
   var searchChipIncognito = document.getElementById('searchChipIncognito');
-  var searchChipHistory = document.getElementById('searchChipHistory');
-  var searchChipDownloads = document.getElementById('searchChipDownloads');
-  var searchChipTabs = document.getElementById('searchChipTabs');
   var searchOpen = false;
   var searchHistoryPushed = false;
   var searchIgnorePop = false;
@@ -1886,9 +1883,7 @@ body.launching .search-panel {
       searchFeatures.setAttribute('aria-label', t('searchFeatures'));
       omniBack.setAttribute('aria-label', t('closeSearch'));
       var featureChips = [
-        [searchChipAi, 'aiMode'], [searchChipIncognito, 'incognito'],
-        [searchChipHistory, 'history'], [searchChipDownloads, 'downloads'],
-        [searchChipTabs, 'tabs']
+        [searchChipAi, 'aiMode'], [searchChipIncognito, 'incognito']
       ];
       for (var c = 0; c < featureChips.length; c++) {
         var chip = featureChips[c][0];
@@ -2331,10 +2326,19 @@ body.launching .search-panel {
     ].join('|');
   }
 
+  function syncSearchPanelState() {
+    var hasQuery = !!String(input.value || '').trim();
+    var active = searchOpen && hasQuery;
+    document.body.classList.toggle('search-results', active);
+    if (searchPanel) searchPanel.setAttribute('aria-hidden', active ? 'false' : 'true');
+    input.setAttribute('aria-expanded', active ? 'true' : 'false');
+  }
+
   function renderSearchSuggestions() {
     if (!searchList) return;
     var raw = String(input.value || '').trim();
     var signature = searchRenderSignatureFor(raw);
+    syncSearchPanelState();
     if (signature === searchRenderSignature) return;
     var fragment = document.createDocumentFragment();
     var optionCount = 0;
@@ -2377,41 +2381,6 @@ body.launching .search-panel {
             }, optionCount++);
           })(matches[m]);
         }
-      }
-    } else {
-      var seen = {};
-      function appendGroup(labelKey, items, limit) {
-        var chosen = [];
-        for (var i = 0; i < items.length && chosen.length < limit; i++) {
-          var item = items[i];
-          if (!item || typeof item.name !== 'string' || typeof item.url !== 'string') continue;
-          var url = item.url;
-          if (!url || seen[url]) continue;
-          seen[url] = true;
-          var name = item.name.replace(/\s+/g, ' ').trim().slice(0, 80) || hostFromUrl(url);
-          chosen.push({ name: name, url: url });
-        }
-        if (!chosen.length) return;
-        addSuggestionLabel(fragment, labelKey);
-        for (var j = 0; j < chosen.length; j++) {
-          (function (entry) {
-            addSuggestionRow(fragment, {
-              icon: createSuggestionFavicon(entry),
-              title: entry.name,
-              subtitle: entry.url,
-              action: function () { launch(entry.url); }
-            }, optionCount++);
-          })(chosen[j]);
-        }
-      }
-      appendGroup('recentSites', recents, 4);
-      appendGroup('bookmarks', bookmarks, 4);
-      appendGroup('topSites', searchTopSites, 4);
-      if (!optionCount) {
-        var empty = document.createElement('p');
-        empty.className = 'suggestion-empty';
-        empty.textContent = t('searchPrompt');
-        fragment.appendChild(empty);
       }
     }
     searchList.textContent = '';
@@ -2523,8 +2492,7 @@ body.launching .search-panel {
     searchOpen = true;
     form.style.zIndex = '';
     document.body.classList.add('searching');
-    searchPanel.setAttribute('aria-hidden', 'false');
-    input.setAttribute('aria-expanded', 'true');
+    syncSearchPanelState();
     syncSearchFeatures();
     searchAnimToken++;
     if (!prefersReducedMotion() && form.animate) {
@@ -2555,6 +2523,7 @@ body.launching .search-panel {
     var animToken = ++searchAnimToken;
     var fixedRect = form.getBoundingClientRect();
     input.blur();
+    document.body.classList.remove('search-results');
     searchPanel.setAttribute('aria-hidden', 'true');
     input.setAttribute('aria-expanded', 'false');
     input.removeAttribute('aria-activedescendant');
@@ -3623,7 +3592,9 @@ body.launching .search-panel {
   });
 
   input.addEventListener('input', function () {
-    if (searchOpen) scheduleSearchSuggestions();
+    if (!searchOpen) return;
+    syncSearchPanelState();
+    scheduleSearchSuggestions();
   });
 
   searchList.addEventListener('click', function (event) {
@@ -3679,21 +3650,6 @@ body.launching .search-panel {
     syncPrivateMode(incognito);
     updateModeUi();
     focusSearchInput();
-  });
-
-  bindSearchChip(searchChipHistory, function () {
-    closeSearchMode(false);
-    invokeNative('openHistory');
-  });
-
-  bindSearchChip(searchChipDownloads, function () {
-    closeSearchMode(false);
-    invokeNative('openDownloads');
-  });
-
-  bindSearchChip(searchChipTabs, function () {
-    closeSearchMode(false);
-    invokeNative('openTabs');
   });
 
   window.addEventListener('popstate', function () {
