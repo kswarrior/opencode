@@ -10,22 +10,36 @@ package com.ks.android.portal;
 public final class R {
   public static final class color {
     public static final int ks_accent=0x7f010000;
+    /**
+     * KS Portal monochrome glass design tokens
+     */
     public static final int ks_bg=0x7f010001;
     public static final int ks_border=0x7f010002;
     public static final int ks_danger=0x7f010003;
-    public static final int ks_divider=0x7f010004;
-    public static final int ks_muted=0x7f010005;
-    public static final int ks_on_danger=0x7f010006;
-    public static final int ks_panel=0x7f010007;
-    public static final int ks_panel_2=0x7f010008;
-    public static final int ks_switch_thumb=0x7f010009;
-    public static final int ks_switch_track=0x7f01000a;
-    public static final int ks_text=0x7f01000b;
-    public static final int ks_toolbar=0x7f01000c;
+    public static final int ks_dim=0x7f010004;
+    public static final int ks_divider=0x7f010005;
+    public static final int ks_elevated=0x7f010006;
+    public static final int ks_glass=0x7f010007;
+    public static final int ks_glass_border=0x7f010008;
+    public static final int ks_muted=0x7f010009;
+    public static final int ks_on_danger=0x7f01000a;
+    public static final int ks_panel=0x7f01000b;
+    public static final int ks_panel_2=0x7f01000c;
+    public static final int ks_ripple=0x7f01000d;
+    public static final int ks_scrim=0x7f01000e;
+    public static final int ks_surface=0x7f01000f;
+    public static final int ks_switch_thumb=0x7f010010;
+    public static final int ks_switch_track=0x7f010011;
+    public static final int ks_text=0x7f010012;
+    public static final int ks_toolbar=0x7f010013;
   }
   public static final class dimen {
     public static final int browser_menu_width=0x7f020000;
-    public static final int site_menu_width=0x7f020001;
+    public static final int card_radius=0x7f020001;
+    public static final int control_radius=0x7f020002;
+    public static final int screen_gutter=0x7f020003;
+    public static final int site_menu_width=0x7f020004;
+    public static final int touch_target=0x7f020005;
   }
   public static final class drawable {
     public static final int bg_about_logo=0x7f030000;
@@ -1887,7 +1901,9 @@ public final class R {
   public static final class style {
     public static final int TextAppearance_KSPortal_PopupMenu=0x7f0a0000;
     public static final int Theme_KSPortal=0x7f0a0001;
-    public static final int Widget_KSPortal_PopupMenu=0x7f0a0002;
+    public static final int Theme_KSPortal_Dialog=0x7f0a0002;
+    public static final int Widget_KSPortal_PopupMenu=0x7f0a0003;
+    public static final int Widget_KSPortal_SeekBar=0x7f0a0004;
   }
   public static final class xml {
     public static final int shortcuts=0x7f0b0000;
