@@ -214,7 +214,7 @@ body.is-loading .shell {
 }
 .logo {
   width: calc(clamp(132px, 38vw, 176px) * var(--page-logo-scale, 1));
-  aspect-ratio: 1;
+  aspect-ratio: 2 / 1;
   color: var(--text);
   transform: translateZ(0);
   animation: fadeIn .3s ease both, logoFloat 8s 4s ease-in-out infinite;
@@ -1430,7 +1430,7 @@ body.launching .search-panel {
 
   <header class="brand">
     <div class="logo" role="img" aria-label="KS Portal">
-      <img src="logo.png" alt="KS Portal" width="176" height="176" fetchpriority="high" decoding="async">
+      <img src="logo.png" alt="KS Portal" width="176" height="88" fetchpriority="high" decoding="async">
     </div>
   </header>
 
