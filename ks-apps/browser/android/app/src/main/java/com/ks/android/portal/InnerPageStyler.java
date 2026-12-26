@@ -24,8 +24,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 
-import java.lang.reflect.Constructor;
-
 final class InnerPageStyler {
     static final int KIND_TABS_GROUP_ICON = -1;
     private static final String ANDROID_NS = "http://schemas.android.com/apk/res/android";
