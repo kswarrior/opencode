@@ -384,17 +384,14 @@ final class KsDialog {
             final int index = i;
             View row = inflater.inflate(R.layout.item_ks_choice, sheet.body, false);
             TextView label = row.findViewById(R.id.ksChoiceLabel);
-            final ImageView check = row.findViewById(R.id.ksChoiceCheck);
             label.setText(items[i]);
             row.setContentDescription(items[i]);
             row.setSelected(selected[i]);
-            check.setVisibility(selected[i] ? View.VISIBLE : View.GONE);
             row.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View view) {
                     selected[index] = !selected[index];
                     view.setSelected(selected[index]);
-                    check.setVisibility(selected[index] ? View.VISIBLE : View.GONE);
                 }
             });
             addBody(sheet, row);

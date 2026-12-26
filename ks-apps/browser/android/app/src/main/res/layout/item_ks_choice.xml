@@ -23,12 +23,11 @@
 
     <ImageView
         android:id="@+id/ksChoiceCheck"
-        android:layout_width="22dp"
-        android:layout_height="22dp"
-        android:layout_marginStart="10dp"
+        android:layout_width="24dp"
+        android:layout_height="24dp"
+        android:layout_marginStart="12dp"
+        android:background="@drawable/bg_choice_check"
         android:contentDescription="@null"
-        android:importantForAccessibility="no"
-        android:src="@drawable/ic_check_dark"
-        android:tint="@color/ks_accent"
-        android:visibility="gone" />
+        android:duplicateParentState="true"
+        android:importantForAccessibility="no" />
 </LinearLayout>
