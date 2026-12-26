@@ -1,11 +1,10 @@
-
-name: KS Agent Testing
+name: KS Agent
 
 on:
   workflow_dispatch:
 
 concurrency:
-  group: ks-agent-testing-main
+  group: ks-panel-testing-main
   cancel-in-progress: false
 
 permissions:
@@ -30,11 +29,18 @@ jobs:
           node-version: '22'
           check-latest: true
 
+      - name: Setup Go
+        uses: actions/setup-go@v7
+        with:
+          go-version: '1.26.7'
+          check-latest: true
+
       - name: Verify environment
         run: |
           set -e
           node --version
           npm --version
+          go version
           git --version
           gh --version
 
@@ -48,31 +54,47 @@ jobs:
           printf "node_modules/\n**/node_modules/\n" >> .git/info/exclude
           echo "Git workspace ready."
 
-      - name: Install OpenCode
+      - name: Install OpenCode & start panel (test)
         run: |
           set -e
           curl -fsSL https://opencode.ai/install | bash
           export PATH="$HOME/.opencode/bin:$PATH"
+
+          bash retest.sh > retest.log 2>&1 &
+
           echo "OpenCode:"
           opencode --version
 
       - name: Install cloudflared
         run: |
           set -e
+
           curl -fL \
             https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 \
             -o /tmp/cloudflared
+
           chmod +x /tmp/cloudflared
           sudo install /tmp/cloudflared /usr/local/bin/cloudflared
+
           cloudflared --version
 
       - name: Start OpenCode Web UI
+        env:
+          OPENCODE_PASSWORD: ${{ secrets.OPENCODE_PASSWORD }}
         run: |
           set -e
+
+          if [ -z "${OPENCODE_PASSWORD:-}" ]; then
+            echo "ERROR: OPENCODE_PASSWORD secret is missing."
+            exit 1
+          fi
+
           rm -f /tmp/opencode.log
           rm -f /tmp/opencode.pid
 
-          nohup opencode web \
+          export PATH="$HOME/.opencode/bin:$PATH"
+
+          nohup opencode serve \
             --port 7070 \
             --hostname 0.0.0.0 \
             > /tmp/opencode.log 2>&1 &
@@ -83,7 +105,9 @@ jobs:
           READY=0
 
           for i in $(seq 1 60); do
-            if curl -fsS http://127.0.0.1:7070/ > /dev/null 2>&1; then
+            if curl -fsS \
+              -u "opencode:${OPENCODE_PASSWORD}" \
+              http://127.0.0.1:7070/ > /dev/null 2>&1; then
               READY=1
               break
             fi
@@ -103,242 +127,240 @@ jobs:
             exit 1
           fi
 
-          echo "OpenCode Web UI is running on port 7070."
+          echo "OpenCode server is running on port 7070."
+          echo "Authentication enabled."
 
-      # UPDATED: Cloudflare Quick Tunnel with automatic 429 retries
-      - name: Start Cloudflare Quick Tunnel
+      # ==========================================
+      # TWO SEPARATE CLOUDFLARE QUICK TUNNELS
+      # ==========================================
+
+      - name: Start Both Cloudflare Quick Tunnels
         run: |
           set -euo pipefail
 
-          LOG="/tmp/cloudflared.log"
-          PIDFILE="/tmp/cloudflared.pid"
-          TUNNEL_URL=""
+          start_quick_tunnel() {
+            local name="$1"
+            local port="$2"
 
-          echo "Starting free Cloudflare Quick Tunnel..."
+            local log="/tmp/cloudflared-${name}.log"
+            local pidfile="/tmp/cloudflared-${name}.pid"
 
-          for attempt in 1 2 3; do
+            local TUNNEL_URL=""
+            local CLOUDFLARED_PID=""
 
-            rm -f "$LOG" "$PIDFILE"
+            for attempt in 1 2 3; do
 
-            echo ""
-            echo "=========================================="
-            echo "Cloudflare startup attempt $attempt/3"
-            echo "=========================================="
+              rm -f "$log" "$pidfile"
 
-            nohup cloudflared tunnel \
-              --url http://127.0.0.1:7070 \
-              --no-autoupdate \
-              > "$LOG" 2>&1 &
+              echo "" >&2
+              echo "==========================================" >&2
+              echo "Starting ${name} tunnel: port ${port}" >&2
+              echo "Attempt ${attempt}/3" >&2
+              echo "==========================================" >&2
 
-            CLOUDFLARED_PID=$!
-            echo "$CLOUDFLARED_PID" > "$PIDFILE"
+              nohup cloudflared tunnel \
+                --url "http://127.0.0.1:${port}" \
+                --no-autoupdate \
+                > "$log" 2>&1 &
 
-            TUNNEL_URL=""
+              CLOUDFLARED_PID=$!
 
-            for i in $(seq 1 60); do
+              echo "$CLOUDFLARED_PID" > "$pidfile"
 
-              TUNNEL_URL=$(
-                grep -Eo 'https://[A-Za-z0-9.-]+\.trycloudflare\.com' \
-                  "$LOG" |
-                head -n 1 || true
-              )
+              TUNNEL_URL=""
+
+              for i in $(seq 1 60); do
+
+                TUNNEL_URL=$(
+                  grep -Eo 'https://[A-Za-z0-9.-]+\.trycloudflare\.com' \
+                    "$log" |
+                  head -n 1 || true
+                )
+
+                if [ -n "$TUNNEL_URL" ]; then
+                  break
+                fi
+
+                if ! kill -0 "$CLOUDFLARED_PID" 2>/dev/null; then
+                  break
+                fi
+
+                sleep 2
+              done
 
               if [ -n "$TUNNEL_URL" ]; then
-                break
+                echo "Tunnel ${name} started successfully." >&2
+                echo "$TUNNEL_URL"
+                return 0
               fi
 
-              if ! kill -0 "$CLOUDFLARED_PID" 2>/dev/null; then
-                break
+              echo "Tunnel ${name} startup failed." >&2
+              cat "$log" >&2 || true
+
+              kill "$CLOUDFLARED_PID" 2>/dev/null || true
+              wait "$CLOUDFLARED_PID" 2>/dev/null || true
+
+              if grep -qE 'status 429|429' "$log"; then
+
+                if [ "$attempt" -lt 3 ]; then
+                  WAIT_TIME=$((attempt * 30))
+
+                  echo "Cloudflare rate limit detected." >&2
+                  echo "Retrying in ${WAIT_TIME} seconds..." >&2
+
+                  sleep "$WAIT_TIME"
+                  continue
+                fi
               fi
 
-              sleep 2
+              echo "Failed to start ${name} tunnel." >&2
+              return 1
+
             done
 
-            # Successfully obtained the public URL
-            if [ -n "$TUNNEL_URL" ]; then
-              echo "Cloudflare Quick Tunnel started successfully."
-              break
-            fi
+            return 1
+          }
 
-            echo "Cloudflare Tunnel startup failed."
-            cat "$LOG"
+          # Port 8080: KS Panel
+          PANEL_TUNNEL_URL="$(start_quick_tunnel panel 8080)"
 
-            # Retry only when Cloudflare reports HTTP 429
-            if grep -qE 'status 429|429' "$LOG"; then
+          # Port 7070: OpenCode
+          OPENCODE_TUNNEL_URL="$(start_quick_tunnel opencode 7070)"
 
-              echo ""
-              echo "Cloudflare rate limit detected."
-
-              if [ "$attempt" -lt 3 ]; then
-
-                WAIT_TIME=$((attempt * 30))
-
-                echo "Stopping previous tunnel process..."
-
-                kill "$CLOUDFLARED_PID" 2>/dev/null || true
-                wait "$CLOUDFLARED_PID" 2>/dev/null || true
-
-                echo "Waiting ${WAIT_TIME} seconds before retry..."
-                sleep "$WAIT_TIME"
-
-                continue
-              fi
-
-              echo "Maximum retry attempts reached."
-              exit 1
-            fi
-
-            # Stop a process that is still running
-            kill "$CLOUDFLARED_PID" 2>/dev/null || true
-            wait "$CLOUDFLARED_PID" 2>/dev/null || true
-
-            echo "Cloudflare Tunnel failed for a reason other than HTTP 429."
-            exit 1
-
-          done
-
-          # Final URL validation
-          if [ -z "$TUNNEL_URL" ]; then
-            echo "Could not obtain Cloudflare Quick Tunnel URL."
-            cat "$LOG"
-            exit 1
-          fi
+          echo "PANEL_TUNNEL_URL=${PANEL_TUNNEL_URL}" >> "$GITHUB_ENV"
+          echo "OPENCODE_TUNNEL_URL=${OPENCODE_TUNNEL_URL}" >> "$GITHUB_ENV"
 
           echo ""
           echo "=========================================="
-          echo "OpenCode Public URL:"
-          echo "$TUNNEL_URL"
+          echo "KS PANEL PUBLIC URL:"
+          echo "$PANEL_TUNNEL_URL"
+          echo ""
+          echo "OPENCODE PUBLIC URL:"
+          echo "$OPENCODE_TUNNEL_URL"
           echo "=========================================="
 
-          echo "TUNNEL_URL=$TUNNEL_URL" >> "$GITHUB_ENV"
-
           {
-            echo "### OpenCode Cloudflare Quick Tunnel"
+            echo "## Cloudflare Quick Tunnels"
             echo ""
-            echo "Public URL: $TUNNEL_URL"
+            echo "| Service | Local Port | Public URL |"
+            echo "|---|---|---|"
+            echo "| KS Panel | 8080 | ${PANEL_TUNNEL_URL} |"
+            echo "| OpenCode | 7070 | ${OPENCODE_TUNNEL_URL} |"
             echo ""
-            echo "Local Port: 7070"
+            echo "Both tunnels are running independently."
+            echo ""
+            echo "OpenCode authentication username: opencode"
+            echo "OpenCode password: configured through GitHub Secrets."
           } >> "$GITHUB_STEP_SUMMARY"
+
+      # ==========================================
+      # REPOSITORY MONITOR & AUTO SYNC
+      # ==========================================
 
       - name: Monitor repository
         continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ks-release
+          RELEASE_TITLE: KS Release
         run: |
           START_TIME=$(date +%s)
           END_TIME=$((START_TIME + 21000))
 
-          protect_node_modules() {
+          publish_release() {
+            local assets=("$@")
+
+            if ! gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+
+              if [ "${#assets[@]}" -gt 0 ]; then
+                gh release create \
+                  "$RELEASE_TAG" \
+                  "${assets[@]}" \
+                  --target "$(git rev-parse HEAD)" \
+                  --title "$RELEASE_TITLE" \
+                  --generate-notes \
+                  >/dev/null 2>&1 || true
+              else
+                gh release create \
+                  "$RELEASE_TAG" \
+                  --target "$(git rev-parse HEAD)" \
+                  --title "$RELEASE_TITLE" \
+                  --generate-notes \
+                  >/dev/null 2>&1 || true
+              fi
+
+              return 0
+            fi
+
+            if [ "${#assets[@]}" -gt 0 ]; then
+              gh release upload \
+                "$RELEASE_TAG" \
+                "${assets[@]}" \
+                --clobber \
+                >/dev/null 2>&1 || true
+            fi
+
+            gh release edit \
+              "$RELEASE_TAG" \
+              --title "$RELEASE_TITLE" \
+              --target "$(git rev-parse HEAD)" \
+              >/dev/null 2>&1 || true
+          }
+
+          collect_release_assets() {
+            RELEASE_ASSETS=()
+
+            while IFS= read -r FILE; do
+              if [ -f "$FILE" ]; then
+                RELEASE_ASSETS+=("$FILE")
+              fi
+            done < <(
+              git diff \
+                --cached \
+                --name-only \
+                --diff-filter=ACMRT \
+                -- \
+                'release/ksedge/**' \
+                'release/kspanel/**' \
+                'library/**' \
+                2>/dev/null
+            )
+          }
+
+          commit_local_changes() {
+            git add -A >/dev/null 2>&1 || true
+
             git reset -- \
               ':(glob)node_modules/**' \
               ':(glob)**/node_modules/**' \
               >/dev/null 2>&1 || true
-          }
-
-          clean_untracked_node_modules() {
-            find . \
-              -type d \
-              -name node_modules \
-              -prune \
-              -exec rm -rf {} + \
-              2>/dev/null || true
-          }
-
-          get_local_status() {
-            git status \
-              --porcelain \
-              --untracked-files=all \
-              2>/dev/null |
-              grep -vE '(^|/)(node_modules)(/|$)' \
-              > /tmp/local-status.txt 2>/dev/null || true
-          }
-
-          remove_remote_deleted_files() {
-            git fetch origin main >/dev/null 2>&1 || true
-
-            while IFS= read -r FILE; do
-              [ -n "$FILE" ] || continue
-
-              if ! git cat-file -e "origin/main:$FILE" 2>/dev/null; then
-                rm -rf -- "$FILE" 2>/dev/null || true
-              fi
-            done < <(
-              git status \
-                --porcelain \
-                --untracked-files=all \
-                2>/dev/null |
-              sed -n 's/^?? //p'
-            )
-
-            git diff \
-              --name-only \
-              --diff-filter=D \
-              HEAD origin/main \
-              2>/dev/null |
-            while IFS= read -r FILE; do
-              [ -n "$FILE" ] || continue
-              rm -rf -- "$FILE" 2>/dev/null || true
-            done
-          }
-
-          stage_local_changes() {
-            git add -A >/dev/null 2>&1 || true
-            protect_node_modules
-          }
-
-          commit_local_changes() {
-            stage_local_changes
 
             if git diff --cached --quiet; then
               return 0
             fi
 
-            git commit \
-              -m "Auto sync changes" \
-              >/dev/null 2>&1 || true
+            collect_release_assets
+
+            if git commit -m "Auto sync changes" >/dev/null 2>&1; then
+              publish_release "${RELEASE_ASSETS[@]}"
+            fi
 
             return 0
           }
 
-          rebase_with_retry() {
-            for ATTEMPT in 1 2 3 4 5; do
-              git fetch origin main >/dev/null 2>&1 || true
-
-              if git rebase --autostash origin/main >/dev/null 2>&1; then
-                return 0
-              fi
-
-              git rebase --abort >/dev/null 2>&1 || true
-              sleep 2
-            done
-
-            return 1
-          }
-
           push_with_retry() {
-            for ATTEMPT in 1 2 3 4 5 6 7 8 9 10; do
-              git fetch origin main >/dev/null 2>&1 || true
+            for ATTEMPT in $(seq 1 10); do
 
-              LOCAL_COMMIT=$(git rev-parse HEAD 2>/dev/null || echo "")
-              REMOTE_COMMIT=$(git rev-parse origin/main 2>/dev/null || echo "")
-
-              if [ -z "$LOCAL_COMMIT" ] || [ -z "$REMOTE_COMMIT" ]; then
-                sleep 2
-                continue
-              fi
-
-              if [ "$LOCAL_COMMIT" = "$REMOTE_COMMIT" ]; then
+              if git push origin main:main >/dev/null 2>&1; then
                 return 0
               fi
 
-              if git merge-base --is-ancestor origin/main HEAD >/dev/null 2>&1; then
-                if git push origin HEAD:main >/dev/null 2>&1; then
-                  return 0
-                fi
-              else
-                if rebase_with_retry; then
-                  if git push origin HEAD:main >/dev/null 2>&1; then
-                    return 0
-                  fi
-                fi
+              git fetch origin main >/dev/null 2>&1 || true
+
+              git rebase --autostash origin/main >/dev/null 2>&1
+
+              if [ "$?" -ne 0 ]; then
+                git rebase --abort >/dev/null 2>&1 || true
               fi
 
               sleep 2
@@ -347,12 +369,26 @@ jobs:
             return 1
           }
 
-          sync_cycle() {
+          while true; do
+
+            CURRENT_TIME=$(date +%s)
+
+            if [ "$CURRENT_TIME" -ge "$END_TIME" ]; then
+              break
+            fi
+
             git fetch origin main >/dev/null 2>&1 || true
 
-            get_local_status
+            git status \
+              --porcelain \
+              --untracked-files=all \
+              > /tmp/monitor-status.txt 2>/dev/null || true
 
-            if [ -s /tmp/local-status.txt ]; then
+            grep -vE '(^|/)(node_modules)(/|$)' \
+              /tmp/monitor-status.txt \
+              > /tmp/monitor-status-clean.txt 2>/dev/null || true
+
+            if [ -s /tmp/monitor-status-clean.txt ]; then
               commit_local_changes
             fi
 
@@ -361,46 +397,41 @@ jobs:
             LOCAL_COMMIT=$(git rev-parse HEAD 2>/dev/null || echo "")
             REMOTE_COMMIT=$(git rev-parse origin/main 2>/dev/null || echo "")
 
-            if [ -z "$LOCAL_COMMIT" ] || [ -z "$REMOTE_COMMIT" ]; then
-              return 0
-            fi
+            if [ -n "$LOCAL_COMMIT" ] && [ -n "$REMOTE_COMMIT" ]; then
 
-            if [ "$LOCAL_COMMIT" = "$REMOTE_COMMIT" ]; then
-              remove_remote_deleted_files
-              return 0
-            fi
+              if [ "$LOCAL_COMMIT" = "$REMOTE_COMMIT" ]; then
+                :
 
-            if git merge-base --is-ancestor origin/main HEAD >/dev/null 2>&1; then
-              push_with_retry || true
-            elif git merge-base --is-ancestor HEAD origin/main >/dev/null 2>&1; then
-              git reset --hard origin/main >/dev/null 2>&1 || true
-              clean_untracked_node_modules
-            else
-              if rebase_with_retry; then
+              elif git merge-base --is-ancestor origin/main HEAD >/dev/null 2>&1; then
                 push_with_retry || true
+
+              elif git merge-base --is-ancestor HEAD origin/main >/dev/null 2>&1; then
+                git reset --hard origin/main >/dev/null 2>&1 || true
+
               else
-                git fetch origin main >/dev/null 2>&1 || true
+                if ! git rebase --autostash origin/main >/dev/null 2>&1; then
+                  git rebase --abort >/dev/null 2>&1 || true
+                else
+                  push_with_retry || true
+                fi
               fi
+
             fi
-
-            remove_remote_deleted_files
-            protect_node_modules
-          }
-
-          while true; do
-            CURRENT_TIME=$(date +%s)
-
-            if [ "$CURRENT_TIME" -ge "$END_TIME" ]; then
-              break
-            fi
-
-            sync_cycle
 
             sleep 25
+
           done
+
+      # ==========================================
+      # FINAL REPOSITORY CHECK
+      # ==========================================
 
       - name: Final repository check
         if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ks-release
+          RELEASE_TITLE: KS Release
         continue-on-error: true
         run: |
           git fetch origin main >/dev/null 2>&1 || true
@@ -415,6 +446,7 @@ jobs:
             > /tmp/final-status-clean.txt 2>/dev/null || true
 
           if [ -s /tmp/final-status-clean.txt ]; then
+
             git add -A >/dev/null 2>&1 || true
 
             git reset -- \
@@ -423,38 +455,101 @@ jobs:
               >/dev/null 2>&1 || true
 
             if ! git diff --cached --quiet; then
-              git commit \
-                -m "Final sync changes" \
-                >/dev/null 2>&1 || true
-            fi
-          fi
 
-          for ATTEMPT in 1 2 3 4 5 6 7 8 9 10; do
-            git fetch origin main >/dev/null 2>&1 || true
+              RELEASE_ASSETS=()
 
-            if git merge-base --is-ancestor origin/main HEAD >/dev/null 2>&1; then
-              if git push origin HEAD:main >/dev/null 2>&1; then
-                break
-              fi
-            else
-              if git rebase --autostash origin/main >/dev/null 2>&1; then
-                if git push origin HEAD:main >/dev/null 2>&1; then
+              while IFS= read -r FILE; do
+                if [ -f "$FILE" ]; then
+                  RELEASE_ASSETS+=("$FILE")
+                fi
+              done < <(
+                git diff \
+                  --cached \
+                  --name-only \
+                  --diff-filter=ACMRT \
+                  -- \
+                  'release/ksedge/**' \
+                  'release/kspanel/**' \
+                  'library/**' \
+                  2>/dev/null
+              )
+
+              git commit -m "Final sync changes" >/dev/null 2>&1 || true
+
+              git fetch origin main >/dev/null 2>&1 || true
+
+              git rebase --autostash origin/main >/dev/null 2>&1 || {
+                git rebase --abort >/dev/null 2>&1 || true
+              }
+
+              for ATTEMPT in $(seq 1 10); do
+
+                if git push origin main:main >/dev/null 2>&1; then
                   break
                 fi
-              else
-                git rebase --abort >/dev/null 2>&1 || true
 
                 git fetch origin main >/dev/null 2>&1 || true
 
-                if git merge-base --is-ancestor HEAD origin/main >/dev/null 2>&1; then
-                  git reset --hard origin/main >/dev/null 2>&1 || true
-                  break
+                git rebase --autostash origin/main >/dev/null 2>&1 || {
+                  git rebase --abort >/dev/null 2>&1 || true
+                }
+
+                sleep 2
+              done
+
+              if ! gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+
+                if [ "${#RELEASE_ASSETS[@]}" -gt 0 ]; then
+                  gh release create \
+                    "$RELEASE_TAG" \
+                    "${RELEASE_ASSETS[@]}" \
+                    --target "$(git rev-parse HEAD)" \
+                    --title "$RELEASE_TITLE" \
+                    --generate-notes \
+                    >/dev/null 2>&1 || true
+                else
+                  gh release create \
+                    "$RELEASE_TAG" \
+                    --target "$(git rev-parse HEAD)" \
+                    --title "$RELEASE_TITLE" \
+                    --generate-notes \
+                    >/dev/null 2>&1 || true
                 fi
+
+              else
+
+                if [ "${#RELEASE_ASSETS[@]}" -gt 0 ]; then
+                  gh release upload \
+                    "$RELEASE_TAG" \
+                    "${RELEASE_ASSETS[@]}" \
+                    --clobber \
+                    >/dev/null 2>&1 || true
+                fi
+
+                gh release edit \
+                  "$RELEASE_TAG" \
+                  --title "$RELEASE_TITLE" \
+                  --target "$(git rev-parse HEAD)" \
+                  >/dev/null 2>&1 || true
+
               fi
+
             fi
 
-            sleep 2
-          done
+          elif ! gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+
+            gh release create \
+              "$RELEASE_TAG" \
+              --target "$(git rev-parse HEAD)" \
+              --title "$RELEASE_TITLE" \
+              --generate-notes \
+              >/dev/null 2>&1 || true
+
+          fi
+
+      # ==========================================
+      # CLEANUP
+      # ==========================================
 
       - name: Stop OpenCode
         if: always()
@@ -462,19 +557,32 @@ jobs:
           if [ -f /tmp/opencode.pid ]; then
             kill "$(cat /tmp/opencode.pid)" 2>/dev/null || true
           fi
-          pkill -f "opencode web" 2>/dev/null || true
 
-      - name: Stop Cloudflare Tunnel
+          pkill -f '[o]pencode serve' 2>/dev/null || true
+
+      - name: Stop Cloudflare Tunnels
         if: always()
         run: |
-          if [ -f /tmp/cloudflared.pid ]; then
-            kill "$(cat /tmp/cloudflared.pid)" 2>/dev/null || true
-          fi
+          for pidfile in \
+            /tmp/cloudflared-panel.pid \
+            /tmp/cloudflared-opencode.pid
+          do
+            if [ -f "$pidfile" ]; then
+              kill "$(cat "$pidfile")" 2>/dev/null || true
+            fi
+          done
 
       - name: Show service logs on failure
         if: failure()
         run: |
           echo "===== OpenCode Log ====="
           cat /tmp/opencode.log 2>/dev/null || true
-          echo "===== Cloudflare Log ====="
-          cat /tmp/cloudflared.log 2>/dev/null || true
+
+          echo "===== Panel Tunnel Log ====="
+          cat /tmp/cloudflared-panel.log 2>/dev/null || true
+
+          echo "===== OpenCode Tunnel Log ====="
+          cat /tmp/cloudflared-opencode.log 2>/dev/null || true
+
+          echo "===== Panel Test Log ====="
+          cat retest.log 2>/dev/null || true
