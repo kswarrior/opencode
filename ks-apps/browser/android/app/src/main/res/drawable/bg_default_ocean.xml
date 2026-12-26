@@ -2,33 +2,19 @@
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape android:shape="rectangle">
-            <gradient
-                android:angle="270"
-                android:centerColor="#081B25"
-                android:endColor="#030B10"
-                android:startColor="#0E2B3B" />
+            <gradient android:angle="270" android:startColor="#15191B" android:centerColor="#0D1012" android:endColor="#08090B" />
         </shape>
     </item>
     <item>
         <shape android:shape="rectangle">
-            <gradient
-                android:centerX="0.85"
-                android:centerY="0.18"
-                android:endColor="#0022D3EE"
-                android:gradientRadius="420dp"
-                android:startColor="#5522D3EE"
-                android:type="radial" />
+            <gradient android:type="radial" android:centerX="0.85" android:centerY="0.18" android:gradientRadius="420dp"
+                android:startColor="#1CFFFFFF" android:endColor="#00000000" />
         </shape>
     </item>
     <item>
         <shape android:shape="rectangle">
-            <gradient
-                android:centerX="0.08"
-                android:centerY="0.92"
-                android:endColor="#003B82F6"
-                android:gradientRadius="380dp"
-                android:startColor="#403B82F6"
-                android:type="radial" />
+            <gradient android:type="radial" android:centerX="0.08" android:centerY="0.92" android:gradientRadius="380dp"
+                android:startColor="#0EFFFFFF" android:endColor="#00000000" />
         </shape>
     </item>
 </layer-list>
