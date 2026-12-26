@@ -1098,9 +1098,10 @@ body.is-loading .shell {
   font-size: 12px;
   font-weight: 600;
 }
-body.launching .top-actions,
+body.launching .bottom-dock,
 body.launching .wordmark,
 body.launching .brand,
+body.launching .mode-row,
 body.launching .section-label,
 body.launching .sites,
 body.launching .recents {
@@ -1582,9 +1583,10 @@ body.searching .omni > .omni-back { display: grid; }
   line-height: 1.45;
   text-align: center;
 }
-body.searching .top-actions,
+body.searching .bottom-dock,
 body.searching .wordmark,
 body.searching .brand,
+body.searching .mode-row,
 body.searching .section-label,
 body.searching .sites,
 body.searching .recents {
@@ -1603,15 +1605,15 @@ body.launching .search-panel {
   body, .tile-name, .section-label, .wordmark {
     color: #ffffff !important;
   }
-  .omni, .top-action, .tile, .recent-button, .search-panel, .search-chip {
+  .omni, .bottom-dock, .tile, .recent-button, .search-panel, .search-chip {
     border-color: rgba(255, 255, 255, .82) !important;
     box-shadow: 0 0 0 1px rgba(0, 0, 0, .9) !important;
   }
-  .top-action {
-    box-shadow: none !important;
-  }
-  .top-action::before, .section-history::before {
+  .section-history::before, .dock-action::before, .dock-action::after {
     background: rgba(255, 255, 255, .82) !important;
+  }
+  .mode-chip::before, .mode-chip::after {
+    background-image: linear-gradient(180deg, #ffffff, #ffffff) !important;
   }
   .section-label, .tile-name, .suggestion-label, .suggestion-sub, .search-chip, .suggestion-empty {
     opacity: 1 !important;
@@ -1732,6 +1734,30 @@ body.launching .search-panel {
     <div class="search-list" id="searchList" role="listbox" aria-label="Search suggestions"></div>
   </section>
 
+  <div class="mode-row" role="group" aria-label="Search options">
+    <button class="mode-chip" id="btnAiMode" type="button" aria-pressed="false" aria-label="AI Mode" title="AI Mode">
+      <span class="mode-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M10.5 3.5l1.55 4.45L16.5 9.5l-4.45 1.55L10.5 15.5l-1.55-4.45L4.5 9.5l4.45-1.55L10.5 3.5z"/>
+          <path d="M18.2 14.2l.8 2.3 2.3.8-2.3.8-.8 2.3-.8-2.3-2.3-.8 2.3-.8.8-2.3z"/>
+        </svg>
+      </span>
+      <span>AI Mode</span>
+    </button>
+    <button class="mode-chip" id="btnIncognito" type="button" aria-pressed="false" aria-label="Incognito" title="Incognito">
+      <span class="mode-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 11h16"/>
+          <path d="M6 11l1.2-3.6A2.8 2.8 0 0 1 9.85 5.5h4.3a2.8 2.8 0 0 1 2.65 1.9L18 11"/>
+          <circle cx="8" cy="15" r="2.5"/>
+          <circle cx="16" cy="15" r="2.5"/>
+          <path d="M10.5 15h3"/>
+        </svg>
+      </span>
+      <span>Incognito</span>
+    </button>
+  </div>
+
   <p class="section-label top-sites-label">TOP SITES</p>
   <nav class="sites" id="topSites" aria-label="Top sites"></nav>
 
@@ -1747,6 +1773,35 @@ body.launching .search-panel {
     <span>RECENT SITES</span>
   </p>
   <nav class="recents" id="recents" aria-label="Recent sites"></nav>
+
+  <nav class="bottom-dock" aria-label="Quick actions">
+    <button class="dock-action" id="btnSettings" type="button" aria-label="Settings" title="Settings">
+      <span class="dock-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="currentColor">
+          <path d="M19.14,12.94c0.04,-0.3 0.06,-0.61 0.06,-0.94c0,-0.32 -0.02,-0.64 -0.07,-0.94l2.03,-1.58c0.18,-0.14 0.23,-0.41 0.12,-0.61l-1.92,-3.32c-0.12,-0.22 -0.37,-0.29 -0.59,-0.22l-2.39,0.96c-0.5,-0.38 -1.03,-0.7 -1.62,-0.94L14.4,2.81c-0.04,-0.24 -0.24,-0.41 -0.48,-0.41h-3.84c-0.24,0 -0.43,0.17 -0.47,0.41L9.25,5.35C8.66,5.59 8.12,5.92 7.63,6.29L5.24,5.33c-0.22,-0.08 -0.47,0 -0.59,0.22L2.74,8.87C2.62,9.08 2.66,9.34 2.86,9.48l2.03,1.58C4.84,11.36 4.8,11.69 4.8,12s0.02,0.64 0.07,0.94l-2.03,1.58c-0.18,0.14 -0.23,0.41 -0.12,0.61l1.92,3.32c0.12,0.22 0.37,0.29 0.59,0.22l2.39,-0.96c0.5,0.38 1.03,0.7 1.62,0.94l0.36,2.54c0.05,0.24 0.24,0.41 0.48,0.41h3.84c0.24,0 0.44,-0.17 0.47,-0.41l0.36,-2.54c0.59,-0.24 1.13,-0.56 1.62,-0.94l2.39,0.96c0.22,0.08 0.47,0 0.59,-0.22l1.92,-3.32c0.12,-0.22 0.07,-0.47 -0.12,-0.61L19.14,12.94zM12,15.6c-1.98,0 -3.6,-1.62 -3.6,-3.6s1.62,-3.6 3.6,-3.6s3.6,1.62 3.6,3.6S13.98,15.6 12,15.6z"/>
+        </svg>
+      </span>
+      <span class="dock-label">Settings</span>
+    </button>
+    <button class="dock-action" id="btnTabs" type="button" aria-label="Tabs" title="Tabs">
+      <span class="dock-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="4" y="7" width="13" height="12" rx="2"/>
+          <path d="M8 7V5.5A1.5 1.5 0 0 1 9.5 4h9A1.5 1.5 0 0 1 20 5.5v9a1.5 1.5 0 0 1-1.5 1.5H17"/>
+        </svg>
+        <span class="dock-badge" id="tabsCount">1</span>
+      </span>
+      <span class="dock-label">Tabs</span>
+    </button>
+    <button class="dock-action" id="btnCustomize" type="button" aria-label="Customize" title="Customize">
+      <span class="dock-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="currentColor">
+          <path d="M3,17v2h6v-2L3,17zM3,5v2h10L13,5L3,5zM13,21v-2h8v-2h-8v-2h-2v6h2zM7,9v2L3,11v2h4v2h2L9,9L7,9zM21,13v-2L11,11v2h10zM15,9h2L17,7h4L21,5h-4L17,3h-2v6z"/>
+        </svg>
+      </span>
+      <span class="dock-label">Customize</span>
+    </button>
+  </nav>
 </main>
 
 <div class="modal-scrim" id="bookmarkModal" aria-hidden="true">
@@ -2085,8 +2140,8 @@ body.launching .search-panel {
     if (topNav) topNav.setAttribute('aria-label', t('topSitesAria'));
     bookmarksNav.setAttribute('aria-label', t('bookmarksAria'));
     recentsNav.setAttribute('aria-label', t('recentAria'));
-    var modeActions = document.querySelector('.omni-actions');
-    if (modeActions) modeActions.setAttribute('aria-label', t('searchOptions'));
+    var modeRow = document.querySelector('.mode-row');
+    if (modeRow) modeRow.setAttribute('aria-label', t('searchOptions'));
     if (aiButton) {
       aiButton.setAttribute('aria-label', t('aiMode'));
       aiButton.setAttribute('title', t('aiMode'));
@@ -2109,6 +2164,8 @@ body.launching .search-panel {
       if (button) {
         button.setAttribute('aria-label', t(actions[id]));
         button.setAttribute('title', t(actions[id]));
+        var dockLabel = button.querySelector('.dock-label');
+        if (dockLabel) dockLabel.textContent = t(actions[id]);
       }
     }
     var micLabel = document.getElementById('omniMic');
@@ -3920,10 +3977,13 @@ body.launching .search-panel {
     event.preventDefault();
     invokeNative('openCustomize');
   });
-  document.getElementById('btnDownloads').addEventListener('click', function (event) {
-    event.preventDefault();
-    invokeNative('openDownloads');
-  });
+  var downloadsButton = document.getElementById('btnDownloads');
+  if (downloadsButton) {
+    downloadsButton.addEventListener('click', function (event) {
+      event.preventDefault();
+      invokeNative('openDownloads');
+    });
+  }
   document.getElementById('btnSettings').addEventListener('click', function (event) {
     event.preventDefault();
     invokeNative('openSettings');
