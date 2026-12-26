@@ -283,6 +283,7 @@ body.is-loading .shell {
   color: var(--text);
   font: inherit;
   font-size: 16px;
+  text-overflow: ellipsis;
   -webkit-appearance: none;
   appearance: none;
 }
@@ -1914,10 +1915,16 @@ body.launching .search-panel {
     if (topNav) topNav.setAttribute('aria-label', t('topSitesAria'));
     bookmarksNav.setAttribute('aria-label', t('bookmarksAria'));
     recentsNav.setAttribute('aria-label', t('recentAria'));
-    var modeRow = document.querySelector('.mode-row');
-    if (modeRow) modeRow.setAttribute('aria-label', t('searchOptions'));
-    aiButton.setAttribute('aria-label', t('aiMode'));
-    incognitoButton.setAttribute('aria-label', t('incognito'));
+    var modeActions = document.querySelector('.omni-actions');
+    if (modeActions) modeActions.setAttribute('aria-label', t('searchOptions'));
+    if (aiButton) {
+      aiButton.setAttribute('aria-label', t('aiMode'));
+      aiButton.setAttribute('title', t('aiMode'));
+    }
+    if (incognitoButton) {
+      incognitoButton.setAttribute('aria-label', t('incognito'));
+      incognitoButton.setAttribute('title', t('incognito'));
+    }
     var historyButton = document.getElementById('btnHistory');
     if (historyButton) {
       historyButton.setAttribute('aria-label', t('history'));
