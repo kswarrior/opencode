@@ -410,9 +410,6 @@ final class InnerPageStyler {
         if (!style.borders) {
             return base;
         }
-        GradientDrawable highlight = new GradientDrawable();
-        highlight.setShape(GradientDrawable.RECTANGLE);
-        highlight.setColor(scaleAlpha(COLOR_HEADER_HIGHLIGHT, style.opacity));
         return new HeaderDrawable(base,
                 scaleAlpha(COLOR_HEADER_HIGHLIGHT, style.opacity),
                 strokePx(context, 1f));
