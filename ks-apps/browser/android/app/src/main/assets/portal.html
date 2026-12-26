@@ -315,6 +315,15 @@ body.is-loading .shell {
   background: rgba(255, 255, 255, .08);
   color: var(--text);
 }
+.omni-action.active {
+  background: rgba(255, 255, 255, .14);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16);
+  color: #ffffff;
+}
+.omni-action.active:hover,
+.omni-action.active:focus-visible {
+  background: rgba(255, 255, 255, .19);
+}
 .omni-action:active { transform: scale(.93); }
 .mode-row {
   display: grid;
