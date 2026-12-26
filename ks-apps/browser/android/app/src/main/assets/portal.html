@@ -16,8 +16,12 @@
   --glass: rgba(255, 255, 255, .06);
   --glass-line: rgba(255, 255, 255, .14);
   --ease: cubic-bezier(.2, .8, .2, 1);
-  --tile-width: 84px;
-  --tile-height: 100px;
+  --page-radius: 15px;
+  --page-tile-size: 1;
+  --page-logo-scale: 1;
+  --page-header-scale: 1;
+  --tile-width: calc(84px * var(--page-tile-size, 1));
+  --tile-height: calc(100px * var(--page-tile-size, 1));
   --popup-dim: .62;
   --popup-blur: 0px;
   --popup-width: 100%;
@@ -84,6 +88,16 @@ body.has-background .beam,
 body.has-background .bg::after {
   display: none;
 }
+body.hide-header .brand,
+body.hide-header .wordmark,
+body.hide-logo .brand,
+body.hide-wordmark .wordmark,
+body.hide-glow .bg::after,
+body.hide-orbs .orb,
+body.hide-beam .beam,
+body.hide-halo .logo-halo {
+  display: none;
+}
 .bg::after {
   content: "";
   position: absolute;
@@ -138,7 +152,7 @@ body.is-loading .shell {
   font-weight: 700;
   padding: 0;
   border: 1px solid var(--glass-line);
-  border-radius: 13px;
+  border-radius: calc(var(--page-radius, 15px) * .87);
   background: linear-gradient(135deg, rgba(255, 255, 255, .12), rgba(255, 255, 255, .035) 60%, rgba(255, 255, 255, .06));
   box-shadow: 0 12px 26px rgba(0, 0, 0, .32), inset 0 1px 0 rgba(255, 255, 255, .14);
   color: var(--text);
@@ -165,15 +179,18 @@ body.is-loading .shell {
   justify-content: center;
   gap: 3px;
   height: 42px;
+  max-width: calc(100% - 206px);
   pointer-events: none;
   animation: fadeUp .34s .02s var(--ease) both;
 }
 .wordmark-title {
-  font-size: clamp(15px, 4.3vw, 18px);
+  font-size: calc(clamp(15px, 4.3vw, 18px) * var(--page-header-scale, 1));
   font-weight: 800;
   line-height: 1;
   letter-spacing: -.02em;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   color: #f5f5f5;
   background: linear-gradient(180deg, #ffffff 25%, #d6d6d6 62%, #9c9c9c);
   -webkit-background-clip: text;
@@ -181,11 +198,13 @@ body.is-loading .shell {
   -webkit-text-fill-color: transparent;
 }
 .wordmark-sub {
-  font-size: 9px;
+  font-size: calc(9px * var(--page-header-scale, 1));
   font-weight: 700;
   line-height: 1;
   letter-spacing: .18em;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   color: var(--muted);
 }
 .brand {
@@ -194,7 +213,7 @@ body.is-loading .shell {
   margin: 44px 0 28px;
 }
 .logo {
-  width: clamp(132px, 38vw, 176px);
+  width: calc(clamp(132px, 38vw, 176px) * var(--page-logo-scale, 1));
   aspect-ratio: 1;
   color: var(--text);
   transform: translateZ(0);
@@ -211,7 +230,7 @@ body.is-loading .shell {
   gap: 10px;
   padding: 6px 6px 6px 15px;
   border: 1px solid var(--glass-line);
-  border-radius: 15px;
+  border-radius: var(--page-radius, 15px);
   background: linear-gradient(135deg, rgba(255, 255, 255, .11), rgba(255, 255, 255, .04) 55%, rgba(255, 255, 255, .065));
   box-shadow: 0 22px 50px rgba(0, 0, 0, .48), inset 0 1px 0 rgba(255, 255, 255, .16), inset 0 -1px 0 rgba(0, 0, 0, .35);
   overflow: hidden;
@@ -306,7 +325,7 @@ body.is-loading .shell {
   min-height: 46px;
   padding: 0 14px;
   border: 1px solid var(--glass-line);
-  border-radius: 15px;
+  border-radius: var(--page-radius, 15px);
   background: linear-gradient(135deg, rgba(255, 255, 255, .09), rgba(255, 255, 255, .035) 55%, rgba(255, 255, 255, .06));
   box-shadow: 0 14px 32px rgba(0, 0, 0, .34), inset 0 1px 0 rgba(255, 255, 255, .12), inset 0 -1px 0 rgba(0, 0, 0, .28);
   color: var(--muted);
@@ -435,7 +454,7 @@ body.is-loading .shell {
   min-height: 52px;
   padding: 4px 4px 4px 14px;
   border: 1px solid rgba(255, 255, 255, .1);
-  border-radius: 10px;
+  border-radius: calc(var(--page-radius, 15px) * .67);
   background: linear-gradient(145deg, rgba(255, 255, 255, .055), rgba(255, 255, 255, .022));
   box-shadow: 0 10px 24px rgba(0, 0, 0, .24), inset 0 1px 0 rgba(255, 255, 255, .07);
   transition: background .18s ease, border-color .18s ease, transform .18s ease;
@@ -575,12 +594,12 @@ body.is-loading .shell {
 .tile:active { transform: scale(.97); }
 .tile-logo {
   position: relative;
-  width: 60px;
-  height: 60px;
+  width: calc(60px * var(--page-tile-size, 1));
+  height: calc(60px * var(--page-tile-size, 1));
   display: grid;
   place-items: center;
   border: 1px solid rgba(255, 255, 255, .12);
-  border-radius: 8px;
+  border-radius: calc(var(--page-radius, 15px) * .55);
   background: rgba(0, 0, 0, .22);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08);
   overflow: hidden;
@@ -733,7 +752,7 @@ body.is-loading .shell {
   flex: 0 0 auto;
   width: 56px;
   height: 56px;
-  border-radius: 13px;
+  border-radius: calc(var(--page-radius, 15px) * .87);
 }
 .item-sheet-meta {
   min-width: 0;
@@ -1080,7 +1099,7 @@ body.launching .recents {
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
   border: 1px solid rgba(255, 255, 255, .14);
-  border-radius: 18px;
+  border-radius: calc(var(--page-radius, 15px) * 1.2);
   background: linear-gradient(165deg, rgba(31, 31, 31, .97), rgba(13, 13, 13, .98));
   box-shadow: 0 12px 30px rgba(0, 0, 0, .46), inset 0 1px 0 rgba(255, 255, 255, .1);
   opacity: 0;
@@ -1101,7 +1120,7 @@ body.searching .omni {
   width: min(calc(100% - 24px), 720px);
   margin: 0 auto;
   border-color: rgba(255, 255, 255, .3);
-  border-radius: 17px;
+  border-radius: calc(var(--page-radius, 15px) * 1.13);
   background: linear-gradient(135deg, rgba(255, 255, 255, .13), rgba(255, 255, 255, .05) 55%, rgba(255, 255, 255, .08));
   box-shadow: 0 10px 24px rgba(0, 0, 0, .5), inset 0 1px 0 rgba(255, 255, 255, .2);
 }
@@ -2960,6 +2979,58 @@ body.launching .search-panel {
 
   window.KSPortalRefreshPopupStyle = applyPopupStyle;
 
+  function applyPageStyle() {
+    var info = null;
+    if (nativePortal && typeof nativePortal.getPageStyle === 'function') {
+      try {
+        info = JSON.parse(nativePortal.getPageStyle());
+      } catch (error) {
+        info = null;
+      }
+    }
+    if (!info || typeof info !== 'object') info = {};
+    var showHeader = info.showHeader !== false;
+    var showLogo = info.showLogo !== false;
+    var showWordmark = info.showWordmark !== false;
+    var glow = info.glow !== false;
+    var orbs = info.orbs !== false;
+    var beam = info.beam !== false;
+    var halo = info.halo !== false;
+    var radius = typeof info.radius === 'number' ? info.radius : 15;
+    var tileSize = typeof info.tileSize === 'number' ? info.tileSize : 100;
+    var logoScale = typeof info.logoScale === 'number' ? info.logoScale : 100;
+    radius = Math.max(0, Math.min(32, radius));
+    tileSize = Math.max(80, Math.min(140, tileSize));
+    logoScale = Math.max(70, Math.min(140, logoScale));
+    var root = document.documentElement;
+    root.style.setProperty('--page-radius', radius + 'px');
+    root.style.setProperty('--page-tile-size', String(tileSize / 100));
+    root.style.setProperty('--page-logo-scale', String(logoScale / 100));
+    root.style.setProperty('--page-header-scale', String(logoScale / 100));
+    var body = document.body;
+    if (body) {
+      body.classList.toggle('hide-header', !showHeader);
+      body.classList.toggle('hide-logo', !showLogo);
+      body.classList.toggle('hide-wordmark', !showWordmark);
+      body.classList.toggle('hide-glow', !glow);
+      body.classList.toggle('hide-orbs', !orbs);
+      body.classList.toggle('hide-beam', !beam);
+      body.classList.toggle('hide-halo', !halo);
+    }
+    var title = typeof info.title === 'string' ? info.title.trim() : '';
+    var tagline = typeof info.tagline === 'string' ? info.tagline.trim() : '';
+    var finalTitle = title || 'KS Portal';
+    var finalTagline = tagline || 'KS Warrior';
+    var titleEl = document.querySelector('.wordmark-title');
+    var taglineEl = document.querySelector('.wordmark-sub');
+    if (titleEl) titleEl.textContent = finalTitle;
+    if (taglineEl) taglineEl.textContent = finalTagline;
+    var wordmark = document.querySelector('.wordmark');
+    if (wordmark) wordmark.setAttribute('aria-label', finalTitle + ', ' + finalTagline);
+  }
+
+  window.KSPortalRefreshPageStyle = applyPageStyle;
+
   function makeBookmarkTile(bookmark, index) {
     var tile = document.createElement('a');
     tile.className = 'tile';
@@ -3497,6 +3568,7 @@ body.launching .search-panel {
   refreshRecents();
   applyBackground();
   applyPopupStyle();
+  applyPageStyle();
   restoreModes();
   updateModeUi();
 
@@ -3559,6 +3631,7 @@ body.launching .search-panel {
     refreshRecents();
     applyBackground();
     applyPopupStyle();
+    applyPageStyle();
     if (!launching) return;
     launching = false;
     document.body.classList.remove('launching');
