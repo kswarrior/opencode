@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.ks.android.portal"
-    android:versionCode="39"
-    android:versionName="1.6.10">
+    android:versionCode="1"
+    android:versionName="1.0.0">
 
     <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="35" />
 
@@ -37,7 +37,7 @@
             android:value="KS Warrior" />
         <meta-data
             android:name="com.ks.android.portal.VERSION"
-            android:value="1.6.3" />
+            android:value="1.0.0" />
         <meta-data
             android:name="android.webkit.WebView.EnableSafeBrowsing"
             android:value="true" />
