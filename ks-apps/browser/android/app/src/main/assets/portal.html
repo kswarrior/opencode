@@ -951,48 +951,56 @@ body.launching .recents {
 .loader .text:nth-child(1) span {
   background: linear-gradient(to right, var(--text-color) 4%, var(--shadow-color) 7%);
   background-size: 200% auto;
+  -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
 .loader .text:nth-child(2) span {
   background: linear-gradient(to right, var(--text-color) 9%, var(--shadow-color) 13%);
   background-size: 200% auto;
+  -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
 .loader .text:nth-child(3) span {
   background: linear-gradient(to right, var(--text-color) 15%, var(--shadow-color) 18%);
   background-size: 200% auto;
+  -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
 .loader .text:nth-child(4) span {
   background: linear-gradient(to right, var(--text-color) 20%, var(--shadow-color) 23%);
   background-size: 200% auto;
+  -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
 .loader .text:nth-child(6) span {
   background: linear-gradient(to right, var(--shadow-color) 29%, var(--text-color) 32%);
   background-size: 200% auto;
+  -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
 .loader .text:nth-child(7) span {
   background: linear-gradient(to right, var(--shadow-color) 34%, var(--text-color) 37%);
   background-size: 200% auto;
+  -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
 .loader .text:nth-child(8) span {
   background: linear-gradient(to right, var(--shadow-color) 39%, var(--text-color) 42%);
   background-size: 200% auto;
+  -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
 .loader .text:nth-child(9) span {
   background: linear-gradient(to right, var(--shadow-color) 45%, var(--text-color) 48%);
   background-size: 200% auto;
+  -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
@@ -3369,6 +3377,12 @@ body.launching .search-panel {
     });
   }
 
+  try {
+    if (window.history.state && window.history.state.ksSearch) {
+      window.history.replaceState(null, '');
+    }
+  } catch (error) {}
+
   applyPortalStrings();
   applyHomeLayout();
   renderBookmarks();
@@ -3433,11 +3447,7 @@ body.launching .search-panel {
 
   window.addEventListener('pageshow', function () {
     if (loadingPage && !loadingFinished) finishLoadingPage();
-    if (searchOpen) {
-      searchHistoryPushed = false;
-      searchIgnorePop = false;
-      closeSearchMode(true, true);
-    }
+    if (searchOpen) closeSearchMode(false, true);
     refreshRecents();
     applyBackground();
     applyPopupStyle();
