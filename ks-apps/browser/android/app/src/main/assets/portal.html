@@ -1642,7 +1642,12 @@ body.launching .search-panel {
       bookmarksAria: 'Bookmarks', recentAria: 'Recent sites',
       optionsFor: 'Options for ', open: 'Open', editTopSites: 'Edit top sites',
       addToBookmarks: 'Add to bookmarks', removeFromBookmarks: 'Remove from bookmarks',
-      removeFromRecents: 'Remove from recents', loading: 'Loading'
+      removeFromRecents: 'Remove from recents', loading: 'Loading',
+      searchSuggestions: 'Search suggestions', searchFeatures: 'Search features',
+      closeSearch: 'Close search', searchFor: 'Search for "%s"',
+      askAIFor: 'Ask AI "%s"', openUrl: 'Open %s',
+      relatedSites: 'RELATED SITES',
+      searchPrompt: 'Search the web or type a web address'
     },
     es: {
       placeholder: 'Buscar o escribir dirección', askAI: 'Preguntar a la IA',
@@ -1658,7 +1663,12 @@ body.launching .search-panel {
       searchOptions: 'Opciones de búsqueda', aiMode: 'Modo IA',
       incognito: 'Incógnito', addTile: 'Añadir marcador', topSitesAria: 'Sitios principales',
       bookmarksAria: 'Marcadores', recentAria: 'Sitios recientes',
-      optionsFor: 'Opciones de ', loading: 'Cargando'
+      optionsFor: 'Opciones de ', loading: 'Cargando',
+      searchSuggestions: 'Sugerencias de búsqueda', searchFeatures: 'Funciones de búsqueda',
+      closeSearch: 'Cerrar búsqueda', searchFor: 'Buscar "%s"',
+      askAIFor: 'Preguntar a la IA "%s"', openUrl: 'Abrir %s',
+      relatedSites: 'SITIOS RELACIONADOS',
+      searchPrompt: 'Busca en la web o escribe una dirección web'
     },
     fr: {
       placeholder: 'Rechercher ou saisir une adresse', askAI: 'Demander à l’IA',
@@ -1674,7 +1684,12 @@ body.launching .search-panel {
       searchOptions: 'Options de recherche', aiMode: 'Mode IA',
       incognito: 'Navigation privée', addTile: 'Ajouter un favori', topSitesAria: 'Sites principaux',
       bookmarksAria: 'Favoris', recentAria: 'Sites récents',
-      optionsFor: 'Options pour ', loading: 'Chargement'
+      optionsFor: 'Options pour ', loading: 'Chargement',
+      searchSuggestions: 'Suggestions de recherche', searchFeatures: 'Fonctions de recherche',
+      closeSearch: 'Fermer la recherche', searchFor: 'Rechercher « %s »',
+      askAIFor: 'Demander à l’IA « %s »', openUrl: 'Ouvrir %s',
+      relatedSites: 'SITES ASSOCIÉS',
+      searchPrompt: 'Recherchez sur le Web ou saisissez une adresse web'
     },
     de: {
       placeholder: 'Suchen oder Adresse eingeben', askAI: 'KI fragen',
@@ -1690,7 +1705,12 @@ body.launching .search-panel {
       searchOptions: 'Suchoptionen', aiMode: 'KI-Modus',
       incognito: 'Inkognito', addTile: 'Lesezeichen hinzufügen', topSitesAria: 'Top-Seiten',
       bookmarksAria: 'Lesezeichen', recentAria: 'Letzte Seiten',
-      optionsFor: 'Optionen für ', loading: 'Laden'
+      optionsFor: 'Optionen für ', loading: 'Laden',
+      searchSuggestions: 'Suchvorschläge', searchFeatures: 'Suchfunktionen',
+      closeSearch: 'Suche schließen', searchFor: '"%s" suchen',
+      askAIFor: 'KI fragen: "%s"', openUrl: '%s öffnen',
+      relatedSites: 'ÄHNLICHE SEITEN',
+      searchPrompt: 'Durchsuche das Web oder gib eine Webadresse ein'
     },
     pt: {
       placeholder: 'Pesquisar ou digitar endereço', askAI: 'Perguntar à IA',
@@ -1706,7 +1726,12 @@ body.launching .search-panel {
       searchOptions: 'Opções de pesquisa', aiMode: 'Modo IA',
       incognito: 'Privado', addTile: 'Adicionar favorito', topSitesAria: 'Sites principais',
       bookmarksAria: 'Favoritos', recentAria: 'Sites recentes',
-      optionsFor: 'Opções de ', loading: 'Carregando'
+      optionsFor: 'Opções de ', loading: 'Carregando',
+      searchSuggestions: 'Sugestões de pesquisa', searchFeatures: 'Funcionalidades de pesquisa',
+      closeSearch: 'Fechar pesquisa', searchFor: 'Pesquisar "%s"',
+      askAIFor: 'Perguntar à IA "%s"', openUrl: 'Abrir %s',
+      relatedSites: 'SITES RELACIONADOS',
+      searchPrompt: 'Pesquise na web ou digite um endereço web'
     },
     hi: {
       placeholder: 'खोजें या पता लिखें', askAI: 'AI से पूछें',
@@ -1722,7 +1747,12 @@ body.launching .search-panel {
       searchOptions: 'खोज विकल्प', aiMode: 'AI मोड',
       incognito: 'गुप्त', addTile: 'बुकमार्क जोड़ें', topSitesAria: 'मुख्य साइटें',
       bookmarksAria: 'बुकमार्क', recentAria: 'हाल की साइटें',
-      optionsFor: 'विकल्प: ', loading: 'लोड हो रहा है'
+      optionsFor: 'विकल्प: ', loading: 'लोड हो रहा है',
+      searchSuggestions: 'खोज सुझाव', searchFeatures: 'खोज सुविधाएं',
+      closeSearch: 'खोज बंद करें', searchFor: '"%s" खोजें',
+      askAIFor: 'AI से पूछें: "%s"', openUrl: '%s खोलें',
+      relatedSites: 'संबंधित साइटें',
+      searchPrompt: 'वेब पर खोजें या वेब पता लिखें'
     }
   };
   var portalLocale = String(navigator.language || 'en').toLowerCase().split('-')[0];
@@ -1741,6 +1771,23 @@ body.launching .search-panel {
     if (loadingLabel) loadingLabel.setAttribute('aria-label', t('loading'));
     input.placeholder = t('placeholder');
     input.setAttribute('aria-label', t('placeholder'));
+    if (searchPanel) {
+      searchPanel.setAttribute('aria-label', t('searchSuggestions'));
+      searchList.setAttribute('aria-label', t('searchSuggestions'));
+      searchFeatures.setAttribute('aria-label', t('searchFeatures'));
+      omniBack.setAttribute('aria-label', t('closeSearch'));
+      var featureChips = [
+        [searchChipAi, 'aiMode'], [searchChipIncognito, 'incognito'],
+        [searchChipHistory, 'history'], [searchChipDownloads, 'downloads'],
+        [searchChipTabs, 'tabs']
+      ];
+      for (var c = 0; c < featureChips.length; c++) {
+        var chip = featureChips[c][0];
+        if (!chip) continue;
+        var chipLabel = chip.querySelector('span');
+        if (chipLabel) chipLabel.textContent = t(featureChips[c][1]);
+      }
+    }
     var topLabel = document.querySelector('.top-sites-label');
     if (topLabel) topLabel.textContent = t('topSites');
     var bookmarksLabel = document.querySelector('.bookmarks-label');
