@@ -3183,7 +3183,7 @@ body.launching .search-panel {
   window.addEventListener('resize', closeRecentMenu);
   window.addEventListener('scroll', closeRecentMenu, true);
   document.addEventListener('keydown', function (event) {
-    if (event.key !== 'Escape') return;
+    if (event.key !== 'Escape' || event.isComposing) return;
     if (searchOpen) {
       event.preventDefault();
       closeSearchMode(false);
@@ -3236,12 +3236,20 @@ body.launching .search-panel {
   });
 
   form.addEventListener('click', function (event) {
-    if (searchOpen) return;
     var target = event.target;
     while (target && target !== form) {
-      if (target.tagName === 'BUTTON' && target.type === 'submit') return;
+      if (target.tagName === 'BUTTON') {
+        if (searchOpen || target.type === 'submit') return;
+        break;
+      }
       target = target.parentNode;
     }
+    if (searchOpen) {
+      event.preventDefault();
+      focusSearchInput();
+      return;
+    }
+    if (target && target.tagName === 'BUTTON') return;
     openSearchMode();
     focusSearchInput();
   });
@@ -3251,7 +3259,7 @@ body.launching .search-panel {
   });
 
   input.addEventListener('keydown', function (event) {
-    if (!searchOpen) return;
+    if (!searchOpen || event.isComposing) return;
     var rows = searchList.querySelectorAll('.suggestion-row');
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       if (!rows.length) return;
