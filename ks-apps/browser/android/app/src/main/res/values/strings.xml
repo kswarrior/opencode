@@ -664,6 +664,7 @@ example.com##.ad-banner</string>
     <string name="background_default_ocean">Ocean</string>
     <string name="background_default_forest">Forest</string>
     <string name="background_default_dusk">Dusk</string>
+    <string name="background_default_crimson">Crimson</string>
     <string name="background_photo">Photo</string>
     <string name="background_upload">Upload</string>
     <string name="background_plus">+</string>

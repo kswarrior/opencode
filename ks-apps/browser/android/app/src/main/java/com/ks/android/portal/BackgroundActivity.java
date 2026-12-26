@@ -101,7 +101,7 @@ public class BackgroundActivity extends Activity {
             @Override
             public void onClick(View view) {
                 BackgroundStore.applyToTargets(BackgroundActivity.this, targetsForSelection(),
-                        BackgroundStore.defaultValue(0));
+                        BackgroundStore.defaultValue(BackgroundStore.DEFAULT_INDEX));
                 KsToast.show(BackgroundActivity.this, R.string.background_reset_done);
                 refreshScreen();
             }

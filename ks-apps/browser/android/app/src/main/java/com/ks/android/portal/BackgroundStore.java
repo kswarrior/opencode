@@ -26,7 +26,8 @@ final class BackgroundStore {
             TARGET_HOME, TARGET_DOWNLOADS, TARGET_SETTINGS, TARGET_CUSTOMIZE
     };
 
-    static final int DEFAULT_COUNT = 7;
+    static final int DEFAULT_COUNT = 8;
+    static final int DEFAULT_INDEX = 7;
 
     private static final String PREFS = "ks_customize";
     private static final String KEY_PREFIX = "background_";
@@ -42,16 +43,16 @@ final class BackgroundStore {
     static String getValue(Context context, String target) {
         String value = preferences(context).getString(KEY_PREFIX + target, null);
         if (value == null) {
-            return defaultValue(0);
+            return defaultValue(DEFAULT_INDEX);
         }
         if (isCustom(value)) {
             File file = customFile(context, customFileName(value));
             if (file == null || !file.isFile()) {
-                return defaultValue(0);
+                return defaultValue(DEFAULT_INDEX);
             }
             return value;
         }
-        return defaultIndex(value) >= 0 ? value : defaultValue(0);
+        return defaultIndex(value) >= 0 ? value : defaultValue(DEFAULT_INDEX);
     }
 
     static void setValue(Context context, String target, String value) {
@@ -130,9 +131,15 @@ final class BackgroundStore {
                 return R.drawable.bg_default_forest;
             case 6:
                 return R.drawable.bg_default_dusk;
+            case 7:
+                return R.drawable.bg_default_crimson;
             default:
                 return R.drawable.bg_app;
         }
+    }
+
+    static boolean isBitmapDefault(int index) {
+        return index == DEFAULT_INDEX;
     }
 
     static int defaultNameRes(int index) {
@@ -149,6 +156,8 @@ final class BackgroundStore {
                 return R.string.background_default_forest;
             case 6:
                 return R.string.background_default_dusk;
+            case 7:
+                return R.string.background_default_crimson;
             default:
                 return R.string.background_default_classic;
         }
@@ -265,7 +274,7 @@ final class BackgroundStore {
         for (int i = 0; i < TARGETS.length; i++) {
             String stored = preferences(context).getString(KEY_PREFIX + TARGETS[i], null);
             if (value.equals(stored)) {
-                setValue(context, TARGETS[i], defaultValue(0));
+                setValue(context, TARGETS[i], defaultValue(DEFAULT_INDEX));
             }
         }
     }
