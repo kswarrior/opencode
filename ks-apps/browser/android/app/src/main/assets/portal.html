@@ -117,7 +117,7 @@ body.hide-halo .logo-halo {
   z-index: 1;
   width: min(940px, 100%);
   margin: 0 auto;
-  padding: calc(14px + env(safe-area-inset-top)) 18px calc(30px + env(safe-area-inset-bottom));
+  padding: calc(14px + env(safe-area-inset-top)) 18px calc(108px + env(safe-area-inset-bottom));
   transition: opacity .5s var(--ease), transform .5s var(--ease);
 }
 html.is-loading, body.is-loading {
@@ -138,64 +138,148 @@ body.is-loading .shell {
     pointer-events: auto;
   }
 }
-.top-actions {
-  position: absolute;
-  top: calc(14px + env(safe-area-inset-top));
-  right: 18px;
-  z-index: 6;
+.bottom-dock {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(14px + env(safe-area-inset-bottom));
+  z-index: 15;
   display: flex;
+  align-items: stretch;
   gap: 8px;
+  width: min(calc(100% - 32px), 342px);
+  margin: 0 auto;
+  padding: 8px;
+  border: 1px solid rgba(255, 255, 255, .14);
+  border-radius: 22px;
+  background: linear-gradient(160deg, rgba(34, 34, 34, .94), rgba(14, 14, 14, .96));
+  box-shadow: 0 20px 48px rgba(0, 0, 0, .58), inset 0 1px 0 rgba(255, 255, 255, .12);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  animation: rise .55s .16s var(--ease) both;
 }
-.top-action {
+.dock-action {
+  --dock-cut: 9px;
+  --dock-border: 1.5px;
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 58px;
+  padding: 8px 6px 7px;
+  border: 0;
+  border-radius: 0;
+  clip-path: polygon(
+    var(--dock-cut) 0,
+    calc(100% - var(--dock-cut)) 0,
+    100% var(--dock-cut),
+    100% calc(100% - var(--dock-cut)),
+    calc(100% - var(--dock-cut)) 100%,
+    var(--dock-cut) 100%,
+    0 calc(100% - var(--dock-cut)),
+    0 var(--dock-cut)
+  );
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .1), transparent 52%),
+    linear-gradient(135deg, rgba(255, 255, 255, .09), rgba(255, 255, 255, .035) 55%, rgba(255, 255, 255, .06));
+  color: var(--muted);
+  font: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  cursor: pointer;
+  overflow: hidden;
+  isolation: isolate;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform .2s var(--ease), background .2s ease, color .2s ease, box-shadow .2s ease;
+}
+.dock-action::before,
+.dock-action::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: var(--edge-line);
+  pointer-events: none;
+}
+.dock-action::before {
+  clip-path: polygon(
+    var(--dock-cut) 0,
+    0 var(--dock-cut),
+    0 calc(100% - var(--dock-cut)),
+    var(--dock-cut) 100%,
+    calc(var(--dock-cut) + var(--dock-border) * 1.4142) 100%,
+    var(--dock-border) calc(100% - var(--dock-cut) - var(--dock-border) * 0.4142),
+    var(--dock-border) calc(var(--dock-cut) + var(--dock-border) * 0.4142),
+    calc(var(--dock-cut) + var(--dock-border) * 1.4142) 0
+  );
+}
+.dock-action::after {
+  clip-path: polygon(
+    calc(100% - var(--dock-cut)) 0,
+    calc(100% - var(--dock-cut) - var(--dock-border) * 1.4142) 0,
+    calc(100% - var(--dock-border)) calc(var(--dock-cut) + var(--dock-border) * 0.4142),
+    calc(100% - var(--dock-border)) calc(100% - var(--dock-cut) - var(--dock-border) * 0.4142),
+    calc(100% - var(--dock-cut) - var(--dock-border) * 1.4142) 100%,
+    calc(100% - var(--dock-cut)) 100%,
+    100% calc(100% - var(--dock-cut)),
+    100% var(--dock-cut)
+  );
+}
+.dock-action > * { position: relative; z-index: 1; }
+.dock-action:hover, .dock-action:focus-visible {
+  color: var(--text);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .1), transparent 52%),
+    linear-gradient(135deg, rgba(255, 255, 255, .14), rgba(255, 255, 255, .05) 55%, rgba(255, 255, 255, .09));
+}
+.dock-action:hover::before,
+.dock-action:hover::after,
+.dock-action:focus-visible::before,
+.dock-action:focus-visible::after {
+  background: var(--edge-line-strong);
+}
+.dock-action:active { transform: scale(.96); }
+.dock-action:focus-visible {
+  outline: 0;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .55);
+}
+.dock-icon {
   position: relative;
   display: grid;
   place-items: center;
-  width: 42px;
-  height: 42px;
-  font-size: 14px;
-  font-weight: 700;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: var(--text);
-  cursor: pointer;
-  isolation: isolate;
-  -webkit-tap-highlight-color: transparent;
-  filter: drop-shadow(0 10px 13px rgba(0, 0, 0, .32));
-  transition: transform .2s var(--ease), filter .2s ease;
+  width: 22px;
+  height: 22px;
 }
-.top-action::before,
-.top-action::after {
-  content: "";
+.dock-icon svg { width: 19px; height: 19px; }
+.dock-label {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 1;
+}
+.dock-badge {
   position: absolute;
-  pointer-events: none;
-  -webkit-clip-path: polygon(29.289% 0, 70.711% 0, 100% 29.289%, 100% 70.711%, 70.711% 100%, 29.289% 100%, 0 70.711%, 0 29.289%);
-  clip-path: polygon(29.289% 0, 70.711% 0, 100% 29.289%, 100% 70.711%, 70.711% 100%, 29.289% 100%, 0 70.711%, 0 29.289%);
-  transition: background .2s ease;
+  top: -5px;
+  right: -12px;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 3px;
+  border-radius: 999px;
+  background: var(--edge-line);
+  color: #ffffff;
+  font-size: 9px;
+  font-weight: 800;
+  line-height: 15px;
+  letter-spacing: 0;
+  text-align: center;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .42);
 }
-.top-action::before {
-  inset: 0;
-  z-index: -2;
-  background: var(--glass-line);
-}
-.top-action::after {
-  inset: 1px;
-  z-index: -1;
-  background: linear-gradient(135deg, rgba(255, 255, 255, .12), rgba(255, 255, 255, .035) 60%, rgba(255, 255, 255, .06));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14);
-}
-.top-action svg {
-  width: 20px;
-  height: 20px;
-}
-.top-action:hover::before, .top-action:focus-visible::before {
-  background: rgba(255, 255, 255, .3);
-}
-.top-action:hover::after, .top-action:focus-visible::after {
-  background: linear-gradient(135deg, rgba(255, 255, 255, .17), rgba(255, 255, 255, .06) 60%, rgba(255, 255, 255, .09));
-}
-.top-action:active { transform: scale(.93); }
 .wordmark {
   position: absolute;
   top: calc(14px + env(safe-area-inset-top));
@@ -206,7 +290,7 @@ body.is-loading .shell {
   justify-content: center;
   gap: 3px;
   height: 42px;
-  max-width: calc(100% - 206px);
+  max-width: calc(100% - 36px);
   pointer-events: none;
   animation: fadeUp .34s .02s var(--ease) both;
 }
@@ -326,6 +410,128 @@ body.is-loading .shell {
   background: rgba(255, 255, 255, .19);
 }
 .omni-action:active { transform: scale(.93); }
+.mode-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+  animation: rise .55s .1s var(--ease) both;
+}
+.mode-chip {
+  --mode-cut: 12px;
+  --mode-border: 2px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 46px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 0;
+  clip-path: polygon(
+    var(--mode-cut) 0,
+    calc(100% - var(--mode-cut)) 0,
+    100% var(--mode-cut),
+    100% calc(100% - var(--mode-cut)),
+    calc(100% - var(--mode-cut)) 100%,
+    var(--mode-cut) 100%,
+    0 calc(100% - var(--mode-cut)),
+    0 var(--mode-cut)
+  );
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .1), transparent 52%),
+    linear-gradient(135deg, rgba(255, 255, 255, .09), rgba(255, 255, 255, .035) 55%, rgba(255, 255, 255, .06));
+  box-shadow: 0 14px 32px rgba(0, 0, 0, .34), inset 0 1px 0 rgba(255, 255, 255, .12), inset 0 -1px 0 rgba(0, 0, 0, .28);
+  color: var(--muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: .01em;
+  cursor: pointer;
+  overflow: hidden;
+  isolation: isolate;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform .2s var(--ease), background .2s ease, color .2s ease, box-shadow .2s ease;
+}
+.mode-chip::before,
+.mode-chip::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: var(--edge-line);
+  pointer-events: none;
+}
+.mode-chip::before {
+  clip-path: polygon(
+    var(--mode-cut) 0,
+    0 var(--mode-cut),
+    0 calc(100% - var(--mode-cut)),
+    var(--mode-cut) 100%,
+    calc(var(--mode-cut) + var(--mode-border) * 1.4142) 100%,
+    var(--mode-border) calc(100% - var(--mode-cut) - var(--mode-border) * 0.4142),
+    var(--mode-border) calc(var(--mode-cut) + var(--mode-border) * 0.4142),
+    calc(var(--mode-cut) + var(--mode-border) * 1.4142) 0
+  );
+}
+.mode-chip::after {
+  clip-path: polygon(
+    calc(100% - var(--mode-cut)) 0,
+    calc(100% - var(--mode-cut) - var(--mode-border) * 1.4142) 0,
+    calc(100% - var(--mode-border)) calc(var(--mode-cut) + var(--mode-border) * 0.4142),
+    calc(100% - var(--mode-border)) calc(100% - var(--mode-cut) - var(--mode-border) * 0.4142),
+    calc(100% - var(--mode-cut) - var(--mode-border) * 1.4142) 100%,
+    calc(100% - var(--mode-cut)) 100%,
+    100% calc(100% - var(--mode-cut)),
+    100% var(--mode-cut)
+  );
+}
+.mode-chip > * { position: relative; z-index: 1; }
+.mode-chip:hover, .mode-chip:focus-visible {
+  color: var(--text);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .1), transparent 52%),
+    linear-gradient(135deg, rgba(255, 255, 255, .14), rgba(255, 255, 255, .05) 55%, rgba(255, 255, 255, .09));
+}
+.mode-chip:hover::before,
+.mode-chip:hover::after,
+.mode-chip:focus-visible::before,
+.mode-chip:focus-visible::after,
+.mode-chip.active::before,
+.mode-chip.active::after {
+  background: var(--edge-line-strong);
+}
+.mode-chip:active { transform: scale(.975); }
+.mode-chip.active {
+  color: var(--text);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .1), transparent 52%),
+    linear-gradient(135deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, .07) 55%, rgba(255, 255, 255, .13));
+  box-shadow: 0 18px 38px rgba(0, 0, 0, .46), 0 0 0 1px rgba(255, 255, 255, .06), inset 0 1px 0 rgba(255, 255, 255, .24);
+}
+.mode-chip:focus-visible {
+  outline: 0;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .55), inset 0 1px 0 rgba(255, 255, 255, .24);
+}
+.mode-chip .mode-icon {
+  display: grid;
+  place-items: center;
+  width: 25px;
+  height: 25px;
+  border: 1px solid rgba(255, 255, 255, .1);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, .06);
+  color: var(--muted);
+  transition: background .2s ease, border-color .2s ease, color .2s ease, box-shadow .2s ease;
+}
+.mode-chip .mode-icon svg { width: 17px; height: 17px; }
+.mode-chip.active .mode-icon {
+  border-color: rgba(255, 255, 255, .18);
+  background: rgba(255, 255, 255, .16);
+  color: #ffffff;
+  box-shadow: 0 0 18px rgba(255, 255, 255, .12);
+}
 .section-label {
   display: flex;
   align-items: center;
@@ -1443,27 +1649,6 @@ body.launching .search-panel {
     <span class="wordmark-sub">KS Warrior</span>
   </div>
 
-  <div class="top-actions">
-    <button class="top-action" id="btnTabs" type="button" aria-label="Tabs" title="Tabs">
-      <span id="tabsCount">1</span>
-    </button>
-    <button class="top-action" id="btnCustomize" type="button" aria-label="Customize" title="Customize">
-      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-        <path d="M3,17v2h6v-2L3,17zM3,5v2h10L13,5L3,5zM13,21v-2h8v-2h-8v-2h-2v6h2zM7,9v2L3,11v2h4v2h2L9,9L7,9zM21,13v-2L11,11v2h10zM15,9h2L17,7h4L21,5h-4L17,3h-2v6z"/>
-      </svg>
-    </button>
-    <button class="top-action" id="btnDownloads" type="button" aria-label="Downloads" title="Downloads">
-      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-        <path d="M19,9h-4V3H9v6H5l7,7 7,-7zM5,18v2h14v-2H5z"/>
-      </svg>
-    </button>
-    <button class="top-action" id="btnSettings" type="button" aria-label="Settings" title="Settings">
-      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-        <path d="M19.14,12.94c0.04,-0.3 0.06,-0.61 0.06,-0.94c0,-0.32 -0.02,-0.64 -0.07,-0.94l2.03,-1.58c0.18,-0.14 0.23,-0.41 0.12,-0.61l-1.92,-3.32c-0.12,-0.22 -0.37,-0.29 -0.59,-0.22l-2.39,0.96c-0.5,-0.38 -1.03,-0.7 -1.62,-0.94L14.4,2.81c-0.04,-0.24 -0.24,-0.41 -0.48,-0.41h-3.84c-0.24,0 -0.43,0.17 -0.47,0.41L9.25,5.35C8.66,5.59 8.12,5.92 7.63,6.29L5.24,5.33c-0.22,-0.08 -0.47,0 -0.59,0.22L2.74,8.87C2.62,9.08 2.66,9.34 2.86,9.48l2.03,1.58C4.84,11.36 4.8,11.69 4.8,12s0.02,0.64 0.07,0.94l-2.03,1.58c-0.18,0.14 -0.23,0.41 -0.12,0.61l1.92,3.32c0.12,0.22 0.37,0.29 0.59,0.22l2.39,-0.96c0.5,0.38 1.03,0.7 1.62,0.94l0.36,2.54c0.05,0.24 0.24,0.41 0.48,0.41h3.84c0.24,0 0.44,-0.17 0.47,-0.41l0.36,-2.54c0.59,-0.24 1.13,-0.56 1.62,-0.94l2.39,0.96c0.22,0.08 0.47,0 0.59,-0.22l1.92,-3.32c0.12,-0.22 0.07,-0.47 -0.12,-0.61L19.14,12.94zM12,15.6c-1.98,0 -3.6,-1.62 -3.6,-3.6s1.62,-3.6 3.6,-3.6s3.6,1.62 3.6,3.6S13.98,15.6 12,15.6z"/>
-      </svg>
-    </button>
-  </div>
-
   <header class="brand">
     <div class="logo" role="img" aria-label="KS Portal">
       <img src="logo.png" alt="KS Portal" width="176" height="88" fetchpriority="high" decoding="async">
@@ -1481,22 +1666,7 @@ body.launching .search-panel {
       <path d="M20 20l-3.2-3.2" stroke-linecap="round"/>
     </svg>
     <input id="q" type="text" inputmode="url" enterkeyhint="go" placeholder="Search or enter address" aria-label="Search or enter address" spellcheck="false" autocapitalize="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="searchList">
-    <div class="omni-actions" role="group" aria-label="Search options">
-      <button class="omni-action" id="btnAiMode" type="button" aria-pressed="false" aria-label="AI Mode" title="AI Mode">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M10.5 3.5l1.55 4.45L16.5 9.5l-4.45 1.55L10.5 15.5l-1.55-4.45L4.5 9.5l4.45-1.55L10.5 3.5z"/>
-          <path d="M18.2 14.2l.8 2.3 2.3.8-2.3.8-.8 2.3-.8-2.3-2.3-.8 2.3-.8.8-2.3z"/>
-        </svg>
-      </button>
-      <button class="omni-action" id="btnIncognito" type="button" aria-pressed="false" aria-label="Incognito" title="Incognito">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M4 11h16"/>
-          <path d="M6 11l1.2-3.6A2.8 2.8 0 0 1 9.85 5.5h4.3a2.8 2.8 0 0 1 2.65 1.9L18 11"/>
-          <circle cx="8" cy="15" r="2.5"/>
-          <circle cx="16" cy="15" r="2.5"/>
-          <path d="M10.5 15h3"/>
-        </svg>
-      </button>
+    <div class="omni-actions">
       <button class="omni-action" id="omniMic" type="button" aria-label="Voice search">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <rect x="9" y="3" width="6" height="11" rx="3"/>
