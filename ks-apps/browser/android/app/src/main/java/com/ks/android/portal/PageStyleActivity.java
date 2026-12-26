@@ -245,9 +245,9 @@ public class PageStyleActivity extends Activity {
         radiusValue.setText(getString(R.string.page_style_dp_value, radius));
         tileSizeValue.setText(getString(R.string.page_style_percent_value, tileSize));
 
-        int logoSize = Math.max(dp(24), Math.round(dp(64) * logoScale / 100f));
+        int logoSize = Math.max(dp(24), Math.round(dp(56) * logoScale / 100f));
         setViewSize(previewLogo, logoSize, logoSize);
-        int haloSize = logoSize + dp(20);
+        int haloSize = logoSize + dp(12);
         setViewSize(previewHalo, haloSize, haloSize);
 
         previewSearch.setBackground(makeCard(

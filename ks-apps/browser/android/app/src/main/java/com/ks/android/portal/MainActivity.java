@@ -532,6 +532,7 @@ public class MainActivity extends Activity {
             webView.evaluateJavascript(
                     "window.KSPortalRefreshBackground&&window.KSPortalRefreshBackground();"
                             + "window.KSPortalRefreshPopupStyle&&window.KSPortalRefreshPopupStyle();"
+                            + "window.KSPortalRefreshPageStyle&&window.KSPortalRefreshPageStyle();"
                             + "window.KSPortalRefreshTabs&&window.KSPortalRefreshTabs();"
                             + "window.KSPortalRefreshBookmarks&&window.KSPortalRefreshBookmarks();"
                             + "window.KSPortalRefreshRecents&&window.KSPortalRefreshRecents();"
@@ -1115,6 +1116,7 @@ public class MainActivity extends Activity {
                     current.evaluateJavascript(
                             "window.KSPortalRefreshBackground&&window.KSPortalRefreshBackground();"
                                     + "window.KSPortalRefreshPopupStyle&&window.KSPortalRefreshPopupStyle();"
+                                    + "window.KSPortalRefreshPageStyle&&window.KSPortalRefreshPageStyle();"
                                     + "window.KSPortalRefreshTabs&&window.KSPortalRefreshTabs();"
                                     + "window.KSPortalRefreshBookmarks&&window.KSPortalRefreshBookmarks();"
                                     + "window.KSPortalRefreshRecents&&window.KSPortalRefreshRecents();"
@@ -6656,6 +6658,14 @@ public class MainActivity extends Activity {
                 return "{}";
             }
             return DialogStyleStore.json(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public String getPageStyle() {
+            if (!allowed()) {
+                return "{}";
+            }
+            return PageStyleStore.json(MainActivity.this);
         }
 
         @JavascriptInterface

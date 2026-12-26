@@ -10,6 +10,7 @@ import android.widget.TextView;
 public class CustomizeActivity extends Activity {
     private TextView backgroundValue;
     private TextView toolbarValue;
+    private TextView pageStyleValue;
     private TextView dialogsValue;
 
     @Override
@@ -40,6 +41,13 @@ public class CustomizeActivity extends Activity {
                 startActivity(new Intent(CustomizeActivity.this, ToolbarActivity.class));
             }
         });
+        pageStyleValue = findViewById(R.id.customizePageStyleValue);
+        findViewById(R.id.customizePageStyle).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                startActivity(new Intent(CustomizeActivity.this, PageStyleActivity.class));
+            }
+        });
         dialogsValue = findViewById(R.id.customizeDialogsValue);
         findViewById(R.id.customizeDialogs).setOnClickListener(new View.OnClickListener() {
             @Override
@@ -66,6 +74,7 @@ public class CustomizeActivity extends Activity {
         super.onResume();
         backgroundValue.setText(BackgroundStore.summary(this));
         toolbarValue.setText(ToolbarSettingsStore.summary(this));
+        pageStyleValue.setText(PageStyleStore.summary(this));
         dialogsValue.setText(DialogStyleStore.summary(this));
         BackgroundManager.apply(this, BackgroundStore.TARGET_CUSTOMIZE);
     }
