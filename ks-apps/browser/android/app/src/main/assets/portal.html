@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="is-loading">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -101,6 +101,25 @@ body.has-background .bg::after {
   width: min(940px, 100%);
   margin: 0 auto;
   padding: calc(14px + env(safe-area-inset-top)) 18px calc(30px + env(safe-area-inset-bottom));
+  transition: opacity .5s var(--ease), transform .5s var(--ease);
+}
+html.is-loading, body.is-loading {
+  overflow: hidden;
+}
+body.is-loading .shell {
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(8px);
+  pointer-events: none;
+  animation: loadingShellFallback .001s linear 2.8s forwards;
+}
+@keyframes loadingShellFallback {
+  to {
+    visibility: visible;
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
+  }
 }
 .top-actions {
   position: absolute;
@@ -826,12 +845,7 @@ body.launching .recents {
   place-items: center;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   overflow: hidden;
-  background:
-    radial-gradient(70% 50% at 50% -10%, rgba(210, 210, 210, .20), transparent 64%),
-    radial-gradient(52% 42% at 102% 28%, rgba(155, 155, 155, .15), transparent 70%),
-    radial-gradient(58% 44% at -2% 66%, rgba(125, 125, 125, .13), transparent 70%),
-    radial-gradient(70% 48% at 50% 112%, rgba(105, 105, 105, .16), transparent 70%),
-    linear-gradient(180deg, #171717 0%, #0a0a0a 50%, #050505 100%);
+  background: transparent;
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
@@ -864,7 +878,7 @@ body.launching .recents {
   color: var(--text-color);
   width: min(7.3em, 100vw);
   height: 1em;
-  filter: drop-shadow(0 0 0.05em var(--shine-color));
+  filter: drop-shadow(0 0 0.05em var(--shine-color)) drop-shadow(0 0.08em 0.18em rgba(0, 0, 0, .55));
 }
 .loader .text {
   display: flex;
@@ -1044,7 +1058,7 @@ body.launching .recents {
 }
 </style>
 </head>
-<body>
+<body class="is-loading">
 <div class="loading-page" id="loadingPage" role="status" aria-live="polite" aria-label="Loading">
   <div class="loader" aria-hidden="true">
     <div class="text"><span>Loading</span></div>
@@ -2501,6 +2515,8 @@ body.launching .recents {
     }
     loadingPage.classList.add('done');
     loadingPage.setAttribute('aria-hidden', 'true');
+    document.documentElement.classList.remove('is-loading');
+    document.body.classList.remove('is-loading');
     document.body.removeAttribute('aria-busy');
     window.setTimeout(function () {
       if (loadingPage && loadingPage.parentNode) {
@@ -2521,6 +2537,9 @@ body.launching .recents {
       window.addEventListener('load', finishLoadingPage);
     }
     loadingMaxTimer = window.setTimeout(finishLoadingPage, 2600);
+  } else {
+    document.documentElement.classList.remove('is-loading');
+    document.body.classList.remove('is-loading');
   }
 
   window.addEventListener('pageshow', function () {
