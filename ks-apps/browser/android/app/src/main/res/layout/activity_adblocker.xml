@@ -44,7 +44,7 @@
         android:layout_height="0dp"
         android:layout_weight="1"
         android:clipToPadding="false"
-        android:padding="14dp">
+        android:padding="16dp">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -61,7 +61,7 @@
                 android:gravity="center_vertical"
                 android:minHeight="64dp"
                 android:orientation="horizontal"
-                android:padding="14dp">
+                android:padding="16dp">
 
                 <ImageView
                     android:layout_width="40dp"
@@ -116,7 +116,7 @@
                 android:gravity="center_vertical"
                 android:minHeight="64dp"
                 android:orientation="horizontal"
-                android:padding="14dp">
+                android:padding="16dp">
 
                 <ImageView
                     android:layout_width="40dp"
@@ -171,7 +171,7 @@
                 android:gravity="center_vertical"
                 android:minHeight="64dp"
                 android:orientation="horizontal"
-                android:padding="14dp">
+                android:padding="16dp">
 
                 <ImageView
                     android:layout_width="40dp"
@@ -316,7 +316,7 @@
                 android:gravity="center_vertical"
                 android:minHeight="58dp"
                 android:orientation="horizontal"
-                android:padding="14dp">
+                android:padding="16dp">
 
                 <ImageView
                     android:layout_width="28dp"
@@ -382,7 +382,7 @@
                 android:stateListAnimator="@null"
                 android:text="@string/adblocker_update"
                 android:textAllCaps="false"
-                android:textColor="#0B0B0B"
+                android:textColor="@color/ks_on_danger"
                 android:textSize="14sp"
                 android:textStyle="bold" />
 
@@ -418,7 +418,7 @@
                 android:gravity="center_vertical"
                 android:minHeight="64dp"
                 android:orientation="horizontal"
-                android:padding="14dp">
+                android:padding="16dp">
 
                 <ImageView
                     android:layout_width="40dp"
@@ -480,7 +480,7 @@
                 android:background="@drawable/bg_settings_row"
                 android:clickable="true"
                 android:focusable="true"
-                android:padding="14dp"
+                android:padding="16dp"
                 android:text="@string/adblocker_delete_lists"
                 android:textColor="@color/ks_danger"
                 android:textSize="13sp"

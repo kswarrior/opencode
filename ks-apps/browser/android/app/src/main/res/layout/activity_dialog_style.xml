@@ -44,9 +44,9 @@
         android:layout_height="0dp"
         android:layout_weight="1"
         android:clipToPadding="false"
-        android:paddingStart="14dp"
+        android:paddingStart="16dp"
         android:paddingTop="6dp"
-        android:paddingEnd="14dp"
+        android:paddingEnd="16dp"
         android:paddingBottom="24dp">
 
         <LinearLayout
@@ -111,7 +111,7 @@
 
                         <TextView
                             android:layout_width="0dp"
-                            android:layout_height="42dp"
+                            android:layout_height="48dp"
                             android:layout_weight="1"
                             android:background="@drawable/bg_secondary_button"
                             android:gravity="center"
@@ -122,13 +122,13 @@
 
                         <TextView
                             android:layout_width="0dp"
-                            android:layout_height="42dp"
+                            android:layout_height="48dp"
                             android:layout_marginStart="10dp"
                             android:layout_weight="1"
                             android:background="@drawable/bg_primary_button"
                             android:gravity="center"
                             android:text="@string/dialog_style_preview_action"
-                            android:textColor="#0B0B0B"
+                            android:textColor="@color/ks_on_danger"
                             android:textSize="13sp"
                             android:textStyle="bold" />
                     </LinearLayout>
@@ -150,7 +150,7 @@
                 android:layout_marginTop="20dp"
                 android:background="@drawable/bg_download_item"
                 android:orientation="vertical"
-                android:padding="14dp">
+                android:padding="16dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"

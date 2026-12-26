@@ -11,7 +11,7 @@
         android:id="@+id/dialogSheet"
         android:background="@drawable/bg_login_sheet"
         android:orientation="vertical"
-        android:padding="18dp">
+        android:padding="20dp">
 
         <TextView
             android:id="@+id/permissionTitle"
@@ -62,7 +62,7 @@
                 android:stateListAnimator="@null"
                 android:text="@string/dialog_save"
                 android:textAllCaps="false"
-                android:textColor="#0B0B0B"
+                android:textColor="@color/ks_on_danger"
                 android:textSize="13sp"
                 android:textStyle="bold" />
         </LinearLayout>
