@@ -5766,11 +5766,18 @@ public class MainActivity extends Activity {
                     json.put("image", image);
                 } else {
                     json.put("type", "default");
-                    json.put("index", 0);
+                    json.put("index", BackgroundStore.DEFAULT_INDEX);
                 }
             } else {
+                int index = BackgroundStore.defaultIndex(value);
                 json.put("type", "default");
-                json.put("index", BackgroundStore.defaultIndex(value));
+                json.put("index", index);
+                if (BackgroundStore.isBitmapDefault(index)) {
+                    String image = BackgroundManager.defaultDataUrl(this, index);
+                    if (image != null) {
+                        json.put("image", image);
+                    }
+                }
             }
         } catch (JSONException ignored) {
         }

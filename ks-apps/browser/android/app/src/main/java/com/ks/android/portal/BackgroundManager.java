@@ -21,6 +21,8 @@ final class BackgroundManager {
 
     private static String webCacheKey = "";
     private static String webCacheData = null;
+    private static String defaultWebKey = "";
+    private static String defaultWebData = null;
     private static String screenCacheKey = "";
     private static Bitmap screenCacheBitmap = null;
 
@@ -67,12 +69,20 @@ final class BackgroundManager {
             image.setImageBitmap(bitmap);
             layer = image;
         } else {
-            View solid = new View(activity);
-            int drawable = BackgroundStore.isCustom(value)
-                    ? BackgroundStore.defaultDrawable(0)
-                    : BackgroundStore.defaultDrawable(BackgroundStore.defaultIndex(value));
-            solid.setBackgroundResource(drawable);
-            layer = solid;
+            int index = BackgroundStore.isCustom(value)
+                    ? BackgroundStore.DEFAULT_INDEX
+                    : BackgroundStore.defaultIndex(value);
+            int drawable = BackgroundStore.defaultDrawable(index);
+            if (BackgroundStore.isBitmapDefault(index)) {
+                ImageView image = new ImageView(activity);
+                image.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                image.setImageResource(drawable);
+                layer = image;
+            } else {
+                View solid = new View(activity);
+                solid.setBackgroundResource(drawable);
+                layer = solid;
+            }
         }
         layer.setTag(LAYER_TAG);
         content.addView(layer, 0,
@@ -111,6 +121,28 @@ final class BackgroundManager {
         return bitmap;
     }
 
+    static String defaultDataUrl(Context context, int index) {
+        if (!BackgroundStore.isBitmapDefault(index)) {
+            return null;
+        }
+        int resId = BackgroundStore.defaultDrawable(index);
+        String key = "res:" + resId;
+        if (key.equals(defaultWebKey)) {
+            return defaultWebData;
+        }
+        Bitmap bitmap = BitmapFactory.decodeResource(context.getResources(), resId);
+        if (bitmap == null) {
+            return null;
+        }
+        String data = encodeDataUrl(bitmap);
+        if (data == null) {
+            return null;
+        }
+        defaultWebKey = key;
+        defaultWebData = data;
+        return data;
+    }
+
     static String customDataUrl(Context context, String fileName) {
         File file = BackgroundStore.customFile(context, fileName);
         if (file == null || !file.isFile()) {
@@ -124,14 +156,21 @@ final class BackgroundManager {
         if (bitmap == null) {
             return null;
         }
-        ByteArrayOutputStream stream = new ByteArrayOutputStream();
-        bitmap.compress(Bitmap.CompressFormat.JPEG, 84, stream);
-        bitmap.recycle();
-        String data = "data:image/jpeg;base64,"
-                + Base64.encodeToString(stream.toByteArray(), Base64.NO_WRAP);
+        String data = encodeDataUrl(bitmap);
+        if (data == null) {
+            return null;
+        }
         webCacheKey = key;
         webCacheData = data;
         return data;
+    }
+
+    private static String encodeDataUrl(Bitmap bitmap) {
+        ByteArrayOutputStream stream = new ByteArrayOutputStream();
+        bitmap.compress(Bitmap.CompressFormat.JPEG, 84, stream);
+        bitmap.recycle();
+        return "data:image/jpeg;base64,"
+                + Base64.encodeToString(stream.toByteArray(), Base64.NO_WRAP);
     }
 
     private static Bitmap decode(File file, int maxSize) {

@@ -2936,10 +2936,14 @@ body.launching .search-panel {
     if (info && info.type === 'custom' && info.image) {
       css = overlay + ', url("' + info.image + '") center / cover no-repeat fixed';
       custom = true;
-    } else if (info && info.type === 'default' && info.index > 0
-        && DEFAULT_BACKGROUNDS[info.index]) {
-      css = overlay + ', ' + DEFAULT_BACKGROUNDS[info.index];
-      custom = true;
+    } else if (info && info.type === 'default' && info.index > 0) {
+      if (info.image) {
+        css = overlay + ', url("' + info.image + '") center / cover no-repeat fixed';
+        custom = true;
+      } else if (DEFAULT_BACKGROUNDS[info.index]) {
+        css = overlay + ', ' + DEFAULT_BACKGROUNDS[info.index];
+        custom = true;
+      }
     } else if (dim > 0) {
       css = overlay;
     }
