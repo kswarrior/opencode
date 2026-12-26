@@ -260,33 +260,35 @@ body.is-loading .shell {
   appearance: none;
 }
 .omni input::placeholder { color: var(--dim); }
-.omni button {
+.omni-actions {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.omni-action {
   flex: 0 0 auto;
   display: grid;
   place-items: center;
-  width: 46px;
-  height: 42px;
+  width: 38px;
+  height: 38px;
   padding: 0;
   border: 0;
-  border-radius: 11px;
-  background: linear-gradient(180deg, #f7f7f7, #dedede);
-  color: #0b0b0b;
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted);
   cursor: pointer;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, .28), inset 0 1px 0 rgba(255, 255, 255, .85);
+  box-shadow: none;
   -webkit-tap-highlight-color: transparent;
-  transition: transform .2s var(--ease), background .2s ease, box-shadow .2s ease;
+  transition: background .18s ease, color .18s ease, transform .18s ease;
 }
-.omni button .go-plane {
-  display: block;
-  font-family: "Segoe UI Symbol", "Noto Sans Symbols 2", sans-serif;
-  font-size: 20px;
-  line-height: 1;
-  transform: translateX(1px);
-  transition: transform .25s var(--ease);
+.omni-action svg { display: block; width: 20px; height: 20px; }
+.omni-action:hover,
+.omni-action:focus-visible {
+  background: rgba(255, 255, 255, .08);
+  color: var(--text);
 }
-.omni button:hover { background: linear-gradient(180deg, #ffffff, #e9e9e9); }
-.omni button:hover .go-plane { transform: translateX(2px) translateY(-1px); }
-.omni button:active { transform: scale(.93); box-shadow: 0 3px 10px rgba(0, 0, 0, .24); }
+.omni-action:active { transform: scale(.93); }
 .mode-row {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -720,6 +722,64 @@ body.is-loading .shell {
   color: #1b0505;
 }
 .modal-btn:active { transform: scale(.98); }
+.qr-card {
+  width: min(360px, 100%);
+  padding: 16px;
+}
+.qr-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.qr-head h2 { margin: 0; }
+.qr-close {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, .14);
+  border-radius: 0;
+  background: rgba(255, 255, 255, .06);
+  color: var(--text);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+.qr-view {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 1 / 1;
+  background: #000;
+}
+.qr-view video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.qr-frame {
+  position: absolute;
+  inset: 16%;
+  border: 2px solid rgba(255, 255, 255, .82);
+  box-shadow: 0 0 0 999px rgba(0, 0, 0, .26);
+  pointer-events: none;
+}
+.qr-status {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  margin: 0;
+  padding: 8px 10px;
+  background: rgba(0, 0, 0, .58);
+  color: #fff;
+  font-size: 12px;
+  line-height: 1.35;
+  text-align: center;
+}
 .item-sheet-head {
   display: flex;
   align-items: center;
@@ -1418,9 +1478,27 @@ body.launching .search-panel {
       <path d="M20 20l-3.2-3.2" stroke-linecap="round"/>
     </svg>
     <input id="q" type="text" inputmode="url" enterkeyhint="go" placeholder="Search or enter address" aria-label="Search or enter address" spellcheck="false" autocapitalize="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="searchList">
-    <button type="submit" aria-label="Go">
-      <span class="go-plane" aria-hidden="true">✈︎</span>
-    </button>
+    <div class="omni-actions">
+      <button class="omni-action" id="omniMic" type="button" aria-label="Voice search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="9" y="3" width="6" height="11" rx="3"/>
+          <path d="M5.5 11a6.5 6.5 0 0 0 13 0"/>
+          <path d="M12 17.5V21"/>
+        </svg>
+      </button>
+      <button class="omni-action" id="omniQr" type="button" aria-label="Scan QR code">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3.5" y="3.5" width="6" height="6" rx="1"/>
+          <rect x="14.5" y="3.5" width="6" height="6" rx="1"/>
+          <rect x="3.5" y="14.5" width="6" height="6" rx="1"/>
+          <path d="M14.5 14.5h2.5v2.5h-2.5z"/>
+          <path d="M20.5 14.5v1"/>
+          <path d="M20.5 18.5v2h-2"/>
+          <path d="M14.5 20.5h1"/>
+          <path d="M6.5 6.5h.01M17.5 6.5h.01M6.5 17.5h.01"/>
+        </svg>
+      </button>
+    </div>
   </form>
 
   <div class="search-scrim" id="searchScrim" aria-hidden="true"></div>
@@ -1550,6 +1628,21 @@ body.launching .search-panel {
     <div class="item-sheet-actions" id="itemSheetActions"></div>
   </div>
 </div>
+
+<div class="modal-scrim" id="qrScanner" aria-hidden="true">
+  <div class="modal-card qr-card" role="dialog" aria-modal="true" aria-labelledby="qrTitle">
+    <div class="qr-head">
+      <h2 id="qrTitle">Scan QR code</h2>
+      <button class="qr-close" id="qrClose" type="button" aria-label="Close QR scanner">✕</button>
+    </div>
+    <div class="qr-view">
+      <video id="qrVideo" playsinline muted></video>
+      <div class="qr-frame" aria-hidden="true"></div>
+      <p class="qr-status" id="qrStatus">Point your camera at a QR code</p>
+    </div>
+  </div>
+</div>
+<script src="jsQR.min.js"></script>
 <script>
 (function () {
   var form = document.getElementById('omni');
@@ -1662,7 +1755,13 @@ body.launching .search-panel {
       closeSearch: 'Close search', searchFor: 'Search for "%s"',
       askAIFor: 'Ask AI "%s"', openUrl: 'Open %s',
       relatedSites: 'RELATED SITES',
-      searchPrompt: 'Search the web or type a web address'
+      searchPrompt: 'Search the web or type a web address',
+      voiceSearch: 'Voice search', scanQr: 'Scan QR code',
+      qrTitle: 'Scan QR code', qrClose: 'Close QR scanner',
+      qrStarting: 'Starting camera…',
+      qrPoint: 'Point your camera at a QR code',
+      qrUnavailable: 'Camera or QR scanner is not available',
+      qrFailed: 'Could not open the camera'
     },
     es: {
       placeholder: 'Buscar o escribir dirección', askAI: 'Preguntar a la IA',
@@ -1833,8 +1932,21 @@ body.launching .search-panel {
         button.setAttribute('title', t(actions[id]));
       }
     }
-    var goButton = document.querySelector('.omni button[type="submit"]');
-    if (goButton) goButton.setAttribute('aria-label', t('go'));
+    var micLabel = document.getElementById('omniMic');
+    if (micLabel) {
+      micLabel.setAttribute('aria-label', t('voiceSearch'));
+      micLabel.setAttribute('title', t('voiceSearch'));
+    }
+    var qrLabel = document.getElementById('omniQr');
+    if (qrLabel) {
+      qrLabel.setAttribute('aria-label', t('scanQr'));
+      qrLabel.setAttribute('title', t('scanQr'));
+    }
+    var qrTitleLabel = document.getElementById('qrTitle');
+    if (qrTitleLabel) qrTitleLabel.textContent = t('qrTitle');
+    var qrCloseLabel = document.getElementById('qrClose');
+    if (qrCloseLabel) qrCloseLabel.setAttribute('aria-label', t('qrClose'));
+    if (qrStatus && !qrStream) qrStatus.textContent = t('qrPoint');
     bookmarkTitle.textContent = t('addBookmark');
     bookmarkSave.textContent = t('add');
     var cancelButton = document.getElementById('bookmarkCancel');
