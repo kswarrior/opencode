@@ -4,21 +4,26 @@ import android.app.Activity;
 import android.app.Application;
 import android.content.Context;
 import android.content.res.ColorStateList;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.ColorFilter;
+import android.graphics.Paint;
+import android.graphics.PixelFormat;
+import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
-import android.graphics.drawable.LayerDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.graphics.drawable.StateListDrawable;
 import android.os.Build;
 import android.os.Bundle;
 import android.util.AttributeSet;
 import android.util.StateSet;
-import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
+
+import java.lang.reflect.Constructor;
 
 final class InnerPageStyler {
     static final int KIND_TABS_GROUP_ICON = -1;
@@ -408,10 +413,66 @@ final class InnerPageStyler {
         GradientDrawable highlight = new GradientDrawable();
         highlight.setShape(GradientDrawable.RECTANGLE);
         highlight.setColor(scaleAlpha(COLOR_HEADER_HIGHLIGHT, style.opacity));
-        LayerDrawable layers = new LayerDrawable(new Drawable[]{base, highlight});
-        layers.setLayerHeight(1, strokePx(context, 1f));
-        layers.setLayerGravity(1, Gravity.TOP);
-        return layers;
+        return new HeaderDrawable(base,
+                scaleAlpha(COLOR_HEADER_HIGHLIGHT, style.opacity),
+                strokePx(context, 1f));
+    }
+
+    private static final class HeaderDrawable extends Drawable {
+        private final GradientDrawable base;
+        private final Paint highlightPaint = new Paint();
+        private final int highlightColor;
+        private final int highlightHeight;
+        private int alpha = 255;
+
+        HeaderDrawable(GradientDrawable base, int highlightColor, int highlightHeight) {
+            this.base = base;
+            this.highlightColor = highlightColor;
+            this.highlightHeight = highlightHeight;
+            highlightPaint.setStyle(Paint.Style.FILL);
+            highlightPaint.setColor(highlightColor);
+        }
+
+        @Override
+        public void draw(Canvas canvas) {
+            Rect bounds = getBounds();
+            base.setBounds(bounds);
+            base.draw(canvas);
+            if (highlightHeight > 0 && Color.alpha(highlightColor) > 0) {
+                int bottom = Math.min(bounds.bottom, bounds.top + highlightHeight);
+                if (bottom > bounds.top) {
+                    canvas.drawRect(bounds.left, bounds.top, bounds.right, bottom,
+                            highlightPaint);
+                }
+            }
+        }
+
+        @Override
+        protected void onBoundsChange(Rect bounds) {
+            super.onBoundsChange(bounds);
+            base.setBounds(bounds);
+        }
+
+        @Override
+        public void setAlpha(int alpha) {
+            if (this.alpha == alpha) {
+                return;
+            }
+            this.alpha = alpha;
+            base.setAlpha(alpha);
+            highlightPaint.setAlpha(Color.alpha(highlightColor) * alpha / 255);
+        }
+
+        @Override
+        public void setColorFilter(ColorFilter colorFilter) {
+            base.setColorFilter(colorFilter);
+            highlightPaint.setColorFilter(colorFilter);
+        }
+
+        @Override
+        public int getOpacity() {
+            return PixelFormat.TRANSLUCENT;
+        }
     }
 
     private static Drawable buildPrimaryButton(Context context, Style style) {
@@ -565,7 +626,26 @@ final class InnerPageStyler {
             if (Build.VERSION.SDK_INT >= 29) {
                 return inflater.createView(context, name, prefix, attrs);
             }
-            return inflater.createView(name, prefix, attrs);
+            return createLegacyView(context, name, prefix, attrs);
+        }
+
+        private View createLegacyView(Context context, String name, String prefix,
+                                      AttributeSet attrs) throws ClassNotFoundException {
+            String className = prefix != null ? prefix + name : name;
+            ClassLoader loader = context.getClassLoader();
+            if (loader == null) {
+                loader = inflater.getContext().getClassLoader();
+            }
+            Class<? extends View> clazz = Class.forName(className, false, loader)
+                    .asSubclass(View.class);
+            try {
+                Constructor<? extends View> constructor = clazz.getConstructor(
+                        Context.class, AttributeSet.class);
+                constructor.setAccessible(true);
+                return constructor.newInstance(context, attrs);
+            } catch (Exception e) {
+                throw new RuntimeException("Unable to inflate " + className, e);
+            }
         }
     }
 }
