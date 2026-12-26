@@ -300,6 +300,7 @@ body.is-loading .shell {
   animation: rise .55s .1s var(--ease) both;
 }
 .mode-chip {
+  --mode-end-size: calc(var(--page-radius, 15px) * 2.5);
   position: relative;
   display: flex;
   align-items: center;
@@ -344,10 +345,10 @@ body.is-loading .shell {
   mask-composite: exclude;
 }
 .mode-chip::before {
-  clip-path: inset(0 calc(100% - var(--page-radius, 15px)) 0 0);
+  clip-path: inset(0 calc(100% - var(--mode-end-size)) 0 0);
 }
 .mode-chip::after {
-  clip-path: inset(0 0 0 calc(100% - var(--page-radius, 15px)));
+  clip-path: inset(0 0 0 calc(100% - var(--mode-end-size)));
 }
 .mode-chip > * { position: relative; z-index: 1; }
 .mode-chip:hover, .mode-chip:focus-visible {
