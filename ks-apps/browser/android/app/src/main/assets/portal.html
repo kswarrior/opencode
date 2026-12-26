@@ -1982,6 +1982,17 @@ body.launching .search-panel {
     } catch (error) {}
   }
 
+  function syncSearchFeatures() {
+    if (searchChipAi) {
+      searchChipAi.classList.toggle('active', aiMode);
+      searchChipAi.setAttribute('aria-pressed', aiMode ? 'true' : 'false');
+    }
+    if (searchChipIncognito) {
+      searchChipIncognito.classList.toggle('active', incognito);
+      searchChipIncognito.setAttribute('aria-pressed', incognito ? 'true' : 'false');
+    }
+  }
+
   function updateModeUi() {
     aiButton.classList.toggle('active', aiMode);
     aiButton.setAttribute('aria-pressed', aiMode ? 'true' : 'false');
@@ -1989,6 +2000,7 @@ body.launching .search-panel {
     incognitoButton.setAttribute('aria-pressed', incognito ? 'true' : 'false');
     input.placeholder = aiMode ? t('askAI')
       : (incognito ? t('privatePlaceholder') : t('placeholder'));
+    syncSearchFeatures();
   }
 
   function restoreModes() {
