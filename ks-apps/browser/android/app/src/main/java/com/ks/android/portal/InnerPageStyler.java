@@ -7,6 +7,7 @@ import android.content.res.ColorStateList;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.ColorFilter;
+import android.graphics.Outline;
 import android.graphics.Paint;
 import android.graphics.PixelFormat;
 import android.graphics.Rect;
@@ -435,7 +436,7 @@ final class InnerPageStyler {
             Rect bounds = getBounds();
             base.setBounds(bounds);
             base.draw(canvas);
-            if (highlightHeight > 0 && Color.alpha(highlightColor) > 0) {
+            if (highlightHeight > 0 && highlightPaint.getAlpha() > 0) {
                 int bottom = Math.min(bounds.bottom, bounds.top + highlightHeight);
                 if (bottom > bounds.top) {
                     canvas.drawRect(bounds.left, bounds.top, bounds.right, bottom,
@@ -448,6 +449,11 @@ final class InnerPageStyler {
         protected void onBoundsChange(Rect bounds) {
             super.onBoundsChange(bounds);
             base.setBounds(bounds);
+        }
+
+        @Override
+        public int getAlpha() {
+            return alpha;
         }
 
         @Override
@@ -464,6 +470,12 @@ final class InnerPageStyler {
         public void setColorFilter(ColorFilter colorFilter) {
             base.setColorFilter(colorFilter);
             highlightPaint.setColorFilter(colorFilter);
+        }
+
+        @Override
+        public void getOutline(Outline outline) {
+            base.setBounds(getBounds());
+            base.getOutline(outline);
         }
 
         @Override
