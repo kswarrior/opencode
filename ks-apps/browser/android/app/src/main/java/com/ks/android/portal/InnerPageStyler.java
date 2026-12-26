@@ -635,26 +635,7 @@ final class InnerPageStyler {
             if (Build.VERSION.SDK_INT >= 29) {
                 return inflater.createView(context, name, prefix, attrs);
             }
-            return createLegacyView(context, name, prefix, attrs);
-        }
-
-        private View createLegacyView(Context context, String name, String prefix,
-                                      AttributeSet attrs) throws ClassNotFoundException {
-            String className = prefix != null ? prefix + name : name;
-            ClassLoader loader = context.getClassLoader();
-            if (loader == null) {
-                loader = inflater.getContext().getClassLoader();
-            }
-            Class<? extends View> clazz = Class.forName(className, false, loader)
-                    .asSubclass(View.class);
-            try {
-                Constructor<? extends View> constructor = clazz.getConstructor(
-                        Context.class, AttributeSet.class);
-                constructor.setAccessible(true);
-                return constructor.newInstance(context, attrs);
-            } catch (Exception e) {
-                throw new RuntimeException("Unable to inflate " + className, e);
-            }
+            return inflater.createView(name, prefix, attrs);
         }
     }
 }
