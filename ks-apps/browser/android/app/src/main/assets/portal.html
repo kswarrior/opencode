@@ -3237,19 +3237,18 @@ body.launching .search-panel {
 
   form.addEventListener('click', function (event) {
     var target = event.target;
-    while (target && target !== form) {
-      if (target.tagName === 'BUTTON') {
-        if (searchOpen || target.type === 'submit') return;
-        break;
-      }
-      target = target.parentNode;
+    var node = target;
+    while (node && node !== form) {
+      if (node.tagName === 'BUTTON') return;
+      node = node.parentNode;
     }
     if (searchOpen) {
-      event.preventDefault();
-      focusSearchInput();
+      if (target !== input) {
+        event.preventDefault();
+        focusSearchInput();
+      }
       return;
     }
-    if (target && target.tagName === 'BUTTON') return;
     openSearchMode();
     focusSearchInput();
   });
