@@ -911,7 +911,7 @@ public class MainActivity extends Activity {
     @SuppressLint("SetJavaScriptEnabled")
     private WebView createWebView(final BrowserTab tab) {
         WebView view = new WebView(this);
-        view.setBackgroundColor(0xFF070707);
+        view.setBackgroundColor(0xFF08090B);
 
         WebSettings settings = view.getSettings();
         settings.setJavaScriptEnabled(true);
@@ -3287,44 +3287,65 @@ public class MainActivity extends Activity {
         LinearLayout panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
         panel.setGravity(Gravity.CENTER);
-        panel.setBackgroundColor(Color.parseColor("#0B0F17"));
-        int pad = dp(28);
+        panel.setBackgroundColor(0xFF08090B);
+        int pad = dp(24);
         panel.setPadding(pad, pad, pad, pad);
+
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setGravity(Gravity.CENTER);
+        int screenWidth = getResources().getDisplayMetrics().widthPixels;
+        int contentWidth = Math.min(screenWidth - dp(48), dp(480));
+        panel.addView(content, new LinearLayout.LayoutParams(
+                Math.max(dp(200), contentWidth), ViewGroup.LayoutParams.WRAP_CONTENT));
 
         TextView brand = new TextView(this);
         brand.setText(R.string.error_page_brand);
-        brand.setTextColor(Color.parseColor("#7C5CFF"));
-        brand.setTextSize(13);
+        brand.setTextColor(0xFFA1A1AA);
+        brand.setTextSize(11);
+        brand.setLetterSpacing(0.14f);
         brand.setGravity(Gravity.CENTER);
-        panel.addView(brand);
+        content.addView(brand);
 
         TextView title = new TextView(this);
         title.setText(R.string.error_page_title);
-        title.setTextColor(Color.parseColor("#F2F4F8"));
-        title.setTextSize(24);
+        title.setTextColor(0xFFF5F5F5);
+        title.setTextSize(25);
+        title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         title.setGravity(Gravity.CENTER);
-        title.setPadding(0, dp(10), 0, 0);
-        panel.addView(title);
+        title.setPadding(0, dp(12), 0, 0);
+        content.addView(title);
 
         TextView detail = new TextView(this);
         detail.setText(TextUtils.isEmpty(description)
                 ? getString(R.string.error_page_network) : description);
-        detail.setTextColor(Color.parseColor("#A8AFBF"));
+        detail.setTextColor(0xFFA1A1AA);
         detail.setTextSize(14);
+        detail.setLineSpacing(0, 1.2f);
         detail.setGravity(Gravity.CENTER);
-        detail.setPadding(0, dp(8), 0, 0);
-        panel.addView(detail);
+        detail.setPadding(0, dp(10), 0, 0);
+        content.addView(detail);
 
         TextView address = new TextView(this);
         address.setText(failingUrl);
-        address.setTextColor(Color.parseColor("#6F7688"));
+        address.setTextColor(0xFFA1A1AA);
         address.setTextSize(12);
         address.setGravity(Gravity.CENTER);
-        address.setPadding(0, dp(18), 0, dp(18));
-        panel.addView(address);
+        address.setEllipsize(TextUtils.TruncateAt.MIDDLE);
+        address.setMaxLines(2);
+        address.setPadding(0, dp(16), 0, dp(4));
+        content.addView(address);
 
         Button retry = new Button(this);
         retry.setText(R.string.error_page_retry);
+        retry.setAllCaps(false);
+        retry.setTextSize(14);
+        retry.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        retry.setBackgroundResource(R.drawable.bg_primary_button);
+        retry.setTextColor(0xFF08090B);
+        retry.setMinHeight(0);
+        retry.setMinimumHeight(0);
+        retry.setStateListAnimator(null);
         retry.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -3337,11 +3358,22 @@ public class MainActivity extends Activity {
                 }
             }
         });
-        panel.addView(retry);
+        LinearLayout.LayoutParams primaryParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(50));
+        primaryParams.topMargin = dp(20);
+        content.addView(retry, primaryParams);
 
         if (canInsecure) {
             Button loadInsecure = new Button(this);
             loadInsecure.setText(R.string.error_page_load_insecure);
+            loadInsecure.setAllCaps(false);
+            loadInsecure.setTextSize(14);
+            loadInsecure.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+            loadInsecure.setBackgroundResource(R.drawable.bg_secondary_button);
+            loadInsecure.setTextColor(0xFFF5F5F5);
+            loadInsecure.setMinHeight(0);
+            loadInsecure.setMinimumHeight(0);
+            loadInsecure.setStateListAnimator(null);
             loadInsecure.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
@@ -3357,11 +3389,22 @@ public class MainActivity extends Activity {
                     }
                 }
             });
-            panel.addView(loadInsecure);
+            LinearLayout.LayoutParams secondaryParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, dp(50));
+            secondaryParams.topMargin = dp(10);
+            content.addView(loadInsecure, secondaryParams);
         }
 
         Button back = new Button(this);
         back.setText(R.string.error_page_back);
+        back.setAllCaps(false);
+        back.setTextSize(14);
+        back.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        back.setBackgroundResource(R.drawable.bg_secondary_button);
+        back.setTextColor(0xFFF5F5F5);
+        back.setMinHeight(0);
+        back.setMinimumHeight(0);
+        back.setStateListAnimator(null);
         back.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -3373,7 +3416,10 @@ public class MainActivity extends Activity {
                 }
             }
         });
-        panel.addView(back);
+        LinearLayout.LayoutParams backParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(50));
+        backParams.topMargin = dp(10);
+        content.addView(back, backParams);
 
         errorOverlays.put(view, panel);
         webContainer.addView(panel, new FrameLayout.LayoutParams(
@@ -3490,8 +3536,30 @@ public class MainActivity extends Activity {
             suggestionPopup.setAnchorView(urlBar);
             suggestionPopup.setInputMethodMode(ListPopupWindow.INPUT_METHOD_NOT_NEEDED);
             suggestionPopup.setModal(false);
-            suggestionAdapter = new ArrayAdapter<String>(this,
-                    android.R.layout.simple_list_item_1);
+            suggestionPopup.setBackgroundDrawable(getResources().getDrawable(R.drawable.bg_menu_glass));
+            suggestionPopup.setVerticalOffset(dp(6));
+            suggestionAdapter = new ArrayAdapter<String>(this, 0) {
+                @Override
+                public View getView(int position, View convertView, ViewGroup parent) {
+                    TextView row;
+                    if (convertView instanceof TextView) {
+                        row = (TextView) convertView;
+                    } else {
+                        row = new TextView(MainActivity.this);
+                        row.setLayoutParams(new android.widget.AbsListView.LayoutParams(
+                                ViewGroup.LayoutParams.MATCH_PARENT, dp(48)));
+                        row.setGravity(Gravity.CENTER_VERTICAL);
+                        row.setPadding(dp(14), 0, dp(14), 0);
+                        row.setSingleLine(true);
+                        row.setEllipsize(TextUtils.TruncateAt.END);
+                        row.setTextSize(14);
+                        row.setTextColor(0xFFF5F5F5);
+                        row.setBackgroundResource(R.drawable.bg_menu_item);
+                    }
+                    row.setText(getItem(position));
+                    return row;
+                }
+            };
             suggestionPopup.setAdapter(suggestionAdapter);
             suggestionPopup.setOnItemClickListener(
                     new android.widget.AdapterView.OnItemClickListener() {
@@ -4721,7 +4789,7 @@ public class MainActivity extends Activity {
                 + "||document.body;if(!src){return;}"
                 + "var wrap=document.createElement('div');wrap.id='ks-reader';"
                 + "wrap.style.cssText='position:fixed;inset:0;z-index:2147483647;"
-                + "background:#0B0F17;color:#E8ECF6;overflow:auto;padding:28px 22px 60px;"
+                + "background:#08090B;color:#F5F5F5;overflow:auto;padding:28px 22px 60px;"
                 + "letter-spacing:" + readerSpacing + ";"
                 + "font:18px/" + readerLine + " " + readerFont + ";';"
                 + "var bar=document.createElement('div');"
@@ -4730,11 +4798,11 @@ public class MainActivity extends Activity {
                 + "var title=document.createElement('div');"
                 + "title.textContent=document.title||'';"
                 + "title.style.cssText='flex:1;font-size:13px;letter-spacing:.08em;"
-                + "text-transform:uppercase;color:#8C93A6;overflow:hidden;"
+                + "text-transform:uppercase;color:#A1A1AA;overflow:hidden;"
                 + "text-overflow:ellipsis;white-space:nowrap;';"
                 + "bar.appendChild(title);"
                 + "function btn(t,fn){var b=document.createElement('button');b.textContent=t;"
-                + "b.style.cssText='background:#181E2A;color:#E8ECF6;border:1px solid #2A3242;"
+                + "b.style.cssText='background:#191B20;color:#F5F5F5;border:1px solid #292B30;"
                 + "border-radius:10px;padding:8px 12px;font-size:14px;';"
                 + "b.onclick=fn;bar.appendChild(b);return b;}"
                 + "btn('A-',function(){var n=parseInt(wrap.dataset.size||'18',10);"
@@ -4742,8 +4810,8 @@ public class MainActivity extends Activity {
                 + "btn('A+',function(){var n=parseInt(wrap.dataset.size||'18',10);"
                 + "n=Math.min(30,n+2);wrap.dataset.size=n;wrap.style.fontSize=n+'px';});"
                 + "btn('Light',function(){var dark=wrap.dataset.light!=='1';"
-                + "wrap.dataset.light=dark?'1':'0';wrap.style.background=dark?'#FAFAF7':'#0B0F17';"
-                + "wrap.style.color=dark?'#16181D':'#E8ECF6';});"
+                + "wrap.dataset.light=dark?'1':'0';wrap.style.background=dark?'#F5F5F5':'#08090B';"
+                + "wrap.style.color=dark?'#08090B':'#F5F5F5';});"
                 + "btn('Close',function(){wrap.remove();window.__ksReader=null;});"
                 + "var body=document.createElement('div');body.style.maxWidth='" + readerWidth + "px';"
                 + "body.style.margin='0 auto';"

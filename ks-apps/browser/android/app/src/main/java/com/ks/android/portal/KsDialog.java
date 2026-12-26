@@ -636,7 +636,11 @@ final class KsDialog {
         sheet.dialog.show();
         DialogStyle.apply(sheet.dialog.getContext(), sheet.dialog);
 
-        final int max = dp(sheet.dialog.getContext(), 320);
+        final android.util.DisplayMetrics metrics = sheet.dialog.getContext()
+                .getResources().getDisplayMetrics();
+        final int max = Math.max(dp(sheet.dialog.getContext(), 220),
+                Math.min(dp(sheet.dialog.getContext(), 420),
+                        Math.round(metrics.heightPixels * 0.46f)));
         sheet.scroll.post(new Runnable() {
             @Override
             public void run() {
