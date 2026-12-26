@@ -848,7 +848,7 @@ body.launching .recents {
   to { opacity: 0; visibility: hidden; pointer-events: none; }
 }
 .loader {
-  --main-size: clamp(38px, 12vw, 64px);
+  --main-size: 4em;
   --text-color: #ffffff;
   --shine-color: #ffffff40;
   --shadow-color: #aaaaaa;
@@ -858,7 +858,7 @@ body.launching .recents {
   overflow: hidden;
   user-select: none;
   position: relative;
-  font-size: var(--main-size);
+  font-size: clamp(38px, 12vw, 64px);
   font-weight: 900;
   text-transform: uppercase;
   color: var(--text-color);
