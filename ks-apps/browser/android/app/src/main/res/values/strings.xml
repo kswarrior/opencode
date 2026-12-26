@@ -1434,4 +1434,5 @@ Remote debugging is only active while this toggle is on. Turn it off when you ar
     <string name="storage_backup_restore_failed">Could not restore backup</string>
     <string name="storage_backup_invalid">This is not a valid KS Portal backup</string>
     <string name="storage_backup_safety_failed">Could not save a safety copy; restore cancelled</string>
+    <string name="ks_font_family_sans" translatable="false">sans</string>
 </resources>

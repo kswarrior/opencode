@@ -594,9 +594,6 @@ final class InnerPageStyler {
         }
 
         private View createTaggedView(Context context, String name, AttributeSet attrs) {
-            if (Build.VERSION.SDK_INT < 29) {
-                return null; // TEMP TEST
-            }
             if (context == null || name == null || attrs == null) {
                 return null;
             }
