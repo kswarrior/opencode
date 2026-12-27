@@ -107,8 +107,7 @@ import org.json.JSONObject;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.Locale;
+import java.util.Iterator;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
@@ -246,7 +245,7 @@ public class MainActivity extends Activity {
     private int suggestionPosition = -1;
     private boolean updatingUrlBar;
 
-    private static final int SUGGESTION_LIMIT = 10;
+    private static final int SUGGESTION_LIMIT = 8;
 
     private static final class SuggestionItem {
         final String title;
@@ -446,7 +445,7 @@ public class MainActivity extends Activity {
                     text = currentUrl;
                 }
                 if (!TextUtils.isEmpty(text)) {
-                    copyText(text);
+                    copyPlainText(text);
                 }
             }
         });
