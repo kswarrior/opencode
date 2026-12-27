@@ -62,6 +62,7 @@ final class DialogStyle {
                     DialogStyleStore.getBorders(context)));
             sheet.setClipToOutline(true);
         }
+        InnerPageStyler.styleStandalone(context, window.getDecorView());
     }
 
     static Drawable buildSheet(Context context, int shapeDp, int opacity, int tint,

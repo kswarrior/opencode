@@ -4,7 +4,9 @@ import android.app.Activity;
 import android.app.Application;
 import android.content.Context;
 import android.content.res.ColorStateList;
+import android.graphics.Color;
 import android.graphics.ColorFilter;
+import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
@@ -177,13 +179,13 @@ final class InnerPageStyler {
         return buildBackground(activity, resId, currentStyle(activity));
     }
 
-    static void styleStandalone(Activity activity, View root) {
-        if (activity == null || root == null || activity.isFinishing()) {
+    static void styleStandalone(Context context, View root) {
+        if (context == null || root == null) {
             return;
         }
-        Style style = currentStyle(activity);
+        Style style = currentStyle(context);
         int version = InnerPageStyleStore.getStyleVersion();
-        traverse(activity, root, style, version);
+        traverse(context, root, style, version);
     }
 
     static Drawable buildScrim(Context context) {
@@ -298,7 +300,7 @@ final class InnerPageStyler {
         contentView.setTag(R.id.inner_page_style_layout_listener, null);
     }
 
-    private static void traverse(Activity activity, View view, Style style, int version) {
+    private static void traverse(Context context, View view, Style style, int version) {
         if (view == null) {
             return;
         }
@@ -308,16 +310,16 @@ final class InnerPageStyler {
         if (BackgroundManager.LAYER_TAG.equals(view.getTag())) {
             return;
         }
-        applyView(activity, view, style, version);
+        applyView(context, view, style, version);
         if (view instanceof ViewGroup) {
             ViewGroup group = (ViewGroup) view;
             for (int i = 0; i < group.getChildCount(); i++) {
-                traverse(activity, group.getChildAt(i), style, version);
+                traverse(context, group.getChildAt(i), style, version);
             }
         }
     }
 
-    private static void applyView(Activity activity, View view, Style style, int version) {
+    private static void applyView(Context context, View view, Style style, int version) {
         Object kindTag = view.getTag(R.id.inner_page_style_kind);
         if (!(kindTag instanceof Integer)) {
             return;
@@ -331,9 +333,9 @@ final class InnerPageStyler {
             Object argTag = view.getTag(R.id.inner_page_style_arg);
             int color = argTag instanceof Integer
                     ? ((Integer) argTag).intValue() : GroupStyle.DEFAULT_COLOR;
-            view.setBackground(buildGroupIcon(activity, color, style));
+            view.setBackground(buildGroupIcon(context, color, style));
         } else if (isStyledBackground(kind)) {
-            view.setBackground(buildBackground(activity, kind, style));
+            view.setBackground(buildBackground(context, kind, style));
         } else {
             return;
         }
@@ -350,6 +352,8 @@ final class InnerPageStyler {
         return resId == R.drawable.bg_header_glass
                 || resId == R.drawable.bg_toolbar_glass
                 || resId == R.drawable.bg_menu_glass
+                || resId == R.drawable.bg_menu_item
+                || resId == R.drawable.bg_group_picker_row
                 || resId == R.drawable.bg_download_item
                 || resId == R.drawable.bg_settings_row
                 || resId == R.drawable.bg_toolbar_button
@@ -377,6 +381,17 @@ final class InnerPageStyler {
         if (kind == R.drawable.bg_menu_glass) {
             return buildGlass(context, style, radiusPx(context, style.cardRadius),
                     COLOR_MENU, COLOR_BORDER, 1f, false, false, false);
+        }
+        if (kind == R.drawable.bg_menu_item) {
+            return buildMenuItem(context, style);
+        }
+        if (kind == R.drawable.bg_group_picker_row) {
+            StateListDrawable states = new StateListDrawable();
+            states.addState(new int[]{android.R.attr.state_selected},
+                    buildGlass(context, style, radiusPx(context, style.cardRadius),
+                            COLOR_INSET, COLOR_TEXT, 1f, false, false, false));
+            states.addState(StateSet.WILD_CARD, buildMenuItem(context, style));
+            return states;
         }
         if (kind == R.drawable.bg_download_item || kind == R.drawable.bg_about_logo) {
             return buildGlass(context, style, radiusPx(context,
@@ -512,6 +527,22 @@ final class InnerPageStyler {
         states.addState(StateSet.WILD_CARD,
                 buildGlass(context, style, radiusPx(context, style.controlRadius),
                         COLOR_CARD, COLOR_BORDER, 1f, false, false, false));
+        return states;
+    }
+
+    private static Drawable buildMenuItem(Context context, Style style) {
+        StateListDrawable states = new StateListDrawable();
+        int pressed = 0x29FFFFFF;
+        states.addState(new int[]{android.R.attr.state_pressed},
+                buildGlass(context, style, radiusPx(context, style.smallRadius()),
+                        pressed, 0, 0f, false, false, false));
+        states.addState(new int[]{android.R.attr.state_selected},
+                buildGlass(context, style, radiusPx(context, style.smallRadius()),
+                        pressed, 0, 0f, false, false, false));
+        states.addState(new int[]{android.R.attr.state_focused},
+                buildGlass(context, style, radiusPx(context, style.smallRadius()),
+                        COLOR_GLASS, 0, 0f, false, false, false));
+        states.addState(StateSet.WILD_CARD, new ColorDrawable(Color.TRANSPARENT));
         return states;
     }
 

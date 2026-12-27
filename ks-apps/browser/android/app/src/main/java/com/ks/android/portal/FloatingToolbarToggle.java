@@ -3,10 +3,12 @@ package com.ks.android.portal;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.Rect;
 import android.graphics.RectF;
+import android.graphics.Shader;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
@@ -34,10 +36,12 @@ public class FloatingToolbarToggle extends View {
     }
 
     private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint sheenPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint strokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint glowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint iconPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path iconPath = new Path();
+    private final Path clipPath = new Path();
     private final RectF visualRect = new RectF();
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable holdRunnable = new Runnable() {
@@ -79,6 +83,7 @@ public class FloatingToolbarToggle extends View {
         textColor = getResources().getColor(R.color.ks_text);
 
         fillPaint.setStyle(Paint.Style.FILL);
+        sheenPaint.setStyle(Paint.Style.FILL);
         strokePaint.setStyle(Paint.Style.STROKE);
         strokePaint.setStrokeWidth(density);
         glowPaint.setStyle(Paint.Style.STROKE);
@@ -366,27 +371,63 @@ public class FloatingToolbarToggle extends View {
         int red = Color.red(accentColor);
         int green = Color.green(accentColor);
         int blue = Color.blue(accentColor);
-        int fillRed = Math.min(255, 8 + red * 24 / 100);
-        int fillGreen = Math.min(255, 8 + green * 24 / 100);
-        int fillBlue = Math.min(255, 8 + blue * 24 / 100);
-        if (dragging) {
-            fillPaint.setColor(Color.argb(0xF0,
-                    Math.min(255, fillRed + 28),
-                    Math.min(255, fillGreen + 28),
-                    Math.min(255, fillBlue + 28)));
-        } else {
-            fillPaint.setColor(Color.argb(0xD9, fillRed, fillGreen, fillBlue));
+        int fillRed = Math.min(255, 16 + red * 24 / 100);
+        int fillGreen = Math.min(255, 18 + green * 24 / 100);
+        int fillBlue = Math.min(255, 24 + blue * 24 / 100);
+        int opacity = InnerPageStyleStore.getOpacity(getContext());
+        int tint = InnerPageStyleStore.getGlassTint(getContext());
+        int sheen = InnerPageStyleStore.getGlassSheen(getContext());
+        float opacityFactor = Math.max(0.3f, Math.min(1f, opacity / 100f));
+        float sheenFactor = Math.max(0f, Math.min(1f, sheen / 100f));
+        float tintFactor = Math.max(0f, Math.min(1f, tint / 100f));
+
+        int baseColor = Color.rgb(fillRed, fillGreen, fillBlue);
+        int fillAlpha = Math.round((dragging ? 240 : 214) * opacityFactor);
+        fillPaint.setShader(new LinearGradient(
+                visualRect.left, visualRect.top, visualRect.right, visualRect.bottom,
+                new int[]{
+                        GlassDrawable.blend(baseColor, Color.WHITE,
+                                0.07f + sheenFactor * 0.08f),
+                        baseColor,
+                        GlassDrawable.blend(baseColor, Color.BLACK, 0.18f)
+                },
+                new float[]{0f, 0.52f, 1f}, Shader.TileMode.CLAMP));
+        fillPaint.setColor(GlassDrawable.withAlpha(baseColor, fillAlpha / 255f));
+        clipPath.reset();
+        clipPath.addRoundRect(visualRect, visualRadius, visualRadius, Path.Direction.CW);
+        canvas.save();
+        canvas.clipPath(clipPath);
+        canvas.drawRect(visualRect, fillPaint);
+        float topSheen = Math.min(0.58f,
+                tintFactor * 0.34f + sheenFactor * 0.26f) * opacityFactor;
+        if (topSheen > 0.005f) {
+            sheenPaint.setShader(new LinearGradient(
+                    visualRect.left, visualRect.top, visualRect.left, visualRect.bottom,
+                    new int[]{
+                            GlassDrawable.withAlpha(Color.WHITE, topSheen),
+                            GlassDrawable.withAlpha(Color.WHITE, topSheen * 0.22f),
+                            GlassDrawable.withAlpha(Color.WHITE, 0f)
+                    },
+                    new float[]{0f, 0.42f, 1f}, Shader.TileMode.CLAMP));
+            canvas.drawRect(visualRect, sheenPaint);
         }
-        canvas.drawRoundRect(visualRect, visualRadius, visualRadius, fillPaint);
+        canvas.restore();
 
         if (dragging) {
             glowPaint.setColor((accentColor & 0x00FFFFFF) | 0x55000000);
             canvas.drawRoundRect(visualRect, visualRadius, visualRadius, glowPaint);
         }
 
-        strokePaint.setColor(dragging
-                ? accentColor : ((accentColor & 0x00FFFFFF) | 0x99000000));
-        canvas.drawRoundRect(visualRect, visualRadius, visualRadius, strokePaint);
+        if (InnerPageStyleStore.getBorders(getContext())) {
+            float strokeAlpha = Math.min(1f, (0.32f + sheenFactor * 0.24f)
+                    * opacityFactor);
+            int strokeColor = GlassDrawable.blend(
+                    GlassDrawable.withAlpha(Color.WHITE, strokeAlpha),
+                    GlassDrawable.withAlpha(accentColor, strokeAlpha),
+                    dragging ? 0.65f : 0.12f);
+            strokePaint.setColor(strokeColor);
+            canvas.drawRoundRect(visualRect, visualRadius, visualRadius, strokePaint);
+        }
 
         iconPaint.setColor(dragging ? textColor : accentColor);
         iconPaint.setStrokeWidth((dockEdge == EDGE_NONE ? 2.4f : 1.8f) * density);
