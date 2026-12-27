@@ -528,8 +528,14 @@ public class DeveloperToolsActivity extends Activity {
 
     private void showSourceActions(final String source) {
         KsDialog.menu(this, R.string.dev_source_actions, new int[]{1, 2, 3},
-                new int[]{R.string.dev_source_view, R.string.dialog_copy, R.string.dev_source_save},
-                new int[]{0, 0, 0}, -1, new KsDialog.ChoiceAction() {
+                new KsDialog.MenuAction[]{
+                        new KsDialog.MenuAction(R.string.dev_source_view,
+                                R.drawable.ic_menu_open, true),
+                        new KsDialog.MenuAction(R.string.dialog_copy,
+                                R.drawable.ic_menu_copy, true),
+                        new KsDialog.MenuAction(R.string.dev_source_save,
+                                R.drawable.ic_file_download, true)
+                }, new KsDialog.ChoiceAction() {
                     @Override
                     public void run(int index) {
                         if (index == 0) {
@@ -581,8 +587,14 @@ public class DeveloperToolsActivity extends Activity {
         }
         final String text = ConsoleLogStore.text();
         KsDialog.menu(this, R.string.dev_console, new int[]{1, 2, 3},
-                new int[]{R.string.dev_log_view, R.string.dialog_copy, R.string.dev_log_clear},
-                new int[]{0, 0, 0}, -1, new KsDialog.ChoiceAction() {
+                new KsDialog.MenuAction[]{
+                        new KsDialog.MenuAction(R.string.dev_log_view,
+                                R.drawable.ic_menu_open, true),
+                        new KsDialog.MenuAction(R.string.dialog_copy,
+                                R.drawable.ic_menu_copy, true),
+                        new KsDialog.MenuAction(R.string.dev_log_clear,
+                                R.drawable.ic_delete, true).destructive()
+                }, new KsDialog.ChoiceAction() {
                     @Override
                     public void run(int index) {
                         if (index == 0) {
@@ -613,8 +625,14 @@ public class DeveloperToolsActivity extends Activity {
         }
         final String text = RequestLogStore.text();
         KsDialog.menu(this, R.string.dev_request_log, new int[]{1, 2, 3},
-                new int[]{R.string.dev_log_view, R.string.dialog_copy, R.string.dev_log_clear},
-                new int[]{0, 0, 0}, -1, new KsDialog.ChoiceAction() {
+                new KsDialog.MenuAction[]{
+                        new KsDialog.MenuAction(R.string.dev_log_view,
+                                R.drawable.ic_menu_open, true),
+                        new KsDialog.MenuAction(R.string.dialog_copy,
+                                R.drawable.ic_menu_copy, true),
+                        new KsDialog.MenuAction(R.string.dev_log_clear,
+                                R.drawable.ic_delete, true).destructive()
+                }, new KsDialog.ChoiceAction() {
                     @Override
                     public void run(int index) {
                         if (index == 0) {
@@ -640,9 +658,18 @@ public class DeveloperToolsActivity extends Activity {
 
     private void showUaMenu() {
         KsDialog.menu(this, R.string.dev_ua, new int[]{1, 2, 3, 4, 5},
-                new int[]{R.string.dev_ua_edit, R.string.dev_ua_phone, R.string.dev_ua_tablet,
-                        R.string.dev_ua_desktop, R.string.dev_ua_clear},
-                new int[]{0, 0, 0, 0, 0}, -1, new KsDialog.ChoiceAction() {
+                new KsDialog.MenuAction[]{
+                        new KsDialog.MenuAction(R.string.dev_ua_edit,
+                                R.drawable.ic_edit, true),
+                        new KsDialog.MenuAction(R.string.dev_ua_phone,
+                                R.drawable.ic_globe, true),
+                        new KsDialog.MenuAction(R.string.dev_ua_tablet,
+                                R.drawable.ic_screen_size, true),
+                        new KsDialog.MenuAction(R.string.dev_ua_desktop,
+                                R.drawable.ic_screen_size, true),
+                        new KsDialog.MenuAction(R.string.dev_ua_clear,
+                                R.drawable.ic_close, true)
+                }, new KsDialog.ChoiceAction() {
                     @Override
                     public void run(int index) {
                         if (index == 0) {
@@ -859,10 +886,18 @@ public class DeveloperToolsActivity extends Activity {
 
     private void showTabExport() {
         KsDialog.menu(this, R.string.dev_tabs_export, new int[]{1, 2, 3, 4, 5},
-                new int[]{R.string.dev_tabs_markdown_copy, R.string.dev_tabs_markdown_share,
-                        R.string.dev_tabs_json_copy, R.string.dev_tabs_json_share,
-                        R.string.dev_tabs_urls_copy},
-                new int[]{0, 0, 0, 0, 0}, -1, new KsDialog.ChoiceAction() {
+                new KsDialog.MenuAction[]{
+                        new KsDialog.MenuAction(R.string.dev_tabs_markdown_copy,
+                                R.drawable.ic_menu_copy, true),
+                        new KsDialog.MenuAction(R.string.dev_tabs_markdown_share,
+                                R.drawable.ic_menu_share, true),
+                        new KsDialog.MenuAction(R.string.dev_tabs_json_copy,
+                                R.drawable.ic_menu_copy, true),
+                        new KsDialog.MenuAction(R.string.dev_tabs_json_share,
+                                R.drawable.ic_menu_share, true),
+                        new KsDialog.MenuAction(R.string.dev_tabs_urls_copy,
+                                R.drawable.ic_menu_copy, true)
+                }, new KsDialog.ChoiceAction() {
                     @Override
                     public void run(int index) {
                         String markdown = tabsAsMarkdown();
@@ -951,8 +986,12 @@ public class DeveloperToolsActivity extends Activity {
             return;
         }
         KsDialog.menu(this, R.string.dev_cookies, new int[]{1, 2},
-                new int[]{R.string.dev_cookie_view, R.string.dialog_copy},
-                new int[]{0, 0}, -1, new KsDialog.ChoiceAction() {
+                new KsDialog.MenuAction[]{
+                        new KsDialog.MenuAction(R.string.dev_cookie_view,
+                                R.drawable.ic_menu_open, true),
+                        new KsDialog.MenuAction(R.string.dialog_copy,
+                                R.drawable.ic_menu_copy, true)
+                }, new KsDialog.ChoiceAction() {
                     @Override
                     public void run(int index) {
                         if (index == 0) {
@@ -1195,8 +1234,12 @@ public class DeveloperToolsActivity extends Activity {
             return;
         }
         KsDialog.menu(this, R.string.dev_copy, new int[]{1, 2},
-                new int[]{R.string.dev_copy_markdown, R.string.dev_copy_curl},
-                new int[]{0, 0}, -1, new KsDialog.ChoiceAction() {
+                new KsDialog.MenuAction[]{
+                        new KsDialog.MenuAction(R.string.dev_copy_markdown,
+                                R.drawable.ic_menu_copy, true),
+                        new KsDialog.MenuAction(R.string.dev_copy_curl,
+                                R.drawable.ic_menu_copy, true)
+                }, new KsDialog.ChoiceAction() {
                     @Override
                     public void run(int index) {
                         if (index == 0) {
@@ -1240,8 +1283,14 @@ public class DeveloperToolsActivity extends Activity {
         }
         final String text = log.length() > 40000 ? log.substring(0, 40000) + "…" : log;
         KsDialog.menu(this, R.string.dev_crash, new int[]{1, 2, 3},
-                new int[]{R.string.dev_log_view, R.string.dialog_share, R.string.dev_log_clear},
-                new int[]{0, 0, 0}, -1, new KsDialog.ChoiceAction() {
+                new KsDialog.MenuAction[]{
+                        new KsDialog.MenuAction(R.string.dev_log_view,
+                                R.drawable.ic_menu_open, true),
+                        new KsDialog.MenuAction(R.string.dialog_share,
+                                R.drawable.ic_menu_share, true),
+                        new KsDialog.MenuAction(R.string.dev_log_clear,
+                                R.drawable.ic_delete, true).destructive()
+                }, new KsDialog.ChoiceAction() {
                     @Override
                     public void run(int index) {
                         if (index == 0) {
