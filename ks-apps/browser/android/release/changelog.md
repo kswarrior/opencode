@@ -2,6 +2,21 @@
 
 All notable changes to **KS Portal** are documented in this file. The newest release appears first.
 
+## 1.0.36 — 2026-12-27
+
+### Changed
+
+- **Floating toolbar toggle** — redesigned as a 16-sided faceted button with a luminous gradient border, inner rim highlight, glass-gloss sheen and improved pressed/drag feedback.
+
+### Platform
+
+- Version: **1.0.36** (versionCode 41)
+- Package: `com.ks.android.portal`
+- Language: Pure Java using the Android framework only
+- Minimum Android: 5.0 (API 21)
+- Target Android: 15 (API 35)
+- Engine: Android System WebView
+
 ## 1.0.35 — 2026-12-27
 
 ### Changed
