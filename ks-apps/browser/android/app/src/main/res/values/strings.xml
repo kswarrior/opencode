@@ -668,6 +668,7 @@ example.com##.ad-banner</string>
     <string name="toolbar_top_tint">Glass tint</string>
     <string name="toolbar_top_sheen">Gloss &amp; sheen</string>
     <string name="toolbar_top_borders">Borders &amp; outlines</string>
+    <string name="toolbar_top_bottom_accent">Bottom accent border</string>
     <string name="toolbar_top_buttons_section">TOOLBAR BUTTONS</string>
     <string name="toolbar_show_site_logo">Show site logo</string>
     <string name="toolbar_show_tabs_button">Show tabs button</string>

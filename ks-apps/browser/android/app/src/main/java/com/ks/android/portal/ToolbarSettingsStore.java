@@ -47,6 +47,7 @@ final class ToolbarSettingsStore {
     private static final String KEY_TOP_TINT = "top_tint";
     private static final String KEY_TOP_SHEEN = "top_sheen";
     private static final String KEY_TOP_BORDERS = "top_borders";
+    private static final String KEY_TOP_BOTTOM_ACCENT = "top_bottom_accent";
     private static final String KEY_TOP_BUTTON_RADIUS = "top_button_radius";
 
     private ToolbarSettingsStore() {
@@ -181,6 +182,14 @@ final class ToolbarSettingsStore {
 
     static void setTopBorders(Context context, boolean borders) {
         preferences(context).edit().putBoolean(KEY_TOP_BORDERS, borders).apply();
+    }
+
+    static boolean getTopBottomAccent(Context context) {
+        return preferences(context).getBoolean(KEY_TOP_BOTTOM_ACCENT, true);
+    }
+
+    static void setTopBottomAccent(Context context, boolean accent) {
+        preferences(context).edit().putBoolean(KEY_TOP_BOTTOM_ACCENT, accent).apply();
     }
 
     static int getTopButtonRadius(Context context) {

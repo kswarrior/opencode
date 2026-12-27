@@ -63,6 +63,7 @@ public class ToolbarActivity extends Activity {
     private SeekBar topSheenBar;
     private SeekBar topButtonRadiusBar;
     private Switch topBordersSwitch;
+    private Switch topBottomAccentSwitch;
     private Switch showSiteLogoSwitch;
     private Switch showTabsButtonSwitch;
     private Switch showMenuButtonSwitch;
@@ -207,6 +208,7 @@ public class ToolbarActivity extends Activity {
         topSheenBar = findViewById(R.id.toolbarTopSheen);
         topButtonRadiusBar = findViewById(R.id.toolbarButtonRadius);
         topBordersSwitch = findViewById(R.id.toolbarTopBorders);
+        topBottomAccentSwitch = findViewById(R.id.toolbarTopBottomAccent);
         showSiteLogoSwitch = findViewById(R.id.toolbarShowSiteLogo);
         showTabsButtonSwitch = findViewById(R.id.toolbarShowTabsButton);
         showMenuButtonSwitch = findViewById(R.id.toolbarShowMenuButton);
@@ -264,6 +266,7 @@ public class ToolbarActivity extends Activity {
                     }
                 };
         topBordersSwitch.setOnCheckedChangeListener(switchListener);
+        topBottomAccentSwitch.setOnCheckedChangeListener(switchListener);
         showSiteLogoSwitch.setOnCheckedChangeListener(switchListener);
         showTabsButtonSwitch.setOnCheckedChangeListener(switchListener);
         showMenuButtonSwitch.setOnCheckedChangeListener(switchListener);
@@ -282,6 +285,7 @@ public class ToolbarActivity extends Activity {
         topButtonRadiusBar.setProgress(ToolbarSettingsStore.getTopButtonRadius(this)
                 - ToolbarSettingsStore.MIN_TOP_BUTTON_RADIUS);
         topBordersSwitch.setChecked(ToolbarSettingsStore.getTopBorders(this));
+        topBottomAccentSwitch.setChecked(ToolbarSettingsStore.getTopBottomAccent(this));
         showSiteLogoSwitch.setChecked(ToolbarSettingsStore.getTopShowLogo(this));
         showTabsButtonSwitch.setChecked(ToolbarSettingsStore.getTopShowTabs(this));
         showMenuButtonSwitch.setChecked(ToolbarSettingsStore.getTopShowMenu(this));
@@ -303,6 +307,7 @@ public class ToolbarActivity extends Activity {
                 topButtonRadiusBar.getProgress()
                         + ToolbarSettingsStore.MIN_TOP_BUTTON_RADIUS);
         ToolbarSettingsStore.setTopBorders(this, topBordersSwitch.isChecked());
+        ToolbarSettingsStore.setTopBottomAccent(this, topBottomAccentSwitch.isChecked());
         ToolbarSettingsStore.setTopShowLogo(this, showSiteLogoSwitch.isChecked());
         ToolbarSettingsStore.setTopShowTabs(this, showTabsButtonSwitch.isChecked());
         ToolbarSettingsStore.setTopShowMenu(this, showMenuButtonSwitch.isChecked());

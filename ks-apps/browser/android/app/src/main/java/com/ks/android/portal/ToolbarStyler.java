@@ -25,6 +25,8 @@ final class ToolbarStyler {
 
     static Drawable toolbarBackground(Context context) {
         float density = context.getResources().getDisplayMetrics().density;
+        float bottomEdge = ToolbarSettingsStore.getTopBottomAccent(context)
+                ? 3f * density : 0f;
         return new GlassDrawable(
                 COLOR_TOOLBAR,
                 COLOR_BORDER,
@@ -34,7 +36,7 @@ final class ToolbarStyler {
                 ToolbarSettingsStore.getTopSheen(context),
                 Math.max(1f, density),
                 ToolbarSettingsStore.getTopBorders(context),
-                true, false, false, 0f, 0f, 0f);
+                true, false, false, 0f, 0f, 0f, bottomEdge);
     }
 
     static Drawable buttonBackground(Context context) {
