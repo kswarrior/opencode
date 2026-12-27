@@ -495,10 +495,10 @@ public class TabsActivity extends Activity {
         List<KsDialog.MenuAction> actionList = new ArrayList<KsDialog.MenuAction>();
         ids.add(Integer.valueOf(MENU_MOVE_TO_GROUP));
         actionList.add(new KsDialog.MenuAction(R.string.tabs_move_to_group,
-                R.drawable.ic_folder, true));
+                R.drawable.ic_folder, true).rowHeight(35).fillWidth());
         ids.add(Integer.valueOf(MENU_OPEN_PRIVATE));
         actionList.add(new KsDialog.MenuAction(R.string.tabs_open_private,
-                R.drawable.ic_shield, true));
+                R.drawable.ic_shield, true).rowHeight(35).fillWidth());
         ids.add(Integer.valueOf(MENU_PIN_TAB));
         actionList.add(new KsDialog.MenuAction(
                 tab.pinned ? R.string.tabs_unpin : R.string.tabs_pin,
@@ -676,7 +676,8 @@ public class TabsActivity extends Activity {
                 R.drawable.ic_delete};
         KsDialog.MenuAction[] actions = new KsDialog.MenuAction[labels.length];
         for (int i = 0; i < labels.length; i++) {
-            actions[i] = new KsDialog.MenuAction(labels[i], icons[i], true);
+            actions[i] = new KsDialog.MenuAction(labels[i], icons[i], true)
+                    .rowHeight(35).fillWidth();
             if (ids[i] == GROUP_MENU_DELETE) {
                 actions[i].destructive();
             }
@@ -760,7 +761,8 @@ public class TabsActivity extends Activity {
         final int[] idArray = toIntArray(ids);
         KsDialog.MenuAction[] actions = new KsDialog.MenuAction[idArray.length];
         for (int i = 0; i < idArray.length; i++) {
-            actions[i] = new KsDialog.MenuAction(labels.get(i), icons.get(i), true);
+            actions[i] = new KsDialog.MenuAction(labels.get(i), icons.get(i), true)
+                    .rowHeight(35).fillWidth();
         }
         KsDialog.menu(this, 0, idArray, actions,
                 new KsDialog.ChoiceAction() {
@@ -833,14 +835,17 @@ public class TabsActivity extends Activity {
             KsToast.show(this, R.string.tabs_no_recently_closed);
             return;
         }
-        CharSequence[] labels = new CharSequence[closed.size()];
+        int[] ids = new int[closed.size()];
+        KsDialog.MenuAction[] actions = new KsDialog.MenuAction[closed.size()];
         for (int i = 0; i < closed.size(); i++) {
             TabManager.ClosedTab item = closed.get(i);
             String label = TextUtils.isEmpty(item.title) ? hostOf(item.url) : item.title;
-            labels[i] = label;
+            ids[i] = i;
+            actions[i] = new KsDialog.MenuAction(label, R.drawable.ic_history, true)
+                    .rowHeight(35).fillWidth();
         }
-        KsDialog.items(this, R.string.tabs_recently_closed, labels,
-                R.drawable.ic_history, new KsDialog.ChoiceAction() {
+        KsDialog.menu(this, R.string.tabs_recently_closed, ids, actions,
+                new KsDialog.ChoiceAction() {
                     @Override
                     public void run(int index) {
                         if (tabManager.reopenClosed(index) != null) {

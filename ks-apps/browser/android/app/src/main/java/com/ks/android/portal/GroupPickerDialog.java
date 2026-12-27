@@ -31,16 +31,16 @@ final class GroupPickerDialog {
             CharSequence label = group.name + " "
                     + activity.getString(R.string.tabs_group_count, count);
             actionList.add(new KsDialog.MenuAction(label, GroupStyle.iconRes(group.icon),
-                    true).checked(group.id == currentGroupId));
+                    true).rowHeight(35).fillWidth().checked(group.id == currentGroupId));
         }
         final int newGroupPosition = actionList.size();
         actionList.add(new KsDialog.MenuAction(R.string.tabs_new_group,
-                R.drawable.ic_add, true));
+                R.drawable.ic_add, true).rowHeight(35).fillWidth());
         int removePosition = -1;
         if (currentGroupId != 0) {
             removePosition = actionList.size();
             actionList.add(new KsDialog.MenuAction(R.string.tabs_remove_from_group,
-                    R.drawable.ic_close, true));
+                    R.drawable.ic_close, true).rowHeight(35).fillWidth());
         }
         final int removeIndex = removePosition;
         final KsDialog.MenuAction[] actions = actionList.toArray(

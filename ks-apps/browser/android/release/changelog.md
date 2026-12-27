@@ -2,6 +2,21 @@
 
 All notable changes to **KS Portal** are documented in this file. The newest release appears first.
 
+## 1.0.16 — 2026-12-27
+
+### Changed
+
+- **Tabs page 3-dot menus** — labeled buttons in tab, group, page, move-to-group, and recently-closed menus are now half-height and stretch across their rows, matching the download menus.
+
+### Platform
+
+- Version: **1.0.16** (versionCode 21)
+- Package: `com.ks.android.portal`
+- Language: Pure Java using the Android framework only
+- Minimum Android: 5.0 (API 21)
+- Target Android: 15 (API 35)
+- Engine: Android System WebView
+
 ## 1.0.15 — 2026-12-27
 
 ### Changed
