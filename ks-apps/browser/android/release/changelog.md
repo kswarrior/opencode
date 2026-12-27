@@ -2,6 +2,22 @@
 
 All notable changes to **KS Portal** are documented in this file. The newest release appears first.
 
+## 1.0.48 — 2026-12-27
+
+### Changed
+
+- **Bottom dock shape** — the bottom quick-action card is now a symmetric 8-sided octagon. Its top and bottom sides are the longest, the left and right sides are longer than the corners, and all four corner sides are equal in length.
+- **Bottom dock buttons** — Settings, History, Tabs, Downloads, and Customize now sit evenly inside the octagonal card with a matching red outline on all eight sides.
+
+### Platform
+
+- Version: **1.0.48** (versionCode 53)
+- Package: `com.ks.android.portal`
+- Language: Pure Java using the Android framework only
+- Minimum Android: 5.0 (API 21)
+- Target Android: 15 (API 35)
+- Engine: Android System WebView
+
 ## 1.0.47 — 2026-12-27
 
 ### Fixed
