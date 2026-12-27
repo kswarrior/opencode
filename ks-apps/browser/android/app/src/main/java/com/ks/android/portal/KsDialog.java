@@ -64,19 +64,21 @@ final class KsDialog {
         final TextView message;
         final ScrollView scroll;
         final LinearLayout body;
+        final LinearLayout header;
         final Button negative;
         final Button positive;
         final LinearLayout upperActionBar;
         final LinearLayout actionBar;
 
         Sheet(Dialog dialog, TextView title, TextView message, ScrollView scroll,
-              LinearLayout body, Button negative, Button positive,
+              LinearLayout body, LinearLayout header, Button negative, Button positive,
               LinearLayout upperActionBar, LinearLayout actionBar) {
             this.dialog = dialog;
             this.title = title;
             this.message = message;
             this.scroll = scroll;
             this.body = body;
+            this.header = header;
             this.negative = negative;
             this.positive = positive;
             this.upperActionBar = upperActionBar;
@@ -571,12 +573,12 @@ final class KsDialog {
                      int[] labelRes, int[] iconRes, int checkedIndex,
                      final ChoiceAction action) {
         menu(activity, titleRes, ids, labelRes, iconRes, checkedIndex, action,
-                true, null, null, null, null);
+                true, null, null, null, null, null);
     }
 
     static void menu(final Activity activity, int titleRes, final int[] ids,
                      int[] labelRes, int[] iconRes, int checkedIndex,
-                     final ChoiceAction action, boolean showClose,
+                     final ChoiceAction action, boolean showClose, final View header,
                      final MenuAction[] upperActions, final ChoiceAction upperAction,
                      final MenuAction[] bottomActions,
                      final ChoiceAction bottomAction) {
@@ -589,6 +591,13 @@ final class KsDialog {
                 showClose ? R.string.dialog_close : 0, 0, false);
         if (sheet == null) {
             return;
+        }
+        if (header != null && sheet.header != null) {
+            sheet.header.removeAllViews();
+            sheet.header.addView(header, new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT));
+            sheet.header.setVisibility(View.VISIBLE);
         }
         LayoutInflater inflater = LayoutInflater.from(activity);
         for (int i = 0; i < ids.length; i++) {
@@ -691,6 +700,7 @@ final class KsDialog {
         TextView messageView = dialog.findViewById(R.id.ksDialogMessage);
         ScrollView scroll = dialog.findViewById(R.id.ksDialogScroll);
         LinearLayout body = dialog.findViewById(R.id.ksDialogBody);
+        LinearLayout header = dialog.findViewById(R.id.ksDialogHeader);
         LinearLayout upperActionBar = dialog.findViewById(R.id.ksDialogUpperActionBar);
         LinearLayout actionBar = dialog.findViewById(R.id.ksDialogActionBar);
         View actions = dialog.findViewById(R.id.ksDialogActions);
@@ -720,8 +730,8 @@ final class KsDialog {
                     R.drawable.bg_danger_button);
             positive.setTextColor(activity.getResources().getColor(R.color.ks_on_danger));
         }
-        return new Sheet(dialog, titleView, messageView, scroll, body, negative, positive,
-                upperActionBar, actionBar);
+        return new Sheet(dialog, titleView, messageView, scroll, body, header, negative,
+                positive, upperActionBar, actionBar);
     }
 
     private static EditText addInput(Activity activity, Sheet sheet, int hintRes, int inputType) {

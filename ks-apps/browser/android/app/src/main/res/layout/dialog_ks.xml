@@ -36,6 +36,14 @@
             android:textColor="@color/ks_muted"
             android:textSize="13sp" />
 
+        <LinearLayout
+            android:id="@+id/ksDialogHeader"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:orientation="vertical"
+            android:visibility="gone" />
+
         <ScrollView
             android:id="@+id/ksDialogScroll"
             android:layout_width="match_parent"
