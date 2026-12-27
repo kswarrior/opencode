@@ -575,7 +575,7 @@ public class HistoryActivity extends Activity {
                                 break;
                         }
                     }
-                });
+                }, false, null, null);
     }
 
     private List<HistoryEntry> visibleEntries() {
