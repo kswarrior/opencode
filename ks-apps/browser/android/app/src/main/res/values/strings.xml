@@ -752,6 +752,7 @@ example.com##.ad-banner</string>
     <string name="tabs_group_name_hint">Group name</string>
     <string name="tabs_group_default">Group %1$d</string>
     <string name="tabs_group_count">(%1$d)</string>
+    <string name="tabs_group_count_badge">%1$d</string>
     <string name="tabs_add_bookmark">Add to bookmarks</string>
     <string name="bookmark_add">Bookmark this page</string>
     <string name="context_open_new_tab">Open in new tab</string>

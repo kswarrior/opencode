@@ -814,7 +814,7 @@ public class TabsActivity extends Activity {
                 }
                 holder.name.setText(group.name);
                 int count = tabManager.countTabsInGroup(group.id);
-                holder.count.setText(getString(R.string.tabs_group_count, count));
+                holder.count.setText(getString(R.string.tabs_group_count_badge, count));
                 holder.icon.setImageResource(GroupStyle.iconRes(group.icon));
                 holder.icon.setColorFilter(group.color);
                 InnerPageStyler.setGroupIconBackground(TabsActivity.this, holder.icon,

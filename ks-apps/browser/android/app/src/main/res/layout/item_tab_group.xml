@@ -22,9 +22,17 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginStart="8dp"
+        android:background="@drawable/bg_group_count_badge"
+        android:gravity="center"
+        android:minWidth="24dp"
+        android:paddingStart="7dp"
+        android:paddingTop="2dp"
+        android:paddingEnd="7dp"
+        android:paddingBottom="2dp"
         android:singleLine="true"
-        android:textColor="@color/ks_muted"
-        android:textSize="11sp" />
+        android:textColor="@color/ks_red_soft"
+        android:textSize="11sp"
+        android:textStyle="bold" />
 
     <TextView
         android:id="@+id/tabGroupName"
