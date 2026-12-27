@@ -137,7 +137,7 @@
             android:contentDescription="@string/download_add_link"
             android:padding="11dp"
             android:scaleType="centerInside"
-            android:src="@drawable/ic_add"
+            android:src="@drawable/ic_download_add"
             android:tint="@color/ks_text" />
     </LinearLayout>
 
