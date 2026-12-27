@@ -364,12 +364,19 @@ body.is-loading .shell {
   z-index: -2;
   background: linear-gradient(180deg, rgba(255, 255, 255, .22), rgba(255, 255, 255, .1));
   clip-path: polygon(
+    evenodd,
     var(--dock-slant) 0,
     calc(100% - var(--dock-slant)) 0,
     calc(100% - var(--dock-bevel) - var(--dock-bevel-x)) calc(100% - var(--dock-bevel)),
     calc(100% - var(--dock-bevel)) 100%,
     var(--dock-bevel) 100%,
-    calc(var(--dock-bevel) + var(--dock-bevel-x)) calc(100% - var(--dock-bevel))
+    calc(var(--dock-bevel) + var(--dock-bevel-x)) calc(100% - var(--dock-bevel)),
+    calc(var(--dock-slant) + var(--dock-edge)) var(--dock-edge),
+    calc(100% - var(--dock-slant) - var(--dock-edge)) var(--dock-edge),
+    calc(100% - var(--dock-bevel) - var(--dock-bevel-x) - var(--dock-edge)) calc(100% - var(--dock-bevel) + var(--dock-edge)),
+    calc(100% - var(--dock-bevel) - var(--dock-edge)) calc(100% - var(--dock-edge)),
+    calc(var(--dock-bevel) + var(--dock-edge)) calc(100% - var(--dock-edge)),
+    calc(var(--dock-bevel) + var(--dock-bevel-x) + var(--dock-edge)) calc(100% - var(--dock-bevel) + var(--dock-edge))
   );
 }
 .bottom-dock::after {
@@ -377,8 +384,6 @@ body.is-loading .shell {
   background:
     linear-gradient(180deg, rgba(255, 255, 255, .1), transparent 52%),
     var(--page-glass-bg);
-  -webkit-backdrop-filter: blur(var(--page-blur, 12px));
-  backdrop-filter: blur(var(--page-blur, 12px));
   clip-path: polygon(
     calc(var(--dock-slant) + var(--dock-edge)) var(--dock-edge),
     calc(100% - var(--dock-slant) - var(--dock-edge)) var(--dock-edge),
