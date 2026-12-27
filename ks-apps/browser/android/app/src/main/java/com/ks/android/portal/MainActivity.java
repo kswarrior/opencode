@@ -3299,13 +3299,17 @@ public class MainActivity extends Activity {
         LinearLayout panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
         panel.setGravity(Gravity.CENTER);
-        panel.setBackgroundColor(0xFF08090B);
+        panel.setBackground(InnerPageStyler.buildScrim(this));
         int pad = dp(24);
         panel.setPadding(pad, pad, pad, pad);
 
         LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
         content.setGravity(Gravity.CENTER);
+        content.setBackground(InnerPageStyler.buildBackground(this,
+                R.drawable.bg_download_item, InnerPageStyler.currentStyle(this)));
+        int contentPad = dp(20);
+        content.setPadding(contentPad, contentPad, contentPad, contentPad);
         int screenWidth = getResources().getDisplayMetrics().widthPixels;
         int contentWidth = Math.min(screenWidth - dp(48), dp(480));
         panel.addView(content, new LinearLayout.LayoutParams(
@@ -3353,7 +3357,7 @@ public class MainActivity extends Activity {
         retry.setAllCaps(false);
         retry.setTextSize(14);
         retry.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-        retry.setBackgroundResource(R.drawable.bg_primary_button);
+        InnerPageStyler.setBackgroundResource(this, retry, R.drawable.bg_primary_button);
         retry.setTextColor(0xFF08090B);
         retry.setMinHeight(0);
         retry.setMinimumHeight(0);
@@ -3381,7 +3385,8 @@ public class MainActivity extends Activity {
             loadInsecure.setAllCaps(false);
             loadInsecure.setTextSize(14);
             loadInsecure.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-            loadInsecure.setBackgroundResource(R.drawable.bg_secondary_button);
+            InnerPageStyler.setBackgroundResource(this, loadInsecure,
+                    R.drawable.bg_secondary_button);
             loadInsecure.setTextColor(0xFFF5F5F5);
             loadInsecure.setMinHeight(0);
             loadInsecure.setMinimumHeight(0);
@@ -3412,7 +3417,7 @@ public class MainActivity extends Activity {
         back.setAllCaps(false);
         back.setTextSize(14);
         back.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-        back.setBackgroundResource(R.drawable.bg_secondary_button);
+        InnerPageStyler.setBackgroundResource(this, back, R.drawable.bg_secondary_button);
         back.setTextColor(0xFFF5F5F5);
         back.setMinHeight(0);
         back.setMinimumHeight(0);
@@ -3548,7 +3553,8 @@ public class MainActivity extends Activity {
             suggestionPopup.setAnchorView(urlBar);
             suggestionPopup.setInputMethodMode(ListPopupWindow.INPUT_METHOD_NOT_NEEDED);
             suggestionPopup.setModal(false);
-            suggestionPopup.setBackgroundDrawable(getResources().getDrawable(R.drawable.bg_menu_glass));
+            suggestionPopup.setBackgroundDrawable(
+                    InnerPageStyler.createBackground(this, R.drawable.bg_menu_glass));
             suggestionPopup.setVerticalOffset(dp(6));
             suggestionAdapter = new ArrayAdapter<String>(this, 0) {
                 @Override
@@ -3566,7 +3572,8 @@ public class MainActivity extends Activity {
                         row.setEllipsize(TextUtils.TruncateAt.END);
                         row.setTextSize(14);
                         row.setTextColor(0xFFF5F5F5);
-                        row.setBackgroundResource(R.drawable.bg_menu_item);
+                        InnerPageStyler.setBackgroundResource(MainActivity.this, row,
+                                R.drawable.bg_menu_item);
                     }
                     row.setText(getItem(position));
                     return row;
@@ -5070,7 +5077,9 @@ public class MainActivity extends Activity {
     private void showMenu(View anchor) {
         hideKeyboard();
         urlBar.clearFocus();
-        View panel = LayoutInflater.from(this).inflate(R.layout.menu_browser, null);
+        View panel = getLayoutInflater().inflate(R.layout.menu_browser, null);
+        InnerPageStyler.setBackgroundResource(this, panel, R.drawable.bg_menu_glass);
+        InnerPageStyler.styleStandalone(this, panel);
         int menuWidth = getResources().getDimensionPixelSize(R.dimen.browser_menu_width);
         final PopupWindow popup = new PopupWindow(panel, menuWidth,
                 ViewGroup.LayoutParams.WRAP_CONTENT, true);
@@ -5235,7 +5244,9 @@ public class MainActivity extends Activity {
         }
         final String siteTitle = title;
 
-        View panel = LayoutInflater.from(this).inflate(R.layout.menu_site, null);
+        View panel = getLayoutInflater().inflate(R.layout.menu_site, null);
+        InnerPageStyler.setBackgroundResource(this, panel, R.drawable.bg_menu_glass);
+        InnerPageStyler.styleStandalone(this, panel);
         final PopupWindow popup = new PopupWindow(panel,
                 getResources().getDimensionPixelSize(R.dimen.site_menu_width),
                 ViewGroup.LayoutParams.WRAP_CONTENT, true);
