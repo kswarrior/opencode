@@ -174,6 +174,8 @@ public class MainActivity extends Activity {
     private final Set<Integer> privateTabs =
             Collections.synchronizedSet(new HashSet<Integer>());
     private SharedPreferences settingsPrefs;
+    private UpdateManager updateManager;
+    private UpdateManager.Listener updateListener;
     private final Object loginPromptLock = new Object();
     private final Object notificationPromptLock = new Object();
     private final Map<String, Long> notificationPromptTimes =
@@ -526,6 +528,15 @@ public class MainActivity extends Activity {
         }
         registerMediaReceiver();
         registerBookmarksReceiver();
+        updateManager = UpdateManager.getInstance(this);
+        updateListener = new UpdateManager.Listener() {
+            @Override
+            public void onUpdateStateChanged(String state) {
+                refreshPortalUpdateState();
+            }
+        };
+        updateManager.addListener(updateListener);
+        updateManager.checkForUpdates(null);
         NotificationHelper.maybeNotifyUpdate(this);
         NotificationHelper.maybeShowTip(this);
         maybePromptAppLock();
@@ -546,6 +557,19 @@ public class MainActivity extends Activity {
             registerReceiver(mediaReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
         } else {
             registerReceiver(mediaReceiver, filter);
+        }
+    }
+
+    private void refreshPortalUpdateState() {
+        if (tabViews == null) {
+            return;
+        }
+        for (WebView view : tabViews.values()) {
+            if (view != null && isHomeUrl(view.getUrl())) {
+                view.evaluateJavascript(
+                        "window.KSPortalRefreshUpdate&&window.KSPortalRefreshUpdate();",
+                        null);
+            }
         }
     }
 
@@ -625,6 +649,9 @@ public class MainActivity extends Activity {
         if (adBlockChanged && webView != null && !isHomeUrl(currentUrl)) {
             reloadActiveTabWithSiteSettings();
         }
+        if (updateManager != null) {
+            updateManager.ensureChecked(5L * 60L * 1000L, null);
+        }
         if (webView != null && isHomeUrl(currentUrl)) {
             webView.evaluateJavascript(
                     "window.KSPortalRefreshBackground&&window.KSPortalRefreshBackground();"
@@ -633,6 +660,7 @@ public class MainActivity extends Activity {
                             + "window.KSPortalRefreshTabs&&window.KSPortalRefreshTabs();"
                             + "window.KSPortalRefreshBookmarks&&window.KSPortalRefreshBookmarks();"
                             + "window.KSPortalRefreshRecents&&window.KSPortalRefreshRecents();"
+                            + "window.KSPortalRefreshUpdate&&window.KSPortalRefreshUpdate();"
                             + "window.KSPortalRefreshHome&&window.KSPortalRefreshHome()",
                     null);
         }
@@ -1221,6 +1249,7 @@ public class MainActivity extends Activity {
                                     + "window.KSPortalRefreshTabs&&window.KSPortalRefreshTabs();"
                                     + "window.KSPortalRefreshBookmarks&&window.KSPortalRefreshBookmarks();"
                                     + "window.KSPortalRefreshRecents&&window.KSPortalRefreshRecents();"
+                                    + "window.KSPortalRefreshUpdate&&window.KSPortalRefreshUpdate();"
                                     + "window.KSPortalRefreshHome&&window.KSPortalRefreshHome()",
                             null);
                 }
@@ -7185,6 +7214,14 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public String getUpdateState() {
+            if (!allowed()) {
+                return "{}";
+            }
+            return UpdateManager.getInstance(MainActivity.this).getStateJson();
+        }
+
+        @JavascriptInterface
         public String getBackground() {
             if (!allowed()) {
                 return "{}";
@@ -7540,6 +7577,9 @@ public class MainActivity extends Activity {
         }
         if (tabManager != null) {
             tabManager.removeListener(tabsListener);
+        }
+        if (updateManager != null && updateListener != null) {
+            updateManager.removeListener(updateListener);
         }
         if (faviconLoader != null) {
             faviconLoader.shutdownNow();
