@@ -72,6 +72,10 @@ abstract class ToggleSettingsActivity extends Activity {
         return BackgroundStore.TARGET_SETTINGS;
     }
 
+    protected LinearLayout settingsList() {
+        return list;
+    }
+
     protected void addAction(int headerRes, int titleRes, int summaryRes,
                              View.OnClickListener listener) {
         if (lastHeaderRes != headerRes) {

@@ -591,7 +591,7 @@ example.com##.ad-banner</string>
     <string name="customize_gestures">Gestures</string>
     <string name="customize_gestures_summary">Pull to refresh and edge-swipe navigation</string>
     <string name="home_layout">Home layout</string>
-    <string name="home_layout_summary">Top sites, cards, and custom home page</string>
+    <string name="home_layout_summary">Top sites, start page, and page style</string>
     <string name="home_layout_section">START PAGE</string>
     <string name="home_show_top_sites">Show top sites</string>
     <string name="home_show_top_sites_summary">Display your editable top-site tiles</string>
@@ -615,11 +615,8 @@ example.com##.ad-banner</string>
     <string name="gesture_pull_refresh_summary">Drag down from the top of a page to reload it</string>
     <string name="gesture_edge_swipe">Edge-swipe navigation</string>
     <string name="gesture_edge_swipe_summary">Swipe from the left or right edge to go back or forward</string>
-    <string name="customize_page_style">Page style</string>
-    <string name="customize_page_style_summary">Header, logo, radius, tiles, and glass</string>
     <string name="customize_dialogs">Popups &amp; dialogs</string>
     <string name="customize_dialogs_summary">Dim, blur, width, and corner shape</string>
-    <string name="page_style_title">Page style</string>
     <string name="page_style_preview">PREVIEW</string>
     <string name="page_style_default_tagline">KS Warrior</string>
     <string name="page_style_preview_search">Search or enter address</string>
