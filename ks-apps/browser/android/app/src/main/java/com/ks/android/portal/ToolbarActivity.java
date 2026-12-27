@@ -187,6 +187,156 @@ public class ToolbarActivity extends Activity {
         preview.setAccentColor(selectedColor);
         preview.setToggleSize(currentWidth(), currentHeight());
         centerPreview();
+        loadTopToolbar();
+    }
+
+    private void setupTopToolbar() {
+        topPreview = findViewById(R.id.toolbarTopPreview);
+        topPreviewLogo = findViewById(R.id.toolbarPreviewSiteLogo);
+        topPreviewUrl = findViewById(R.id.toolbarPreviewUrl);
+        topPreviewTabs = findViewById(R.id.toolbarPreviewTabs);
+        topPreviewMenu = findViewById(R.id.toolbarPreviewMenu);
+        topOpacityValue = findViewById(R.id.toolbarTopOpacityValue);
+        topRadiusValue = findViewById(R.id.toolbarTopRadiusValue);
+        topTintValue = findViewById(R.id.toolbarTopTintValue);
+        topSheenValue = findViewById(R.id.toolbarTopSheenValue);
+        topButtonRadiusValue = findViewById(R.id.toolbarButtonRadiusValue);
+        topOpacityBar = findViewById(R.id.toolbarTopOpacity);
+        topRadiusBar = findViewById(R.id.toolbarTopRadius);
+        topTintBar = findViewById(R.id.toolbarTopTint);
+        topSheenBar = findViewById(R.id.toolbarTopSheen);
+        topButtonRadiusBar = findViewById(R.id.toolbarButtonRadius);
+        topBordersSwitch = findViewById(R.id.toolbarTopBorders);
+        showSiteLogoSwitch = findViewById(R.id.toolbarShowSiteLogo);
+        showTabsButtonSwitch = findViewById(R.id.toolbarShowTabsButton);
+        showMenuButtonSwitch = findViewById(R.id.toolbarShowMenuButton);
+
+        topOpacityBar.setMax(ToolbarSettingsStore.MAX_TOP_OPACITY
+                - ToolbarSettingsStore.MIN_TOP_OPACITY);
+        topRadiusBar.setMax(ToolbarSettingsStore.MAX_TOP_RADIUS
+                - ToolbarSettingsStore.MIN_TOP_RADIUS);
+        topTintBar.setMax(ToolbarSettingsStore.MAX_TOP_TINT
+                - ToolbarSettingsStore.MIN_TOP_TINT);
+        topSheenBar.setMax(ToolbarSettingsStore.MAX_TOP_SHEEN
+                - ToolbarSettingsStore.MIN_TOP_SHEEN);
+        topButtonRadiusBar.setMax(ToolbarSettingsStore.MAX_TOP_BUTTON_RADIUS
+                - ToolbarSettingsStore.MIN_TOP_BUTTON_RADIUS);
+
+        SeekBar.OnSeekBarChangeListener styleListener =
+                new SeekBar.OnSeekBarChangeListener() {
+                    @Override
+                    public void onProgressChanged(SeekBar seekBar, int progress,
+                                                  boolean fromUser) {
+                        if (!loadingTop) {
+                            saveTopSettings();
+                        }
+                        updateTopValues();
+                        updateTopPreview();
+                    }
+
+                    @Override
+                    public void onStartTrackingTouch(SeekBar seekBar) {
+                    }
+
+                    @Override
+                    public void onStopTrackingTouch(SeekBar seekBar) {
+                        if (!loadingTop) {
+                            saveTopSettings();
+                        }
+                    }
+                };
+        topOpacityBar.setOnSeekBarChangeListener(styleListener);
+        topRadiusBar.setOnSeekBarChangeListener(styleListener);
+        topTintBar.setOnSeekBarChangeListener(styleListener);
+        topSheenBar.setOnSeekBarChangeListener(styleListener);
+        topButtonRadiusBar.setOnSeekBarChangeListener(styleListener);
+
+        CompoundButton.OnCheckedChangeListener switchListener =
+                new CompoundButton.OnCheckedChangeListener() {
+                    @Override
+                    public void onCheckedChanged(CompoundButton buttonView,
+                                                 boolean isChecked) {
+                        if (loadingTop) {
+                            return;
+                        }
+                        saveTopSettings();
+                        updateTopPreview();
+                    }
+                };
+        topBordersSwitch.setOnCheckedChangeListener(switchListener);
+        showSiteLogoSwitch.setOnCheckedChangeListener(switchListener);
+        showTabsButtonSwitch.setOnCheckedChangeListener(switchListener);
+        showMenuButtonSwitch.setOnCheckedChangeListener(switchListener);
+    }
+
+    private void loadTopToolbar() {
+        loadingTop = true;
+        topOpacityBar.setProgress(ToolbarSettingsStore.getTopOpacity(this)
+                - ToolbarSettingsStore.MIN_TOP_OPACITY);
+        topRadiusBar.setProgress(ToolbarSettingsStore.getTopRadius(this)
+                - ToolbarSettingsStore.MIN_TOP_RADIUS);
+        topTintBar.setProgress(ToolbarSettingsStore.getTopTint(this)
+                - ToolbarSettingsStore.MIN_TOP_TINT);
+        topSheenBar.setProgress(ToolbarSettingsStore.getTopSheen(this)
+                - ToolbarSettingsStore.MIN_TOP_SHEEN);
+        topButtonRadiusBar.setProgress(ToolbarSettingsStore.getTopButtonRadius(this)
+                - ToolbarSettingsStore.MIN_TOP_BUTTON_RADIUS);
+        topBordersSwitch.setChecked(ToolbarSettingsStore.getTopBorders(this));
+        showSiteLogoSwitch.setChecked(ToolbarSettingsStore.getTopShowLogo(this));
+        showTabsButtonSwitch.setChecked(ToolbarSettingsStore.getTopShowTabs(this));
+        showMenuButtonSwitch.setChecked(ToolbarSettingsStore.getTopShowMenu(this));
+        loadingTop = false;
+        updateTopValues();
+        updateTopPreview();
+    }
+
+    private void saveTopSettings() {
+        ToolbarSettingsStore.setTopOpacity(this,
+                topOpacityBar.getProgress() + ToolbarSettingsStore.MIN_TOP_OPACITY);
+        ToolbarSettingsStore.setTopRadius(this,
+                topRadiusBar.getProgress() + ToolbarSettingsStore.MIN_TOP_RADIUS);
+        ToolbarSettingsStore.setTopTint(this,
+                topTintBar.getProgress() + ToolbarSettingsStore.MIN_TOP_TINT);
+        ToolbarSettingsStore.setTopSheen(this,
+                topSheenBar.getProgress() + ToolbarSettingsStore.MIN_TOP_SHEEN);
+        ToolbarSettingsStore.setTopButtonRadius(this,
+                topButtonRadiusBar.getProgress()
+                        + ToolbarSettingsStore.MIN_TOP_BUTTON_RADIUS);
+        ToolbarSettingsStore.setTopBorders(this, topBordersSwitch.isChecked());
+        ToolbarSettingsStore.setTopShowLogo(this, showSiteLogoSwitch.isChecked());
+        ToolbarSettingsStore.setTopShowTabs(this, showTabsButtonSwitch.isChecked());
+        ToolbarSettingsStore.setTopShowMenu(this, showMenuButtonSwitch.isChecked());
+    }
+
+    private void updateTopValues() {
+        topOpacityValue.setText(getString(R.string.page_style_percent_value,
+                topOpacityBar.getProgress() + ToolbarSettingsStore.MIN_TOP_OPACITY));
+        topRadiusValue.setText(getString(R.string.page_style_dp_value,
+                topRadiusBar.getProgress() + ToolbarSettingsStore.MIN_TOP_RADIUS));
+        topTintValue.setText(getString(R.string.page_style_percent_value,
+                topTintBar.getProgress() + ToolbarSettingsStore.MIN_TOP_TINT));
+        topSheenValue.setText(getString(R.string.page_style_percent_value,
+                topSheenBar.getProgress() + ToolbarSettingsStore.MIN_TOP_SHEEN));
+        topButtonRadiusValue.setText(getString(R.string.page_style_dp_value,
+                topButtonRadiusBar.getProgress()
+                        + ToolbarSettingsStore.MIN_TOP_BUTTON_RADIUS));
+    }
+
+    private void updateTopPreview() {
+        if (topPreview == null) {
+            return;
+        }
+        topPreview.setBackground(ToolbarStyler.toolbarBackground(this));
+        topPreviewLogo.setBackground(ToolbarStyler.buttonBackground(this));
+        topPreviewUrl.setBackground(ToolbarStyler.urlBarBackground(this));
+        topPreviewTabs.setBackground(ToolbarStyler.tabsBackground(this));
+        topPreviewMenu.setBackground(ToolbarStyler.buttonBackground(this));
+        topPreviewLogo.setVisibility(showSiteLogoSwitch.isChecked()
+                ? View.VISIBLE : View.GONE);
+        topPreviewTabs.setVisibility(showTabsButtonSwitch.isChecked()
+                ? View.VISIBLE : View.GONE);
+        topPreviewMenu.setVisibility(showMenuButtonSwitch.isChecked()
+                ? View.VISIBLE : View.GONE);
     }
 
     private int currentWidth() {
