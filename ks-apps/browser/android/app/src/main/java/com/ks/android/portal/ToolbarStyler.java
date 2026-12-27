@@ -44,6 +44,7 @@ final class ToolbarStyler {
         float density = context.getResources().getDisplayMetrics().density;
         int opacity = Math.max(ToolbarSettingsStore.MIN_TOP_OPACITY,
                 Math.round(ToolbarSettingsStore.getTopOpacity(context) * 0.85f));
+        float cut = BUTTON_CUT_DP * density;
         Drawable content = new GlassDrawable(
                 COLOR_BUTTON,
                 COLOR_BORDER,
@@ -53,9 +54,9 @@ final class ToolbarStyler {
                 ToolbarSettingsStore.getTopSheen(context),
                 Math.max(1f, density),
                 ToolbarSettingsStore.getTopBorders(context),
-                false, false, false, 0f, 0f, 0f, 0f,
-                BUTTON_CUT_DP * density);
-        return new RippleDrawable(ColorStateList.valueOf(COLOR_RIPPLE), content, null);
+                false, false, false, 0f, 0f, 0f, 0f, cut);
+        return new RippleDrawable(ColorStateList.valueOf(COLOR_RIPPLE), content,
+                octagonMask(cut));
     }
 
     static Drawable urlBarBackground(Context context) {
@@ -81,6 +82,7 @@ final class ToolbarStyler {
         float density = context.getResources().getDisplayMetrics().density;
         int opacity = Math.max(10,
                 Math.round(ToolbarSettingsStore.getTopOpacity(context) * 0.35f));
+        float cut = BUTTON_CUT_DP * density;
         Drawable content = new GlassDrawable(
                 COLOR_TABS,
                 COLOR_BORDER,
@@ -90,8 +92,21 @@ final class ToolbarStyler {
                 ToolbarSettingsStore.getTopSheen(context),
                 Math.max(1f, density),
                 ToolbarSettingsStore.getTopBorders(context),
-                false, false, false, 0f, 0f, 0f, 0f,
-                BUTTON_CUT_DP * density);
-        return new RippleDrawable(ColorStateList.valueOf(COLOR_RIPPLE), content, null);
+                false, false, false, 0f, 0f, 0f, 0f, cut);
+        return new RippleDrawable(ColorStateList.valueOf(COLOR_RIPPLE), content,
+                octagonMask(cut));
+    }
+
+    private static Drawable octagonMask(float cut) {
+        return new GlassDrawable(
+                0xFFFFFFFF,
+                0,
+                0f,
+                100,
+                0,
+                0,
+                0f,
+                false,
+                false, false, false, 0f, 0f, 0f, 0f, cut);
     }
 }
