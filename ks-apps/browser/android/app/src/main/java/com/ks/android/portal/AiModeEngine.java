@@ -21,6 +21,17 @@ final class AiModeEngine {
             R.string.ai_mode_deepseek,
             R.string.ai_mode_duckduckgo
     };
+    private static final String[] URLS = {
+            "https://www.google.com/search?udm=50&q=%s",
+            "https://chatgpt.com/?q=%s",
+            "https://gemini.google.com/app?q=%s",
+            "https://claude.ai/new?q=%s",
+            "https://www.perplexity.ai/search?q=%s",
+            "https://copilot.microsoft.com/?q=%s",
+            "https://grok.com/?q=%s",
+            "https://chat.deepseek.com/?q=%s",
+            "https://duckduckgo.com/?q=%s&ia=chat"
+    };
 
     private AiModeEngine() {
     }
@@ -46,6 +57,11 @@ final class AiModeEngine {
     static int labelRes(String key) {
         int index = indexOf(key);
         return LABELS[index >= 0 ? index : 0];
+    }
+
+    static String url(String key) {
+        int index = indexOf(key);
+        return URLS[index >= 0 ? index : 0];
     }
 
     private static int indexOf(String key) {

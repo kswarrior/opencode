@@ -310,6 +310,9 @@ final class GroupEditDialog {
                         public void onClick(View view) {
                             selectedColor[0] = color;
                             customColorView.setError(null);
+                            if (!TextUtils.isEmpty(customColorView.getText().toString())) {
+                                customColorView.setText("");
+                            }
                             refreshColors(activity, colorViews, customColorPreview, color);
                             refreshIcons(activity, iconViews, selectedIconKey(iconViews,
                                     customSvgView), color, customSvgView, customIconPreview);
@@ -427,8 +430,7 @@ final class GroupEditDialog {
             icon = selectedIcon[0];
         }
         String colorRaw = customColorView.getText().toString().trim();
-        if (GroupStyle.isCustomColor(selectedColor[0]) && !TextUtils.isEmpty(colorRaw)
-                && GroupStyle.parseCustomColor(colorRaw) == null) {
+        if (!TextUtils.isEmpty(colorRaw) && GroupStyle.parseCustomColor(colorRaw) == null) {
             customColorView.setError(activity.getString(R.string.tabs_group_color_invalid));
             customColorView.requestFocus();
             return;

@@ -5,7 +5,6 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.ImageButton;
-import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -31,11 +30,15 @@ public class AiModeActivity extends Activity {
         String[] keys = AiModeEngine.keys();
         for (int i = 0; i < keys.length; i++) {
             final String key = keys[i];
-            View row = inflater.inflate(R.layout.item_ai_mode_engine, list, false);
+            View row = inflater.inflate(R.layout.item_search_engine, list, false);
             TextView name = row.findViewById(R.id.engineName);
-            ImageView check = row.findViewById(R.id.engineCheck);
+            TextView url = row.findViewById(R.id.engineUrl);
             name.setText(AiModeEngine.labelRes(key));
-            check.setSelected(key.equals(current));
+            url.setText(AiModeEngine.url(key));
+            InnerPageStyler.setBackgroundResource(this, row,
+                    key.equals(current)
+                            ? R.drawable.bg_settings_row_accent
+                            : R.drawable.bg_settings_row);
             row.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View view) {
