@@ -306,7 +306,7 @@ body.is-loading .shell {
 }
 .dock-side-left {
   left: 14px;
-  padding-left: 26px;
+  padding-left: 18px;
   clip-path: polygon(
     62px 7.8px,
     62px 64px,
@@ -316,7 +316,7 @@ body.is-loading .shell {
 }
 .dock-side-right {
   right: 14px;
-  padding-right: 26px;
+  padding-right: 18px;
   clip-path: polygon(
     0 7.8px,
     45.6px 51.8px,
@@ -2104,21 +2104,21 @@ html.performance-lite .tile { scroll-snap-align: none; }
     <span class="dock-cap" aria-hidden="true"></span>
     <span class="dock-edge" aria-hidden="true"></span>
     <span class="dock-top-edge" aria-hidden="true"></span>
-    <button class="dock-side dock-side-left" id="btnDockHistory" type="button" aria-label="History" title="History">
+    <button class="dock-side dock-side-left" id="btnSettings" type="button" aria-label="Settings" title="Settings">
       <span class="dock-side-icon" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="currentColor">
-          <path d="M13,3c-4.97,0 -9,4.03 -9,9L1,12l3.89,3.89 0.07,0.14L9,12L6,12c0,-3.87 3.13,-7 7,-7s7,3.13 7,7 -3.13,7 -7,7c-1.93,0 -3.68,-0.79 -4.94,-2.06l-1.42,1.42C8.27,19.99 10.51,21 13,21c4.97,0 9,-4.03 9,-9s-4.03,-9 -9,-9zM12,8v5l4.28,2.54 0.72,-1.21 -3.5,-2.08L13.5,8L12,8z"/>
-        </svg>
-      </span>
-      <span class="dock-side-label">History</span>
-    </button>
-    <button class="dock-action" id="btnSettings" type="button" aria-label="Settings" title="Settings">
-      <span class="dock-icon" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="currentColor">
           <path d="M19.14,12.94c0.04,-0.3 0.06,-0.61 0.06,-0.94c0,-0.32 -0.02,-0.64 -0.07,-0.94l2.03,-1.58c0.18,-0.14 0.23,-0.41 0.12,-0.61l-1.92,-3.32c-0.12,-0.22 -0.37,-0.29 -0.59,-0.22l-2.39,0.96c-0.5,-0.38 -1.03,-0.7 -1.62,-0.94L14.4,2.81c-0.04,-0.24 -0.24,-0.41 -0.48,-0.41h-3.84c-0.24,0 -0.43,0.17 -0.47,0.41L9.25,5.35C8.66,5.59 8.12,5.92 7.63,6.29L5.24,5.33c-0.22,-0.08 -0.47,0 -0.59,0.22L2.74,8.87C2.62,9.08 2.66,9.34 2.86,9.48l2.03,1.58C4.84,11.36 4.8,11.69 4.8,12s0.02,0.64 0.07,0.94l-2.03,1.58c-0.18,0.14 -0.23,0.41 -0.12,0.61l1.92,3.32c0.12,0.22 0.37,0.29 0.59,0.22l2.39,-0.96c0.5,0.38 1.03,0.7 1.62,0.94l0.36,2.54c0.05,0.24 0.24,0.41 0.48,0.41h3.84c0.24,0 0.44,-0.17 0.47,-0.41l0.36,-2.54c0.59,-0.24 1.13,-0.56 1.62,-0.94l2.39,0.96c0.22,0.08 0.47,0 0.59,-0.22l1.92,-3.32c0.12,-0.22 0.07,-0.47 -0.12,-0.61L19.14,12.94zM12,15.6c-1.98,0 -3.6,-1.62 -3.6,-3.6s1.62,-3.6 3.6,-3.6s3.6,1.62 3.6,3.6S13.98,15.6 12,15.6z"/>
         </svg>
       </span>
-      <span class="dock-label">Settings</span>
+      <span class="dock-side-label">Settings</span>
+    </button>
+    <button class="dock-action" id="btnHistory" type="button" aria-label="History" title="History">
+      <span class="dock-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="currentColor">
+          <path d="M13,3c-4.97,0 -9,4.03 -9,9L1,12l3.89,3.89 0.07,0.14L9,12L6,12c0,-3.87 3.13,-7 7,-7s7,3.13 7,7 -3.13,7 -7,7c-1.93,0 -3.68,-0.79 -4.94,-2.06l-1.42,1.42C8.27,19.99 10.51,21 13,21c4.97,0 9,-4.03 9,-9s-4.03,-9 -9,-9zM12,8v5l4.28,2.54 0.72,-1.21 -3.5,-2.08L13.5,8L12,8z"/>
+        </svg>
+      </span>
+      <span class="dock-label">History</span>
     </button>
     <button class="dock-action" id="btnTabs" type="button" aria-label="Tabs" title="Tabs">
       <span class="dock-icon" aria-hidden="true">
@@ -2130,21 +2130,21 @@ html.performance-lite .tile { scroll-snap-align: none; }
       </span>
       <span class="dock-label">Tabs</span>
     </button>
-    <button class="dock-action" id="btnCustomize" type="button" aria-label="Customize" title="Customize">
+    <button class="dock-action" id="btnDownloads" type="button" aria-label="Downloads" title="Downloads">
       <span class="dock-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="currentColor">
+          <path d="M19,9h-4V3H9v6H5l7,7 7,-7zM5,18v2h14v-2H5z"/>
+        </svg>
+      </span>
+      <span class="dock-label">Downloads</span>
+    </button>
+    <button class="dock-side dock-side-right" id="btnCustomize" type="button" aria-label="Customize" title="Customize">
+      <span class="dock-side-icon" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="currentColor">
           <path d="M3,17v2h6v-2L3,17zM3,5v2h10L13,5L3,5zM13,21v-2h8v-2h-8v-2h-2v6h2zM7,9v2L3,11v2h4v2h2L9,9L7,9zM21,13v-2L11,11v2h10zM15,9h2L17,7h4L21,5h-4L17,3h-2v6z"/>
         </svg>
       </span>
-      <span class="dock-label">Customize</span>
-    </button>
-    <button class="dock-side dock-side-right" id="btnAdd" type="button" aria-label="Add bookmark" title="Add bookmark">
-      <span class="dock-side-icon" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
-          <path d="M12 5v14M5 12h14"/>
-        </svg>
-      </span>
-      <span class="dock-side-label">Add</span>
+      <span class="dock-side-label">Customize</span>
     </button>
   </nav>
 </main>
@@ -2499,31 +2499,18 @@ html.performance-lite .tile { scroll-snap-align: none; }
       incognitoButton.setAttribute('aria-label', t('incognito'));
       incognitoButton.setAttribute('title', t('incognito'));
     }
-    var dockHistoryButton = document.getElementById('btnDockHistory');
-    if (dockHistoryButton) {
-      dockHistoryButton.setAttribute('aria-label', t('history'));
-      dockHistoryButton.setAttribute('title', t('history'));
-      var dockHistoryLabel = dockHistoryButton.querySelector('.dock-side-label');
-      if (dockHistoryLabel) dockHistoryLabel.textContent = t('history');
-    }
-    var addDockButton = document.getElementById('btnAdd');
-    if (addDockButton) {
-      addDockButton.setAttribute('aria-label', t('addTile'));
-      addDockButton.setAttribute('title', t('addTile'));
-      var addDockLabel = addDockButton.querySelector('.dock-side-label');
-      if (addDockLabel) addDockLabel.textContent = t('add');
-    }
-    var actions = {
-      btnTabs: 'tabs', btnCustomize: 'customize',
-      btnDownloads: 'downloads', btnSettings: 'settings'
+    var dockActions = {
+      btnSettings: 'settings', btnHistory: 'history', btnTabs: 'tabs',
+      btnDownloads: 'downloads', btnCustomize: 'customize'
     };
-    for (var id in actions) {
+    for (var id in dockActions) {
       var button = document.getElementById(id);
       if (button) {
-        button.setAttribute('aria-label', t(actions[id]));
-        button.setAttribute('title', t(actions[id]));
-        var dockLabel = button.querySelector('.dock-label');
-        if (dockLabel) dockLabel.textContent = t(actions[id]);
+        var dockText = t(dockActions[id]);
+        button.setAttribute('aria-label', dockText);
+        button.setAttribute('title', dockText);
+        var dockLabel = button.querySelector('.dock-label, .dock-side-label');
+        if (dockLabel) dockLabel.textContent = dockText;
       }
     }
     var micLabel = document.getElementById('omniMic');
@@ -4539,32 +4526,25 @@ html.performance-lite .tile { scroll-snap-align: none; }
   window.KSPortalRefreshTabs = refreshTabsCount;
   refreshTabsCount();
 
+  document.getElementById('btnSettings').addEventListener('click', function (event) {
+    event.preventDefault();
+    invokeNative('openSettings');
+  });
+  document.getElementById('btnHistory').addEventListener('click', function (event) {
+    event.preventDefault();
+    invokeNative('openHistory');
+  });
   document.getElementById('btnTabs').addEventListener('click', function (event) {
     event.preventDefault();
     invokeNative('openTabs');
   });
-  document.getElementById('btnDockHistory').addEventListener('click', function (event) {
+  document.getElementById('btnDownloads').addEventListener('click', function (event) {
     event.preventDefault();
-    invokeNative('openHistory');
-  });
-  document.getElementById('btnAdd').addEventListener('click', function (event) {
-    event.preventDefault();
-    openAddModal();
+    invokeNative('openDownloads');
   });
   document.getElementById('btnCustomize').addEventListener('click', function (event) {
     event.preventDefault();
     invokeNative('openCustomize');
-  });
-  var downloadsButton = document.getElementById('btnDownloads');
-  if (downloadsButton) {
-    downloadsButton.addEventListener('click', function (event) {
-      event.preventDefault();
-      invokeNative('openDownloads');
-    });
-  }
-  document.getElementById('btnSettings').addEventListener('click', function (event) {
-    event.preventDefault();
-    invokeNative('openSettings');
   });
 
   var topSitesNav = document.getElementById('topSites');
