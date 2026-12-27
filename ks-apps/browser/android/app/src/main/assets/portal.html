@@ -970,6 +970,98 @@ body.is-loading .shell {
   touch-action: pan-y;
   animation: fadeUp .3s .24s ease backwards;
 }
+.suggestions {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-top: 10px;
+  padding-right: 2px;
+  animation: fadeUp .26s ease backwards;
+}
+.suggestions[hidden] { display: none; }
+.suggestion-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 52px;
+  padding: 4px 14px 4px 12px;
+  border: 1px solid var(--page-border-color);
+  border-radius: calc(var(--page-radius, 7px) * .67);
+  background: var(--page-glass-bg);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, .24), var(--page-ring);
+  -webkit-backdrop-filter: blur(var(--page-soft-blur, 7px));
+  backdrop-filter: blur(var(--page-soft-blur, 7px));
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background .18s ease, border-color .18s ease, transform .18s ease;
+}
+.suggestion-row::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  bottom: -1px;
+  left: -1px;
+  width: 2px;
+  border-radius: calc(var(--page-radius, 7px) * .67) 0 0 calc(var(--page-radius, 7px) * .67);
+  background: var(--edge-line);
+  pointer-events: none;
+}
+.suggestion-row:hover, .suggestion-row:focus-visible {
+  background:
+    var(--page-control-hover-bg),
+    var(--page-glass-bg);
+  border-color: rgba(255, 255, 255, .32);
+  outline: 0;
+}
+.suggestion-row:active { transform: scale(.995); }
+.suggestion-icon {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--page-border-color);
+  border-radius: 8px;
+  background: var(--page-control-bg);
+  color: var(--muted);
+  overflow: hidden;
+}
+.suggestion-icon svg { display: block; width: 18px; height: 18px; }
+.suggestion-icon .fallback-icon { width: 17px; height: 17px; }
+.suggestion-icon .site-favicon { position: static; width: 22px; height: 22px; padding: 0; }
+.suggestion-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.suggestion-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 650;
+}
+.suggestion-url {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+  font-size: 12px;
+}
+body.is-searching .top-sites-label,
+body.is-searching #topSites,
+body.is-searching .bookmarks-label,
+body.is-searching #bookmarks,
+body.is-searching .recents-label,
+body.is-searching #recents {
+  display: none !important;
+}
 .recent-row {
   position: relative;
   display: flex;
@@ -1519,7 +1611,8 @@ body.launching .brand,
 body.launching .mode-row,
 body.launching .section-label,
 body.launching .sites,
-body.launching .recents {
+body.launching .recents,
+body.launching .suggestions {
   animation: none;
   opacity: 0;
   transition: opacity .24s ease;
@@ -1759,7 +1852,8 @@ body.launching .recents {
 .mode-row,
 .section-label,
 .sites,
-.recents {
+.recents,
+.suggestions {
   transition: opacity .28s ease, transform .38s var(--ease);
 }
 /* Avoid expensive live blur on the scroll surfaces while the page is moving. */
@@ -1767,7 +1861,8 @@ html.is-scrolling .bottom-dock::after,
 html.is-scrolling .dock-action,
 html.is-scrolling .dock-side,
 html.is-scrolling .tile-logo,
-html.is-scrolling .recent-row {
+html.is-scrolling .recent-row,
+html.is-scrolling .suggestion-row {
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
 }
@@ -1787,6 +1882,7 @@ html.performance-lite .dock-action,
 html.performance-lite .dock-side,
 html.performance-lite .tile-logo,
 html.performance-lite .recent-row,
+html.performance-lite .suggestion-row,
 html.performance-lite .recent-menu,
 html.performance-lite .modal-scrim,
 html.performance-lite .modal-card {
@@ -1814,6 +1910,7 @@ html.performance-lite .mode-row,
 html.performance-lite .section-label,
 html.performance-lite .sites,
 html.performance-lite .recents,
+html.performance-lite .suggestions,
 html.performance-lite .bottom-dock,
 html.performance-lite .loader .text span,
 html.performance-lite .loader .line::after {
@@ -1844,6 +1941,7 @@ html.performance-lite .tile,
 html.performance-lite .tile-logo,
 html.performance-lite .tile-logo::before,
 html.performance-lite .recent-row,
+html.performance-lite .suggestion-row,
 html.performance-lite .mode-chip,
 html.performance-lite .mode-chip .mode-icon,
 html.performance-lite .top-card-about,
@@ -1960,6 +2058,7 @@ html.is-paused *::after {
       </button>
     </div>
   </form>
+  <nav class="suggestions" id="suggestions" aria-label="Search suggestions" hidden></nav>
   </div>
 
   <div class="mode-row" role="group" aria-label="Search options">
@@ -2219,6 +2318,8 @@ html.is-paused *::after {
   } catch (error) {}
   var bookmarksNav = document.getElementById('bookmarks');
   var recentsNav = document.getElementById('recents');
+  var suggestionsNav = document.getElementById('suggestions');
+  var suggestionsSignature = '';
   var recents = [];
   var recentsSectionEnabled = true;
   var recentMenu = document.createElement('div');
@@ -3328,6 +3429,131 @@ html.is-paused *::after {
   }
   window.KSPortalRefreshRecents = refreshRecents;
 
+  function collectSearchItems() {
+    var items = [];
+    var seen = {};
+    function add(name, url) {
+      var clean = normalizeBookmarkUrl(url);
+      if (!clean || seen[clean]) return;
+      seen[clean] = true;
+      var label = String(name || '').replace(/\s+/g, ' ').trim() || hostFromUrl(clean);
+      items.push({ name: label, url: clean });
+    }
+    var layout = loadHomeLayout(false);
+    var top = layout && Array.isArray(layout.top) ? layout.top : [];
+    for (var i = 0; i < top.length; i++) {
+      if (top[i] && typeof top[i].name === 'string') add(top[i].name, top[i].url);
+    }
+    if (!top.length) {
+      var topTiles = document.querySelectorAll('#topSites .tile');
+      for (var t = 0; t < topTiles.length; t++) {
+        var nameEl = topTiles[t].querySelector('.tile-name');
+        add(nameEl ? nameEl.textContent : '', topTiles[t].href);
+      }
+    }
+    for (var b = 0; b < bookmarks.length; b++) {
+      add(bookmarks[b].name, bookmarks[b].url);
+    }
+    for (var r = 0; r < recents.length; r++) {
+      add(recents[r].name, recents[r].url);
+    }
+    return items;
+  }
+
+  function matchingSearchItems(query) {
+    var needle = query.toLowerCase();
+    var tokens = needle.split(/\s+/);
+    var items = collectSearchItems();
+    var matches = [];
+    for (var i = 0; i < items.length; i++) {
+      var item = items[i];
+      var haystack = (item.name + ' ' + item.url + ' ' + hostFromUrl(item.url)).toLowerCase();
+      var matched = true;
+      for (var j = 0; j < tokens.length; j++) {
+        if (haystack.indexOf(tokens[j]) === -1) {
+          matched = false;
+          break;
+        }
+      }
+      if (!matched) continue;
+      var lowerName = item.name.toLowerCase();
+      var lowerUrl = item.url.toLowerCase();
+      var score = lowerName.indexOf(needle) === 0 ? 0
+        : lowerName.indexOf(needle) >= 0 ? 1
+        : lowerUrl.indexOf(needle) >= 0 ? 2 : 3;
+      matches.push({ name: item.name, url: item.url, score: score, order: i });
+    }
+    matches.sort(function (a, b) {
+      return a.score - b.score || a.order - b.order;
+    });
+    return matches.slice(0, 7);
+  }
+
+  function makeSuggestionRow(label, url, isSearch) {
+    var row = document.createElement('a');
+    row.className = 'suggestion-row';
+    row.href = url;
+    var icon = document.createElement('span');
+    icon.className = 'suggestion-icon';
+    if (isSearch) {
+      icon.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.2-3.2" stroke-linecap="round"/></svg>';
+    } else {
+      setupSiteLogo(icon, url, 'fallback', 'site-favicon');
+    }
+    var text = document.createElement('span');
+    text.className = 'suggestion-text';
+    var name = document.createElement('span');
+    name.className = 'suggestion-name';
+    name.textContent = label;
+    text.appendChild(name);
+    if (!isSearch) {
+      var urlEl = document.createElement('span');
+      urlEl.className = 'suggestion-url';
+      urlEl.textContent = url;
+      text.appendChild(urlEl);
+    }
+    row.appendChild(icon);
+    row.appendChild(text);
+    row.addEventListener('click', function (event) {
+      if (Date.now() < suppressUntil) {
+        event.preventDefault();
+        return;
+      }
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      launch(url);
+    });
+    return row;
+  }
+
+  function renderSuggestions() {
+    var query = input.value.trim();
+    var active = query.length > 0;
+    document.body.classList.toggle('is-searching', active);
+    if (!suggestionsNav) return;
+    if (!active) {
+      suggestionsSignature = '';
+      suggestionsNav.hidden = true;
+      suggestionsNav.textContent = '';
+      return;
+    }
+    var matches = matchingSearchItems(query);
+    var signature = query + '|' + JSON.stringify(matches);
+    if (signature === suggestionsSignature) {
+      suggestionsNav.hidden = false;
+      return;
+    }
+    suggestionsSignature = signature;
+    var fragment = document.createDocumentFragment();
+    fragment.appendChild(makeSuggestionRow(query, resolveUrl(query), true));
+    for (var i = 0; i < matches.length; i++) {
+      fragment.appendChild(makeSuggestionRow(matches[i].name, matches[i].url, false));
+    }
+    suggestionsNav.textContent = '';
+    suggestionsNav.appendChild(fragment);
+    suggestionsNav.hidden = false;
+  }
+
   function applyBackground() {
     var bgElement = document.querySelector('.bg');
     if (!bgElement) return;
@@ -3900,6 +4126,8 @@ html.is-paused *::after {
     launch(resolveUrl(input.value));
   });
 
+  input.addEventListener('input', renderSuggestions);
+
   if (micButton) {
     micButton.addEventListener('click', function (event) {
       event.preventDefault();
@@ -4182,6 +4410,7 @@ html.is-paused *::after {
   applyHomeLayout();
   renderBookmarks();
   refreshRecents();
+  renderSuggestions();
   applyBackground();
   applyPopupStyle();
   applyPageStyle();
@@ -4261,6 +4490,7 @@ html.is-paused *::after {
   window.addEventListener('pageshow', function () {
     if (loadingPage && !loadingFinished) finishLoadingPage();
     refreshRecents();
+    renderSuggestions();
     applyBackground();
     applyPopupStyle();
     applyPageStyle();
