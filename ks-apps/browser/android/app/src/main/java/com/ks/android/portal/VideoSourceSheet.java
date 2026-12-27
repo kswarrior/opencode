@@ -81,7 +81,6 @@ final class VideoSourceSheet {
         listView = dialog.findViewById(R.id.videoSourcesList);
         View emptyView = dialog.findViewById(R.id.videoSourcesEmpty);
         TextView pageView = dialog.findViewById(R.id.videoSourcesPage);
-        ImageButton close = dialog.findViewById(R.id.videoSourcesClose);
 
         listView.setAdapter(adapter);
         listView.setEmptyView(emptyView);
@@ -91,12 +90,6 @@ final class VideoSourceSheet {
         pageView.setText(TextUtils.isEmpty(label)
                 ? activity.getString(R.string.video_sources_no_page) : label);
 
-        close.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                dismiss();
-            }
-        });
         dialog.setOnDismissListener(new android.content.DialogInterface.OnDismissListener() {
             @Override
             public void onDismiss(android.content.DialogInterface dialogInterface) {

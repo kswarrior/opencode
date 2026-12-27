@@ -11,7 +11,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.widget.BaseAdapter;
-import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.ListView;
 import android.widget.TextView;
@@ -72,7 +71,6 @@ final class AppPickerDialog {
         listView = dialog.findViewById(R.id.appPickerList);
         emptyView = dialog.findViewById(R.id.appPickerEmpty);
         TextView fileView = dialog.findViewById(R.id.appPickerFile);
-        ImageButton close = dialog.findViewById(R.id.appPickerClose);
 
         fileView.setText(fileName);
         listView.setAdapter(adapter);
@@ -89,12 +87,6 @@ final class AppPickerDialog {
                 if (listener != null) {
                     listener.onAppSelected(entry.info);
                 }
-            }
-        });
-        close.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                dialog.dismiss();
             }
         });
         dialog.setOnDismissListener(new android.content.DialogInterface.OnDismissListener() {
