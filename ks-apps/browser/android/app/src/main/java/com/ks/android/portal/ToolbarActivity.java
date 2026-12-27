@@ -10,7 +10,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.CompoundButton;
 import android.widget.ImageButton;
-import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.SeekBar;
 import android.widget.Switch;
@@ -47,11 +46,6 @@ public class ToolbarActivity extends Activity {
     private TextView previewHint;
     private SeekBar widthBar;
     private SeekBar heightBar;
-    private View topPreview;
-    private ImageView topPreviewLogo;
-    private TextView topPreviewUrl;
-    private TextView topPreviewTabs;
-    private ImageView topPreviewMenu;
     private TextView topOpacityValue;
     private TextView topRadiusValue;
     private TextView topTintValue;
@@ -192,11 +186,6 @@ public class ToolbarActivity extends Activity {
     }
 
     private void setupTopToolbar() {
-        topPreview = findViewById(R.id.toolbarTopPreview);
-        topPreviewLogo = findViewById(R.id.toolbarPreviewSiteLogo);
-        topPreviewUrl = findViewById(R.id.toolbarPreviewUrl);
-        topPreviewTabs = findViewById(R.id.toolbarPreviewTabs);
-        topPreviewMenu = findViewById(R.id.toolbarPreviewMenu);
         topOpacityValue = findViewById(R.id.toolbarTopOpacityValue);
         topRadiusValue = findViewById(R.id.toolbarTopRadiusValue);
         topTintValue = findViewById(R.id.toolbarTopTintValue);
@@ -233,7 +222,6 @@ public class ToolbarActivity extends Activity {
                             saveTopSettings();
                         }
                         updateTopValues();
-                        updateTopPreview();
                     }
 
                     @Override
@@ -262,7 +250,6 @@ public class ToolbarActivity extends Activity {
                             return;
                         }
                         saveTopSettings();
-                        updateTopPreview();
                     }
                 };
         topBordersSwitch.setOnCheckedChangeListener(switchListener);
@@ -291,7 +278,6 @@ public class ToolbarActivity extends Activity {
         showMenuButtonSwitch.setChecked(ToolbarSettingsStore.getTopShowMenu(this));
         loadingTop = false;
         updateTopValues();
-        updateTopPreview();
     }
 
     private void saveTopSettings() {
@@ -325,23 +311,6 @@ public class ToolbarActivity extends Activity {
         topButtonRadiusValue.setText(getString(R.string.page_style_dp_value,
                 topButtonRadiusBar.getProgress()
                         + ToolbarSettingsStore.MIN_TOP_BUTTON_RADIUS));
-    }
-
-    private void updateTopPreview() {
-        if (topPreview == null) {
-            return;
-        }
-        topPreview.setBackground(ToolbarStyler.toolbarBackground(this));
-        topPreviewLogo.setBackground(ToolbarStyler.buttonBackground(this));
-        topPreviewUrl.setBackground(ToolbarStyler.urlBarBackground(this));
-        topPreviewTabs.setBackground(ToolbarStyler.tabsBackground(this));
-        topPreviewMenu.setBackground(ToolbarStyler.buttonBackground(this));
-        topPreviewLogo.setVisibility(showSiteLogoSwitch.isChecked()
-                ? View.VISIBLE : View.GONE);
-        topPreviewTabs.setVisibility(showTabsButtonSwitch.isChecked()
-                ? View.VISIBLE : View.GONE);
-        topPreviewMenu.setVisibility(showMenuButtonSwitch.isChecked()
-                ? View.VISIBLE : View.GONE);
     }
 
     private int currentWidth() {
