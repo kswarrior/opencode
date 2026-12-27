@@ -77,8 +77,10 @@ public class SearchEngineActivity extends Activity {
         View row = inflater.inflate(R.layout.item_search_engine, list, false);
         TextView label = row.findViewById(R.id.engineName);
         TextView urlView = row.findViewById(R.id.engineUrl);
+        View selectedBox = row.findViewById(R.id.engineSelectedBox);
         label.setText(name);
         urlView.setText(url);
+        selectedBox.setVisibility(selected ? View.VISIBLE : View.GONE);
         InnerPageStyler.setBackgroundResource(this, row,
                 selected ? R.drawable.bg_settings_row_accent : R.drawable.bg_settings_row);
         row.setOnClickListener(new View.OnClickListener() {

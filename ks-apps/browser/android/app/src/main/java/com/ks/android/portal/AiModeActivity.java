@@ -33,10 +33,13 @@ public class AiModeActivity extends Activity {
             View row = inflater.inflate(R.layout.item_search_engine, list, false);
             TextView name = row.findViewById(R.id.engineName);
             TextView url = row.findViewById(R.id.engineUrl);
+            View selectedBox = row.findViewById(R.id.engineSelectedBox);
+            boolean selected = key.equals(current);
             name.setText(AiModeEngine.labelRes(key));
             url.setText(AiModeEngine.url(key));
+            selectedBox.setVisibility(selected ? View.VISIBLE : View.GONE);
             InnerPageStyler.setBackgroundResource(this, row,
-                    key.equals(current)
+                    selected
                             ? R.drawable.bg_settings_row_accent
                             : R.drawable.bg_settings_row);
             row.setOnClickListener(new View.OnClickListener() {
