@@ -71,6 +71,16 @@ KEYSTORE="release/ks-portal-release.keystore"
 unzip -l "$OUT/signed.apk" | grep -E "classes.dex|portal.html|resources.arsc"
 ```
 
+## Release checklist
+
+When producing a versioned release, always do all of these:
+
+1. Bump `versionCode` and `versionName` together in `app/src/main/AndroidManifest.xml:4-5`.
+2. Build and sign with the pipeline above, then copy `build/signed.apk` to `release/ks-portal_<versionName>.apk` and `build/signed.apk.idsig` to `release/ks-portal_<versionName>.apk.idsig`. Keep older release APKs.
+3. Add a new release section at the top of `release/changelog.md` (newest first) with the version, date, and complete user-facing changes.
+4. Update `release/update.json` with the new `versionCode`, `versionName`, `apkUrl` pointing to `release/ks-portal_<versionName>.apk` on the `main` raw URL, `changelogUrl` pointing to `release/changelog.md` on the `main` raw URL, `sha256` from `sha256sum release/ks-portal_<versionName>.apk`, and `publishedAt`. Never put inline changelog text in `update.json`.
+5. Verify the APK, checksum, and JSON before finishing.
+
 ## Rules and gotchas
 
 - Never introduce Gradle files (`build.gradle`, `settings.gradle`, wrapper) or third-party dependencies; the app uses only the Android framework and `org.json`.
@@ -78,6 +88,6 @@ unzip -l "$OUT/signed.apk" | grep -E "classes.dex|portal.html|resources.arsc"
 - Keep `-A "$SRC/assets"`; without it `assets/portal.html` is missing and the home page is blank.
 - Keep `-source 8 -target 8` for javac and `--min-api 21` for d8 to match `minSdkVersion 21`.
 - If `zip` is unavailable, run `"$BT/aapt" add "$OUT/base.apk" classes.dex` from inside `build/dex` instead of step 5.
-- Update the artifact as `release/ks-portal_<versionName>.apk` (plus the `.idsig`). `versionName`/`versionCode` live in `app/src/main/AndroidManifest.xml:4-5`; bump both together.
+- Follow the release checklist above for every version bump: manifest `versionName`/`versionCode`, `release/ks-portal_<versionName>.apk` (+ `.idsig`), `release/changelog.md`, and `release/update.json` (including its `sha256`) must all match the new version.
 - `release/ks-portal-release.keystore` is the permanent signing key (storepass/keypass `android`, alias `androiddebugkey`). Never delete, regenerate, or replace it, and never sign with `~/.android/debug.keystore`: Android only updates an installed app when the certificate matches, so a changed key forces users to uninstall.
 - When only resources changed, steps 1-7 still run fine and are cheap (a few seconds); there is no incremental cache worth maintaining.

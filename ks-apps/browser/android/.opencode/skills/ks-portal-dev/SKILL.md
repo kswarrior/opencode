@@ -36,7 +36,7 @@ Persistence: recents in SharedPreferences `ks_recents`; downloads in `ks_downloa
 - **JS bridge security.** `KSPortalNative` methods (`getRecents`, `addRecent`, `removeRecent`, `openDownloads`, `openSettings` at `MainActivity.java:569-621`) only respond while the WebView is on the home asset - enforced by `isBridgeAllowed()` (`MainActivity.java:446`). Do not loosen this check.
 - **Toolbar logic.** Home (`file:///android_asset/portal.html`) hides the toolbar; web URLs show it (`setToolbarVisible`, `MainActivity.java:278`). Non-http(s) schemes are handed to other apps (`openExternallyIfNeeded`, `MainActivity.java:430`).
 - **Downloads.** Android 10+: MediaStore `Downloads` collection with pending/relative path; 21-28: legacy public Downloads dir plus the runtime permission flow in `MainActivity`. Keep both paths working when touching `DownloadRepository`.
-- **Versions.** Bump `versionCode`/`versionName` together in `AndroidManifest.xml:4-5` when producing a release.
+- **Versions.** Bump `versionCode`/`versionName` together in `AndroidManifest.xml:4-5` when producing a release. Also add the new version section to `release/changelog.md` (newest first) and update `release/update.json` with the matching `versionCode`, `versionName`, `apkUrl` for `release/ks-portal_<versionName>.apk`, `changelogUrl`, `sha256` of the signed APK, and `publishedAt`. Keep `update.json` free of inline changelog text, and keep older release APKs.
 
 ## Changing things
 

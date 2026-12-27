@@ -2,6 +2,29 @@
 
 All notable changes to **KS Portal** are documented in this file. The newest release appears first.
 
+## 1.0.1 — 2026-12-27
+
+### Added
+
+- **Complete changelog** — `release/changelog.md` now contains the full release history and feature details.
+- **Markdown changelog card** — the update page shows release notes in a dedicated card with version, date, and formatted Markdown.
+
+### Changed
+
+- **Update manifest** — `release/update.json` now points to `changelog.md` with `changelogUrl` instead of storing a single-line changelog in JSON.
+- **Update page refresh** — the changelog stays visible while checking or downloading, and the Reinstall and Check for updates buttons sit side by side.
+- **About page** — refreshed with the latest codebase features, privacy controls, update system, and project details.
+- **Release workflow** — the build and development skills now require updating `release/changelog.md` and `release/update.json` with every versioned release.
+
+### Platform
+
+- Version: **1.0.1** (versionCode 6)
+- Package: `com.ks.android.portal`
+- Language: Pure Java using the Android framework only
+- Minimum Android: 5.0 (API 21)
+- Target Android: 15 (API 35)
+- Engine: Android System WebView
+
 ## 1.0.0 — 2026-12-27
 
 ### Highlights
