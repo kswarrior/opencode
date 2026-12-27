@@ -218,23 +218,24 @@ body.is-loading .shell {
   );
 }
 .dock-cap::after {
+  --cap-left: calc(12.5% + var(--dock-slant) * 0.75);
   --cap-inner-top: calc(var(--dock-cap-inset) * 0.6 + var(--dock-cap-side));
   content: "";
   position: absolute;
-  inset: 0;
+  top: 0;
+  left: calc(-16.6667% - var(--dock-slant));
+  width: calc(133.3333% + var(--dock-slant) * 2);
+  height: 100%;
   background: linear-gradient(90deg, #ff1f1f 0%, #b40000 48%, #3d0000 100%);
-  background-size: calc(133.3333% + var(--dock-slant) * 2) 100%;
-  background-position: calc(-16.6667% - var(--dock-slant)) 0;
-  background-repeat: no-repeat;
   clip-path: polygon(
-    0 100%,
-    var(--dock-cap-inset) 0,
-    calc(100% - var(--dock-cap-inset)) 0,
-    100% 100%,
-    calc(100% - var(--dock-cap-side)) 100%,
-    calc(100% - var(--cap-inner-top)) var(--dock-cap-border),
-    var(--cap-inner-top) var(--dock-cap-border),
-    var(--dock-cap-side) 100%
+    var(--cap-left) 100%,
+    calc(var(--cap-left) + var(--dock-cap-inset)) 0,
+    calc(100% - var(--cap-left) - var(--dock-cap-inset)) 0,
+    calc(100% - var(--cap-left)) 100%,
+    calc(100% - var(--cap-left) - var(--dock-cap-side)) 100%,
+    calc(100% - var(--cap-left) - var(--cap-inner-top)) var(--dock-cap-border),
+    calc(var(--cap-left) + var(--cap-inner-top)) var(--dock-cap-border),
+    calc(var(--cap-left) + var(--dock-cap-side)) 100%
   );
   pointer-events: none;
 }
