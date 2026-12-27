@@ -54,6 +54,7 @@
   --page-control-active-bg: linear-gradient(160deg, rgba(255, 255, 255, .161), rgba(255, 255, 255, .088));
 }
 * { box-sizing: border-box; }
+button, a { touch-action: manipulation; }
 html, body { min-height: var(--app-height, 100vh); }
 body {
   margin: 0;
@@ -1925,14 +1926,26 @@ html.performance-lite .loader .line::after {
 html.performance-lite .search-scrim,
 html.performance-lite .search-panel,
 html.performance-lite .omni,
+html.performance-lite .omni-action,
 html.performance-lite .search-chip,
 html.performance-lite .modal-scrim,
 html.performance-lite .modal-card,
+html.performance-lite .modal-btn,
 html.performance-lite .recent-menu.open,
+html.performance-lite .recent-menu-btn,
+html.performance-lite .recent-menu button,
+html.performance-lite .recent-main,
+html.performance-lite .item-sheet-action,
+html.performance-lite .suggestion-row,
+html.performance-lite .suggestion-icon,
+html.performance-lite .qr-close,
 html.performance-lite .tile,
 html.performance-lite .tile-logo,
+html.performance-lite .tile-logo::before,
+html.performance-lite .suggestion-icon::before,
 html.performance-lite .recent-row,
 html.performance-lite .mode-chip,
+html.performance-lite .mode-chip .mode-icon,
 html.performance-lite .dock-action,
 html.performance-lite .dock-side {
   transition: none !important;
@@ -2209,7 +2222,6 @@ html.performance-lite .tile { scroll-snap-align: none; }
     </div>
   </div>
 </div>
-<script src="jsQR.min.js"></script>
 <script>
 (function () {
   var form = document.getElementById('omni');
@@ -2223,10 +2235,11 @@ html.performance-lite .tile { scroll-snap-align: none; }
   var qrStatus = document.getElementById('qrStatus');
   var qrClose = document.getElementById('qrClose');
   var qrStream = null;
-  var qrFrameRequest = 0;
-  var qrLastScan = 0;
-  var qrCanvas = document.createElement('canvas');
-  var qrContext = qrCanvas.getContext('2d', { willReadFrequently: true });
+  var qrScanTimer = 0;
+  var qrLibraryLoading = false;
+  var qrLibraryWaiting = [];
+  var qrCanvas = null;
+  var qrContext = null;
   var launching = false;
   var aiMode = false;
   var incognito = false;
@@ -2246,7 +2259,19 @@ html.performance-lite .tile { scroll-snap-align: none; }
     'radial-gradient(70% 55% at 82% 10%, rgba(168,85,247,.35), transparent 62%), radial-gradient(65% 55% at 10% 90%, rgba(236,72,153,.25), transparent 66%), linear-gradient(180deg, #2b1633 0%, #180b1f 52%, #0a040f 100%)'
   ];
   var nativePortal = window.KSPortalNative;
-  var stableViewport = { width: 0, height: 0 };
+  var stableViewport = {
+    width: 0, height: 0, appliedWidth: -1, appliedHeight: -1, appliedOffset: -1
+  };
+  var viewportFrame = 0;
+  var homeLayoutCache = null;
+  var homeLayoutCacheReady = false;
+  var popupStyleKey = '';
+  var pageStyleKey = '';
+  var backgroundKey = '';
+  var bookmarksRenderSignature = null;
+  var recentsRenderSignature = null;
+  var logoStateCache = {};
+  var lastTabsCount = '';
   function isEditableFocused() {
     var el = document.activeElement;
     if (!el) return false;
@@ -2266,15 +2291,36 @@ html.performance-lite .tile { scroll-snap-align: none; }
     } else if (!isEditableFocused() && stableViewport.height - height < 160) {
       stableViewport.height = height;
     }
-    root.style.setProperty('--app-width', stableViewport.width + 'px');
-    root.style.setProperty('--app-height', stableViewport.height + 'px');
-    root.style.setProperty('--keyboard-offset',
-        Math.max(0, stableViewport.height - height) + 'px');
+    var offset = Math.max(0, stableViewport.height - height);
+    if (stableViewport.appliedWidth !== stableViewport.width) {
+      stableViewport.appliedWidth = stableViewport.width;
+      root.style.setProperty('--app-width', stableViewport.width + 'px');
+    }
+    if (stableViewport.appliedHeight !== stableViewport.height) {
+      stableViewport.appliedHeight = stableViewport.height;
+      root.style.setProperty('--app-height', stableViewport.height + 'px');
+    }
+    if (stableViewport.appliedOffset !== offset) {
+      stableViewport.appliedOffset = offset;
+      root.style.setProperty('--keyboard-offset', offset + 'px');
+    }
+  }
+  function schedulePortalViewport() {
+    if (viewportFrame) return;
+    var run = function () {
+      viewportFrame = 0;
+      syncPortalViewport();
+    };
+    if (window.requestAnimationFrame) {
+      viewportFrame = window.requestAnimationFrame(run);
+    } else {
+      viewportFrame = window.setTimeout(run, 16);
+    }
   }
   syncPortalViewport();
-  window.addEventListener('resize', syncPortalViewport);
+  window.addEventListener('resize', schedulePortalViewport, { passive: true });
   window.addEventListener('orientationchange', function () {
-    window.setTimeout(syncPortalViewport, 60);
+    window.setTimeout(schedulePortalViewport, 60);
   });
   var performanceLite = detectPerformanceLite();
   if (performanceLite) document.documentElement.classList.add('performance-lite');
@@ -2651,13 +2697,17 @@ html.performance-lite .tile { scroll-snap-align: none; }
     return searchBase() + encodeURIComponent(value);
   }
 
-  function loadHomeLayout() {
+  function loadHomeLayout(force) {
+    if (homeLayoutCacheReady && !force) return homeLayoutCache;
+    homeLayoutCacheReady = true;
+    homeLayoutCache = null;
     if (!nativePortal || typeof nativePortal.getHomeLayout !== 'function') return null;
     try {
       var raw = nativePortal.getHomeLayout();
       if (!raw) return null;
       var parsed = JSON.parse(raw);
-      return parsed && typeof parsed === 'object' ? parsed : null;
+      homeLayoutCache = parsed && typeof parsed === 'object' ? parsed : null;
+      return homeLayoutCache;
     } catch (error) {
       return null;
     }
@@ -2671,8 +2721,11 @@ html.performance-lite .tile { scroll-snap-align: none; }
   }
 
   function applyHomeLayout() {
-    var layout = loadHomeLayout();
+    var layout = loadHomeLayout(true);
     if (!layout) return;
+    var layoutSignature = JSON.stringify(layout);
+    if (layoutSignature === applyHomeLayout.lastSignature) return;
+    applyHomeLayout.lastSignature = layoutSignature;
     var topLabel = document.querySelector('.top-sites-label');
     var topNav = document.getElementById('topSites');
     var bookmarkLabel = document.querySelector('.bookmarks-label');
@@ -2687,8 +2740,11 @@ html.performance-lite .tile { scroll-snap-align: none; }
     var sites = Array.isArray(layout.top) ? layout.top : [];
     topLabel.style.display = showTop && sites.length ? '' : 'none';
     topNav.style.display = showTop && sites.length ? '' : 'none';
-    if (!showTop) return;
-    topNav.textContent = '';
+    if (!showTop) {
+      topNav.textContent = '';
+      return;
+    }
+    var fragment = document.createDocumentFragment();
     for (var i = 0; i < sites.length && i < 12; i++) {
       var site = sites[i];
       if (!site || typeof site.name !== 'string' || typeof site.url !== 'string') continue;
@@ -2704,8 +2760,10 @@ html.performance-lite .tile { scroll-snap-align: none; }
       tile.appendChild(logo);
       tile.appendChild(name);
       bindTopSiteLongPress(tile, site);
-      topNav.appendChild(tile);
+      fragment.appendChild(tile);
     }
+    topNav.textContent = '';
+    topNav.appendChild(fragment);
   }
 
   window.KSPortalRefreshHome = applyHomeLayout;
