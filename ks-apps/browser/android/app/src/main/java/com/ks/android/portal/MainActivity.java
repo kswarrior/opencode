@@ -326,6 +326,16 @@ public class MainActivity extends Activity {
         urlCopyButton = findViewById(R.id.urlCopyButton);
         urlClearButton = findViewById(R.id.urlClearButton);
         urlBarContainer.setAddStatesFromChildren(true);
+        urlBarContainer.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+            @Override
+            public void onLayoutChange(View view, int left, int top, int right, int bottom,
+                                       int oldLeft, int oldTop, int oldRight, int oldBottom) {
+                if (suggestionPopup != null && suggestionPopup.isShowing()
+                        && right - left != oldRight - oldLeft) {
+                    suggestionPopup.setWidth(right - left);
+                }
+            }
+        });
         menuButton = findViewById(R.id.menuButton);
         toolbarToggle = findViewById(R.id.toolbarToggle);
         tabsButton = findViewById(R.id.tabsButton);
@@ -3665,103 +3675,202 @@ public class MainActivity extends Activity {
     }
 
     private void showSuggestions(String query) {
+        String value = query == null ? "" : query.trim();
         BrowserTab active = tabManager == null ? null : tabManager.getActiveTab();
-        if (!urlBar.hasFocus() || TextUtils.isEmpty(query)
-                || query.startsWith("http://") || query.startsWith("https://")
-                || (active != null && privateTabs.contains(active.id))) {
+        boolean privateTab = active != null && privateTabs.contains(active.id);
+        if (!toolbarAvailable || toolbarCollapsed || !urlBar.hasFocus()
+                || value.isEmpty()) {
             hideSuggestions();
             return;
         }
-        String needle = query.toLowerCase(Locale.US);
-        LinkedHashMap<String, String> matches = new LinkedHashMap<String, String>();
-        JSONArray recents = RecentsStore.getAll(this);
-        for (int i = 0; i < recents.length() && matches.size() < 4; i++) {
-            JSONObject item = recents.optJSONObject(i);
-            if (item == null) {
-                continue;
-            }
-            String name = item.optString("name");
-            String url = item.optString("url");
-            if ((name.toLowerCase(Locale.US).contains(needle)
-                    || url.toLowerCase(Locale.US).contains(needle))
-                    && !matches.containsKey(url)) {
-                matches.put(url, TextUtils.isEmpty(name) ? url : name);
-            }
-        }
-        List<HistoryEntry> history = HistoryRepository.getInstance(this).getEntries();
-        for (HistoryEntry entry : history) {
-            if (matches.size() >= 6) {
-                break;
-            }
-            String name = entry.name == null ? "" : entry.name;
-            String url = entry.url == null ? "" : entry.url;
-            if (name.toLowerCase(Locale.US).contains(needle)
-                    || url.toLowerCase(Locale.US).contains(needle)) {
-                matches.put(url, TextUtils.isEmpty(name) ? url : name);
-            }
-        }
-        if (matches.size() < 6) {
-            try {
-                org.json.JSONArray bookmarks = new org.json.JSONArray(
-                        BookmarkRepository.getAllDetailed(this));
-                for (int i = 0; i < bookmarks.length() && matches.size() < 6; i++) {
-                    org.json.JSONObject item = bookmarks.optJSONObject(i);
-                    if (item == null) {
-                        continue;
-                    }
-                    String name = item.optString("name");
-                    String url = item.optString("url");
-                    if ((name.toLowerCase(Locale.US).contains(needle)
-                            || url.toLowerCase(Locale.US).contains(needle))
-                            && !matches.containsKey(url)) {
-                        matches.put(url, TextUtils.isEmpty(name) ? url : name);
-                    }
-                }
-            } catch (org.json.JSONException ignored) {
-            }
-        }
-        if (!matches.isEmpty()) {
-            renderSuggestionMatches(matches);
-        } else {
+        String target = resolveUserInput(value);
+        if (TextUtils.isEmpty(target)) {
             hideSuggestions();
+            return;
         }
-        requestRemoteSuggestions(query);
+        String engineName = SearchEngine.label(this, SearchEngine.getKey(this));
+        boolean address = looksLikeAddress(value);
+        List<SuggestionItem> items = new ArrayList<SuggestionItem>();
+        Set<String> seenUrls = new HashSet<String>();
+        items.add(new SuggestionItem(value,
+                address ? getString(R.string.search_suggestion_open)
+                        : getString(R.string.search_suggestion_with, engineName),
+                target, address ? R.drawable.ic_globe : R.drawable.ic_search));
+        seenUrls.add(target);
+        if (!privateTab) {
+            String needle = value.toLowerCase(Locale.US);
+            JSONArray recents = RecentsStore.getAll(this);
+            int recentCount = 0;
+            for (int i = 0; i < recents.length() && recentCount < 4; i++) {
+                JSONObject item = recents.optJSONObject(i);
+                if (item == null) {
+                    continue;
+                }
+                String name = item.optString("name");
+                String url = item.optString("url");
+                if ((name.toLowerCase(Locale.US).contains(needle)
+                        || url.toLowerCase(Locale.US).contains(needle))
+                        && addSuggestion(items, seenUrls,
+                                TextUtils.isEmpty(name) ? url : name, url,
+                                R.drawable.ic_history)) {
+                    recentCount++;
+                }
+            }
+            List<HistoryEntry> history = HistoryRepository.getInstance(this).getEntries();
+            for (int i = 0; i < history.size() && items.size() < 7; i++) {
+                HistoryEntry entry = history.get(i);
+                String name = entry.name == null ? "" : entry.name;
+                String url = entry.url == null ? "" : entry.url;
+                if (name.toLowerCase(Locale.US).contains(needle)
+                        || url.toLowerCase(Locale.US).contains(needle)) {
+                    addSuggestion(items, seenUrls,
+                            TextUtils.isEmpty(name) ? url : name, url,
+                            R.drawable.ic_history);
+                }
+            }
+            if (items.size() < 7) {
+                try {
+                    JSONArray bookmarks = new JSONArray(
+                            BookmarkRepository.getAllDetailed(this));
+                    for (int i = 0; i < bookmarks.length() && items.size() < 7; i++) {
+                        JSONObject item = bookmarks.optJSONObject(i);
+                        if (item == null) {
+                            continue;
+                        }
+                        String name = item.optString("name");
+                        String url = item.optString("url");
+                        if (name.toLowerCase(Locale.US).contains(needle)
+                                || url.toLowerCase(Locale.US).contains(needle)) {
+                            addSuggestion(items, seenUrls,
+                                    TextUtils.isEmpty(name) ? url : name, url,
+                                    R.drawable.ic_bookmark);
+                        }
+                    }
+                } catch (JSONException ignored) {
+                }
+            }
+        }
+        renderSuggestions(items);
+        if (!privateTab) {
+            requestRemoteSuggestions(value);
+        }
     }
 
-    private void renderSuggestionMatches(LinkedHashMap<String, String> matches) {
-        suggestionUrls.clear();
-        suggestionUrls.addAll(matches.keySet());
-        suggestionLabels.clear();
-        suggestionLabels.putAll(matches);
+    private boolean addSuggestion(List<SuggestionItem> items, Set<String> seenUrls,
+                                  String title, String url, int iconRes) {
+        if (items.size() >= SUGGESTION_LIMIT || TextUtils.isEmpty(url)
+                || seenUrls.contains(url)) {
+            return false;
+        }
+        seenUrls.add(url);
+        items.add(new SuggestionItem(title, url, url, iconRes));
+        return true;
+    }
+
+    private boolean looksLikeAddress(String value) {
+        if (value == null) {
+            return false;
+        }
+        String text = value.trim();
+        return text.startsWith("http://") || text.startsWith("https://")
+                || text.matches("^[^\\s/]+\\.[^\\s]{2,}(/.*)?$");
+    }
+
+    private void renderSuggestions(List<SuggestionItem> items) {
+        suggestionItems.clear();
+        suggestionItems.addAll(items);
+        View anchor = urlBarContainer != null ? urlBarContainer : urlBar;
         if (suggestionPopup == null) {
             suggestionPopup = new ListPopupWindow(this);
-            suggestionPopup.setAnchorView(urlBar);
+            suggestionPopup.setAnchorView(anchor);
             suggestionPopup.setInputMethodMode(ListPopupWindow.INPUT_METHOD_NOT_NEEDED);
             suggestionPopup.setModal(false);
             suggestionPopup.setBackgroundDrawable(
                     InnerPageStyler.createBackground(this, R.drawable.bg_menu_glass));
             suggestionPopup.setVerticalOffset(dp(6));
-            suggestionAdapter = new ArrayAdapter<String>(this, 0) {
+            suggestionAdapter = new BaseAdapter() {
+                @Override
+                public int getCount() {
+                    return suggestionItems.size();
+                }
+
+                @Override
+                public Object getItem(int position) {
+                    return position >= 0 && position < suggestionItems.size()
+                            ? suggestionItems.get(position) : null;
+                }
+
+                @Override
+                public long getItemId(int position) {
+                    return position;
+                }
+
                 @Override
                 public View getView(int position, View convertView, ViewGroup parent) {
-                    TextView row;
-                    if (convertView instanceof TextView) {
-                        row = (TextView) convertView;
+                    SuggestionViewHolder holder;
+                    if (convertView instanceof LinearLayout
+                            && convertView.getTag() instanceof SuggestionViewHolder) {
+                        holder = (SuggestionViewHolder) convertView.getTag();
                     } else {
-                        row = new TextView(MainActivity.this);
+                        LinearLayout row = new LinearLayout(MainActivity.this);
                         row.setLayoutParams(new android.widget.AbsListView.LayoutParams(
-                                ViewGroup.LayoutParams.MATCH_PARENT, dp(48)));
+                                ViewGroup.LayoutParams.MATCH_PARENT, dp(58)));
+                        row.setOrientation(LinearLayout.HORIZONTAL);
                         row.setGravity(Gravity.CENTER_VERTICAL);
-                        row.setPadding(dp(14), 0, dp(14), 0);
-                        row.setSingleLine(true);
-                        row.setEllipsize(TextUtils.TruncateAt.END);
-                        row.setTextSize(14);
-                        row.setTextColor(0xFFF5F5F5);
+                        row.setPadding(dp(12), 0, dp(12), 0);
                         InnerPageStyler.setBackgroundResource(MainActivity.this, row,
                                 R.drawable.bg_menu_item);
+
+                        ImageView icon = new ImageView(MainActivity.this);
+                        LinearLayout.LayoutParams iconParams = new LinearLayout.LayoutParams(
+                                dp(20), dp(20));
+                        iconParams.rightMargin = dp(12);
+                        icon.setLayoutParams(iconParams);
+                        icon.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+                        icon.setColorFilter(0xFFA1A1AA);
+                        icon.setImportantForAccessibility(
+                                View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+                        row.addView(icon);
+
+                        LinearLayout textColumn = new LinearLayout(MainActivity.this);
+                        textColumn.setOrientation(LinearLayout.VERTICAL);
+                        textColumn.setLayoutParams(new LinearLayout.LayoutParams(
+                                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+                        TextView title = new TextView(MainActivity.this);
+                        title.setSingleLine(true);
+                        title.setEllipsize(TextUtils.TruncateAt.END);
+                        title.setTextSize(14);
+                        title.setTextColor(0xFFF5F5F5);
+                        textColumn.addView(title);
+
+                        TextView subtitle = new TextView(MainActivity.this);
+                        subtitle.setSingleLine(true);
+                        subtitle.setEllipsize(TextUtils.TruncateAt.MIDDLE);
+                        subtitle.setTextSize(11);
+                        subtitle.setTextColor(0xFFA1A1AA);
+                        subtitle.setPadding(0, dp(2), 0, 0);
+                        textColumn.addView(subtitle);
+
+                        row.addView(textColumn);
+                        holder = new SuggestionViewHolder();
+                        holder.icon = icon;
+                        holder.title = title;
+                        holder.subtitle = subtitle;
+                        row.setTag(holder);
+                        convertView = row;
                     }
-                    row.setText(getItem(position));
-                    return row;
+                    SuggestionItem item = position >= 0 && position < suggestionItems.size()
+                            ? suggestionItems.get(position) : null;
+                    if (item != null) {
+                        holder.icon.setImageResource(item.iconRes);
+                        holder.title.setText(item.title);
+                        holder.subtitle.setText(item.subtitle);
+                        holder.subtitle.setVisibility(
+                                TextUtils.isEmpty(item.subtitle) ? View.GONE : View.VISIBLE);
+                    }
+                    convertView.setSelected(position == suggestionPosition);
+                    return convertView;
                 }
             };
             suggestionPopup.setAdapter(suggestionAdapter);
@@ -3770,28 +3879,36 @@ public class MainActivity extends Activity {
                         @Override
                         public void onItemClick(android.widget.AdapterView<?> parent,
                                                 View view, int position, long id) {
-                            if (position < 0 || position >= suggestionUrls.size()) {
-                                return;
-                            }
-                            updatingUrlBar = true;
-                            urlBar.setText(suggestionUrls.get(position));
-                            urlBar.setSelection(urlBar.getText().length());
-                            updatingUrlBar = false;
-                            hideSuggestions();
-                            navigateFromBar();
+                            activateSuggestion(position);
                         }
                     });
         }
         suggestionPosition = -1;
-        suggestionAdapter.clear();
-        for (Map.Entry<String, String> match : matches.entrySet()) {
-            suggestionAdapter.add(match.getValue());
-        }
         suggestionAdapter.notifyDataSetChanged();
-        suggestionPopup.setWidth(urlBar.getWidth());
+        int width = anchor.getWidth();
+        if (width <= 0) {
+            width = getResources().getDisplayMetrics().widthPixels - dp(28);
+        }
+        suggestionPopup.setWidth(width);
         if (!suggestionPopup.isShowing()) {
             suggestionPopup.show();
         }
+    }
+
+    private void activateSuggestion(int position) {
+        if (position < 0 || position >= suggestionItems.size()) {
+            return;
+        }
+        String target = suggestionItems.get(position).url;
+        if (TextUtils.isEmpty(target)) {
+            return;
+        }
+        updatingUrlBar = true;
+        urlBar.setText(target);
+        urlBar.setSelection(urlBar.getText().length());
+        updatingUrlBar = false;
+        hideSuggestions();
+        navigateFromBar();
     }
 
     private void requestRemoteSuggestions(final String query) {
@@ -3814,19 +3931,7 @@ public class MainActivity extends Activity {
                                         || !query.equals(urlBar.getText().toString().trim())) {
                                     return;
                                 }
-                                LinkedHashMap<String, String> combined =
-                                        new LinkedHashMap<String, String>(suggestionLabels);
-                                for (String suggestion : suggestions) {
-                                    if (combined.size() >= 10) {
-                                        break;
-                                    }
-                                    if (!combined.containsKey(suggestion)) {
-                                        combined.put(suggestion, suggestion);
-                                    }
-                                }
-                                if (!combined.isEmpty()) {
-                                    renderSuggestionMatches(combined);
-                                }
+                                appendRemoteSuggestions(suggestions);
                             }
                         });
             }
@@ -3834,7 +3939,47 @@ public class MainActivity extends Activity {
         suggestionHandler.postDelayed(suggestionFetch, 250);
     }
 
+    private void appendRemoteSuggestions(List<String> suggestions) {
+        if (suggestions == null || suggestions.isEmpty()) {
+            return;
+        }
+        String engineName = SearchEngine.label(this, SearchEngine.getKey(this));
+        Set<String> seenTitles = new HashSet<String>();
+        Set<String> seenUrls = new HashSet<String>();
+        for (SuggestionItem item : suggestionItems) {
+            seenTitles.add(item.title.toLowerCase(Locale.US));
+            seenUrls.add(item.url);
+        }
+        boolean changed = false;
+        for (String suggestion : suggestions) {
+            if (suggestionItems.size() >= SUGGESTION_LIMIT) {
+                break;
+            }
+            String value = suggestion == null ? "" : suggestion.trim();
+            if (value.isEmpty()) {
+                continue;
+            }
+            String key = value.toLowerCase(Locale.US);
+            String url = SearchEngine.buildUrl(this, value);
+            if (seenTitles.contains(key) || seenUrls.contains(url)) {
+                continue;
+            }
+            seenTitles.add(key);
+            seenUrls.add(url);
+            suggestionItems.add(new SuggestionItem(value,
+                    getString(R.string.search_suggestion_with, engineName),
+                    url, R.drawable.ic_search));
+            changed = true;
+        }
+        if (changed && suggestionAdapter != null) {
+            suggestionAdapter.notifyDataSetChanged();
+        }
+    }
+
     private void selectSuggestion(int position) {
+        if (suggestionAdapter != null) {
+            suggestionAdapter.notifyDataSetChanged();
+        }
         if (suggestionPopup == null) {
             return;
         }
@@ -3843,7 +3988,6 @@ public class MainActivity extends Activity {
             return;
         }
         list.setSelection(position);
-        list.setItemChecked(position, true);
     }
 
     private void hideSuggestions() {
@@ -3852,10 +3996,15 @@ public class MainActivity extends Activity {
             suggestionHandler.removeCallbacks(suggestionFetch);
             suggestionFetch = null;
         }
-        suggestionLabels.clear();
         suggestionPosition = -1;
         if (suggestionPopup != null && suggestionPopup.isShowing()) {
             suggestionPopup.dismiss();
+        }
+        if (!suggestionItems.isEmpty()) {
+            suggestionItems.clear();
+            if (suggestionAdapter != null) {
+                suggestionAdapter.notifyDataSetChanged();
+            }
         }
     }
 
@@ -7224,6 +7373,12 @@ public class MainActivity extends Activity {
     public void onBackPressed() {
         if (fullscreenView != null) {
             exitFullscreen(true);
+            return;
+        }
+        if (urlBarSearchMode) {
+            hideKeyboard();
+            setUrlBarSearchMode(false);
+            urlBar.clearFocus();
             return;
         }
         if (webView != null && webView.canGoBack()) {
