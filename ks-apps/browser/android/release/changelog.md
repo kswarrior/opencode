@@ -2,6 +2,21 @@
 
 All notable changes to **KS Portal** are documented in this file. The newest release appears first.
 
+## 1.0.41 — 2026-12-27
+
+### Fixed
+
+- **Home loading animation** — the heart-rate loader now plays on every device and always shows its full loading animation instead of being skipped in performance-lite mode.
+
+### Platform
+
+- Version: **1.0.41** (versionCode 46)
+- Package: `com.ks.android.portal`
+- Language: Pure Java using the Android framework only
+- Minimum Android: 5.0 (API 21)
+- Target Android: 15 (API 35)
+- Engine: Android System WebView
+
 ## 1.0.40 — 2026-12-27
 
 ### Changed
