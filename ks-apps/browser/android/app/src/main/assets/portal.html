@@ -692,15 +692,6 @@ body.is-loading .shell {
   outline: 0;
 }
 .recent-menu button.danger { color: #ff9a9a; }
-.recents-empty {
-  margin: 0;
-  padding: 15px 14px;
-  border: 1px dashed rgba(255, 255, 255, .12);
-  border-radius: 10px;
-  background: rgba(255, 255, 255, .018);
-  color: var(--dim);
-  font-size: 12px;
-}
 .tile {
   flex: 0 0 var(--tile-width);
   width: var(--tile-width);
@@ -1865,6 +1856,7 @@ body.launching .search-panel {
   var bookmarksNav = document.getElementById('bookmarks');
   var recentsNav = document.getElementById('recents');
   var recents = [];
+  var recentsSectionEnabled = true;
   var recentMenu = document.createElement('div');
   recentMenu.className = 'recent-menu';
   recentMenu.id = 'recentMenu';
@@ -2245,20 +2237,26 @@ body.launching .search-panel {
     }
   }
 
+  function updateRecentsVisibility() {
+    var recentLabel = document.querySelector('.recents-label');
+    var visible = recentsSectionEnabled && recents.length > 0;
+    if (recentLabel) recentLabel.style.display = visible ? '' : 'none';
+    if (recentsNav) recentsNav.style.display = visible ? '' : 'none';
+  }
+
   function applyHomeLayout() {
     var layout = loadHomeLayout();
     if (!layout) return;
     var topLabel = document.querySelector('.top-sites-label');
     var topNav = document.getElementById('topSites');
     var bookmarkLabel = document.querySelector('.bookmarks-label');
-    var recentLabel = document.querySelector('.recents-label');
     var showTop = layout.showTop !== false;
     var showBookmarks = layout.showBookmarks !== false;
     var showRecents = layout.showRecents !== false;
     if (bookmarkLabel) bookmarkLabel.style.display = showBookmarks ? '' : 'none';
     if (bookmarksNav) bookmarksNav.style.display = showBookmarks ? '' : 'none';
-    if (recentLabel) recentLabel.style.display = showRecents ? '' : 'none';
-    if (recentsNav) recentsNav.style.display = showRecents ? '' : 'none';
+    recentsSectionEnabled = showRecents;
+    updateRecentsVisibility();
     if (!topLabel || !topNav) return;
     var sites = Array.isArray(layout.top) ? layout.top : [];
     topLabel.style.display = showTop && sites.length ? '' : 'none';
@@ -3186,15 +3184,13 @@ body.launching .search-panel {
     searchDataRevision++;
     recentsNav.textContent = '';
     if (!recents.length) {
-      var empty = document.createElement('p');
-      empty.className = 'recents-empty';
-      empty.textContent = 'Sites you visit will appear here.';
-      recentsNav.appendChild(empty);
+      updateRecentsVisibility();
       return;
     }
     for (var i = 0; i < recents.length && i < RECENTS_SHOW; i++) {
       recentsNav.appendChild(makeRecentRow(recents[i]));
     }
+    updateRecentsVisibility();
   }
 
   function refreshRecents() {
