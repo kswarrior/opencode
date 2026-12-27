@@ -590,14 +590,12 @@ final class KsDialog {
 
     static void menu(final Activity activity, int titleRes, final int[] ids,
                      final MenuAction[] actions, final ChoiceAction action) {
-        menu(activity, titleRes, ids, actions, action, true, null, null, null);
+        menu(activity, titleRes, ids, actions, action, true, null, null);
     }
 
     static void menu(final Activity activity, int titleRes, final int[] ids,
                      final MenuAction[] actions, final ChoiceAction action,
-                     boolean showClose, final View header,
-                     final MenuAction headerAction,
-                     final Action headerActionHandler) {
+                     boolean showClose, final View header, final View body) {
         if (!canShow(activity) || ids == null || actions == null
                 || ids.length != actions.length) {
             return;
@@ -608,7 +606,10 @@ final class KsDialog {
         if (sheet == null) {
             return;
         }
-        applyMenuHeader(activity, sheet, header, headerAction, headerActionHandler);
+        applyMenuHeader(sheet, header);
+        if (body != null) {
+            addBody(sheet, body);
+        }
         addActionGrids(activity, sheet, actions, new ActionClick() {
             @Override
             public void onClick(int index, OctagonIconView button) {
@@ -629,9 +630,7 @@ final class KsDialog {
         present(sheet, false);
     }
 
-    private static void applyMenuHeader(final Activity activity, final Sheet sheet,
-                                        View header, final MenuAction headerAction,
-                                        final Action headerActionHandler) {
+    private static void applyMenuHeader(final Sheet sheet, View header) {
         if (header == null || sheet.header == null) {
             return;
         }
@@ -640,23 +639,6 @@ final class KsDialog {
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT));
         sheet.header.setVisibility(View.VISIBLE);
-        if (headerAction != null && header instanceof ViewGroup) {
-            OctagonIconView button = createActionButton(activity, headerAction, true,
-                    new View.OnClickListener() {
-                        @Override
-                        public void onClick(View view) {
-                            sheet.dialog.dismiss();
-                            if (headerActionHandler != null) {
-                                headerActionHandler.run();
-                            }
-                        }
-                    });
-            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                    dp(activity, 88), dp(activity, 54));
-            params.setMarginStart(dp(activity, 8));
-            button.setLayoutParams(params);
-            ((ViewGroup) header).addView(button);
-        }
     }
 
     private static void showChoiceSheet(final Activity activity, CharSequence title,
