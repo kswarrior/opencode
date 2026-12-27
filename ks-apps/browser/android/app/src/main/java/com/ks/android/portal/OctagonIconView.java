@@ -41,6 +41,7 @@ public class OctagonIconView extends ImageView {
     private final RectF shapeBounds = new RectF();
     private boolean longHorizontalSides;
     private boolean fillWidth;
+    private float cornerScale = 1f;
     private boolean checked;
     private boolean destructive;
     private boolean trailingChevron;
@@ -100,6 +101,22 @@ public class OctagonIconView extends ImageView {
             return;
         }
         this.fillWidth = fillWidth;
+        if (getWidth() > 0 && getHeight() > 0) {
+            rebuildGeometry(getWidth(), getHeight());
+        }
+        invalidate();
+    }
+
+    /**
+     * Scales the four diagonal corner sides of an elongated octagon. Values
+     * below 1 shorten the corners and lengthen the horizontal and vertical sides.
+     */
+    public void setCornerScale(float cornerScale) {
+        float clamped = Math.max(0.1f, Math.min(1f, cornerScale));
+        if (this.cornerScale == clamped) {
+            return;
+        }
+        this.cornerScale = clamped;
         if (getWidth() > 0 && getHeight() > 0) {
             rebuildGeometry(getWidth(), getHeight());
         }
@@ -258,13 +275,14 @@ public class OctagonIconView extends ImageView {
 
     private void buildOctagon(Path path, RectF rect) {
         if (longHorizontalSides) {
-            buildElongatedOctagon(path, rect, fillWidth);
+            buildElongatedOctagon(path, rect, fillWidth, cornerScale);
         } else {
             buildEqualOctagon(path, rect);
         }
     }
 
-    private static void buildElongatedOctagon(Path path, RectF rect, boolean fillWidth) {
+    private static void buildElongatedOctagon(Path path, RectF rect, boolean fillWidth,
+                                              float cornerScale) {
         float width = rect.width();
         float height = rect.height();
         if (width <= 0f || height <= 0f) {
@@ -294,7 +312,7 @@ public class OctagonIconView extends ImageView {
             top = rect.top + (height - shapeHeight) / 2f;
             bottom = top + shapeHeight;
         }
-        float cut = side / root2;
+        float cut = side / root2 * cornerScale;
         path.reset();
         path.moveTo(left + cut, top);
         path.lineTo(right - cut, top);

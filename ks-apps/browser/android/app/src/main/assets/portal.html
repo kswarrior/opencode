@@ -293,6 +293,7 @@ body.is-loading .shell {
   z-index: -2;
   background: var(--edge-line);
   clip-path: polygon(
+    evenodd,
     var(--dock-cut) 0,
     calc(100% - var(--dock-cut)) 0,
     100% var(--dock-cut),
@@ -300,7 +301,15 @@ body.is-loading .shell {
     calc(100% - var(--dock-cut)) 100%,
     var(--dock-cut) 100%,
     0 calc(100% - var(--dock-cut)),
-    0 var(--dock-cut)
+    0 var(--dock-cut),
+    var(--dock-inner-cut) var(--dock-edge),
+    calc(100% - var(--dock-inner-cut)) var(--dock-edge),
+    calc(100% - var(--dock-edge)) var(--dock-inner-cut),
+    calc(100% - var(--dock-edge)) calc(100% - var(--dock-inner-cut)),
+    calc(100% - var(--dock-inner-cut)) calc(100% - var(--dock-edge)),
+    var(--dock-inner-cut) calc(100% - var(--dock-edge)),
+    var(--dock-edge) calc(100% - var(--dock-inner-cut)),
+    var(--dock-edge) var(--dock-inner-cut)
   );
 }
 .bottom-dock::after {

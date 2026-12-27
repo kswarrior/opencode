@@ -66,11 +66,13 @@ final class GroupEditDialog {
         title.setText(titleRes);
         String cancelLabel = activity.getString(R.string.tabs_cancel);
         String positiveLabel = activity.getString(positiveRes);
+        cancel.setCornerScale(0.5f);
         cancel.setLongHorizontalSides(true);
         cancel.setFillWidth(true);
         cancel.setLabel(cancelLabel);
         cancel.setImageResource(R.drawable.ic_close);
         cancel.setContentDescription(cancelLabel);
+        save.setCornerScale(0.5f);
         save.setLongHorizontalSides(true);
         save.setFillWidth(true);
         save.setLabel(positiveLabel);
