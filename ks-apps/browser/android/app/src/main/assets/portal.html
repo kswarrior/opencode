@@ -167,7 +167,7 @@ body.hide-halo .logo-halo {
   z-index: 1;
   width: min(940px, 100%);
   margin: 0 auto;
-  padding: calc(14px + env(safe-area-inset-top)) 18px calc(108px + env(safe-area-inset-bottom));
+  padding: calc(14px + env(safe-area-inset-top)) 18px calc(96px + env(safe-area-inset-bottom));
   transition: opacity .5s var(--ease), transform .5s var(--ease);
 }
 html.is-loading, body.is-loading {
@@ -209,7 +209,7 @@ body.is-loading .shell {
   gap: 8px;
   width: min(calc(100% - 16px), 514px);
   margin: 0 auto;
-  padding: 8px calc(var(--dock-slant) - 6px);
+  padding: 6px calc(var(--dock-slant) - 6px);
   filter: drop-shadow(0 20px 28px rgba(0, 0, 0, .58)) drop-shadow(0 6px 12px rgba(0, 0, 0, .36));
   animation: rise .55s .16s var(--ease) backwards;
 }
@@ -306,7 +306,7 @@ body.is-loading .shell {
   top: 6px;
   z-index: 1;
   width: 62px;
-  height: 64px;
+  height: 52px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -335,20 +335,20 @@ body.is-loading .shell {
   left: 14px;
   padding-left: 18px;
   clip-path: polygon(
-    62px 7.8px,
-    62px 64px,
-    9.7px 64px,
-    16.4px 51.8px
+    62px 6.3px,
+    62px 52px,
+    9.7px 52px,
+    16.4px 39.8px
   );
 }
 .dock-side-right {
   right: 14px;
   padding-right: 18px;
   clip-path: polygon(
-    0 7.8px,
-    45.6px 51.8px,
-    52.3px 64px,
-    0 64px
+    0 6.3px,
+    45.6px 39.8px,
+    52.3px 52px,
+    0 52px
   );
 }
 .dock-side:hover, .dock-side:focus-visible {
@@ -430,8 +430,8 @@ body.is-loading .shell {
   align-items: center;
   justify-content: center;
   gap: 4px;
-  min-height: 58px;
-  padding: 8px 4px 7px;
+  min-height: 50px;
+  padding: 6px 4px 5px;
   border: 0;
   border-radius: 0;
   clip-path: polygon(
