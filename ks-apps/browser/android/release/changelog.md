@@ -2,6 +2,21 @@
 
 All notable changes to **KS Portal** are documented in this file. The newest release appears first.
 
+## 1.0.15 — 2026-12-27
+
+### Changed
+
+- **Download item menu** — for APK, app bundle, and Minecraft pack files, the app info line now shows name, version, and package name together. The duplicate App name, Version, and Package rows are removed, leaving only SHA-256 below the header.
+
+### Platform
+
+- Version: **1.0.15** (versionCode 20)
+- Package: `com.ks.android.portal`
+- Language: Pure Java using the Android framework only
+- Minimum Android: 5.0 (API 21)
+- Target Android: 15 (API 35)
+- Engine: Android System WebView
+
 ## 1.0.14 — 2026-12-27
 
 ### Changed

@@ -904,7 +904,7 @@ public class DownloadsActivity extends Activity {
         holder.sizeTag = header.findViewById(R.id.downloadSizeTag);
         holder.source = header.findViewById(R.id.downloadSource);
         holder.progress = header.findViewById(R.id.downloadProgress);
-        bindDownloadDetails(holder, item);
+        bindDownloadDetails(holder, item, true);
         return header;
     }
 
@@ -1016,21 +1016,6 @@ public class DownloadsActivity extends Activity {
         if (info == null) {
             addAppInfoFailure(container, pack);
             return;
-        }
-        if (!TextUtils.isEmpty(info.label)) {
-            addAppInfoRow(container, pack ? R.string.file_info_pack_name
-                    : R.string.file_info_app_name, info.label);
-        }
-        if (!TextUtils.isEmpty(info.packageName)) {
-            addAppInfoRow(container, R.string.file_info_package, info.packageName);
-        }
-        String version = info.versionName == null ? "" : info.versionName.trim();
-        if (info.versionCode > 0) {
-            version = TextUtils.isEmpty(version) ? String.valueOf(info.versionCode)
-                    : version + " (" + info.versionCode + ")";
-        }
-        if (!TextUtils.isEmpty(version)) {
-            addAppInfoRow(container, R.string.file_info_version, version);
         }
         new Thread(new Runnable() {
             @Override
@@ -1492,7 +1477,8 @@ public class DownloadsActivity extends Activity {
         return 0;
     }
 
-    private void bindDownloadIcon(final ViewHolder holder, final DownloadItem item) {
+    private void bindDownloadIcon(final ViewHolder holder, final DownloadItem item,
+                                  final boolean includePackage) {
         final String tag = item.id + ":" + item.downloadedBytes;
         holder.icon.setTag(tag);
         holder.appInfo.setText("");
@@ -1504,14 +1490,14 @@ public class DownloadsActivity extends Activity {
         if (ApkInfoLoader.isPackageFile(item.fileName)) {
             ApkInfoLoader.Info cached = apkInfoLoader.get(item.id, item.downloadedBytes);
             if (cached != null) {
-                applyApkInfo(holder, cached);
+                applyApkInfo(holder, cached, includePackage);
                 return;
             }
             apkInfoLoader.load(item, new ApkInfoLoader.Callback() {
                 @Override
                 public void onLoaded(long itemId, ApkInfoLoader.Info info) {
                     if (info != null && tag.equals(holder.icon.getTag())) {
-                        applyApkInfo(holder, info);
+                        applyApkInfo(holder, info, includePackage);
                     }
                 }
             });
@@ -1535,8 +1521,9 @@ public class DownloadsActivity extends Activity {
         });
     }
 
-    private void bindDownloadDetails(ViewHolder holder, DownloadItem item) {
-        bindDownloadIcon(holder, item);
+    private void bindDownloadDetails(ViewHolder holder, DownloadItem item,
+                                     boolean includePackage) {
+        bindDownloadIcon(holder, item, includePackage);
         holder.name.setText(item.fileName);
         String statusText = statusLine(item);
         if (TextUtils.isEmpty(statusText)) {
@@ -1603,11 +1590,12 @@ public class DownloadsActivity extends Activity {
         }
     }
 
-    private void applyApkInfo(ViewHolder holder, ApkInfoLoader.Info info) {
+    private void applyApkInfo(ViewHolder holder, ApkInfoLoader.Info info,
+                              boolean includePackage) {
         if (info.icon != null) {
             applyArtwork(holder, info.icon);
         }
-        String line = apkInfoLine(info);
+        String line = apkInfoLine(info, includePackage);
         if (!TextUtils.isEmpty(line)) {
             holder.appInfo.setText(line);
             holder.appInfo.setVisibility(View.VISIBLE);
@@ -1623,16 +1611,33 @@ public class DownloadsActivity extends Activity {
         holder.icon.setImageBitmap(bitmap);
     }
 
-    private String apkInfoLine(ApkInfoLoader.Info info) {
+    private String apkInfoLine(ApkInfoLoader.Info info, boolean includePackage) {
         if (info == null) {
             return "";
         }
         String label = info.label == null ? "" : info.label.trim();
         String version = info.versionName == null ? "" : info.versionName.trim();
-        if (!TextUtils.isEmpty(label) && !TextUtils.isEmpty(version)) {
-            return getString(R.string.download_app_info, label, version);
+        if (!includePackage) {
+            if (!TextUtils.isEmpty(label) && !TextUtils.isEmpty(version)) {
+                return getString(R.string.download_app_info, label, version);
+            }
+            return TextUtils.isEmpty(label) ? version : label;
         }
-        return TextUtils.isEmpty(label) ? version : label;
+        StringBuilder builder = new StringBuilder();
+        appendApkInfoPart(builder, label);
+        appendApkInfoPart(builder, version);
+        appendApkInfoPart(builder, info.packageName == null ? "" : info.packageName.trim());
+        return builder.toString();
+    }
+
+    private static void appendApkInfoPart(StringBuilder builder, String value) {
+        if (TextUtils.isEmpty(value)) {
+            return;
+        }
+        if (builder.length() > 0) {
+            builder.append(" \u00B7 ");
+        }
+        builder.append(value);
     }
 
     private class DownloadAdapter extends BaseAdapter {
@@ -1709,7 +1714,7 @@ public class DownloadsActivity extends Activity {
                     selectionMode && selected.contains(Long.valueOf(item.id))
                             ? R.drawable.bg_choice_card_selected
                             : R.drawable.bg_settings_row_accent);
-            bindDownloadDetails(holder, item);
+            bindDownloadDetails(holder, item, false);
 
             holder.more.setOnClickListener(new View.OnClickListener() {
                 @Override
