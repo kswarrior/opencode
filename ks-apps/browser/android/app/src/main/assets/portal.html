@@ -2084,6 +2084,8 @@ html.performance-lite .tile { scroll-snap-align: none; }
     'radial-gradient(70% 55% at 82% 10%, rgba(168,85,247,.35), transparent 62%), radial-gradient(65% 55% at 10% 90%, rgba(236,72,153,.25), transparent 66%), linear-gradient(180deg, #2b1633 0%, #180b1f 52%, #0a040f 100%)'
   ];
   var nativePortal = window.KSPortalNative;
+  var performanceLite = detectPerformanceLite();
+  if (performanceLite) document.documentElement.classList.add('performance-lite');
   var bookmarks = loadBookmarks();
   try {
     if (window.localStorage.getItem(BOOKMARK_KEY) === null) saveBookmarks();
@@ -2134,6 +2136,7 @@ html.performance-lite .tile { scroll-snap-align: none; }
   var searchTopSites = [];
   var searchTopSitesSignature = '';
   var searchMatchIndex = [];
+  var searchDataDirty = false;
   var searchRenderSignature = null;
   var searchRenderTimer = 0;
   var searchRenderDirty = false;
@@ -2575,6 +2578,19 @@ html.performance-lite .tile { scroll-snap-align: none; }
       && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   }
 
+  function detectPerformanceLite() {
+    if (nativePortal && typeof nativePortal.isLowEndDevice === 'function') {
+      try {
+        if (nativePortal.isLowEndDevice()) return true;
+      } catch (error) {}
+    }
+    var memory = navigator.deviceMemory;
+    if (typeof memory === 'number' && memory > 0 && memory <= 2) return true;
+    var cores = navigator.hardwareConcurrency;
+    if (typeof cores === 'number' && cores > 0 && cores <= 2) return true;
+    return false;
+  }
+
   function engineLabelForKey(key, template) {
     if (SEARCH_ENGINE_NAMES[key]) return SEARCH_ENGINE_NAMES[key];
     if (template) {
@@ -2741,6 +2757,12 @@ html.performance-lite .tile { scroll-snap-align: none; }
 
   function renderSearchSuggestions() {
     if (!searchList) return;
+    if (searchDataDirty) {
+      searchDataDirty = false;
+      searchTopSites = loadSearchTopSites();
+      searchTopSitesSignature = computeSearchTopSitesSignature();
+      rebuildSearchMatchIndex();
+    }
     var raw = String(input.value || '').trim();
     var signature = searchRenderSignatureFor(raw);
     if (signature === searchRenderSignature) return;
@@ -2927,7 +2949,8 @@ html.performance-lite .tile { scroll-snap-align: none; }
     closeRecentMenu();
     cancelScheduledSearchRender();
     document.body.classList.remove('search-instant');
-    var firstRect = form.getBoundingClientRect();
+    var animate = !performanceLite && !prefersReducedMotion() && !!form.animate;
+    var firstRect = animate ? form.getBoundingClientRect() : null;
     searchOpen = true;
     form.style.zIndex = '';
     document.body.classList.add('searching');
@@ -2935,7 +2958,7 @@ html.performance-lite .tile { scroll-snap-align: none; }
     input.setAttribute('aria-expanded', 'true');
     syncSearchFeatures();
     searchAnimToken++;
-    if (!prefersReducedMotion() && form.animate) {
+    if (animate) {
       var lastRect = form.getBoundingClientRect();
       var dx = firstRect.left - lastRect.left;
       var dy = firstRect.top - lastRect.top;
@@ -2949,11 +2972,9 @@ html.performance-lite .tile { scroll-snap-align: none; }
       });
     }
     pushSearchHistory();
-    searchTopSites = loadSearchTopSites();
-    searchTopSitesSignature = computeSearchTopSitesSignature();
-    rebuildSearchMatchIndex();
     searchEnginesLoaded = false;
-    renderSearchSuggestions();
+    searchDataDirty = true;
+    scheduleSearchSuggestions();
   }
 
   function closeSearchMode(fromHistory, instant) {
@@ -2961,7 +2982,9 @@ html.performance-lite .tile { scroll-snap-align: none; }
     searchOpen = false;
     cancelScheduledSearchRender();
     var animToken = ++searchAnimToken;
-    var fixedRect = form.getBoundingClientRect();
+    var animate = !instant && !performanceLite && !prefersReducedMotion()
+        && !!form.animate;
+    var fixedRect = animate ? form.getBoundingClientRect() : null;
     input.blur();
     searchPanel.setAttribute('aria-hidden', 'true');
     input.setAttribute('aria-expanded', 'false');
@@ -2980,7 +3003,7 @@ html.performance-lite .tile { scroll-snap-align: none; }
     } else {
       popSearchHistory();
     }
-    if (instant || prefersReducedMotion() || !form.animate) return;
+    if (!animate) return;
     var restoreRect = form.getBoundingClientRect();
     var dx = fixedRect.left - restoreRect.left;
     var dy = fixedRect.top - restoreRect.top;
@@ -3418,6 +3441,7 @@ html.performance-lite .tile { scroll-snap-align: none; }
       removeRecent(item.url);
     });
     recentMenu.classList.add('open');
+    window.addEventListener('scroll', closeRecentMenu, true);
     var rect = anchor.getBoundingClientRect();
     var width = recentMenu.offsetWidth;
     var height = recentMenu.offsetHeight;
@@ -3432,6 +3456,7 @@ html.performance-lite .tile { scroll-snap-align: none; }
 
   function closeRecentMenu() {
     if (!recentMenu.classList.contains('open')) return;
+    window.removeEventListener('scroll', closeRecentMenu, true);
     recentMenu.classList.remove('open');
     recentMenu.style.left = '';
     recentMenu.style.top = '';
@@ -4038,7 +4063,22 @@ html.performance-lite .tile { scroll-snap-align: none; }
     closeRecentMenu();
   });
   window.addEventListener('resize', closeRecentMenu);
-  window.addEventListener('scroll', closeRecentMenu, true);
+  if (!performanceLite) {
+    var scrollIdleTimer = 0;
+    var handlePageScroll = function () {
+      var root = document.documentElement;
+      if (!root.classList.contains('is-scrolling')) {
+        root.classList.add('is-scrolling');
+      }
+      if (scrollIdleTimer) window.clearTimeout(scrollIdleTimer);
+      scrollIdleTimer = window.setTimeout(function () {
+        scrollIdleTimer = 0;
+        root.classList.remove('is-scrolling');
+      }, 140);
+    };
+    window.addEventListener('scroll', handlePageScroll, { passive: true });
+    window.addEventListener('touchmove', handlePageScroll, { passive: true });
+  }
   document.addEventListener('keydown', function (event) {
     if (event.key !== 'Escape' || event.isComposing) return;
     if (qrScanner && qrScanner.classList.contains('open')) {
@@ -4395,7 +4435,7 @@ html.performance-lite .tile { scroll-snap-align: none; }
   var loadingPage = document.getElementById('loadingPage');
   var loadingStartedAt = Date.now();
   var loadingFinished = false;
-  var loadingMinMs = 1400;
+  var loadingMinMs = performanceLite ? 450 : 1400;
   var loadingTimer = 0;
   var loadingMaxTimer = 0;
 
