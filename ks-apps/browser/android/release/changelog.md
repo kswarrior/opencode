@@ -2,6 +2,21 @@
 
 All notable changes to **KS Portal** are documented in this file. The newest release appears first.
 
+## 1.0.39 — 2026-12-27
+
+### Changed
+
+- **Search engine page** — removed the selection checkboxes; each engine row now shows the engine name and URL, and the selected row uses the settings-style accent border.
+
+### Platform
+
+- Version: **1.0.39** (versionCode 44)
+- Package: `com.ks.android.portal`
+- Language: Pure Java using the Android framework only
+- Minimum Android: 5.0 (API 21)
+- Target Android: 15 (API 35)
+- Engine: Android System WebView
+
 ## 1.0.38 — 2026-12-27
 
 ### Changed
