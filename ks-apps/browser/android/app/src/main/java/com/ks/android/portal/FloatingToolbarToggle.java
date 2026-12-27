@@ -35,14 +35,21 @@ public class FloatingToolbarToggle extends View {
         void onPositionChanged();
     }
 
+    private static final int SHAPE_SIDES = 16;
+
     private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint sheenPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint strokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint innerStrokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint glowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint iconPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path iconPath = new Path();
     private final Path clipPath = new Path();
+    private final Path borderPath = new Path();
+    private final Path innerPath = new Path();
     private final RectF visualRect = new RectF();
+    private final RectF borderRect = new RectF();
+    private final RectF innerRect = new RectF();
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable holdRunnable = new Runnable() {
         @Override
@@ -59,6 +66,7 @@ public class FloatingToolbarToggle extends View {
     private Listener listener;
     private boolean collapsed;
     private boolean dragging;
+    private boolean pressed;
     private boolean moved;
     private boolean restored;
     private boolean moveable = true;
@@ -70,7 +78,6 @@ public class FloatingToolbarToggle extends View {
     private float downRawY;
     private float lastRawX;
     private float lastRawY;
-    private float visualRadius;
 
     public FloatingToolbarToggle(Context context, AttributeSet attrs) {
         super(context, attrs);
@@ -85,8 +92,12 @@ public class FloatingToolbarToggle extends View {
         fillPaint.setStyle(Paint.Style.FILL);
         sheenPaint.setStyle(Paint.Style.FILL);
         strokePaint.setStyle(Paint.Style.STROKE);
-        strokePaint.setStrokeWidth(density);
+        strokePaint.setStrokeJoin(Paint.Join.MITER);
+        innerStrokePaint.setStyle(Paint.Style.STROKE);
+        innerStrokePaint.setStrokeJoin(Paint.Join.MITER);
         glowPaint.setStyle(Paint.Style.STROKE);
+        glowPaint.setStrokeJoin(Paint.Join.ROUND);
+        glowPaint.setStrokeCap(Paint.Cap.ROUND);
         glowPaint.setStrokeWidth(4f * density);
         iconPaint.setStyle(Paint.Style.STROKE);
         iconPaint.setStrokeCap(Paint.Cap.ROUND);
@@ -367,59 +378,130 @@ public class FloatingToolbarToggle extends View {
     protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
         computeVisualRect();
+        if (visualRect.width() <= 0f || visualRect.height() <= 0f) {
+            return;
+        }
 
+        buildHexadecagon(clipPath, visualRect);
+        float borderWidth = 1.75f * density;
+        float borderInset = borderWidth / 2f + 0.5f * density;
+        borderRect.set(visualRect);
+        borderRect.inset(borderInset, borderInset);
+        if (borderRect.width() > 1f && borderRect.height() > 1f) {
+            buildHexadecagon(borderPath, borderRect);
+        } else {
+            borderPath.reset();
+        }
+        float rimInset = Math.min(borderInset + 2.4f * density,
+                Math.min(visualRect.width(), visualRect.height()) * 0.22f);
+        innerRect.set(visualRect);
+        innerRect.inset(rimInset, rimInset);
+        if (innerRect.width() > 1f && innerRect.height() > 1f) {
+            buildHexadecagon(innerPath, innerRect);
+        } else {
+            innerPath.reset();
+        }
+
+        boolean active = dragging || pressed;
         int red = Color.red(accentColor);
         int green = Color.green(accentColor);
         int blue = Color.blue(accentColor);
         int fillRed = Math.min(255, 16 + red * 24 / 100);
         int fillGreen = Math.min(255, 18 + green * 24 / 100);
         int fillBlue = Math.min(255, 24 + blue * 24 / 100);
-        // The floating toggle has its own appearance and is intentionally
+        // The floating toggle has its own faceted glass appearance,
         // independent from the app pages style customization.
-        final float opacityFactor = 0.55f;
-        final float sheenFactor = 0f;
-        final float tintFactor = 0f;
-
         int baseColor = Color.rgb(fillRed, fillGreen, fillBlue);
-        int fillAlpha = Math.round((dragging ? 240 : 214) * opacityFactor);
+        float fillAlpha = dragging ? 0.88f : (pressed ? 0.82f : 0.74f);
+        int topFill = GlassDrawable.blend(baseColor, Color.WHITE,
+                active ? 0.20f : 0.14f);
+        int midFill = GlassDrawable.blend(baseColor, accentColor, 0.10f);
+        int bottomFill = GlassDrawable.blend(baseColor, Color.BLACK,
+                dragging ? 0.24f : 0.30f);
         fillPaint.setShader(new LinearGradient(
                 visualRect.left, visualRect.top, visualRect.right, visualRect.bottom,
                 new int[]{
-                        GlassDrawable.blend(baseColor, Color.WHITE,
-                                0.07f + sheenFactor * 0.08f),
-                        baseColor,
-                        GlassDrawable.blend(baseColor, Color.BLACK, 0.18f)
+                        GlassDrawable.withAlpha(topFill, fillAlpha),
+                        GlassDrawable.withAlpha(midFill, fillAlpha),
+                        GlassDrawable.withAlpha(bottomFill, fillAlpha)
                 },
-                new float[]{0f, 0.52f, 1f}, Shader.TileMode.CLAMP));
-        fillPaint.setColor(GlassDrawable.withAlpha(baseColor, fillAlpha / 255f));
-        clipPath.reset();
-        clipPath.addRoundRect(visualRect, visualRadius, visualRadius, Path.Direction.CW);
+                new float[]{0f, 0.50f, 1f}, Shader.TileMode.CLAMP));
+        canvas.drawPath(clipPath, fillPaint);
+
         canvas.save();
         canvas.clipPath(clipPath);
-        canvas.drawRect(visualRect, fillPaint);
-        float topSheen = Math.min(0.58f,
-                tintFactor * 0.34f + sheenFactor * 0.26f) * opacityFactor;
-        if (topSheen > 0.005f) {
-            sheenPaint.setShader(new LinearGradient(
-                    visualRect.left, visualRect.top, visualRect.left, visualRect.bottom,
-                    new int[]{
-                            GlassDrawable.withAlpha(Color.WHITE, topSheen),
-                            GlassDrawable.withAlpha(Color.WHITE, topSheen * 0.22f),
-                            GlassDrawable.withAlpha(Color.WHITE, 0f)
-                    },
-                    new float[]{0f, 0.42f, 1f}, Shader.TileMode.CLAMP));
-            canvas.drawRect(visualRect, sheenPaint);
-        }
+        sheenPaint.setShader(new LinearGradient(
+                0f, visualRect.top, 0f,
+                visualRect.top + visualRect.height() * 0.62f,
+                new int[]{
+                        GlassDrawable.withAlpha(Color.WHITE, active ? 0.26f : 0.18f),
+                        GlassDrawable.withAlpha(Color.WHITE, 0.05f),
+                        GlassDrawable.withAlpha(Color.WHITE, 0f)
+                },
+                new float[]{0f, 0.45f, 1f}, Shader.TileMode.CLAMP));
+        canvas.drawRect(visualRect, sheenPaint);
         canvas.restore();
 
         if (dragging) {
-            glowPaint.setColor((accentColor & 0x00FFFFFF) | 0x55000000);
-            canvas.drawRoundRect(visualRect, visualRadius, visualRadius, glowPaint);
+            glowPaint.setColor(GlassDrawable.withAlpha(accentColor, 0.55f));
+            glowPaint.setStrokeWidth(4.5f * density);
+            canvas.drawPath(borderPath.isEmpty() ? clipPath : borderPath, glowPaint);
+        }
+
+        if (!innerPath.isEmpty()) {
+            innerStrokePaint.setStrokeWidth((active ? 1.15f : 1f) * density);
+            innerStrokePaint.setShader(new LinearGradient(
+                    visualRect.left, visualRect.top, visualRect.left, visualRect.bottom,
+                    new int[]{
+                            GlassDrawable.withAlpha(Color.WHITE, active ? 0.28f : 0.22f),
+                            GlassDrawable.withAlpha(Color.WHITE, 0.04f)
+                    },
+                    null, Shader.TileMode.CLAMP));
+            canvas.drawPath(innerPath, innerStrokePaint);
+        }
+
+        if (!borderPath.isEmpty()) {
+            strokePaint.setStrokeWidth(borderWidth);
+            int topBorder = GlassDrawable.blend(accentColor, Color.WHITE,
+                    active ? 0.62f : 0.46f);
+            int midBorder = GlassDrawable.blend(accentColor, Color.WHITE, 0.10f);
+            int bottomBorder = GlassDrawable.blend(accentColor, Color.BLACK,
+                    dragging ? 0.10f : 0.24f);
+            strokePaint.setShader(new LinearGradient(
+                    visualRect.left, visualRect.top, visualRect.right, visualRect.bottom,
+                    new int[]{
+                            GlassDrawable.withAlpha(topBorder, 0.98f),
+                            GlassDrawable.withAlpha(midBorder, active ? 0.94f : 0.86f),
+                            GlassDrawable.withAlpha(bottomBorder, 0.76f)
+                    },
+                    new float[]{0f, 0.48f, 1f}, Shader.TileMode.CLAMP));
+            canvas.drawPath(borderPath, strokePaint);
         }
 
         iconPaint.setColor(dragging ? textColor : accentColor);
         iconPaint.setStrokeWidth((dockEdge == EDGE_NONE ? 2.4f : 1.8f) * density);
         drawChevron(canvas);
+    }
+
+    private static void buildHexadecagon(Path path, RectF rect) {
+        float centerX = rect.centerX();
+        float centerY = rect.centerY();
+        float radiusX = rect.width() / 2f;
+        float radiusY = rect.height() / 2f;
+        float start = (float) (-Math.PI / 2.0 + Math.PI / SHAPE_SIDES);
+        float step = (float) (Math.PI * 2.0 / SHAPE_SIDES);
+        path.reset();
+        for (int i = 0; i < SHAPE_SIDES; i++) {
+            float angle = start + i * step;
+            float x = centerX + (float) Math.cos(angle) * radiusX;
+            float y = centerY + (float) Math.sin(angle) * radiusY;
+            if (i == 0) {
+                path.moveTo(x, y);
+            } else {
+                path.lineTo(x, y);
+            }
+        }
+        path.close();
     }
 
     private void computeVisualRect() {
@@ -430,23 +512,18 @@ public class FloatingToolbarToggle extends View {
         if (dockEdge == EDGE_LEFT) {
             float length = Math.min(h, Math.max(20f * density, h * 0.86f));
             visualRect.set(0f, (h - length) / 2f, thickness, (h + length) / 2f);
-            visualRadius = thickness / 2f;
         } else if (dockEdge == EDGE_RIGHT) {
             float length = Math.min(h, Math.max(20f * density, h * 0.86f));
             visualRect.set(w - thickness, (h - length) / 2f, w, (h + length) / 2f);
-            visualRadius = thickness / 2f;
         } else if (dockEdge == EDGE_TOP) {
             float length = Math.min(w, Math.max(20f * density, w * 0.86f));
             visualRect.set((w - length) / 2f, 0f, (w + length) / 2f, thickness);
-            visualRadius = thickness / 2f;
         } else if (dockEdge == EDGE_BOTTOM) {
             float length = Math.min(w, Math.max(20f * density, w * 0.86f));
             visualRect.set((w - length) / 2f, h - thickness, (w + length) / 2f, h);
-            visualRadius = thickness / 2f;
         } else {
             float inset = Math.max(4f * density, min * 0.07f);
             visualRect.set(inset, inset, w - inset, h - inset);
-            visualRadius = min * 0.25f;
         }
     }
 
@@ -479,6 +556,8 @@ public class FloatingToolbarToggle extends View {
                 lastRawX = downRawX;
                 lastRawY = downRawY;
                 moved = false;
+                pressed = true;
+                invalidate();
                 if (moveable) {
                     ViewParent parent = getParent();
                     if (parent != null) {
@@ -509,17 +588,21 @@ public class FloatingToolbarToggle extends View {
                 return true;
             case MotionEvent.ACTION_UP:
                 cancelHold();
+                pressed = false;
                 if (dragging) {
                     endDrag();
                 } else if (!moved) {
                     performClick();
                 }
+                invalidate();
                 return true;
             case MotionEvent.ACTION_CANCEL:
                 cancelHold();
+                pressed = false;
                 if (dragging) {
                     endDrag();
                 }
+                invalidate();
                 return true;
             default:
                 return super.onTouchEvent(event);
@@ -542,6 +625,7 @@ public class FloatingToolbarToggle extends View {
     @Override
     protected void onDetachedFromWindow() {
         cancelHold();
+        pressed = false;
         super.onDetachedFromWindow();
     }
 }
