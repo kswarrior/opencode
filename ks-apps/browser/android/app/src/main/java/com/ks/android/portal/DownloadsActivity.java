@@ -1171,7 +1171,7 @@ public class DownloadsActivity extends Activity {
             InnerPageStyler.setBackgroundResource(DownloadsActivity.this, convertView,
                     selectionMode && selected.contains(Long.valueOf(item.id))
                             ? R.drawable.bg_choice_card_selected
-                            : R.drawable.bg_download_item);
+                            : R.drawable.bg_settings_row_accent);
             bindDownloadIcon(holder, item);
             holder.name.setText(item.fileName);
             holder.status.setText(statusLine(item));
