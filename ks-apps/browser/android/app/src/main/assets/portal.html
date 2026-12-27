@@ -166,7 +166,7 @@ body.is-loading .shell {
   --dock-bevel: 18px;
   --dock-bevel-x: 10px;
   --dock-cap-height: 5px;
-  --dock-cap-inset: 10px;
+  --dock-cap-inset: 7.5px;
   --dock-edge: 1px;
   position: fixed;
   left: 0;
@@ -185,9 +185,11 @@ body.is-loading .shell {
 .dock-cap {
   position: absolute;
   top: calc(var(--dock-cap-height) * -1);
-  left: var(--dock-slant);
-  right: var(--dock-slant);
+  left: 0;
+  right: 0;
+  width: calc(75% - var(--dock-slant) * 1.5);
   height: var(--dock-cap-height);
+  margin: 0 auto;
   background: linear-gradient(180deg, rgba(255, 255, 255, .28), rgba(255, 255, 255, .14));
   clip-path: polygon(
     var(--dock-cap-inset) 0,
