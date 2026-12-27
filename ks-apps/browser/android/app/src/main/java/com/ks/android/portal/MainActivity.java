@@ -4216,7 +4216,8 @@ public class MainActivity extends Activity {
     private static final int PREVIEW_MAX_WIDTH_PX = 360;
 
     private void captureTabPreview(int tabId, WebView view) {
-        if (view == null || privateTabs.contains(tabId)) {
+        if (view == null || view.getVisibility() != View.VISIBLE
+                || privateTabs.contains(tabId)) {
             return;
         }
         String url = view.getUrl();
