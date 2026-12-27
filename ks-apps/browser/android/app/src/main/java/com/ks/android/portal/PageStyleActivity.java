@@ -1,7 +1,6 @@
 package com.ks.android.portal;
 
 import android.app.Activity;
-import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -258,6 +257,10 @@ public class PageStyleActivity extends Activity {
         int logoScale = logoScaleBar.getProgress() + PageStyleStore.MIN_LOGO_SCALE;
         int radius = radiusBar.getProgress() + PageStyleStore.MIN_RADIUS;
         int tileSize = tileSizeBar.getProgress() + PageStyleStore.MIN_TILE_SIZE;
+        int glassOpacity = glassOpacityBar.getProgress() + PageStyleStore.MIN_GLASS;
+        int glassTint = glassTintBar.getProgress() + PageStyleStore.MIN_TINT;
+        int glassSheen = glassSheenBar.getProgress() + PageStyleStore.MIN_SHEEN;
+        int glassBlur = glassBlurBar.getProgress() + PageStyleStore.MIN_BLUR;
 
         previewGlow.setVisibility(glowSwitch.isChecked() ? View.VISIBLE : View.GONE);
         previewOrb.setVisibility(orbsSwitch.isChecked() ? View.VISIBLE : View.GONE);
@@ -278,20 +281,26 @@ public class PageStyleActivity extends Activity {
         logoScaleValue.setText(getString(R.string.page_style_percent_value, logoScale));
         radiusValue.setText(getString(R.string.page_style_dp_value, radius));
         tileSizeValue.setText(getString(R.string.page_style_percent_value, tileSize));
+        glassOpacityValue.setText(getString(R.string.page_style_percent_value, glassOpacity));
+        glassTintValue.setText(getString(R.string.page_style_percent_value, glassTint));
+        glassSheenValue.setText(getString(R.string.page_style_percent_value, glassSheen));
+        glassBlurValue.setText(getString(R.string.page_style_dp_value, glassBlur));
 
         int logoSize = Math.max(dp(24), Math.round(dp(56) * logoScale / 100f));
         setViewSize(previewLogo, logoSize, logoSize);
         int haloSize = logoSize + dp(12);
         setViewSize(previewHalo, haloSize, haloSize);
 
-        previewSearch.setBackground(makeCard(
-                Math.min(dp(20), dp(radius)), 0x24FFFFFF, 0x0DFFFFFF, 0x2EFFFFFF));
+        previewSearch.setBackground(makeGlass(
+                dp(Math.min(20, radius)), glassOpacity, glassTint, glassSheen));
         previewSearch.setPadding(dp(10), 0, dp(10), 0);
         int chipRadius = Math.min(dp(18), dp(radius));
         TextView previewChipAi = findViewById(R.id.pageStylePreviewChipAi);
         TextView previewChipIncognito = findViewById(R.id.pageStylePreviewChipIncognito);
-        previewChipAi.setBackground(makeCard(chipRadius, 0x24FFFFFF, 0x0AFFFFFF, 0x2EFFFFFF));
-        previewChipIncognito.setBackground(makeCard(chipRadius, 0x24FFFFFF, 0x0AFFFFFF, 0x2EFFFFFF));
+        previewChipAi.setBackground(makeGlass(chipRadius,
+                glassOpacity, glassTint, glassSheen));
+        previewChipIncognito.setBackground(makeGlass(chipRadius,
+                glassOpacity, glassTint, glassSheen));
 
         int tileWidth = Math.max(dp(28), Math.round(dp(56) * tileSize / 100f));
         int tileHeight = Math.max(dp(32), Math.round(dp(64) * tileSize / 100f));
@@ -303,16 +312,14 @@ public class PageStyleActivity extends Activity {
         for (int i = 0; i < tiles.length; i++) {
             setViewSize(tiles[i], tileWidth, tileHeight);
             setViewSize(icons[i], iconBox, iconBox);
-            icons[i].setBackground(makeCard(tileRadius, 0x16FFFFFF, 0x0AFFFFFF, 0x24FFFFFF));
+            icons[i].setBackground(makeGlass(tileRadius,
+                    glassOpacity, glassTint, glassSheen));
         }
     }
 
-    private GradientDrawable makeCard(int radius, int topColor, int bottomColor, int strokeColor) {
-        GradientDrawable drawable = new GradientDrawable(
-                GradientDrawable.Orientation.TL_BR, new int[]{topColor, bottomColor});
-        drawable.setCornerRadius(radius);
-        drawable.setStroke(Math.max(1, dp(1)), strokeColor);
-        return drawable;
+    private GlassDrawable makeGlass(int radiusPx, int opacity, int tint, int sheen) {
+        return new GlassDrawable(0xFF1E2128, 0x33FFFFFF, radiusPx,
+                opacity, tint, sheen, Math.max(1f, dp(1)), true);
     }
 
     private void setViewSize(View view, int width, int height) {

@@ -40,6 +40,18 @@
   --popup-inset-bg: rgba(255, 255, 255, .124);
   --popup-status-bg: rgba(6, 8, 11, .58);
   --popup-scrim-bg: radial-gradient(110% 70% at 50% 0%, rgba(38, 38, 38, .5), transparent 62%), rgba(6, 6, 6, .858);
+  --page-blur: 12px;
+  --page-soft-blur: 7px;
+  --page-sheen-layer: linear-gradient(180deg, rgba(255, 255, 255, .195), rgba(255, 255, 255, 0) 52%);
+  --page-tint-layer: linear-gradient(150deg, rgba(255, 255, 255, .191), rgba(255, 255, 255, .048) 52%, rgba(255, 255, 255, .020) 100%);
+  --page-glass-base: linear-gradient(160deg, rgba(30, 33, 40, .78), rgba(17, 19, 24, .78));
+  --page-glass-bg: var(--page-sheen-layer), var(--page-tint-layer), var(--page-glass-base);
+  --page-surface-color: rgba(30, 33, 40, .78);
+  --page-border-color: rgba(255, 255, 255, .30);
+  --page-ring: inset 0 1px 0 rgba(255, 255, 255, .25);
+  --page-control-bg: linear-gradient(160deg, rgba(255, 255, 255, .172), rgba(255, 255, 255, .094));
+  --page-control-hover-bg: linear-gradient(160deg, rgba(255, 255, 255, .232), rgba(255, 255, 255, .128));
+  --page-control-active-bg: linear-gradient(160deg, rgba(255, 255, 255, .282), rgba(255, 255, 255, .155));
 }
 * { box-sizing: border-box; }
 html, body { min-height: 100%; }
@@ -190,9 +202,9 @@ body.is-loading .shell {
   z-index: -1;
   background:
     linear-gradient(180deg, rgba(255, 255, 255, .1), transparent 52%),
-    var(--popup-glass-bg);
-  -webkit-backdrop-filter: blur(var(--popup-blur, 12px));
-  backdrop-filter: blur(var(--popup-blur, 12px));
+    var(--page-glass-bg);
+  -webkit-backdrop-filter: blur(var(--page-blur, 12px));
+  backdrop-filter: blur(var(--page-blur, 12px));
   clip-path: polygon(
     calc(var(--dock-slant) + var(--dock-edge)) var(--dock-edge),
     calc(100% - var(--dock-slant) - var(--dock-edge)) var(--dock-edge),
@@ -228,9 +240,9 @@ body.is-loading .shell {
   );
   background:
     linear-gradient(180deg, rgba(255, 255, 255, .1), transparent 52%),
-    var(--popup-glass-bg);
-  -webkit-backdrop-filter: blur(var(--popup-soft-blur, 7px));
-  backdrop-filter: blur(var(--popup-soft-blur, 7px));
+    var(--page-glass-bg);
+  -webkit-backdrop-filter: blur(var(--page-soft-blur, 7px));
+  backdrop-filter: blur(var(--page-soft-blur, 7px));
   color: var(--muted);
   font: inherit;
   font-size: 10px;
@@ -246,7 +258,7 @@ body.is-loading .shell {
   color: var(--text);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, .16), transparent 55%),
-    var(--popup-glass-bg);
+    var(--page-glass-bg);
 }
 .dock-action:active { transform: scale(.96); }
 .dock-action:focus-visible {
@@ -254,7 +266,7 @@ body.is-loading .shell {
   color: #ffffff;
   background:
     linear-gradient(180deg, rgba(255, 255, 255, .22), transparent 55%),
-    var(--popup-glass-bg);
+    var(--page-glass-bg);
 }
 .dock-icon {
   position: relative;
@@ -453,8 +465,8 @@ body.is-loading .shell {
   );
   background:
     linear-gradient(180deg, rgba(255, 255, 255, .1), transparent 52%),
-    var(--popup-glass-bg);
-  box-shadow: 0 14px 32px rgba(0, 0, 0, .34), var(--popup-ring), inset 0 -1px 0 rgba(0, 0, 0, .28);
+    var(--page-glass-bg);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, .34), var(--page-ring), inset 0 -1px 0 rgba(0, 0, 0, .28);
   color: var(--muted);
   font: inherit;
   font-size: 13px;
@@ -504,7 +516,7 @@ body.is-loading .shell {
   color: var(--text);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, .16), transparent 55%),
-    var(--popup-glass-bg);
+    var(--page-glass-bg);
 }
 .mode-chip:hover::before,
 .mode-chip:hover::after,
@@ -519,8 +531,8 @@ body.is-loading .shell {
   color: var(--text);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, .2), transparent 55%),
-    var(--popup-glass-bg);
-  box-shadow: 0 18px 38px rgba(0, 0, 0, .46), inset 0 0 0 1px var(--popup-border-color), var(--popup-ring);
+    var(--page-glass-bg);
+  box-shadow: 0 18px 38px rgba(0, 0, 0, .46), inset 0 0 0 1px var(--page-border-color), var(--page-ring);
 }
 .mode-chip:focus-visible {
   outline: 0;
@@ -531,7 +543,7 @@ body.is-loading .shell {
   place-items: center;
   width: 25px;
   height: 25px;
-  border: 1px solid var(--popup-border-color);
+  border: 1px solid var(--page-border-color);
   border-radius: 9px;
   background: rgba(255, 255, 255, .07);
   color: var(--muted);
@@ -640,18 +652,18 @@ body.is-loading .shell {
   gap: 4px;
   min-height: 52px;
   padding: 4px 4px 4px 14px;
-  border: var(--popup-border-width) solid var(--popup-border-color);
+  border: 1px solid var(--page-border-color);
   border-radius: calc(var(--page-radius, 15px) * .67);
-  background: var(--popup-glass-bg);
-  box-shadow: 0 10px 24px rgba(0, 0, 0, .24), var(--popup-ring);
-  -webkit-backdrop-filter: blur(var(--popup-soft-blur, 7px));
-  backdrop-filter: blur(var(--popup-soft-blur, 7px));
+  background: var(--page-glass-bg);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, .24), var(--page-ring);
+  -webkit-backdrop-filter: blur(var(--page-soft-blur, 7px));
+  backdrop-filter: blur(var(--page-soft-blur, 7px));
   transition: background .18s ease, border-color .18s ease, transform .18s ease;
 }
 .recent-row:hover, .recent-row:focus-within {
   background:
-    var(--popup-control-hover-bg),
-    var(--popup-glass-bg);
+    var(--page-control-hover-bg),
+    var(--page-glass-bg);
   border-color: rgba(255, 255, 255, .32);
 }
 .recent-main {
@@ -708,7 +720,7 @@ body.is-loading .shell {
   transition: background .15s ease, color .15s ease;
 }
 .recent-menu-btn:hover, .recent-menu-btn:focus-visible, .recent-menu-btn[aria-expanded="true"] {
-  background: var(--popup-control-bg);
+  background: var(--page-control-bg);
   color: var(--text);
 }
 .recent-menu {
@@ -782,11 +794,13 @@ body.is-loading .shell {
   height: calc(60px * var(--page-tile-size, 1));
   display: grid;
   place-items: center;
-  border: 1px solid rgba(255, 255, 255, .12);
+  border: 1px solid var(--page-border-color);
   border-radius: 0 var(--tile-leaf-radius) 0 var(--tile-leaf-radius);
-  background-color: var(--logo-bg, rgba(0, 0, 0, .22));
-  background-image: linear-gradient(160deg, rgba(255, 255, 255, .17), rgba(255, 255, 255, .035) 42%, rgba(0, 0, 0, .14));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08);
+  background-color: var(--logo-bg, var(--page-surface-color, rgba(30, 33, 40, .78)));
+  background-image: var(--page-sheen-layer), var(--page-tint-layer);
+  box-shadow: var(--page-ring);
+  -webkit-backdrop-filter: blur(var(--page-soft-blur, 7px));
+  backdrop-filter: blur(var(--page-soft-blur, 7px));
   overflow: hidden;
   transition: filter .18s ease, transform .18s var(--ease);
 }
