@@ -878,7 +878,8 @@ public class DownloadsActivity extends Activity {
                     public void run(int index) {
                         handleItemAction(item, ids[index]);
                     }
-                }, false, upperActions, new KsDialog.ChoiceAction() {
+                }, false, buildItemMenuHeader(item),
+                upperActions, new KsDialog.ChoiceAction() {
                     @Override
                     public void run(int index) {
                         handleItemAction(item, upperIds[index]);
@@ -889,6 +890,21 @@ public class DownloadsActivity extends Activity {
                         handleItemAction(item, quickIds[index]);
                     }
                 });
+    }
+
+    private View buildItemMenuHeader(DownloadItem item) {
+        View header = LayoutInflater.from(this)
+                .inflate(R.layout.item_download_menu_header, null, false);
+        ViewHolder holder = new ViewHolder();
+        holder.icon = header.findViewById(R.id.downloadIcon);
+        holder.name = header.findViewById(R.id.downloadName);
+        holder.appInfo = header.findViewById(R.id.downloadAppInfo);
+        holder.status = header.findViewById(R.id.downloadStatus);
+        holder.sizeTag = header.findViewById(R.id.downloadSizeTag);
+        holder.source = header.findViewById(R.id.downloadSource);
+        holder.progress = header.findViewById(R.id.downloadProgress);
+        bindDownloadDetails(holder, item);
+        return header;
     }
 
     private void handleItemAction(final DownloadItem item, int action) {
@@ -1510,6 +1526,53 @@ public class DownloadsActivity extends Activity {
         });
     }
 
+    private void bindDownloadDetails(ViewHolder holder, DownloadItem item) {
+        bindDownloadIcon(holder, item);
+        holder.name.setText(item.fileName);
+        String statusText = statusLine(item);
+        if (TextUtils.isEmpty(statusText)) {
+            holder.status.setText("");
+            holder.status.setVisibility(View.GONE);
+        } else {
+            holder.status.setText(statusText);
+            holder.status.setVisibility(View.VISIBLE);
+            holder.status.setTextColor(item.status == DownloadItem.STATUS_FAILED
+                    ? getResources().getColor(R.color.ks_text)
+                    : getResources().getColor(R.color.ks_muted));
+        }
+        if (item.status == DownloadItem.STATUS_COMPLETED) {
+            holder.sizeTag.setText(formatBytes(item.downloadedBytes));
+            holder.sizeTag.setVisibility(View.VISIBLE);
+        } else {
+            holder.sizeTag.setVisibility(View.GONE);
+        }
+        String source = sourceDomain(item.url);
+        if (TextUtils.isEmpty(source)) {
+            holder.source.setVisibility(View.GONE);
+        } else {
+            holder.source.setText(source);
+            holder.source.setVisibility(View.VISIBLE);
+        }
+
+        if (item.status == DownloadItem.STATUS_PENDING
+                || item.status == DownloadItem.STATUS_DOWNLOADING
+                || item.status == DownloadItem.STATUS_PAUSED) {
+            holder.progress.setVisibility(View.VISIBLE);
+            if (item.totalBytes > 0) {
+                holder.progress.setIndeterminate(false);
+                holder.progress.setMax(100);
+                int percent = (int) Math.min(100,
+                        (item.downloadedBytes * 100) / item.totalBytes);
+                holder.progress.setProgress(percent);
+            } else {
+                holder.progress.setIndeterminate(item.status == DownloadItem.STATUS_DOWNLOADING);
+                holder.progress.setProgress(0);
+            }
+        } else {
+            holder.progress.setVisibility(View.GONE);
+        }
+    }
+
     private void bindFileIcon(ViewHolder holder, DownloadItem item) {
         holder.icon.setBackground(null);
         holder.icon.setPadding(iconPadding, iconPadding, iconPadding, iconPadding);
@@ -1632,50 +1695,7 @@ public class DownloadsActivity extends Activity {
                     selectionMode && selected.contains(Long.valueOf(item.id))
                             ? R.drawable.bg_choice_card_selected
                             : R.drawable.bg_settings_row_accent);
-            bindDownloadIcon(holder, item);
-            holder.name.setText(item.fileName);
-            String statusText = statusLine(item);
-            if (TextUtils.isEmpty(statusText)) {
-                holder.status.setText("");
-                holder.status.setVisibility(View.GONE);
-            } else {
-                holder.status.setText(statusText);
-                holder.status.setVisibility(View.VISIBLE);
-                holder.status.setTextColor(item.status == DownloadItem.STATUS_FAILED
-                        ? getResources().getColor(R.color.ks_text)
-                        : getResources().getColor(R.color.ks_muted));
-            }
-            if (item.status == DownloadItem.STATUS_COMPLETED) {
-                holder.sizeTag.setText(formatBytes(item.downloadedBytes));
-                holder.sizeTag.setVisibility(View.VISIBLE);
-            } else {
-                holder.sizeTag.setVisibility(View.GONE);
-            }
-            String source = sourceDomain(item.url);
-            if (TextUtils.isEmpty(source)) {
-                holder.source.setVisibility(View.GONE);
-            } else {
-                holder.source.setText(source);
-                holder.source.setVisibility(View.VISIBLE);
-            }
-
-            if (item.status == DownloadItem.STATUS_PENDING
-                    || item.status == DownloadItem.STATUS_DOWNLOADING
-                    || item.status == DownloadItem.STATUS_PAUSED) {
-                holder.progress.setVisibility(View.VISIBLE);
-                if (item.totalBytes > 0) {
-                    holder.progress.setIndeterminate(false);
-                    holder.progress.setMax(100);
-                    int percent = (int) Math.min(100,
-                            (item.downloadedBytes * 100) / item.totalBytes);
-                    holder.progress.setProgress(percent);
-                } else {
-                    holder.progress.setIndeterminate(item.status == DownloadItem.STATUS_DOWNLOADING);
-                    holder.progress.setProgress(0);
-                }
-            } else {
-                holder.progress.setVisibility(View.GONE);
-            }
+            bindDownloadDetails(holder, item);
 
             holder.more.setOnClickListener(new View.OnClickListener() {
                 @Override
