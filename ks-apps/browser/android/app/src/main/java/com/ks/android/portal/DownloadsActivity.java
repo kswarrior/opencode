@@ -849,17 +849,17 @@ public class DownloadsActivity extends Activity {
             icons = new int[]{R.drawable.ic_menu_reload};
         }
         final boolean hasUrl = !TextUtils.isEmpty(item.url) && !item.url.trim().isEmpty();
-        final int[] upperIds = new int[]{MENU_OPEN_WITH, MENU_COPY_URL, MENU_REDOWNLOAD};
+        final int[] upperIds = new int[]{MENU_OPEN_WITH, MENU_OPEN, MENU_REDOWNLOAD};
         KsDialog.MenuAction[] upperActions = new KsDialog.MenuAction[]{
                 new KsDialog.MenuAction(R.string.download_open_with,
                         R.drawable.ic_menu_open, completed),
-                new KsDialog.MenuAction(R.string.download_copy_url,
-                        R.drawable.ic_menu_copy, hasUrl),
+                new KsDialog.MenuAction(R.string.download_open,
+                        R.drawable.ic_menu_open, completed),
                 new KsDialog.MenuAction(R.string.download_redownload,
                         R.drawable.ic_menu_reload, completed)
         };
         final int[] quickIds = new int[]{MENU_FILE_INFO, MENU_RENAME, MENU_SHARE,
-                MENU_OPEN, MENU_DELETE};
+                MENU_COPY_URL, MENU_DELETE};
         KsDialog.MenuAction[] quickActions = new KsDialog.MenuAction[]{
                 new KsDialog.MenuAction(R.string.download_info,
                         R.drawable.ic_info, true),
@@ -867,8 +867,8 @@ public class DownloadsActivity extends Activity {
                         R.drawable.ic_edit, completed),
                 new KsDialog.MenuAction(R.string.download_share,
                         R.drawable.ic_menu_share, completed),
-                new KsDialog.MenuAction(R.string.download_open,
-                        R.drawable.ic_menu_open, completed),
+                new KsDialog.MenuAction(R.string.download_copy_url,
+                        R.drawable.ic_menu_copy, hasUrl),
                 new KsDialog.MenuAction(R.string.download_delete,
                         R.drawable.ic_delete, true)
         };
