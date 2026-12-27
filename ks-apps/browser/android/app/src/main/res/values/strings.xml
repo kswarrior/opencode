@@ -17,6 +17,7 @@
     <string name="action_share">Share</string>
     <string name="action_copy">Copy URL</string>
     <string name="action_open">Open in browser</string>
+    <string name="action_remove">Remove</string>
     <string name="share_chooser">Share link</string>
     <string name="url_copied">URL copied</string>
     <string name="no_app_found">No app found for this link</string>

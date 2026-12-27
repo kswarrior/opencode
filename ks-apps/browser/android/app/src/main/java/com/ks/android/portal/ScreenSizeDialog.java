@@ -42,20 +42,43 @@ final class ScreenSizeDialog {
                 SiteSettingsStore.SCREEN_DESKTOP, "", SiteSettingsStore.WIDTH_DESKTOP));
         sizes.addAll(SiteSettingsStore.customSizes(activity));
 
+        final int defaultCount = 4;
         List<KsDialog.MenuAction> actionList = new ArrayList<KsDialog.MenuAction>();
         for (int i = 0; i < sizes.size(); i++) {
-            SiteSettingsStore.ScreenSize size = sizes.get(i);
+            final SiteSettingsStore.ScreenSize size = sizes.get(i);
             String width = size.width <= 0
                     ? activity.getString(R.string.screen_size_automatic)
                     : activity.getString(R.string.screen_size_value, size.width);
             CharSequence label = activity.getString(R.string.label_with_value,
                     SiteSettingsStore.sizeName(activity, size), width);
-            actionList.add(new KsDialog.MenuAction(label, R.drawable.ic_screen_size, true)
-                    .checked(size.id.equals(selectedId)));
+            KsDialog.MenuAction action = new KsDialog.MenuAction(label,
+                    R.drawable.ic_screen_size, true).checked(size.id.equals(selectedId));
+            if (i < defaultCount) {
+                action.rowColumns(2);
+            } else {
+                action.rowColumns(1).removable(new Runnable() {
+                    @Override
+                    public void run() {
+                        boolean wasSelected = size.id.equals(
+                                SiteSettingsStore.getScreenSizeId(activity, host));
+                        if (SiteSettingsStore.removeCustomSize(activity, size.id)) {
+                            if (wasSelected) {
+                                SiteSettingsStore.setScreenSizeId(activity, host,
+                                        SiteSettingsStore.SCREEN_DEFAULT);
+                                if (listener != null) {
+                                    listener.onScreenSizeChanged();
+                                }
+                            }
+                            show(activity, url, listener);
+                        }
+                    }
+                });
+            }
+            actionList.add(action);
         }
         final int addPosition = actionList.size();
         actionList.add(new KsDialog.MenuAction(R.string.screen_size_add,
-                R.drawable.ic_add, true));
+                R.drawable.ic_add, true).rowColumns(2));
 
         final KsDialog.MenuAction[] actions = actionList.toArray(
                 new KsDialog.MenuAction[actionList.size()]);

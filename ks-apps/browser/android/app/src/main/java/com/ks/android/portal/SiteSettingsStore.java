@@ -344,6 +344,44 @@ final class SiteSettingsStore {
         return id;
     }
 
+    static boolean removeCustomSize(Context context, String id) {
+        if (TextUtils.isEmpty(id)) {
+            return false;
+        }
+        List<ScreenSize> sizes = customSizes(context);
+        JSONArray array = new JSONArray();
+        boolean removed = false;
+        for (int i = 0; i < sizes.size(); i++) {
+            ScreenSize size = sizes.get(i);
+            if (size.id.equals(id)) {
+                removed = true;
+                continue;
+            }
+            JSONObject object = new JSONObject();
+            try {
+                object.put("id", size.id);
+                object.put("name", size.name);
+                object.put("width", size.width);
+                array.put(object);
+            } catch (JSONException ignored) {
+            }
+        }
+        if (!removed) {
+            return false;
+        }
+        SharedPreferences preferences = preferences(context);
+        SharedPreferences.Editor editor = preferences.edit()
+                .putString(CUSTOM_SIZES, array.toString());
+        for (String key : preferences.getAll().keySet()) {
+            if (key.startsWith(SCREEN_SIZE)
+                    && id.equals(preferences.getString(key, null))) {
+                editor.remove(key);
+            }
+        }
+        editor.apply();
+        return true;
+    }
+
     static ScreenSize findSize(Context context, String id) {
         if (SCREEN_DEFAULT.equals(id)) {
             return new ScreenSize(SCREEN_DEFAULT, "", WIDTH_DEFAULT);

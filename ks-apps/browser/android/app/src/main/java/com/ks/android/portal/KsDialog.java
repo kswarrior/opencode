@@ -62,6 +62,7 @@ final class KsDialog {
         int customRowHeight = 35;
         boolean fillWidth = true;
         boolean connected;
+        Runnable removeAction;
 
         MenuAction(int labelRes, int iconRes, boolean enabled) {
             this(labelRes, null, iconRes, enabled);
@@ -120,6 +121,11 @@ final class KsDialog {
 
         MenuAction enabled(boolean enabled) {
             this.enabled = enabled;
+            return this;
+        }
+
+        MenuAction removable(Runnable action) {
+            this.removeAction = action;
             return this;
         }
 
@@ -735,7 +741,7 @@ final class KsDialog {
         LinearLayout primaryBar = iconRowFirst ? sheet.actionBar : sheet.upperActionBar;
         LinearLayout iconBar = iconRowFirst ? sheet.upperActionBar : sheet.actionBar;
         if (hasPrimary) {
-            renderPrimaryGrid(activity, primaryBar, primary, actions, clickListener);
+            renderPrimaryGrid(activity, sheet, primaryBar, primary, actions, clickListener);
             LinearLayout.LayoutParams params = (LinearLayout.LayoutParams)
                     primaryBar.getLayoutParams();
             if (iconRowFirst) {
@@ -765,8 +771,9 @@ final class KsDialog {
         }
     }
 
-    private static void renderPrimaryGrid(final Activity activity, LinearLayout bar,
-                                          List<Integer> indices, final MenuAction[] actions,
+    private static void renderPrimaryGrid(final Activity activity, final Sheet sheet,
+                                          LinearLayout bar, List<Integer> indices,
+                                          final MenuAction[] actions,
                                           final ActionClick clickListener) {
         int cursor = 0;
         while (cursor < indices.size()) {
@@ -808,7 +815,7 @@ final class KsDialog {
                 row.setLayoutParams(rowParams);
                 for (int j = start; j < end; j++) {
                     final int actionIndex = indices.get(j).intValue();
-                    MenuAction item = actions[actionIndex];
+                    final MenuAction item = actions[actionIndex];
                     OctagonIconView button = createActionButton(activity, item, true,
                             createClickListener(actionIndex, clickListener));
                     LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
@@ -816,8 +823,37 @@ final class KsDialog {
                     if (j > start) {
                         params.setMarginStart(dp(activity, 4));
                     }
-                    button.setLayoutParams(params);
-                    row.addView(button);
+                    if (item.removeAction != null) {
+                        LinearLayout cell = new LinearLayout(activity);
+                        cell.setOrientation(LinearLayout.HORIZONTAL);
+                        cell.setGravity(Gravity.CENTER_VERTICAL);
+                        cell.setLayoutParams(params);
+                        button.setLayoutParams(new LinearLayout.LayoutParams(
+                                0, dp(activity, rowHeight), 1f));
+                        cell.addView(button);
+                        OctagonIconView removeButton = createRemoveButton(activity,
+                                rowHeight);
+                        LinearLayout.LayoutParams removeParams =
+                                new LinearLayout.LayoutParams(
+                                        dp(activity, rowHeight),
+                                        dp(activity, rowHeight));
+                        removeParams.setMarginStart(dp(activity, 4));
+                        removeButton.setLayoutParams(removeParams);
+                        removeButton.setOnClickListener(new View.OnClickListener() {
+                            @Override
+                            public void onClick(View view) {
+                                sheet.dialog.dismiss();
+                                if (item.removeAction != null) {
+                                    item.removeAction.run();
+                                }
+                            }
+                        });
+                        cell.addView(removeButton);
+                        row.addView(cell);
+                    } else {
+                        button.setLayoutParams(params);
+                        row.addView(button);
+                    }
                 }
                 bar.addView(row);
             }
@@ -896,6 +932,19 @@ final class KsDialog {
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, 1, weight);
         spacer.setLayoutParams(params);
         row.addView(spacer);
+    }
+
+    private static OctagonIconView createRemoveButton(Activity activity, int rowHeight) {
+        OctagonIconView button = new OctagonIconView(activity);
+        int inset = dp(activity, 8);
+        button.setPadding(inset, inset, inset, inset);
+        button.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        button.setImageResource(R.drawable.ic_close);
+        button.setContentDescription(activity.getString(R.string.action_remove));
+        button.setDestructive(true);
+        button.setClickable(true);
+        button.setFocusable(true);
+        return button;
     }
 
     private static View.OnClickListener createClickListener(final int index,
