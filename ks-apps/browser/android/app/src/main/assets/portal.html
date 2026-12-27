@@ -1596,19 +1596,9 @@ body.is-searching #recents {
   transition: color .18s ease;
 }
 .tile:hover .tile-name, .tile:focus-visible .tile-name { color: #ffffff; }
-body.launching .bottom-dock,
-body.launching .wordmark,
-body.launching .top-card,
-body.launching .brand,
-body.launching .mode-row,
-body.launching .section-label,
-body.launching .sites,
-body.launching .recents,
-body.launching .suggestions {
-  animation: none;
-  opacity: 0;
-  transition: opacity .24s ease;
-  pointer-events: none;
+body.launching .shell,
+body.launching .bg {
+  display: none;
 }
 @keyframes fadeIn {
   from { opacity: 0; }
@@ -2852,48 +2842,9 @@ html.is-paused *::after {
     closeRecentMenu();
     syncPrivateMode(incognito);
     if (!nativePortal && !incognito) rememberRecent(url, hostFromUrl(url));
-    function navigate() {
-      window.location.href = url;
-    }
-    if (performanceLite || prefersReducedMotion()) {
-      navigate();
-      return;
-    }
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     document.body.classList.add('launching');
-    form.style.animation = 'none';
-    form.style.transformOrigin = 'top left';
-    form.style.willChange = 'transform, opacity';
-    var rect = form.getBoundingClientRect();
-    var targetLeft = 56;
-    var targetTop = 7;
-    var viewportWidth = document.documentElement.clientWidth || window.innerWidth;
-    var targetWidth = Math.max(120, viewportWidth - 112);
-    var targetHeight = 42;
-    var dx = targetLeft - rect.left;
-    var dy = targetTop - rect.top;
-    var sx = targetWidth / rect.width;
-    var sy = targetHeight / rect.height;
-    form.animate([
-      {
-        transform: 'translate(0, 0) scale(1, 1)',
-        opacity: 1
-      },
-      {
-        transform: 'translate(' + (dx * .45) + 'px, ' + (dy * .55) + 'px) scale(' + (1 + (sx - 1) * .45) + ', ' + (1 + (sy - 1) * .55) + ')',
-        opacity: .9,
-        offset: .5
-      },
-      {
-        transform: 'translate(' + dx + 'px, ' + dy + 'px) scale(' + sx + ', ' + sy + ')',
-        opacity: 0
-      }
-    ], {
-      duration: 300,
-      easing: 'cubic-bezier(.2, .82, .22, 1)',
-      fill: 'forwards'
-    });
-    setTimeout(navigate, 320);
+    window.location.href = url;
   }
 
   function sanitizeBookmarks(parsed) {
