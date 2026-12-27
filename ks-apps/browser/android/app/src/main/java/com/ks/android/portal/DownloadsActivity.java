@@ -1159,7 +1159,6 @@ public class DownloadsActivity extends Activity {
                 holder.name = convertView.findViewById(R.id.downloadName);
                 holder.appInfo = convertView.findViewById(R.id.downloadAppInfo);
                 holder.status = convertView.findViewById(R.id.downloadStatus);
-                holder.path = convertView.findViewById(R.id.downloadPath);
                 holder.progress = convertView.findViewById(R.id.downloadProgress);
                 holder.more = convertView.findViewById(R.id.downloadMore);
                 convertView.setTag(holder);
@@ -1177,7 +1176,6 @@ public class DownloadsActivity extends Activity {
             holder.status.setText(statusLine(item));
             holder.status.setTextColor(item.status == DownloadItem.STATUS_FAILED
                     ? getResources().getColor(R.color.ks_text) : getResources().getColor(R.color.ks_muted));
-            holder.path.setText(item.filePath);
 
             if (item.status == DownloadItem.STATUS_PENDING
                     || item.status == DownloadItem.STATUS_DOWNLOADING
@@ -1224,7 +1222,6 @@ public class DownloadsActivity extends Activity {
         TextView name;
         TextView appInfo;
         TextView status;
-        TextView path;
         ProgressBar progress;
         ImageButton more;
     }

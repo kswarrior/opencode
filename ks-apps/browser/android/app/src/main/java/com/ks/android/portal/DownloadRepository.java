@@ -1196,9 +1196,9 @@ public class DownloadRepository {
     private static String withSuffix(String name, int index) {
         int dot = name.lastIndexOf('.');
         if (dot > 0) {
-            return name.substring(0, dot) + " (" + index + ")" + name.substring(dot);
+            return name.substring(0, dot) + " [" + index + "]" + name.substring(dot);
         }
-        return name + " (" + index + ")";
+        return name + " [" + index + "]";
     }
 
     public String suggestFileName(String url, String contentDisposition, String mimeType) {
