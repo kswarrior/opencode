@@ -19,6 +19,10 @@ final class PageStyleStore {
     private static final String KEY_ORBS = "page_orbs";
     private static final String KEY_BEAM = "page_beam";
     private static final String KEY_HALO = "page_halo";
+    private static final String KEY_GLASS = "page_glass_opacity";
+    private static final String KEY_TINT = "page_glass_tint";
+    private static final String KEY_SHEEN = "page_glass_sheen";
+    private static final String KEY_BLUR = "page_glass_blur";
 
     static final int MIN_LOGO_SCALE = 70;
     static final int MAX_LOGO_SCALE = 140;
@@ -29,6 +33,18 @@ final class PageStyleStore {
     static final int MIN_TILE_SIZE = 80;
     static final int MAX_TILE_SIZE = 140;
     static final int DEFAULT_TILE_SIZE = 100;
+    static final int MIN_GLASS = 30;
+    static final int MAX_GLASS = 100;
+    static final int DEFAULT_GLASS = 78;
+    static final int MIN_TINT = 0;
+    static final int MAX_TINT = 50;
+    static final int DEFAULT_TINT = 14;
+    static final int MIN_SHEEN = 0;
+    static final int MAX_SHEEN = 100;
+    static final int DEFAULT_SHEEN = 65;
+    static final int MIN_BLUR = 0;
+    static final int MAX_BLUR = 30;
+    static final int DEFAULT_BLUR = 12;
     private static final int MAX_TITLE_LENGTH = 32;
     private static final int MAX_TAGLINE_LENGTH = 48;
 
@@ -87,6 +103,22 @@ final class PageStyleStore {
         return preferences(context).getBoolean(KEY_HALO, true);
     }
 
+    static int getGlassOpacity(Context context) {
+        return clampGlass(preferences(context).getInt(KEY_GLASS, DEFAULT_GLASS));
+    }
+
+    static int getTint(Context context) {
+        return clampTint(preferences(context).getInt(KEY_TINT, DEFAULT_TINT));
+    }
+
+    static int getSheen(Context context) {
+        return clampSheen(preferences(context).getInt(KEY_SHEEN, DEFAULT_SHEEN));
+    }
+
+    static int getBlur(Context context) {
+        return clampBlur(preferences(context).getInt(KEY_BLUR, DEFAULT_BLUR));
+    }
+
     static void setShowHeader(Context context, boolean value) {
         preferences(context).edit().putBoolean(KEY_SHOW_HEADER, value).apply();
     }
@@ -141,6 +173,22 @@ final class PageStyleStore {
         preferences(context).edit().putBoolean(KEY_HALO, value).apply();
     }
 
+    static void setGlassOpacity(Context context, int value) {
+        preferences(context).edit().putInt(KEY_GLASS, clampGlass(value)).apply();
+    }
+
+    static void setTint(Context context, int value) {
+        preferences(context).edit().putInt(KEY_TINT, clampTint(value)).apply();
+    }
+
+    static void setSheen(Context context, int value) {
+        preferences(context).edit().putInt(KEY_SHEEN, clampSheen(value)).apply();
+    }
+
+    static void setBlur(Context context, int value) {
+        preferences(context).edit().putInt(KEY_BLUR, clampBlur(value)).apply();
+    }
+
     static void reset(Context context) {
         preferences(context).edit()
                 .putBoolean(KEY_SHOW_HEADER, true)
@@ -155,6 +203,10 @@ final class PageStyleStore {
                 .putBoolean(KEY_ORBS, true)
                 .putBoolean(KEY_BEAM, true)
                 .putBoolean(KEY_HALO, true)
+                .putInt(KEY_GLASS, DEFAULT_GLASS)
+                .putInt(KEY_TINT, DEFAULT_TINT)
+                .putInt(KEY_SHEEN, DEFAULT_SHEEN)
+                .putInt(KEY_BLUR, DEFAULT_BLUR)
                 .apply();
     }
 
@@ -168,6 +220,22 @@ final class PageStyleStore {
 
     private static int clampTileSize(int value) {
         return Math.max(MIN_TILE_SIZE, Math.min(MAX_TILE_SIZE, value));
+    }
+
+    private static int clampGlass(int value) {
+        return Math.max(MIN_GLASS, Math.min(MAX_GLASS, value));
+    }
+
+    private static int clampTint(int value) {
+        return Math.max(MIN_TINT, Math.min(MAX_TINT, value));
+    }
+
+    private static int clampSheen(int value) {
+        return Math.max(MIN_SHEEN, Math.min(MAX_SHEEN, value));
+    }
+
+    private static int clampBlur(int value) {
+        return Math.max(MIN_BLUR, Math.min(MAX_BLUR, value));
     }
 
     private static String sanitize(String value, int maxLength) {
@@ -184,10 +252,12 @@ final class PageStyleStore {
     static String summary(Context context) {
         if (!getShowHeader(context)) {
             return context.getString(R.string.page_style_summary_hidden,
-                    getRadius(context), getTileSize(context));
+                    getRadius(context), getTileSize(context),
+                    getGlassOpacity(context), getBlur(context));
         }
         return context.getString(R.string.page_style_summary_value,
-                getRadius(context), getTileSize(context));
+                getRadius(context), getTileSize(context),
+                getGlassOpacity(context), getBlur(context));
     }
 
     static String json(Context context) {
@@ -205,6 +275,10 @@ final class PageStyleStore {
             result.put("orbs", getOrbs(context));
             result.put("beam", getBeam(context));
             result.put("halo", getHalo(context));
+            result.put("glass", getGlassOpacity(context));
+            result.put("tint", getTint(context));
+            result.put("sheen", getSheen(context));
+            result.put("blur", getBlur(context));
         } catch (Exception ignored) {
         }
         return result.toString();

@@ -570,7 +570,7 @@ example.com##.ad-banner</string>
     <string name="gesture_edge_swipe">Edge-swipe navigation</string>
     <string name="gesture_edge_swipe_summary">Swipe from the left or right edge to go back or forward</string>
     <string name="customize_page_style">Page style</string>
-    <string name="customize_page_style_summary">Header, logo, radius, and tile size</string>
+    <string name="customize_page_style_summary">Header, logo, radius, tiles, and glass</string>
     <string name="customize_dialogs">Popups &amp; dialogs</string>
     <string name="customize_dialogs_summary">Dim, blur, width, and corner shape</string>
     <string name="page_style_title">Page style</string>
@@ -591,6 +591,11 @@ example.com##.ad-banner</string>
     <string name="page_style_layout_section">LAYOUT</string>
     <string name="page_style_radius">Corner radius</string>
     <string name="page_style_tile_size">Tile size</string>
+    <string name="page_style_glass_section">GLASS EFFECT</string>
+    <string name="page_style_glass_opacity">Glass opacity</string>
+    <string name="page_style_glass_tint">Glass tint</string>
+    <string name="page_style_glass_sheen">Gloss &amp; sheen</string>
+    <string name="page_style_glass_blur">Glass blur</string>
     <string name="page_style_ambient_section">AMBIENT</string>
     <string name="page_style_glow">Ambient glow</string>
     <string name="page_style_orbs">Orbs</string>
@@ -598,8 +603,8 @@ example.com##.ad-banner</string>
     <string name="page_style_halo">Logo halo</string>
     <string name="page_style_reset">Reset page style</string>
     <string name="page_style_reset_done">Page style reset</string>
-    <string name="page_style_summary_value">%1$d dp corners · tiles %2$d%%</string>
-    <string name="page_style_summary_hidden">Header hidden · %1$d dp corners · tiles %2$d%%</string>
+    <string name="page_style_summary_value">%1$d dp corners · tiles %2$d%% · %3$d%% glass · blur %4$d dp</string>
+    <string name="page_style_summary_hidden">Header hidden · %1$d dp corners · tiles %2$d%% · %3$d%% glass · blur %4$d dp</string>
     <string name="page_style_percent_value">%1$d%%</string>
     <string name="page_style_dp_value">%1$d dp</string>
     <string name="customize_inner_page_style">App pages style</string>

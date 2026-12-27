@@ -45,9 +45,17 @@ public class PageStyleActivity extends Activity {
     private SeekBar logoScaleBar;
     private SeekBar radiusBar;
     private SeekBar tileSizeBar;
+    private SeekBar glassOpacityBar;
+    private SeekBar glassTintBar;
+    private SeekBar glassSheenBar;
+    private SeekBar glassBlurBar;
     private TextView logoScaleValue;
     private TextView radiusValue;
     private TextView tileSizeValue;
+    private TextView glassOpacityValue;
+    private TextView glassTintValue;
+    private TextView glassSheenValue;
+    private TextView glassBlurValue;
     private boolean loading;
 
     @Override
@@ -92,13 +100,25 @@ public class PageStyleActivity extends Activity {
         logoScaleBar = findViewById(R.id.pageStyleLogoScale);
         radiusBar = findViewById(R.id.pageStyleRadius);
         tileSizeBar = findViewById(R.id.pageStyleTileSize);
+        glassOpacityBar = findViewById(R.id.pageStyleGlassOpacity);
+        glassTintBar = findViewById(R.id.pageStyleGlassTint);
+        glassSheenBar = findViewById(R.id.pageStyleGlassSheen);
+        glassBlurBar = findViewById(R.id.pageStyleGlassBlur);
         logoScaleValue = findViewById(R.id.pageStyleLogoScaleValue);
         radiusValue = findViewById(R.id.pageStyleRadiusValue);
         tileSizeValue = findViewById(R.id.pageStyleTileSizeValue);
+        glassOpacityValue = findViewById(R.id.pageStyleGlassOpacityValue);
+        glassTintValue = findViewById(R.id.pageStyleGlassTintValue);
+        glassSheenValue = findViewById(R.id.pageStyleGlassSheenValue);
+        glassBlurValue = findViewById(R.id.pageStyleGlassBlurValue);
 
         logoScaleBar.setMax(PageStyleStore.MAX_LOGO_SCALE - PageStyleStore.MIN_LOGO_SCALE);
         radiusBar.setMax(PageStyleStore.MAX_RADIUS - PageStyleStore.MIN_RADIUS);
         tileSizeBar.setMax(PageStyleStore.MAX_TILE_SIZE - PageStyleStore.MIN_TILE_SIZE);
+        glassOpacityBar.setMax(PageStyleStore.MAX_GLASS - PageStyleStore.MIN_GLASS);
+        glassTintBar.setMax(PageStyleStore.MAX_TINT - PageStyleStore.MIN_TINT);
+        glassSheenBar.setMax(PageStyleStore.MAX_SHEEN - PageStyleStore.MIN_SHEEN);
+        glassBlurBar.setMax(PageStyleStore.MAX_BLUR - PageStyleStore.MIN_BLUR);
 
         CompoundButton.OnCheckedChangeListener toggleListener =
                 new CompoundButton.OnCheckedChangeListener() {
@@ -142,6 +162,10 @@ public class PageStyleActivity extends Activity {
         logoScaleBar.setOnSeekBarChangeListener(seekListener);
         radiusBar.setOnSeekBarChangeListener(seekListener);
         tileSizeBar.setOnSeekBarChangeListener(seekListener);
+        glassOpacityBar.setOnSeekBarChangeListener(seekListener);
+        glassTintBar.setOnSeekBarChangeListener(seekListener);
+        glassSheenBar.setOnSeekBarChangeListener(seekListener);
+        glassBlurBar.setOnSeekBarChangeListener(seekListener);
 
         TextWatcher textWatcher = new TextWatcher() {
             @Override
@@ -197,6 +221,11 @@ public class PageStyleActivity extends Activity {
         logoScaleBar.setProgress(PageStyleStore.getLogoScale(this) - PageStyleStore.MIN_LOGO_SCALE);
         radiusBar.setProgress(PageStyleStore.getRadius(this) - PageStyleStore.MIN_RADIUS);
         tileSizeBar.setProgress(PageStyleStore.getTileSize(this) - PageStyleStore.MIN_TILE_SIZE);
+        glassOpacityBar.setProgress(
+                PageStyleStore.getGlassOpacity(this) - PageStyleStore.MIN_GLASS);
+        glassTintBar.setProgress(PageStyleStore.getTint(this) - PageStyleStore.MIN_TINT);
+        glassSheenBar.setProgress(PageStyleStore.getSheen(this) - PageStyleStore.MIN_SHEEN);
+        glassBlurBar.setProgress(PageStyleStore.getBlur(this) - PageStyleStore.MIN_BLUR);
         loading = false;
         updatePreview();
     }
@@ -215,6 +244,11 @@ public class PageStyleActivity extends Activity {
                 logoScaleBar.getProgress() + PageStyleStore.MIN_LOGO_SCALE);
         PageStyleStore.setRadius(this, radiusBar.getProgress() + PageStyleStore.MIN_RADIUS);
         PageStyleStore.setTileSize(this, tileSizeBar.getProgress() + PageStyleStore.MIN_TILE_SIZE);
+        PageStyleStore.setGlassOpacity(this,
+                glassOpacityBar.getProgress() + PageStyleStore.MIN_GLASS);
+        PageStyleStore.setTint(this, glassTintBar.getProgress() + PageStyleStore.MIN_TINT);
+        PageStyleStore.setSheen(this, glassSheenBar.getProgress() + PageStyleStore.MIN_SHEEN);
+        PageStyleStore.setBlur(this, glassBlurBar.getProgress() + PageStyleStore.MIN_BLUR);
     }
 
     private void updatePreview() {
