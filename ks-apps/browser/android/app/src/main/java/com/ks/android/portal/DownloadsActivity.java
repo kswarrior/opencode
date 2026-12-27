@@ -1512,9 +1512,7 @@ public class DownloadsActivity extends Activity {
     }
 
     private void bindFileIcon(ViewHolder holder, DownloadItem item) {
-        holder.icon.setClipToOutline(false);
-        InnerPageStyler.setBackgroundResource(DownloadsActivity.this, holder.icon,
-                R.drawable.bg_file_icon);
+        holder.icon.setBackground(null);
         holder.icon.setPadding(iconPadding, iconPadding, iconPadding, iconPadding);
         holder.icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
         int kind = mediaKind(item);
@@ -1543,11 +1541,9 @@ public class DownloadsActivity extends Activity {
 
     private void applyArtwork(ViewHolder holder, Bitmap bitmap) {
         holder.icon.setColorFilter(null);
+        holder.icon.setBackground(null);
         holder.icon.setPadding(0, 0, 0, 0);
         holder.icon.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        InnerPageStyler.setBackgroundResource(DownloadsActivity.this, holder.icon,
-                R.drawable.bg_app_icon);
-        holder.icon.setClipToOutline(true);
         holder.icon.setImageBitmap(bitmap);
     }
 
