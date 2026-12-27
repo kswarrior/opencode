@@ -950,7 +950,7 @@ example.com##.ad-banner</string>
     <string name="download_retry_all">Retry all failed</string>
     <string name="download_resume_all_done">Resumed %1$d downloads</string>
     <string name="download_retry_all_done">Retried %1$d downloads</string>
-    <string name="download_open_with">Open with</string>
+    <string name="download_open_with">Open With</string>
     <string name="download_open_with_hint">All installed apps are shown, even if they don\'t support this file.</string>
     <string name="download_open_with_loading">Loading apps…</string>
     <string name="download_open_with_empty">No apps found</string>

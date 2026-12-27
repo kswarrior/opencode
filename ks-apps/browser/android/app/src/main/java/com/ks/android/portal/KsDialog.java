@@ -643,12 +643,18 @@ final class KsDialog {
             OctagonIconView button = new OctagonIconView(activity);
             if (elongated) {
                 button.setLongHorizontalSides(true);
+                button.setLabel(activity.getString(item.labelRes));
             }
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                    0, dp(activity, elongated ? 48 : 44), 1f);
+                    0, dp(activity, elongated ? 54 : 44), 1f);
+            if (elongated && i > 0) {
+                params.setMarginStart(dp(activity, 4));
+            }
             button.setLayoutParams(params);
-            int inset = dp(activity, 10);
-            button.setPadding(inset, inset, inset, inset);
+            if (!elongated) {
+                int inset = dp(activity, 10);
+                button.setPadding(inset, inset, inset, inset);
+            }
             button.setScaleType(ImageView.ScaleType.FIT_CENTER);
             button.setImageResource(item.iconRes);
             button.setContentDescription(activity.getString(item.labelRes));
