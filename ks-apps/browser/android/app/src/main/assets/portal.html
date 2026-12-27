@@ -274,6 +274,85 @@ body.is-loading .shell {
   );
   pointer-events: none;
 }
+.dock-side {
+  position: absolute;
+  top: 6px;
+  z-index: 1;
+  width: 62px;
+  height: 64px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+  padding: 0 0 3px;
+  border: 0;
+  border-radius: 0;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .1), transparent 52%),
+    var(--page-glass-bg);
+  -webkit-backdrop-filter: blur(var(--page-soft-blur, 7px));
+  backdrop-filter: blur(var(--page-soft-blur, 7px));
+  color: var(--muted);
+  font: inherit;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0;
+  cursor: pointer;
+  overflow: hidden;
+  isolation: isolate;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform .2s var(--ease), background .2s ease, color .2s ease;
+}
+.dock-side-left {
+  left: 14px;
+  padding-left: 26px;
+  clip-path: polygon(
+    62px 7.8px,
+    62px 64px,
+    9.7px 64px,
+    16.4px 51.8px
+  );
+}
+.dock-side-right {
+  right: 14px;
+  padding-right: 26px;
+  clip-path: polygon(
+    0 7.8px,
+    45.6px 51.8px,
+    52.3px 64px,
+    0 64px
+  );
+}
+.dock-side:hover, .dock-side:focus-visible {
+  color: var(--text);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .16), transparent 55%),
+    var(--page-glass-bg);
+}
+.dock-side:active { transform: scale(.96); }
+.dock-side:focus-visible {
+  outline: 0;
+  color: #ffffff;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .22), transparent 55%),
+    var(--page-glass-bg);
+}
+.dock-side-icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+}
+.dock-side-icon svg { display: block; width: 16px; height: 16px; }
+.dock-side-label {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 1;
+}
 .bottom-dock::before,
 .bottom-dock::after {
   content: "";
@@ -1809,6 +1888,7 @@ body.launching .search-panel {
 /* Avoid expensive live blur on the scroll surfaces while the page is moving. */
 html.is-scrolling .bottom-dock::after,
 html.is-scrolling .dock-action,
+html.is-scrolling .dock-side,
 html.is-scrolling .tile-logo,
 html.is-scrolling .recent-row {
   -webkit-backdrop-filter: none !important;
@@ -1828,6 +1908,7 @@ html.performance-lite .loader {
 }
 html.performance-lite .bottom-dock::after,
 html.performance-lite .dock-action,
+html.performance-lite .dock-side,
 html.performance-lite .tile-logo,
 html.performance-lite .recent-row,
 html.performance-lite .recent-menu,
@@ -1878,6 +1959,7 @@ html.performance-lite .tile-logo,
 html.performance-lite .recent-row,
 html.performance-lite .mode-chip,
 html.performance-lite .dock-action,
+html.performance-lite .dock-side,
 html.performance-lite .section-history {
   transition: none !important;
 }
@@ -2061,6 +2143,14 @@ html.performance-lite .tile { scroll-snap-align: none; }
     <span class="dock-cap" aria-hidden="true"></span>
     <span class="dock-edge" aria-hidden="true"></span>
     <span class="dock-top-edge" aria-hidden="true"></span>
+    <button class="dock-side dock-side-left" id="btnDockHistory" type="button" aria-label="History" title="History">
+      <span class="dock-side-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="currentColor">
+          <path d="M13,3c-4.97,0 -9,4.03 -9,9L1,12l3.89,3.89 0.07,0.14L9,12L6,12c0,-3.87 3.13,-7 7,-7s7,3.13 7,7 -3.13,7 -7,7c-1.93,0 -3.68,-0.79 -4.94,-2.06l-1.42,1.42C8.27,19.99 10.51,21 13,21c4.97,0 9,-4.03 9,-9s-4.03,-9 -9,-9zM12,8v5l4.28,2.54 0.72,-1.21 -3.5,-2.08L13.5,8L12,8z"/>
+        </svg>
+      </span>
+      <span class="dock-side-label">History</span>
+    </button>
     <button class="dock-action" id="btnSettings" type="button" aria-label="Settings" title="Settings">
       <span class="dock-icon" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="currentColor">
@@ -2086,6 +2176,14 @@ html.performance-lite .tile { scroll-snap-align: none; }
         </svg>
       </span>
       <span class="dock-label">Customize</span>
+    </button>
+    <button class="dock-side dock-side-right" id="btnAdd" type="button" aria-label="Add bookmark" title="Add bookmark">
+      <span class="dock-side-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+          <path d="M12 5v14M5 12h14"/>
+        </svg>
+      </span>
+      <span class="dock-side-label">Add</span>
     </button>
   </nav>
 </main>
@@ -2444,6 +2542,20 @@ html.performance-lite .tile { scroll-snap-align: none; }
     if (historyButton) {
       historyButton.setAttribute('aria-label', t('history'));
       historyButton.setAttribute('title', t('history'));
+    }
+    var dockHistoryButton = document.getElementById('btnDockHistory');
+    if (dockHistoryButton) {
+      dockHistoryButton.setAttribute('aria-label', t('history'));
+      dockHistoryButton.setAttribute('title', t('history'));
+      var dockHistoryLabel = dockHistoryButton.querySelector('.dock-side-label');
+      if (dockHistoryLabel) dockHistoryLabel.textContent = t('history');
+    }
+    var addDockButton = document.getElementById('btnAdd');
+    if (addDockButton) {
+      addDockButton.setAttribute('aria-label', t('addTile'));
+      addDockButton.setAttribute('title', t('addTile'));
+      var addDockLabel = addDockButton.querySelector('.dock-side-label');
+      if (addDockLabel) addDockLabel.textContent = t('add');
     }
     var actions = {
       btnTabs: 'tabs', btnCustomize: 'customize',
@@ -4478,6 +4590,14 @@ html.performance-lite .tile { scroll-snap-align: none; }
   document.getElementById('btnHistory').addEventListener('click', function (event) {
     event.preventDefault();
     invokeNative('openHistory');
+  });
+  document.getElementById('btnDockHistory').addEventListener('click', function (event) {
+    event.preventDefault();
+    invokeNative('openHistory');
+  });
+  document.getElementById('btnAdd').addEventListener('click', function (event) {
+    event.preventDefault();
+    openAddModal();
   });
   document.getElementById('btnCustomize').addEventListener('click', function (event) {
     event.preventDefault();
