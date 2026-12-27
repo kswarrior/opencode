@@ -356,7 +356,6 @@ final class InnerPageStyler {
                 || resId == R.drawable.bg_group_picker_row
                 || resId == R.drawable.bg_download_item
                 || resId == R.drawable.bg_settings_row
-                || resId == R.drawable.bg_settings_row_accent
                 || resId == R.drawable.bg_toolbar_button
                 || resId == R.drawable.bg_url_bar
                 || resId == R.drawable.bg_file_icon
@@ -405,11 +404,6 @@ final class InnerPageStyler {
         if (kind == R.drawable.bg_settings_row) {
             Drawable content = buildGlass(context, style, radiusPx(context, style.cardRadius),
                     COLOR_CARD, COLOR_BORDER, 1f, false, false, false);
-            return buildRipple(0x26FFFFFF, content);
-        }
-        if (kind == R.drawable.bg_settings_row_accent) {
-            Drawable content = buildGlass(context, style, radiusPx(context, style.cardRadius),
-                    COLOR_CARD, COLOR_BORDER, 1f, false, false, false, true);
             return buildRipple(0x26FFFFFF, content);
         }
         if (kind == R.drawable.bg_toolbar_button) {
@@ -512,20 +506,12 @@ final class InnerPageStyler {
     private static Drawable buildGlass(Context context, Style style, float radiusPx,
                                        int fillColor, int strokeColor, float strokeWidthDp,
                                        boolean bottomOnly, boolean oval, boolean dashed) {
-        return buildGlass(context, style, radiusPx, fillColor, strokeColor, strokeWidthDp,
-                bottomOnly, oval, dashed, false);
-    }
-
-    private static Drawable buildGlass(Context context, Style style, float radiusPx,
-                                       int fillColor, int strokeColor, float strokeWidthDp,
-                                       boolean bottomOnly, boolean oval, boolean dashed,
-                                       boolean leftEdge) {
         float density = context.getResources().getDisplayMetrics().density;
         float strokePx = strokeWidthDp > 0f ? Math.max(1f, strokeWidthDp * density) : 0f;
         return new GlassDrawable(fillColor, strokeColor, radiusPx,
                 style.opacity, style.glassTint, style.glassSheen, strokePx,
                 style.borders, bottomOnly, oval, dashed,
-                6f * density, 4f * density, leftEdge ? 3f * density : 0f);
+                6f * density, 4f * density);
     }
 
     private static Drawable buildPrimaryButton(Context context, Style style) {

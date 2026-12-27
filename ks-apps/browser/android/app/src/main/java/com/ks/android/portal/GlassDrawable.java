@@ -24,7 +24,6 @@ final class GlassDrawable extends Drawable {
     private final Paint tintPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint sheenPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint borderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint leftEdgePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF rect = new RectF();
     private final RectF strokeRect = new RectF();
     private final Path clipPath = new Path();
@@ -44,7 +43,6 @@ final class GlassDrawable extends Drawable {
     private final boolean dashed;
     private final float dashPx;
     private final float gapPx;
-    private final float leftEdgeWidthPx;
 
     private int alpha = 255;
     private boolean shadersReady;
@@ -52,21 +50,13 @@ final class GlassDrawable extends Drawable {
     GlassDrawable(int baseColor, int strokeColor, float radiusPx, int opacityPercent,
                   int tintPercent, int sheenPercent, float strokeWidthPx, boolean borders) {
         this(baseColor, strokeColor, radiusPx, opacityPercent, tintPercent, sheenPercent,
-                strokeWidthPx, borders, false, false, false, 0f, 0f, 0f);
+                strokeWidthPx, borders, false, false, false, 0f, 0f);
     }
 
     GlassDrawable(int baseColor, int strokeColor, float radiusPx, int opacityPercent,
                   int tintPercent, int sheenPercent, float strokeWidthPx, boolean borders,
                   boolean bottomCornersOnly, boolean oval, boolean dashed,
                   float dashPx, float gapPx) {
-        this(baseColor, strokeColor, radiusPx, opacityPercent, tintPercent, sheenPercent,
-                strokeWidthPx, borders, bottomCornersOnly, oval, dashed, dashPx, gapPx, 0f);
-    }
-
-    GlassDrawable(int baseColor, int strokeColor, float radiusPx, int opacityPercent,
-                  int tintPercent, int sheenPercent, float strokeWidthPx, boolean borders,
-                  boolean bottomCornersOnly, boolean oval, boolean dashed,
-                  float dashPx, float gapPx, float leftEdgeWidthPx) {
         this.baseColor = baseColor;
         this.strokeColor = strokeColor;
         this.radiusPx = Math.max(0f, radiusPx);
@@ -80,13 +70,11 @@ final class GlassDrawable extends Drawable {
         this.dashed = dashed;
         this.dashPx = Math.max(1f, dashPx);
         this.gapPx = Math.max(1f, gapPx);
-        this.leftEdgeWidthPx = Math.max(0f, leftEdgeWidthPx);
         fillPaint.setStyle(Paint.Style.FILL);
         tintPaint.setStyle(Paint.Style.FILL);
         sheenPaint.setStyle(Paint.Style.FILL);
         borderPaint.setStyle(Paint.Style.STROKE);
         borderPaint.setStrokeWidth(this.strokeWidthPx);
-        leftEdgePaint.setStyle(Paint.Style.FILL);
     }
 
     @Override
@@ -122,13 +110,6 @@ final class GlassDrawable extends Drawable {
         canvas.restore();
         if (borderPaint.getShader() != null && strokeWidthPx > 0f) {
             canvas.drawPath(strokePath, borderPaint);
-        }
-        if (leftEdgeWidthPx > 0f && leftEdgePaint.getShader() != null) {
-            canvas.save();
-            canvas.clipPath(clipPath);
-            canvas.drawRect(rect.left, rect.top, rect.left + leftEdgeWidthPx, rect.bottom,
-                    leftEdgePaint);
-            canvas.restore();
         }
     }
 
@@ -196,17 +177,6 @@ final class GlassDrawable extends Drawable {
             }
         } else {
             borderPaint.setShader(null);
-        }
-
-        if (leftEdgeWidthPx > 0f) {
-            leftEdgePaint.setShader(new LinearGradient(0f, rect.top, 0f, rect.bottom,
-                    new int[]{
-                            withAlpha(0xFFFF1F1F, alphaFactor),
-                            withAlpha(0xFFB40000, alphaFactor),
-                            withAlpha(0xFF3D0000, alphaFactor)},
-                    new float[]{0f, 0.48f, 1f}, Shader.TileMode.CLAMP));
-        } else {
-            leftEdgePaint.setShader(null);
         }
     }
 
@@ -279,7 +249,6 @@ final class GlassDrawable extends Drawable {
         tintPaint.setColorFilter(colorFilter);
         sheenPaint.setColorFilter(colorFilter);
         borderPaint.setColorFilter(colorFilter);
-        leftEdgePaint.setColorFilter(colorFilter);
         invalidateSelf();
     }
 
