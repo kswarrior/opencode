@@ -5241,7 +5241,7 @@ public class MainActivity extends Activity {
                 getString(R.string.language_arabic),
                 getString(R.string.language_russian)};
         KsDialog.choose(this, getString(R.string.translate_language), names,
-                new KsDialog.ChoiceAction() {
+                R.drawable.ic_globe, -1, new KsDialog.ChoiceAction() {
                     @Override
                     public void run(int which) {
                         String target = codes[which];
@@ -5338,8 +5338,13 @@ public class MainActivity extends Activity {
                 checked = i;
             }
         }
-        KsDialog.menu(this, R.string.tool_text_size, values, labels,
-                new int[]{0, 0, 0, 0, 0}, checked, new KsDialog.ChoiceAction() {
+        KsDialog.MenuAction[] actions = new KsDialog.MenuAction[labels.length];
+        for (int i = 0; i < labels.length; i++) {
+            actions[i] = new KsDialog.MenuAction(labels[i], R.drawable.ic_screen_size, true)
+                    .checked(i == checked);
+        }
+        KsDialog.menu(this, R.string.tool_text_size, values, actions,
+                new KsDialog.ChoiceAction() {
                     @Override
                     public void run(int index) {
                         settingsPrefs.edit().putInt("appearance_text_zoom",
@@ -5364,8 +5369,13 @@ public class MainActivity extends Activity {
                 checked = i;
             }
         }
-        KsDialog.menu(this, R.string.tool_dark_mode, values, labels,
-                new int[]{0, 0, 0}, checked, new KsDialog.ChoiceAction() {
+        KsDialog.MenuAction[] actions = new KsDialog.MenuAction[labels.length];
+        for (int i = 0; i < labels.length; i++) {
+            actions[i] = new KsDialog.MenuAction(labels[i], R.drawable.ic_settings, true)
+                    .checked(i == checked);
+        }
+        KsDialog.menu(this, R.string.tool_dark_mode, values, actions,
+                new KsDialog.ChoiceAction() {
                     @Override
                     public void run(int index) {
                         settingsPrefs.edit().putInt("appearance_force_dark",
@@ -6017,7 +6027,10 @@ public class MainActivity extends Activity {
                 getString(R.string.context_copy_link),
                 getString(R.string.context_share_link),
                 getString(R.string.context_save_image)};
-        KsDialog.choose(this, url, items, new KsDialog.ChoiceAction() {
+        int[] icons = {R.drawable.ic_menu_open, R.drawable.ic_shield,
+                R.drawable.ic_menu_copy, R.drawable.ic_menu_share,
+                targetImage == null ? R.drawable.ic_file_download : R.drawable.ic_image};
+        KsDialog.choose(this, url, items, icons, -1, new KsDialog.ChoiceAction() {
             @Override
             public void run(int which) {
                 if (which == 0) {
@@ -6045,7 +6058,10 @@ public class MainActivity extends Activity {
                 getString(R.string.context_save_image),
                 getString(R.string.context_copy_image),
                 getString(R.string.context_share_image)};
-        KsDialog.choose(this, url, items, new KsDialog.ChoiceAction() {
+        int[] icons = {R.drawable.ic_menu_open, R.drawable.ic_shield,
+                R.drawable.ic_file_download, R.drawable.ic_menu_copy,
+                R.drawable.ic_menu_share};
+        KsDialog.choose(this, url, items, icons, -1, new KsDialog.ChoiceAction() {
             @Override
             public void run(int which) {
                 if (which == 0) {

@@ -619,10 +619,20 @@ body.is-loading .shell {
   border: 0;
   border-radius: 0;
   background: transparent;
+  color: var(--muted);
   cursor: pointer;
   pointer-events: auto;
   -webkit-tap-highlight-color: transparent;
-  transition: background .16s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background .16s ease, color .16s ease;
+}
+.top-card-about svg,
+.top-card-update svg {
+  display: block;
+  width: 18px;
+  height: 18px;
 }
 .top-card-about { left: 0; }
 .top-card-update { right: 0; }
@@ -631,6 +641,7 @@ body.is-loading .shell {
 .top-card-update:hover,
 .top-card-update:focus-visible {
   background: rgba(255, 255, 255, .08);
+  color: var(--text);
 }
 .top-card-about:active,
 .top-card-update:active {
@@ -2215,8 +2226,19 @@ html.is-paused *::after {
     <span class="wordmark-sub">KS Warrior</span>
   </div>
   <div class="top-card">
-    <button class="top-card-about" id="btnAbout" type="button" aria-label="About" title="About"></button>
-    <button class="top-card-update" id="btnUpdate" type="button" aria-label="Update" title="Update"></button>
+    <button class="top-card-about" id="btnAbout" type="button" aria-label="About" title="About">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="8.5"/>
+        <path d="M12 11v5"/>
+        <path d="M12 7.75h.01"/>
+      </svg>
+    </button>
+    <button class="top-card-update" id="btnUpdate" type="button" aria-label="Update" title="Update">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M20 12a8 8 0 1 1-2.34-5.66L20 8.5"/>
+        <path d="M20 4v4.5h-4.5"/>
+      </svg>
+    </button>
   </div>
 
   <header class="brand">
