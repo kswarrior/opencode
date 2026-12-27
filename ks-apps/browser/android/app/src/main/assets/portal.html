@@ -1959,9 +1959,7 @@ html.performance-lite .bottom-dock::after,
 html.performance-lite .dock-action,
 html.performance-lite .dock-side,
 html.performance-lite .tile-logo,
-html.performance-lite .recent-row,
 html.performance-lite .suggestion-row,
-html.performance-lite .recent-menu,
 html.performance-lite .modal-scrim,
 html.performance-lite .modal-card,
 html.performance-lite .voice-card {
@@ -1988,7 +1986,6 @@ html.performance-lite .omni::after,
 html.performance-lite .mode-row,
 html.performance-lite .section-label,
 html.performance-lite .sites,
-html.performance-lite .recents,
 html.performance-lite .suggestions,
 html.performance-lite .bottom-dock,
 html.performance-lite .qr-status::before {
@@ -2007,15 +2004,10 @@ html.performance-lite .brand,
 html.performance-lite .mode-row,
 html.performance-lite .section-label,
 html.performance-lite .sites,
-html.performance-lite .recents,
 html.performance-lite .omni-action,
 html.performance-lite .modal-scrim,
 html.performance-lite .modal-card,
 html.performance-lite .modal-btn,
-html.performance-lite .recent-menu.open,
-html.performance-lite .recent-menu-btn,
-html.performance-lite .recent-menu button,
-html.performance-lite .recent-main,
 html.performance-lite .item-sheet-action,
 html.performance-lite .voice-card,
 html.performance-lite .voice-mic,
@@ -2028,7 +2020,6 @@ html.performance-lite .qr-status::before,
 html.performance-lite .tile,
 html.performance-lite .tile-logo,
 html.performance-lite .tile-logo::before,
-html.performance-lite .recent-row,
 html.performance-lite .suggestion-row,
 html.performance-lite .mode-chip,
 html.performance-lite .mode-chip .mode-icon,
@@ -2060,7 +2051,7 @@ html.is-paused *::after {
   .voice-card::before, .voice-card::after {
     background-image: linear-gradient(180deg, #ffffff, #ffffff) !important;
   }
-  .omni, .bottom-dock, .tile, .recent-button {
+  .omni, .bottom-dock, .tile {
     border-color: rgba(255, 255, 255, .82) !important;
     box-shadow: 0 0 0 1px rgba(0, 0, 0, .9) !important;
   }
@@ -2186,11 +2177,6 @@ html.is-paused *::after {
 
   <p class="section-label bookmarks-label">BOOKMARKS</p>
   <nav class="sites bookmarks-sites" id="bookmarks" aria-label="Bookmarks"></nav>
-
-  <p class="section-label recents-label">
-    <span>RECENT SITES</span>
-  </p>
-  <nav class="recents" id="recents" aria-label="Recent sites"></nav>
 
   <nav class="bottom-dock" aria-label="Quick actions">
     <span class="dock-cap" aria-hidden="true"></span>
@@ -2392,9 +2378,6 @@ html.is-paused *::after {
   var BOOKMARK_KEY = 'ks_bookmarks_v1';
   var BOOKMARK_MIGRATED_KEY = 'ks_bookmarks_native_v1';
   var LEGACY_BOOKMARK_KEY = 'ks_favourites_v1';
-  var RECENTS_KEY = 'ks_recents_v1';
-  var RECENTS_SHOW = 3;
-  var RECENTS_STORE = 30;
   var DEFAULT_BACKGROUNDS = [
     null,
     'radial-gradient(70% 55% at 82% 12%, rgba(52,211,153,.35), transparent 62%), radial-gradient(65% 55% at 10% 90%, rgba(56,189,248,.25), transparent 66%), linear-gradient(180deg, #123b36 0%, #0a1f1d 52%, #040b0a 100%)',
@@ -2415,7 +2398,6 @@ html.is-paused *::after {
   var pageStyleKey = '';
   var backgroundKey = '';
   var bookmarksRenderSignature = null;
-  var recentsRenderSignature = null;
   var logoStateCache = {};
   var logoDeferredQueue = [];
   var logoLoadingEnabled = true;
@@ -2482,18 +2464,8 @@ html.is-paused *::after {
     if (window.localStorage.getItem(BOOKMARK_KEY) === null) saveBookmarks();
   } catch (error) {}
   var bookmarksNav = document.getElementById('bookmarks');
-  var recentsNav = document.getElementById('recents');
   var suggestionsNav = document.getElementById('suggestions');
   var suggestionsSignature = '';
-  var recents = [];
-  var recentsSectionEnabled = true;
-  var recentMenu = document.createElement('div');
-  recentMenu.className = 'recent-menu';
-  recentMenu.id = 'recentMenu';
-  recentMenu.setAttribute('role', 'menu');
-  document.body.appendChild(recentMenu);
-  var activeRecentButton = null;
-  var menuRecent = null;
   var modal = document.getElementById('bookmarkModal');
   var bookmarkForm = document.getElementById('bookmarkForm');
   var bookmarkTitle = document.getElementById('bookmarkTitle');
