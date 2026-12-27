@@ -2,6 +2,21 @@
 
 All notable changes to **KS Portal** are documented in this file. The newest release appears first.
 
+## 1.0.19 — 2026-12-27
+
+### Changed
+
+- **Toolbar 3-dot menu** — top icon row is now ordered **Refresh**, **Back (<)**, **Home**, **Forward (>)**, **Settings**. The remaining icon actions are on the second row, with the large labeled buttons below.
+
+### Platform
+
+- Version: **1.0.19** (versionCode 24)
+- Package: `com.ks.android.portal`
+- Language: Pure Java using the Android framework only
+- Minimum Android: 5.0 (API 21)
+- Target Android: 15 (API 35)
+- Engine: Android System WebView
+
 ## 1.0.18 — 2026-12-27
 
 ### Changed

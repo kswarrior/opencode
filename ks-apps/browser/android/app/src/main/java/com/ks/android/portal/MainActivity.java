@@ -5598,13 +5598,28 @@ public class MainActivity extends Activity {
         java.util.List<Integer> idList = new java.util.ArrayList<Integer>();
         java.util.List<KsDialog.MenuAction> actionList =
                 new java.util.ArrayList<KsDialog.MenuAction>();
-        idList.add(Integer.valueOf(1));
-        actionList.add(new KsDialog.MenuAction(R.string.tabs_new_tab,
-                R.drawable.ic_add, true).iconOnly());
+        idList.add(Integer.valueOf(9));
+        actionList.add(new KsDialog.MenuAction(R.string.action_reload,
+                R.drawable.ic_menu_reload, true).iconOnly());
+        idList.add(Integer.valueOf(13));
+        actionList.add(new KsDialog.MenuAction(R.string.back,
+                R.drawable.ic_arrow_back, canGoBack).iconOnly());
+        idList.add(Integer.valueOf(12));
+        actionList.add(new KsDialog.MenuAction(R.string.home_description,
+                R.drawable.ic_home, true).iconOnly());
+        idList.add(Integer.valueOf(14));
+        actionList.add(new KsDialog.MenuAction(R.string.forward,
+                R.drawable.ic_chevron_right, canGoForward).iconOnly());
+        idList.add(Integer.valueOf(11));
+        actionList.add(new KsDialog.MenuAction(R.string.settings_title,
+                R.drawable.ic_settings, true).iconOnly());
         idList.add(Integer.valueOf(2));
         actionList.add(new KsDialog.MenuAction(
                 bookmarked ? R.string.bookmark_remove : R.string.bookmark_add,
                 R.drawable.ic_bookmark, true).rowHeight(35).fillWidth());
+        idList.add(Integer.valueOf(1));
+        actionList.add(new KsDialog.MenuAction(R.string.tabs_new_tab,
+                R.drawable.ic_add, true).iconOnly());
         idList.add(Integer.valueOf(3));
         actionList.add(new KsDialog.MenuAction(R.string.history_title,
                 R.drawable.ic_history, true).iconOnly());
@@ -5626,25 +5641,9 @@ public class MainActivity extends Activity {
         idList.add(Integer.valueOf(8));
         actionList.add(new KsDialog.MenuAction(R.string.action_share,
                 R.drawable.ic_menu_share, true).iconOnly());
-        idList.add(Integer.valueOf(9));
-        actionList.add(new KsDialog.MenuAction(R.string.action_reload,
-                R.drawable.ic_menu_reload, true).iconOnly());
         idList.add(Integer.valueOf(10));
         actionList.add(new KsDialog.MenuAction(R.string.action_open,
                 R.drawable.ic_menu_open, true).rowHeight(35).fillWidth());
-        idList.add(Integer.valueOf(11));
-        actionList.add(new KsDialog.MenuAction(R.string.settings_title,
-                R.drawable.ic_settings, true).iconOnly());
-
-        idList.add(Integer.valueOf(12));
-        actionList.add(new KsDialog.MenuAction(R.string.home_description,
-                R.drawable.ic_home, true).iconOnly());
-        idList.add(Integer.valueOf(13));
-        actionList.add(new KsDialog.MenuAction(R.string.back,
-                R.drawable.ic_arrow_back, canGoBack).iconOnly());
-        idList.add(Integer.valueOf(14));
-        actionList.add(new KsDialog.MenuAction(R.string.forward,
-                R.drawable.ic_chevron_right, canGoForward).iconOnly());
 
         final int[] ids = new int[idList.size()];
         for (int i = 0; i < ids.length; i++) {
