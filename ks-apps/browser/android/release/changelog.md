@@ -10,6 +10,7 @@ All notable changes to **KS Portal** are documented in this file. The newest rel
 - **Bottom dock** — reduced dock height while keeping the top cap attached to the main card.
 - **Browser toolbar** — reduced toolbar height, button sizes, and URL bar size; the find bar matches the compact height.
 - **Toolbar borders** — removed the toolbar's bottom accent border, and replaced the URL/search bar outline with a matching bottom border.
+- **Group editor card width** — the group editor dialog now uses the same 12dp horizontal margins and bottom-sheet width as the 3-dot menus on the Tabs page.
 
 ### Platform
 
