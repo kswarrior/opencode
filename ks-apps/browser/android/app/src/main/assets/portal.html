@@ -1758,23 +1758,16 @@ html.performance-lite .tile-logo,
 html.performance-lite .recent-row,
 html.performance-lite .recent-menu,
 html.performance-lite .modal-scrim,
-html.performance-lite .modal-card,
-html.performance-lite .search-scrim,
-html.performance-lite .search-panel,
-html.performance-lite .search-chip {
+html.performance-lite .modal-card {
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
 }
-html.performance-lite .tile-logo::before,
-html.performance-lite .suggestion-icon::before {
+html.performance-lite .tile-logo::before {
   filter: none !important;
   opacity: .28 !important;
 }
 html.performance-lite .tile:hover .tile-logo,
-html.performance-lite .tile:focus-visible .tile-logo,
-html.performance-lite .suggestion-row:hover .suggestion-icon,
-html.performance-lite .suggestion-row:focus-visible .suggestion-icon,
-html.performance-lite .suggestion-row.highlighted .suggestion-icon {
+html.performance-lite .tile:focus-visible .tile-logo {
   filter: none !important;
 }
 html.performance-lite .shell {
@@ -1785,8 +1778,6 @@ html.performance-lite .top-card,
 html.performance-lite .logo,
 html.performance-lite .omni,
 html.performance-lite .omni::after,
-html.performance-lite .omni > .omni-sheen,
-html.performance-lite .omni > .omni-back,
 html.performance-lite .mode-row,
 html.performance-lite .section-label,
 html.performance-lite .sites,
@@ -1796,13 +1787,9 @@ html.performance-lite .loader .text span,
 html.performance-lite .loader .line::after {
   animation: none !important;
 }
-html.performance-lite .search-scrim,
-html.performance-lite .search-panel,
 html.performance-lite .loading-page,
 html.performance-lite .omni,
 html.performance-lite .omni::before,
-html.performance-lite .omni > .omni-sheen,
-html.performance-lite .omni > .omni-back,
 html.performance-lite .bottom-dock,
 html.performance-lite .wordmark,
 html.performance-lite .top-card,
@@ -1812,7 +1799,6 @@ html.performance-lite .section-label,
 html.performance-lite .sites,
 html.performance-lite .recents,
 html.performance-lite .omni-action,
-html.performance-lite .search-chip,
 html.performance-lite .modal-scrim,
 html.performance-lite .modal-card,
 html.performance-lite .modal-btn,
@@ -1821,13 +1807,10 @@ html.performance-lite .recent-menu-btn,
 html.performance-lite .recent-menu button,
 html.performance-lite .recent-main,
 html.performance-lite .item-sheet-action,
-html.performance-lite .suggestion-row,
-html.performance-lite .suggestion-icon,
 html.performance-lite .qr-close,
 html.performance-lite .tile,
 html.performance-lite .tile-logo,
 html.performance-lite .tile-logo::before,
-html.performance-lite .suggestion-icon::before,
 html.performance-lite .recent-row,
 html.performance-lite .mode-chip,
 html.performance-lite .mode-chip .mode-icon,
@@ -1851,14 +1834,14 @@ html.is-paused *::after {
   body, .tile-name, .section-label, .wordmark {
     color: #ffffff !important;
   }
-  .omni, .bottom-dock, .tile, .recent-button, .search-panel, .search-chip {
+  .omni, .bottom-dock, .tile, .recent-button {
     border-color: rgba(255, 255, 255, .82) !important;
     box-shadow: 0 0 0 1px rgba(0, 0, 0, .9) !important;
   }
   .mode-chip::before, .mode-chip::after, .top-card::before, .top-card::after {
     background-image: linear-gradient(180deg, #ffffff, #ffffff) !important;
   }
-  .section-label, .tile-name, .suggestion-label, .suggestion-sub, .search-chip, .suggestion-empty {
+  .section-label, .tile-name {
     opacity: 1 !important;
     color: #ffffff !important;
   }
@@ -2253,11 +2236,6 @@ html.is-paused *::after {
       optionsFor: 'Options for ', open: 'Open', editTopSites: 'Edit top sites',
       addToBookmarks: 'Add to bookmarks', removeFromBookmarks: 'Remove from bookmarks',
       removeFromRecents: 'Remove from recents', loading: 'Loading',
-      searchSuggestions: 'Search suggestions', searchFeatures: 'Search features',
-      closeSearch: 'Close search', searchFor: 'Search for "%s"',
-      askAIFor: 'Ask AI "%s"', openUrl: 'Open %s',
-      relatedSites: 'RELATED SITES',
-      searchPrompt: 'Search the web or type a web address',
       voiceSearch: 'Voice search', scanQr: 'Scan QR code',
       qrTitle: 'Scan QR code', qrClose: 'Close QR scanner',
       qrStarting: 'Starting camera…',
@@ -2280,11 +2258,6 @@ html.is-paused *::after {
       incognito: 'Incógnito', addTile: 'Añadir marcador', topSitesAria: 'Sitios principales',
       bookmarksAria: 'Marcadores', recentAria: 'Sitios recientes',
       optionsFor: 'Opciones de ', loading: 'Cargando',
-      searchSuggestions: 'Sugerencias de búsqueda', searchFeatures: 'Funciones de búsqueda',
-      closeSearch: 'Cerrar búsqueda', searchFor: 'Buscar "%s"',
-      askAIFor: 'Preguntar a la IA "%s"', openUrl: 'Abrir %s',
-      relatedSites: 'SITIOS RELACIONADOS',
-      searchPrompt: 'Busca en la web o escribe una dirección web'
     },
     fr: {
       placeholder: 'Rechercher ou saisir une adresse', askAI: 'Demander à l’IA',
@@ -2301,11 +2274,6 @@ html.is-paused *::after {
       incognito: 'Navigation privée', addTile: 'Ajouter un favori', topSitesAria: 'Sites principaux',
       bookmarksAria: 'Favoris', recentAria: 'Sites récents',
       optionsFor: 'Options pour ', loading: 'Chargement',
-      searchSuggestions: 'Suggestions de recherche', searchFeatures: 'Fonctions de recherche',
-      closeSearch: 'Fermer la recherche', searchFor: 'Rechercher « %s »',
-      askAIFor: 'Demander à l’IA « %s »', openUrl: 'Ouvrir %s',
-      relatedSites: 'SITES ASSOCIÉS',
-      searchPrompt: 'Recherchez sur le Web ou saisissez une adresse web'
     },
     de: {
       placeholder: 'Suchen oder Adresse eingeben', askAI: 'KI fragen',
@@ -2322,11 +2290,6 @@ html.is-paused *::after {
       incognito: 'Inkognito', addTile: 'Lesezeichen hinzufügen', topSitesAria: 'Top-Seiten',
       bookmarksAria: 'Lesezeichen', recentAria: 'Letzte Seiten',
       optionsFor: 'Optionen für ', loading: 'Laden',
-      searchSuggestions: 'Suchvorschläge', searchFeatures: 'Suchfunktionen',
-      closeSearch: 'Suche schließen', searchFor: '"%s" suchen',
-      askAIFor: 'KI fragen: "%s"', openUrl: '%s öffnen',
-      relatedSites: 'ÄHNLICHE SEITEN',
-      searchPrompt: 'Durchsuche das Web oder gib eine Webadresse ein'
     },
     pt: {
       placeholder: 'Pesquisar ou digitar endereço', askAI: 'Perguntar à IA',
@@ -2343,11 +2306,6 @@ html.is-paused *::after {
       incognito: 'Privado', addTile: 'Adicionar favorito', topSitesAria: 'Sites principais',
       bookmarksAria: 'Favoritos', recentAria: 'Sites recentes',
       optionsFor: 'Opções de ', loading: 'Carregando',
-      searchSuggestions: 'Sugestões de pesquisa', searchFeatures: 'Funcionalidades de pesquisa',
-      closeSearch: 'Fechar pesquisa', searchFor: 'Pesquisar "%s"',
-      askAIFor: 'Perguntar à IA "%s"', openUrl: 'Abrir %s',
-      relatedSites: 'SITES RELACIONADOS',
-      searchPrompt: 'Pesquise na web ou digite um endereço web'
     },
     hi: {
       placeholder: 'खोजें या पता लिखें', askAI: 'AI से पूछें',
@@ -2364,11 +2322,6 @@ html.is-paused *::after {
       incognito: 'गुप्त', addTile: 'बुकमार्क जोड़ें', topSitesAria: 'मुख्य साइटें',
       bookmarksAria: 'बुकमार्क', recentAria: 'हाल की साइटें',
       optionsFor: 'विकल्प: ', loading: 'लोड हो रहा है',
-      searchSuggestions: 'खोज सुझाव', searchFeatures: 'खोज सुविधाएं',
-      closeSearch: 'खोज बंद करें', searchFor: '"%s" खोजें',
-      askAIFor: 'AI से पूछें: "%s"', openUrl: '%s खोलें',
-      relatedSites: 'संबंधित साइटें',
-      searchPrompt: 'वेब पर खोजें या वेब पता लिखें'
     }
   };
   var portalLocale = String(navigator.language || 'en').toLowerCase().split('-')[0];
