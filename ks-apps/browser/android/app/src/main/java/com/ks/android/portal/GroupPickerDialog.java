@@ -1,24 +1,8 @@
 package com.ks.android.portal;
 
 import android.app.Activity;
-import android.app.Dialog;
-import android.graphics.Color;
-import android.graphics.Typeface;
-import android.graphics.drawable.ColorDrawable;
-import android.graphics.drawable.GradientDrawable;
-import android.text.TextUtils;
-import android.util.DisplayMetrics;
-import android.view.Gravity;
-import android.view.View;
-import android.view.ViewGroup;
-import android.view.Window;
-import android.view.WindowManager;
-import android.widget.Button;
-import android.widget.ImageView;
-import android.widget.LinearLayout;
-import android.widget.ScrollView;
-import android.widget.TextView;
 
+import java.util.ArrayList;
 import java.util.List;
 
 final class GroupPickerDialog {
@@ -35,185 +19,54 @@ final class GroupPickerDialog {
 
     static void show(final Activity activity, TabManager tabManager, int currentGroupId,
                      final Listener listener) {
-        if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()
+                || tabManager == null) {
             return;
         }
-        final Dialog dialog = new Dialog(activity);
-        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
-        dialog.setContentView(R.layout.dialog_group_picker);
-        dialog.setCanceledOnTouchOutside(true);
-
-        LinearLayout list = dialog.findViewById(R.id.groupPickerList);
-        ScrollView scroll = dialog.findViewById(R.id.groupPickerScroll);
-        Button cancel = dialog.findViewById(R.id.groupPickerCancel);
-
-        List<TabGroup> groups = tabManager.getGroups();
-        int rows = 0;
+        final List<TabGroup> groups = new ArrayList<TabGroup>(tabManager.getGroups());
+        List<KsDialog.MenuAction> actionList = new ArrayList<KsDialog.MenuAction>();
         for (int i = 0; i < groups.size(); i++) {
-            final TabGroup group = groups.get(i);
+            TabGroup group = groups.get(i);
             int count = tabManager.countTabsInGroup(group.id);
-            addGroupRow(activity, list, group, count, group.id == currentGroupId,
-                    new View.OnClickListener() {
-                        @Override
-                        public void onClick(View view) {
-                            dialog.dismiss();
-                            if (listener != null) {
-                                listener.onGroupSelected(group);
-                            }
-                        }
-                    });
-            rows++;
+            CharSequence label = group.name + " "
+                    + activity.getString(R.string.tabs_group_count, count);
+            actionList.add(new KsDialog.MenuAction(label, GroupStyle.iconRes(group.icon),
+                    true).checked(group.id == currentGroupId));
         }
-        if (rows > 0) {
-            addDivider(activity, list);
-        }
-        addActionRow(activity, list, R.drawable.ic_add, R.string.tabs_new_group,
-                GroupStyle.DEFAULT_COLOR, new View.OnClickListener() {
-                    @Override
-                    public void onClick(View view) {
-                        dialog.dismiss();
-                        if (listener != null) {
-                            listener.onNewGroup();
-                        }
-                    }
-                });
-        rows++;
+        final int newGroupPosition = actionList.size();
+        actionList.add(new KsDialog.MenuAction(R.string.tabs_new_group,
+                R.drawable.ic_add, true));
+        int removePosition = -1;
         if (currentGroupId != 0) {
-            addActionRow(activity, list, R.drawable.ic_close,
-                    R.string.tabs_remove_from_group, 0xFFA1A1AA,
-                    new View.OnClickListener() {
-                        @Override
-                        public void onClick(View view) {
-                            dialog.dismiss();
+            removePosition = actionList.size();
+            actionList.add(new KsDialog.MenuAction(R.string.tabs_remove_from_group,
+                    R.drawable.ic_close, true));
+        }
+        final int removeIndex = removePosition;
+        final KsDialog.MenuAction[] actions = actionList.toArray(
+                new KsDialog.MenuAction[actionList.size()]);
+        final int[] ids = new int[actions.length];
+        for (int i = 0; i < ids.length; i++) {
+            ids[i] = i;
+        }
+        KsDialog.menu(activity, R.string.tabs_move_to_group, ids, actions,
+                new KsDialog.ChoiceAction() {
+                    @Override
+                    public void run(int index) {
+                        if (index < groups.size()) {
+                            if (listener != null) {
+                                listener.onGroupSelected(groups.get(index));
+                            }
+                        } else if (index == newGroupPosition) {
+                            if (listener != null) {
+                                listener.onNewGroup();
+                            }
+                        } else if (index == removeIndex) {
                             if (listener != null) {
                                 listener.onRemoveFromGroup();
                             }
                         }
-                    });
-            rows++;
-        }
-
-        ViewGroup.LayoutParams scrollParams = scroll.getLayoutParams();
-        scrollParams.height = Math.min(dp(activity, 320), rows * dp(activity, 54));
-        scroll.setLayoutParams(scrollParams);
-
-        cancel.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                dialog.dismiss();
-            }
-        });
-
-        dialog.show();
-        DialogStyle.apply(activity, dialog);
-    }
-
-    private static void addGroupRow(Activity activity, LinearLayout list, TabGroup group,
-                                    int count, boolean selected, View.OnClickListener click) {
-        LinearLayout row = new LinearLayout(activity);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(dp(activity, 8), 0, dp(activity, 8), 0);
-        InnerPageStyler.setBackgroundResource(activity, row,
-                R.drawable.bg_group_picker_row);
-        row.setSelected(selected);
-        row.setLayoutParams(new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(activity, 54)));
-        row.setOnClickListener(click);
-
-        ImageView icon = new ImageView(activity);
-        LinearLayout.LayoutParams iconParams = new LinearLayout.LayoutParams(
-                dp(activity, 34), dp(activity, 34));
-        icon.setLayoutParams(iconParams);
-        int padding = dp(activity, 8);
-        icon.setPadding(padding, padding, padding, padding);
-        GradientDrawable iconBackground = new GradientDrawable();
-        iconBackground.setCornerRadius(dp(activity, 10));
-        iconBackground.setColor(GroupStyle.softColor(group.color));
-        icon.setBackground(iconBackground);
-        icon.setImageResource(GroupStyle.iconRes(group.icon));
-        icon.setColorFilter(group.color);
-        row.addView(icon);
-
-        TextView name = new TextView(activity);
-        LinearLayout.LayoutParams nameParams = new LinearLayout.LayoutParams(
-                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-        nameParams.leftMargin = dp(activity, 10);
-        name.setLayoutParams(nameParams);
-        name.setText(group.name);
-        name.setTextColor(activity.getResources().getColor(R.color.ks_text));
-        name.setTextSize(14);
-        name.setTypeface(null, Typeface.BOLD);
-        name.setSingleLine(true);
-        name.setEllipsize(TextUtils.TruncateAt.END);
-        row.addView(name);
-
-        TextView countView = new TextView(activity);
-        LinearLayout.LayoutParams countParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT);
-        countParams.leftMargin = dp(activity, 6);
-        countView.setLayoutParams(countParams);
-        countView.setText(activity.getString(R.string.tabs_group_count, count));
-        countView.setTextColor(activity.getResources().getColor(R.color.ks_muted));
-        countView.setTextSize(11);
-        row.addView(countView);
-
-        list.addView(row);
-    }
-
-    private static void addActionRow(Activity activity, LinearLayout list, int iconRes,
-                                     int labelRes, int tint, View.OnClickListener click) {
-        LinearLayout row = new LinearLayout(activity);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(dp(activity, 8), 0, dp(activity, 8), 0);
-        InnerPageStyler.setBackgroundResource(activity, row,
-                R.drawable.bg_menu_item);
-        row.setLayoutParams(new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(activity, 54)));
-        row.setOnClickListener(click);
-
-        ImageView icon = new ImageView(activity);
-        LinearLayout.LayoutParams iconParams = new LinearLayout.LayoutParams(
-                dp(activity, 34), dp(activity, 34));
-        icon.setLayoutParams(iconParams);
-        int padding = dp(activity, 8);
-        icon.setPadding(padding, padding, padding, padding);
-        GradientDrawable iconBackground = new GradientDrawable();
-        iconBackground.setCornerRadius(dp(activity, 10));
-        iconBackground.setColor(GroupStyle.softColor(tint));
-        icon.setBackground(iconBackground);
-        icon.setImageResource(iconRes);
-        icon.setColorFilter(tint);
-        row.addView(icon);
-
-        TextView label = new TextView(activity);
-        LinearLayout.LayoutParams labelParams = new LinearLayout.LayoutParams(
-                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-        labelParams.leftMargin = dp(activity, 10);
-        label.setLayoutParams(labelParams);
-        label.setText(labelRes);
-        label.setTextColor(activity.getResources().getColor(R.color.ks_text));
-        label.setTextSize(14);
-        label.setTypeface(null, Typeface.BOLD);
-        row.addView(label);
-
-        list.addView(row);
-    }
-
-    private static void addDivider(Activity activity, LinearLayout list) {
-        View divider = new View(activity);
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(activity, 1));
-        params.topMargin = dp(activity, 6);
-        params.bottomMargin = dp(activity, 6);
-        divider.setLayoutParams(params);
-        divider.setBackgroundColor(activity.getResources().getColor(R.color.ks_divider));
-        list.addView(divider);
-    }
-
-    private static int dp(Activity activity, int value) {
-        return Math.round(value * activity.getResources().getDisplayMetrics().density);
+                    }
+                });
     }
 }

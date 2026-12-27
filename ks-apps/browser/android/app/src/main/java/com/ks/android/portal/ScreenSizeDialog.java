@@ -2,21 +2,14 @@ package com.ks.android.portal;
 
 import android.app.Activity;
 import android.app.Dialog;
-import android.graphics.Color;
-import android.graphics.drawable.ColorDrawable;
 import android.text.TextUtils;
-import android.view.Gravity;
 import android.view.KeyEvent;
-import android.view.LayoutInflater;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
 import android.view.inputmethod.EditorInfo;
 import android.widget.Button;
 import android.widget.EditText;
-import android.widget.ImageView;
-import android.widget.LinearLayout;
-import android.widget.ScrollView;
 import android.widget.TextView;
 
 import java.util.ArrayList;
@@ -35,17 +28,9 @@ final class ScreenSizeDialog {
             return;
         }
         final String host = SiteSettingsStore.hostOf(url);
-        final Dialog dialog = new Dialog(activity);
-        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
-        dialog.setContentView(R.layout.dialog_screen_size);
-        dialog.setCanceledOnTouchOutside(true);
-
-        TextView siteView = dialog.findViewById(R.id.screenSizeSite);
-        siteView.setText(host);
-        final LinearLayout list = dialog.findViewById(R.id.screenSizeList);
         final String selectedId = SiteSettingsStore.getScreenSizeId(activity, host);
 
-        List<SiteSettingsStore.ScreenSize> sizes =
+        final List<SiteSettingsStore.ScreenSize> sizes =
                 new ArrayList<SiteSettingsStore.ScreenSize>();
         sizes.add(new SiteSettingsStore.ScreenSize(
                 SiteSettingsStore.SCREEN_DEFAULT, "", SiteSettingsStore.WIDTH_DEFAULT));
@@ -57,42 +42,42 @@ final class ScreenSizeDialog {
                 SiteSettingsStore.SCREEN_DESKTOP, "", SiteSettingsStore.WIDTH_DESKTOP));
         sizes.addAll(SiteSettingsStore.customSizes(activity));
 
-        LayoutInflater inflater = LayoutInflater.from(activity);
+        List<KsDialog.MenuAction> actionList = new ArrayList<KsDialog.MenuAction>();
         for (int i = 0; i < sizes.size(); i++) {
-            final SiteSettingsStore.ScreenSize size = sizes.get(i);
-            View row = inflater.inflate(R.layout.item_screen_size, list, false);
-            TextView name = row.findViewById(R.id.screenSizeName);
-            TextView width = row.findViewById(R.id.screenSizeWidth);
-            ImageView check = row.findViewById(R.id.screenSizeCheck);
-            name.setText(SiteSettingsStore.sizeName(activity, size));
-            width.setText(size.width <= 0
+            SiteSettingsStore.ScreenSize size = sizes.get(i);
+            String width = size.width <= 0
                     ? activity.getString(R.string.screen_size_automatic)
-                    : activity.getString(R.string.screen_size_value, size.width));
-            check.setVisibility(size.id.equals(selectedId) ? View.VISIBLE : View.GONE);
-            row.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View view) {
-                    SiteSettingsStore.setScreenSizeId(activity, host, size.id);
-                    dialog.dismiss();
-                    if (listener != null) {
-                        listener.onScreenSizeChanged();
-                    }
-                }
-            });
-            list.addView(row);
+                    : activity.getString(R.string.screen_size_value, size.width);
+            CharSequence label = SiteSettingsStore.sizeName(activity, size)
+                    + " \u00b7 " + width;
+            actionList.add(new KsDialog.MenuAction(label, R.drawable.ic_screen_size, true)
+                    .checked(size.id.equals(selectedId)));
         }
+        final int addPosition = actionList.size();
+        actionList.add(new KsDialog.MenuAction(R.string.screen_size_add,
+                R.drawable.ic_add, true));
 
-        dialog.findViewById(R.id.screenSizeAdd).setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                dialog.dismiss();
-                showAddDialog(activity, host, listener);
-            }
-        });
-
-        dialog.show();
-        applySheetWindow(activity, dialog);
-        limitListHeight(activity, dialog);
+        final KsDialog.MenuAction[] actions = actionList.toArray(
+                new KsDialog.MenuAction[actionList.size()]);
+        final int[] ids = new int[actions.length];
+        for (int i = 0; i < ids.length; i++) {
+            ids[i] = i;
+        }
+        KsDialog.menu(activity, R.string.site_menu_screen_size, ids, actions,
+                new KsDialog.ChoiceAction() {
+                    @Override
+                    public void run(int index) {
+                        if (index < sizes.size()) {
+                            SiteSettingsStore.setScreenSizeId(activity, host,
+                                    sizes.get(index).id);
+                            if (listener != null) {
+                                listener.onScreenSizeChanged();
+                            }
+                        } else if (index == addPosition) {
+                            showAddDialog(activity, host, listener);
+                        }
+                    }
+                });
     }
 
     private static void showAddDialog(final Activity activity, final String host,
@@ -133,7 +118,7 @@ final class ScreenSizeDialog {
         });
 
         dialog.show();
-        applySheetWindow(activity, dialog);
+        DialogStyle.apply(activity, dialog);
         nameView.requestFocus();
         Window window = dialog.getWindow();
         if (window != null) {
@@ -167,27 +152,5 @@ final class ScreenSizeDialog {
         if (listener != null) {
             listener.onScreenSizeChanged();
         }
-    }
-
-    private static void limitListHeight(Activity activity, Dialog dialog) {
-        final ScrollView scroll = dialog.findViewById(R.id.screenSizeScroll);
-        if (scroll == null) {
-            return;
-        }
-        final int max = Math.round(
-                320 * activity.getResources().getDisplayMetrics().density);
-        scroll.post(new Runnable() {
-            @Override
-            public void run() {
-                if (scroll.getHeight() > max) {
-                    scroll.getLayoutParams().height = max;
-                    scroll.requestLayout();
-                }
-            }
-        });
-    }
-
-    private static void applySheetWindow(Activity activity, Dialog dialog) {
-        DialogStyle.apply(activity, dialog);
     }
 }
