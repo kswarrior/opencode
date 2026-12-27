@@ -2434,6 +2434,7 @@ html.is-paused *::after {
   var searchDataRevision = 0;
   var suggestionIndex = -1;
   var searchAnimToken = 0;
+  var searchMotion = null;
   var removeIndex = -1;
   var lastFocused = null;
   var suppressUntil = 0;
@@ -3301,32 +3302,63 @@ html.is-paused *::after {
     }, 800);
   }
 
+  function cancelSearchMotion() {
+    if (!searchMotion) return;
+    var motion = searchMotion;
+    searchMotion = null;
+    try { motion.cancel(); } catch (error) {}
+    form.style.zIndex = '';
+    form.style.willChange = '';
+  }
+
+  function runSearchMotion(fromRect, token, duration, onDone) {
+    var toRect = form.getBoundingClientRect();
+    var dx = fromRect.left - toRect.left;
+    var dy = fromRect.top - toRect.top;
+    if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) {
+      if (onDone) onDone();
+      return;
+    }
+    form.style.willChange = 'transform';
+    var motion = form.animate([
+      { transform: 'translate3d(' + dx + 'px, ' + dy + 'px, 0)' },
+      { transform: 'translate3d(0, 0, 0)' }
+    ], {
+      duration: duration,
+      easing: 'cubic-bezier(.2, .86, .24, 1)',
+      fill: 'none'
+    });
+    searchMotion = motion;
+    function cleanup() {
+      if (searchMotion !== motion) return;
+      searchMotion = null;
+      form.style.willChange = '';
+      if (token !== searchAnimToken || launching || searchOpen) return;
+      form.style.zIndex = '';
+      if (onDone) onDone();
+    }
+    motion.onfinish = cleanup;
+    motion.oncancel = cleanup;
+    window.setTimeout(cleanup, duration + 60);
+  }
+
   function openSearchMode() {
     if (searchOpen) return;
     closeRecentMenu();
     cancelScheduledSearchRender();
     document.body.classList.remove('search-instant');
-    var animate = !performanceLite && !prefersReducedMotion() && !!form.animate;
+    var animate = !prefersReducedMotion() && !!form.animate;
     var firstRect = animate ? form.getBoundingClientRect() : null;
+    cancelSearchMotion();
     searchOpen = true;
     form.style.zIndex = '';
     document.body.classList.add('searching');
     searchPanel.setAttribute('aria-hidden', 'false');
     input.setAttribute('aria-expanded', 'true');
     syncSearchFeatures();
-    searchAnimToken++;
+    var token = ++searchAnimToken;
     if (animate) {
-      var lastRect = form.getBoundingClientRect();
-      var dx = firstRect.left - lastRect.left;
-      var dy = firstRect.top - lastRect.top;
-      form.animate([
-        { transform: 'translate3d(' + dx + 'px, ' + dy + 'px, 0)' },
-        { transform: 'translate3d(0, 0, 0)' }
-      ], {
-        duration: 300,
-        easing: 'cubic-bezier(.2, .82, .22, 1)',
-        fill: 'none'
-      });
+      runSearchMotion(firstRect, token, performanceLite ? 220 : 300);
     }
     pushSearchHistory();
     searchEnginesLoaded = false;
@@ -3339,9 +3371,9 @@ html.is-paused *::after {
     searchOpen = false;
     cancelScheduledSearchRender();
     var animToken = ++searchAnimToken;
-    var animate = !instant && !performanceLite && !prefersReducedMotion()
-        && !!form.animate;
+    var animate = !instant && !prefersReducedMotion() && !!form.animate;
     var fixedRect = animate ? form.getBoundingClientRect() : null;
+    cancelSearchMotion();
     input.blur();
     searchPanel.setAttribute('aria-hidden', 'true');
     input.setAttribute('aria-expanded', 'false');
@@ -3360,34 +3392,22 @@ html.is-paused *::after {
     } else {
       popSearchHistory();
     }
-    if (!animate) return;
-    var restoreRect = form.getBoundingClientRect();
-    var dx = fixedRect.left - restoreRect.left;
-    var dy = fixedRect.top - restoreRect.top;
-    form.style.zIndex = '22';
-    var animation = form.animate([
-      { transform: 'translate3d(' + dx + 'px, ' + dy + 'px, 0)' },
-      { transform: 'translate3d(0, 0, 0)' }
-    ], {
-      duration: 280,
-      easing: 'cubic-bezier(.2, .82, .22, 1)',
-      fill: 'none'
-    });
-    function cleanup() {
-      if (animToken !== searchAnimToken || launching || searchOpen) return;
+    if (!animate) {
       form.style.zIndex = '';
+      form.style.willChange = '';
+      return;
     }
-    if (animation) {
-      animation.onfinish = cleanup;
-      animation.oncancel = cleanup;
-    }
-    window.setTimeout(cleanup, 340);
+    form.style.zIndex = '22';
+    runSearchMotion(fixedRect, animToken, performanceLite ? 220 : 280, function () {
+      form.style.zIndex = '';
+    });
   }
 
   function launch(url) {
     if (launching || !url) return;
     launching = true;
     searchAnimToken++;
+    cancelSearchMotion();
     cancelScheduledSearchRender();
     closeRecentMenu();
     var replaceHistory = searchOpen && searchHistoryPushed;
