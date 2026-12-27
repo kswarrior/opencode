@@ -5,4 +5,5 @@
     <item name="inner_page_style_version" type="id" />
     <item name="inner_page_style_skip" type="id" />
     <item name="inner_page_style_layout_listener" type="id" />
+    <item name="ks_background_image_layer" type="id" />
 </resources>

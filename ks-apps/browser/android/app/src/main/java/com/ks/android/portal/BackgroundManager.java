@@ -85,6 +85,7 @@ final class BackgroundManager {
             }
         }
         layer.setTag(LAYER_TAG);
+        layer.setTag(R.id.ks_background_image_layer, Boolean.TRUE);
         content.addView(layer, 0,
                 new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                         ViewGroup.LayoutParams.MATCH_PARENT));
@@ -97,6 +98,7 @@ final class BackgroundManager {
                     new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                             ViewGroup.LayoutParams.MATCH_PARENT));
         }
+        InnerPageStyler.applyBackgroundBlur(activity);
     }
 
     static Bitmap decodeThumbnail(Context context, String fileName, int maxSize) {

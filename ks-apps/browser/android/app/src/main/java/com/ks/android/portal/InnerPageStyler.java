@@ -4,13 +4,7 @@ import android.app.Activity;
 import android.app.Application;
 import android.content.Context;
 import android.content.res.ColorStateList;
-import android.graphics.Canvas;
-import android.graphics.Color;
 import android.graphics.ColorFilter;
-import android.graphics.Outline;
-import android.graphics.Paint;
-import android.graphics.PixelFormat;
-import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
@@ -33,12 +27,13 @@ final class InnerPageStyler {
 
     private static final int COLOR_CARD = 0xFF141519;
     private static final int COLOR_INSET = 0xFF191B20;
-    private static final int COLOR_BORDER = 0xFF292B30;
+    private static final int COLOR_BORDER = 0x33FFFFFF;
     private static final int COLOR_TEXT = 0xFFF5F5F5;
     private static final int COLOR_GLASS = 0x14FFFFFF;
     private static final int COLOR_ADD = 0x0AFFFFFF;
     private static final int COLOR_TAB_COUNT = 0x1FFFFFFF;
-    private static final int COLOR_HEADER_HIGHLIGHT = 0x14FFFFFF;
+    private static final int COLOR_TOAST = 0xFF191B20;
+    private static final int COLOR_MENU = 0xFF17191E;
 
     private InnerPageStyler() {
     }
@@ -49,14 +44,28 @@ final class InnerPageStyler {
         final int controlRadius;
         final int opacity;
         final boolean borders;
+        final int glassBlur;
+        final int glassTint;
+        final int glassSheen;
 
         Style(int headerRadius, int cardRadius, int controlRadius, int opacity,
               boolean borders) {
+            this(headerRadius, cardRadius, controlRadius, opacity, borders,
+                    InnerPageStyleStore.DEFAULT_GLASS_BLUR,
+                    InnerPageStyleStore.DEFAULT_GLASS_TINT,
+                    InnerPageStyleStore.DEFAULT_GLASS_SHEEN);
+        }
+
+        Style(int headerRadius, int cardRadius, int controlRadius, int opacity,
+              boolean borders, int glassBlur, int glassTint, int glassSheen) {
             this.headerRadius = headerRadius;
             this.cardRadius = cardRadius;
             this.controlRadius = controlRadius;
             this.opacity = opacity;
             this.borders = borders;
+            this.glassBlur = glassBlur;
+            this.glassTint = glassTint;
+            this.glassSheen = glassSheen;
         }
 
         int smallRadius() {
@@ -92,6 +101,7 @@ final class InnerPageStyler {
                             return;
                         }
                         applyToActivity(activity);
+                        refreshWindowGlass(activity);
                     }
 
                     @Override
@@ -114,7 +124,11 @@ final class InnerPageStyler {
     }
 
     static void refresh(Activity activity) {
+        if (activity == null) {
+            return;
+        }
         applyToActivity(activity);
+        refreshWindowGlass(activity);
     }
 
     static Style currentStyle(Context context) {
@@ -123,7 +137,10 @@ final class InnerPageStyler {
                 InnerPageStyleStore.getCardRadius(context),
                 InnerPageStyleStore.getControlRadius(context),
                 InnerPageStyleStore.getOpacity(context),
-                InnerPageStyleStore.getBorders(context));
+                InnerPageStyleStore.getBorders(context),
+                InnerPageStyleStore.getGlassBlur(context),
+                InnerPageStyleStore.getGlassTint(context),
+                InnerPageStyleStore.getGlassSheen(context));
     }
 
     static void excludeSubtree(View view) {
@@ -150,6 +167,29 @@ final class InnerPageStyler {
                 Integer.valueOf(InnerPageStyleStore.getStyleVersion()));
     }
 
+    static Drawable createBackground(Activity activity, int resId) {
+        if (activity == null) {
+            return null;
+        }
+        if (!isStyledBackground(resId)) {
+            return activity.getResources().getDrawable(resId);
+        }
+        return buildBackground(activity, resId, currentStyle(activity));
+    }
+
+    static void styleStandalone(Activity activity, View root) {
+        if (activity == null || root == null || activity.isFinishing()) {
+            return;
+        }
+        Style style = currentStyle(activity);
+        int version = InnerPageStyleStore.getStyleVersion();
+        traverse(activity, root, style, version);
+    }
+
+    static Drawable buildScrim(Context context) {
+        return new GlassDrawable(0xFF07080A, 0, 0f, 92, 0, 0, 0f, false);
+    }
+
     static void setGroupIconBackground(Activity activity, View view, int color) {
         if (view == null) {
             return;
@@ -164,7 +204,7 @@ final class InnerPageStyler {
     }
 
     private static boolean shouldStyle(Activity activity) {
-        return activity != null && !(activity instanceof MainActivity);
+        return activity != null;
     }
 
     private static void installFactory(Activity activity) {
@@ -186,6 +226,7 @@ final class InnerPageStyler {
             return;
         }
         styleContent(activity);
+        applyBackgroundBlur(activity);
         View contentView = activity.findViewById(android.R.id.content);
         if (contentView != null) {
             ensureLayoutListener(activity, contentView);
@@ -202,6 +243,19 @@ final class InnerPageStyler {
         ViewGroup content = (ViewGroup) contentView;
         for (int i = 0; i < content.getChildCount(); i++) {
             traverse(activity, content.getChildAt(i), style, version);
+        }
+    }
+
+    private static void refreshWindowGlass(Activity activity) {
+        if (activity == null || activity.isFinishing()) {
+            return;
+        }
+        try {
+            View toggle = activity.findViewById(R.id.toolbarToggle);
+            if (toggle != null) {
+                toggle.invalidate();
+            }
+        } catch (RuntimeException ignored) {
         }
     }
 
@@ -294,6 +348,8 @@ final class InnerPageStyler {
 
     private static boolean isStyledBackground(int resId) {
         return resId == R.drawable.bg_header_glass
+                || resId == R.drawable.bg_toolbar_glass
+                || resId == R.drawable.bg_menu_glass
                 || resId == R.drawable.bg_download_item
                 || resId == R.drawable.bg_settings_row
                 || resId == R.drawable.bg_toolbar_button
@@ -309,41 +365,44 @@ final class InnerPageStyler {
                 || resId == R.drawable.bg_choice_card_selected
                 || resId == R.drawable.bg_choice_card_add
                 || resId == R.drawable.bg_preview_add
-                || resId == R.drawable.bg_app_icon;
+                || resId == R.drawable.bg_app_icon
+                || resId == R.drawable.bg_toast
+                || resId == R.drawable.bg_media_fab;
     }
 
     static Drawable buildBackground(Context context, int kind, Style style) {
-        if (kind == R.drawable.bg_header_glass) {
+        if (kind == R.drawable.bg_header_glass || kind == R.drawable.bg_toolbar_glass) {
             return buildHeader(context, style);
         }
-        if (kind == R.drawable.bg_download_item) {
-            return buildShape(context, style, radiusPx(context, style.cardRadius),
-                    COLOR_CARD, COLOR_BORDER, 1f);
+        if (kind == R.drawable.bg_menu_glass) {
+            return buildGlass(context, style, radiusPx(context, style.cardRadius),
+                    COLOR_MENU, COLOR_BORDER, 1f, false, false, false);
+        }
+        if (kind == R.drawable.bg_download_item || kind == R.drawable.bg_about_logo) {
+            return buildGlass(context, style, radiusPx(context,
+                            kind == R.drawable.bg_about_logo ? style.smallRadius() : style.cardRadius),
+                    COLOR_CARD, COLOR_BORDER, 1f, false, false, false);
         }
         if (kind == R.drawable.bg_settings_row) {
-            Drawable content = buildShape(context, style, radiusPx(context, style.cardRadius),
-                    COLOR_CARD, COLOR_BORDER, 1f);
-            return buildRipple(0x1FFFFFFF, content);
+            Drawable content = buildGlass(context, style, radiusPx(context, style.cardRadius),
+                    COLOR_CARD, COLOR_BORDER, 1f, false, false, false);
+            return buildRipple(0x26FFFFFF, content);
         }
         if (kind == R.drawable.bg_toolbar_button) {
-            Drawable content = buildShape(context, style, radiusPx(context, style.smallRadius()),
-                    COLOR_GLASS, COLOR_BORDER, 1f);
+            Drawable content = buildGlass(context, style, radiusPx(context, style.smallRadius()),
+                    COLOR_GLASS, COLOR_BORDER, 1f, false, false, false);
             return buildRipple(0x26FFFFFF, content);
         }
         if (kind == R.drawable.bg_url_bar) {
             return buildUrlBar(context, style);
         }
         if (kind == R.drawable.bg_file_icon) {
-            return buildShape(context, style, radiusPx(context, style.smallRadius()),
-                    COLOR_INSET, COLOR_BORDER, 1f);
-        }
-        if (kind == R.drawable.bg_about_logo) {
-            return buildShape(context, style, radiusPx(context, style.smallRadius()),
-                    COLOR_CARD, COLOR_BORDER, 1f);
+            return buildGlass(context, style, radiusPx(context, style.smallRadius()),
+                    COLOR_INSET, COLOR_BORDER, 1f, false, false, false);
         }
         if (kind == R.drawable.bg_tab_counter) {
-            Drawable content = buildShape(context, style, radiusPx(context, style.smallRadius()),
-                    COLOR_TAB_COUNT, COLOR_BORDER, 1f);
+            Drawable content = buildGlass(context, style, radiusPx(context, style.smallRadius()),
+                    COLOR_TAB_COUNT, COLOR_BORDER, 1f, false, false, false);
             return buildRipple(0x26FFFFFF, content);
         }
         if (kind == R.drawable.bg_primary_button) {
@@ -363,151 +422,96 @@ final class InnerPageStyler {
             return states;
         }
         if (kind == R.drawable.bg_choice_card_selected) {
-            return buildShape(context, style, radiusPx(context, style.cardRadius),
-                    COLOR_INSET, COLOR_TEXT, 1f);
+            return buildGlass(context, style, radiusPx(context, style.cardRadius),
+                    COLOR_INSET, COLOR_TEXT, 1f, false, false, false);
         }
         if (kind == R.drawable.bg_choice_card) {
             StateListDrawable states = new StateListDrawable();
             states.addState(new int[]{android.R.attr.state_selected},
-                    buildShape(context, style, radiusPx(context, style.cardRadius),
-                            COLOR_INSET, COLOR_TEXT, 1f));
+                    buildGlass(context, style, radiusPx(context, style.cardRadius),
+                            COLOR_INSET, COLOR_TEXT, 1f, false, false, false));
             states.addState(StateSet.WILD_CARD,
-                    buildShape(context, style, radiusPx(context, style.cardRadius),
-                            COLOR_CARD, COLOR_BORDER, 1f));
+                    buildGlass(context, style, radiusPx(context, style.cardRadius),
+                            COLOR_CARD, COLOR_BORDER, 1f, false, false, false));
             return states;
         }
         if (kind == R.drawable.bg_choice_card_add) {
             StateListDrawable states = new StateListDrawable();
             states.addState(new int[]{android.R.attr.state_selected},
-                    buildDashedShape(context, style, radiusPx(context, style.cardRadius),
-                            COLOR_INSET, COLOR_TEXT, 2f));
+                    buildGlass(context, style, radiusPx(context, style.cardRadius),
+                            COLOR_INSET, COLOR_TEXT, 2f, false, false, true));
             states.addState(StateSet.WILD_CARD,
-                    buildDashedShape(context, style, radiusPx(context, style.cardRadius),
-                            COLOR_ADD, COLOR_BORDER, 1f));
+                    buildGlass(context, style, radiusPx(context, style.cardRadius),
+                            COLOR_ADD, COLOR_BORDER, 1f, false, false, true));
             return states;
         }
         if (kind == R.drawable.bg_preview_add) {
-            return buildDashedShape(context, style, radiusPx(context, style.smallRadius()),
-                    COLOR_ADD, COLOR_BORDER, 1f);
+            return buildGlass(context, style, radiusPx(context, style.smallRadius()),
+                    COLOR_ADD, COLOR_BORDER, 1f, false, false, true);
+        }
+        if (kind == R.drawable.bg_toast) {
+            return buildGlass(context, style, radiusPx(context, style.controlRadius),
+                    COLOR_TOAST, COLOR_BORDER, 1f, false, false, false);
+        }
+        if (kind == R.drawable.bg_media_fab) {
+            Drawable content = buildGlass(context, style, radiusPx(context, style.controlRadius),
+                    COLOR_INSET, COLOR_BORDER, 1f, false, true, false);
+            return buildRipple(0x26FFFFFF, content);
         }
         if (kind == R.drawable.bg_app_icon) {
-            return buildShape(context, style, radiusPx(context, style.smallRadius()),
-                    Color.TRANSPARENT, 0, 0f);
+            GradientDrawable transparent = new GradientDrawable();
+            transparent.setShape(GradientDrawable.RECTANGLE);
+            transparent.setColor(0);
+            transparent.setCornerRadius(radiusPx(context, style.smallRadius()));
+            return transparent;
         }
         return null;
     }
 
     private static Drawable buildHeader(Context context, Style style) {
-        float radius = radiusPx(context, style.headerRadius);
-        GradientDrawable base = new GradientDrawable();
-        base.setShape(GradientDrawable.RECTANGLE);
-        base.setColor(scaleAlpha(COLOR_CARD, style.opacity));
-        base.setCornerRadii(new float[]{0f, 0f, 0f, 0f, radius, radius, radius, radius});
-        if (style.borders) {
-            base.setStroke(strokePx(context, 1f), COLOR_BORDER);
-        }
-        if (!style.borders) {
-            return base;
-        }
-        return new HeaderDrawable(base,
-                scaleAlpha(COLOR_HEADER_HIGHLIGHT, style.opacity),
-                strokePx(context, 1f));
+        return buildGlass(context, style, radiusPx(context, style.headerRadius),
+                COLOR_CARD, COLOR_BORDER, 1f, true, false, false);
     }
 
-    private static final class HeaderDrawable extends Drawable {
-        private final GradientDrawable base;
-        private final Paint highlightPaint = new Paint();
-        private final int highlightColor;
-        private final int highlightHeight;
-        private int alpha = 255;
-
-        HeaderDrawable(GradientDrawable base, int highlightColor, int highlightHeight) {
-            this.base = base;
-            this.highlightColor = highlightColor;
-            this.highlightHeight = highlightHeight;
-            highlightPaint.setStyle(Paint.Style.FILL);
-            highlightPaint.setColor(highlightColor);
-        }
-
-        @Override
-        public void draw(Canvas canvas) {
-            Rect bounds = getBounds();
-            base.setBounds(bounds);
-            base.draw(canvas);
-            if (highlightHeight > 0 && highlightPaint.getAlpha() > 0) {
-                int bottom = Math.min(bounds.bottom, bounds.top + highlightHeight);
-                if (bottom > bounds.top) {
-                    canvas.drawRect(bounds.left, bounds.top, bounds.right, bottom,
-                            highlightPaint);
-                }
-            }
-        }
-
-        @Override
-        protected void onBoundsChange(Rect bounds) {
-            super.onBoundsChange(bounds);
-            base.setBounds(bounds);
-        }
-
-        @Override
-        public int getAlpha() {
-            return alpha;
-        }
-
-        @Override
-        public void setAlpha(int alpha) {
-            if (this.alpha == alpha) {
-                return;
-            }
-            this.alpha = alpha;
-            base.setAlpha(alpha);
-            highlightPaint.setAlpha(Color.alpha(highlightColor) * alpha / 255);
-        }
-
-        @Override
-        public void setColorFilter(ColorFilter colorFilter) {
-            base.setColorFilter(colorFilter);
-            highlightPaint.setColorFilter(colorFilter);
-        }
-
-        @Override
-        public void getOutline(Outline outline) {
-            base.setBounds(getBounds());
-            base.getOutline(outline);
-        }
-
-        @Override
-        public int getOpacity() {
-            return PixelFormat.TRANSLUCENT;
-        }
+    private static Drawable buildGlass(Context context, Style style, float radiusPx,
+                                       int fillColor, int strokeColor, float strokeWidthDp,
+                                       boolean bottomOnly, boolean oval, boolean dashed) {
+        float density = context.getResources().getDisplayMetrics().density;
+        float strokePx = strokeWidthDp > 0f ? Math.max(1f, strokeWidthDp * density) : 0f;
+        return new GlassDrawable(fillColor, strokeColor, radiusPx,
+                style.opacity, style.glassTint, style.glassSheen, strokePx,
+                style.borders, bottomOnly, oval, dashed,
+                6f * density, 4f * density);
     }
 
     private static Drawable buildPrimaryButton(Context context, Style style) {
-        Drawable content = buildShape(context, style, radiusPx(context, style.controlRadius),
-                COLOR_TEXT, 0, 0f);
+        float density = context.getResources().getDisplayMetrics().density;
+        Drawable content = new GlassDrawable(COLOR_TEXT, 0,
+                radiusPx(context, style.controlRadius), style.opacity,
+                style.glassTint, style.glassSheen, Math.max(1f, density), false);
         return buildRipple(0x33000000, content);
     }
 
     private static Drawable buildSecondaryButton(Context context, Style style) {
-        Drawable content = buildShape(context, style, radiusPx(context, style.controlRadius),
-                COLOR_INSET, COLOR_BORDER, 1f);
-        return buildRipple(0x24FFFFFF, content);
+        Drawable content = buildGlass(context, style, radiusPx(context, style.controlRadius),
+                COLOR_INSET, COLOR_BORDER, 1f, false, false, false);
+        return buildRipple(0x26FFFFFF, content);
     }
 
     private static Drawable buildDangerButton(Context context, Style style) {
-        Drawable content = buildShape(context, style, radiusPx(context, style.controlRadius),
-                COLOR_CARD, COLOR_TEXT, 1f);
-        return buildRipple(0x24FFFFFF, content);
+        Drawable content = buildGlass(context, style, radiusPx(context, style.controlRadius),
+                COLOR_CARD, COLOR_TEXT, 1f, false, false, false);
+        return buildRipple(0x26FFFFFF, content);
     }
 
     private static Drawable buildUrlBar(Context context, Style style) {
         StateListDrawable states = new StateListDrawable();
         states.addState(new int[]{android.R.attr.state_focused},
-                buildShape(context, style, radiusPx(context, style.controlRadius),
-                        COLOR_INSET, COLOR_TEXT, 1f));
+                buildGlass(context, style, radiusPx(context, style.controlRadius),
+                        COLOR_INSET, COLOR_TEXT, 1f, false, false, false));
         states.addState(StateSet.WILD_CARD,
-                buildShape(context, style, radiusPx(context, style.controlRadius),
-                        COLOR_CARD, COLOR_BORDER, 1f));
+                buildGlass(context, style, radiusPx(context, style.controlRadius),
+                        COLOR_CARD, COLOR_BORDER, 1f, false, false, false));
         return states;
     }
 
@@ -517,35 +521,7 @@ final class InnerPageStyler {
         float radius = Math.round(style.groupRadius()
                 * context.getResources().getDisplayMetrics().density);
         drawable.setCornerRadius(radius);
-        drawable.setColor(scaleAlpha(color, style.opacity));
-        return drawable;
-    }
-
-    private static GradientDrawable buildShape(Context context, Style style, float radiusPx,
-                                               int fillColor, int strokeColor,
-                                               float strokeWidthDp) {
-        GradientDrawable drawable = new GradientDrawable();
-        drawable.setShape(GradientDrawable.RECTANGLE);
-        drawable.setColor(scaleAlpha(fillColor, style.opacity));
-        drawable.setCornerRadius(Math.max(0f, radiusPx));
-        if (style.borders && strokeWidthDp > 0f && strokeColor != 0) {
-            drawable.setStroke(strokePx(context, strokeWidthDp), strokeColor);
-        }
-        return drawable;
-    }
-
-    private static GradientDrawable buildDashedShape(Context context, Style style, float radiusPx,
-                                                     int fillColor, int strokeColor,
-                                                     float strokeWidthDp) {
-        GradientDrawable drawable = new GradientDrawable();
-        drawable.setShape(GradientDrawable.RECTANGLE);
-        drawable.setColor(scaleAlpha(fillColor, style.opacity));
-        drawable.setCornerRadius(Math.max(0f, radiusPx));
-        if (style.borders && strokeColor != 0) {
-            float density = context.getResources().getDisplayMetrics().density;
-            drawable.setStroke(strokePx(context, strokeWidthDp), strokeColor,
-                    6f * density, 4f * density);
-        }
+        drawable.setColor(GlassDrawable.scaleAlpha(color, style.opacity));
         return drawable;
     }
 
@@ -557,23 +533,35 @@ final class InnerPageStyler {
         return radiusDp * context.getResources().getDisplayMetrics().density;
     }
 
-    private static int strokePx(Context context, float widthDp) {
-        int px = Math.round(widthDp * context.getResources().getDisplayMetrics().density);
-        return Math.max(1, px);
+    static void applyBackgroundBlur(Activity activity) {
+        if (activity == null || activity.isFinishing()) {
+            return;
+        }
+        int blurDp = InnerPageStyleStore.getGlassBlur(activity);
+        float density = activity.getResources().getDisplayMetrics().density;
+        float radius = Math.max(0f, blurDp * density);
+        View contentView = activity.findViewById(android.R.id.content);
+        if (!(contentView instanceof ViewGroup)) {
+            return;
+        }
+        ViewGroup content = (ViewGroup) contentView;
+        for (int i = 0; i < content.getChildCount(); i++) {
+            View child = content.getChildAt(i);
+            if (Boolean.TRUE.equals(child.getTag(R.id.ks_background_image_layer))) {
+                setBackdropBlur(child, radius);
+            }
+        }
     }
 
-    private static int scaleAlpha(int color, int opacityPercent) {
-        if (opacityPercent >= 100) {
-            return color;
+    private static void setBackdropBlur(View view, float radius) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            if (radius > 0.1f) {
+                view.setRenderEffect(android.graphics.RenderEffect.createBlurEffect(
+                        radius, radius, android.graphics.Shader.TileMode.CLAMP));
+            } else {
+                view.setRenderEffect(null);
+            }
         }
-        int alpha = (color >>> 24) & 0xFF;
-        int scaled = Math.round(alpha * (opacityPercent / 100f));
-        if (scaled < 0) {
-            scaled = 0;
-        } else if (scaled > 255) {
-            scaled = 255;
-        }
-        return (color & 0x00FFFFFF) | (scaled << 24);
     }
 
     private static final class StylingFactory implements LayoutInflater.Factory2 {
