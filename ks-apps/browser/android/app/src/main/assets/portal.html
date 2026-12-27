@@ -138,8 +138,10 @@ body.has-background .bg::after {
 }
 body.hide-header .brand,
 body.hide-header .wordmark,
+body.hide-header .top-card,
 body.hide-logo .brand,
 body.hide-wordmark .wordmark,
+body.hide-wordmark .top-card,
 body.hide-glow .bg::after,
 body.hide-orbs .orb,
 body.hide-beam .beam,
@@ -538,6 +540,61 @@ body.is-loading .shell {
   overflow: hidden;
   text-overflow: ellipsis;
   color: var(--muted);
+}
+.top-card {
+  --card-side: 17px;
+  --card-border: 2px;
+  --card-cut: calc(var(--card-side) * 0.70710678);
+  --card-inset: calc(var(--card-border) * 0.41421356);
+  position: absolute;
+  top: calc(14px + env(safe-area-inset-top));
+  right: 18px;
+  z-index: 6;
+  width: calc(var(--card-side) * 6.41421356);
+  height: calc(var(--card-side) * 2.41421356);
+  clip-path: polygon(
+    var(--card-cut) 0,
+    calc(100% - var(--card-cut)) 0,
+    100% var(--card-cut),
+    100% calc(100% - var(--card-cut)),
+    calc(100% - var(--card-cut)) 100%,
+    var(--card-cut) 100%,
+    0 calc(100% - var(--card-cut)),
+    0 var(--card-cut)
+  );
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .1), transparent 52%),
+    var(--page-glass-bg);
+  pointer-events: none;
+  isolation: isolate;
+  animation: fadeUp .34s .02s var(--ease) backwards;
+}
+.top-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: var(--edge-line);
+  clip-path: polygon(
+    evenodd,
+    var(--card-cut) 0,
+    calc(100% - var(--card-cut)) 0,
+    100% var(--card-cut),
+    100% calc(100% - var(--card-cut)),
+    calc(100% - var(--card-cut)) 100%,
+    var(--card-cut) 100%,
+    0 calc(100% - var(--card-cut)),
+    0 var(--card-cut),
+    calc(var(--card-cut) + var(--card-inset)) var(--card-border),
+    calc(100% - var(--card-cut) - var(--card-inset)) var(--card-border),
+    calc(100% - var(--card-border)) calc(var(--card-cut) + var(--card-inset)),
+    calc(100% - var(--card-border)) calc(100% - var(--card-cut) - var(--card-inset)),
+    calc(100% - var(--card-cut) - var(--card-inset)) calc(100% - var(--card-border)),
+    calc(var(--card-cut) + var(--card-inset)) calc(100% - var(--card-border)),
+    var(--card-border) calc(100% - var(--card-cut) - var(--card-inset)),
+    var(--card-border) calc(var(--card-cut) + var(--card-inset))
+  );
+  pointer-events: none;
 }
 .brand {
   display: flex;
@@ -1393,6 +1450,7 @@ body.is-loading .shell {
 .tile:hover .tile-name, .tile:focus-visible .tile-name { color: #ffffff; }
 body.launching .bottom-dock,
 body.launching .wordmark,
+body.launching .top-card,
 body.launching .brand,
 body.launching .mode-row,
 body.launching .section-label,
@@ -1915,6 +1973,7 @@ body.searching .omni > .omni-back { display: grid; }
 }
 .bottom-dock,
 .wordmark,
+.top-card,
 .brand,
 .mode-row,
 .section-label,
@@ -1924,6 +1983,7 @@ body.searching .omni > .omni-back { display: grid; }
 }
 body.searching .bottom-dock,
 body.searching .wordmark,
+body.searching .top-card,
 body.searching .brand,
 body.searching .mode-row,
 body.searching .section-label,
@@ -1935,7 +1995,8 @@ body.searching .recents {
   transition: opacity .2s ease, transform .3s var(--ease), visibility 0s linear .3s;
 }
 body.searching .bottom-dock { transform: translateY(20px) scale(.97); }
-body.searching .wordmark { transform: translateY(-8px); }
+body.searching .wordmark,
+body.searching .top-card { transform: translateY(-8px); }
 body.searching .brand { transform: translateY(-12px) scale(.94); }
 body.searching .mode-row { transform: translateY(-8px) scale(.98); }
 body.searching .section-label,
@@ -1999,6 +2060,7 @@ html.performance-lite .shell {
   transition: none !important;
 }
 html.performance-lite .wordmark,
+html.performance-lite .top-card,
 html.performance-lite .logo,
 html.performance-lite .omni,
 html.performance-lite .omni::after,
@@ -2022,6 +2084,7 @@ html.performance-lite .omni > .omni-sheen,
 html.performance-lite .omni > .omni-back,
 html.performance-lite .bottom-dock,
 html.performance-lite .wordmark,
+html.performance-lite .top-card,
 html.performance-lite .brand,
 html.performance-lite .mode-row,
 html.performance-lite .section-label,
@@ -2069,7 +2132,7 @@ html.is-paused *::after {
     border-color: rgba(255, 255, 255, .82) !important;
     box-shadow: 0 0 0 1px rgba(0, 0, 0, .9) !important;
   }
-  .mode-chip::before, .mode-chip::after {
+  .mode-chip::before, .mode-chip::after, .top-card::before {
     background-image: linear-gradient(180deg, #ffffff, #ffffff) !important;
   }
   .section-label, .tile-name, .suggestion-label, .suggestion-sub, .search-chip, .suggestion-empty {
@@ -2107,6 +2170,7 @@ html.is-paused *::after {
     <span class="wordmark-title">KS Portal</span>
     <span class="wordmark-sub">KS Warrior</span>
   </div>
+  <div class="top-card" aria-hidden="true"></div>
 
   <header class="brand">
     <div class="logo" role="img" aria-label="KS Portal">
