@@ -4397,8 +4397,14 @@ public class MainActivity extends Activity {
     private void showReaderStyle() {
         int[] labels = {R.string.extra_reader_font, R.string.extra_reader_line,
                 R.string.extra_reader_width, R.string.extra_reader_dyslexic};
-        KsDialog.menu(this, R.string.extra_reader_title, new int[]{1, 2, 3, 4}, labels,
-                new int[]{0, 0, 0, 0}, -1, new KsDialog.ChoiceAction() {
+        int[] icons = {R.drawable.ic_page_style, R.drawable.ic_page_style,
+                R.drawable.ic_page_style, R.drawable.ic_page_style};
+        KsDialog.MenuAction[] actions = new KsDialog.MenuAction[labels.length];
+        for (int i = 0; i < labels.length; i++) {
+            actions[i] = new KsDialog.MenuAction(labels[i], icons[i], true);
+        }
+        KsDialog.menu(this, R.string.extra_reader_title, new int[]{1, 2, 3, 4}, actions,
+                new KsDialog.ChoiceAction() {
                     @Override
                     public void run(int index) {
                         if (index == 0) {
@@ -4420,9 +4426,11 @@ public class MainActivity extends Activity {
     private void chooseReaderFont() {
         int[] labels = {R.string.extra_reader_sans, R.string.extra_reader_serif,
                 R.string.extra_reader_mono};
+        String currentFont = AdvancedStore.readerFont(this);
+        int checked = "serif".equals(currentFont) ? 1 : "mono".equals(currentFont) ? 2 : 0;
         KsDialog.choose(this, getString(R.string.extra_reader_font), new CharSequence[]{
                 getString(labels[0]), getString(labels[1]), getString(labels[2])},
-                new KsDialog.ChoiceAction() {
+                R.drawable.ic_page_style, checked, new KsDialog.ChoiceAction() {
                     @Override
                     public void run(int index) {
                         String font = index == 1 ? "serif" : index == 2 ? "mono" : "sans";
@@ -4437,9 +4445,17 @@ public class MainActivity extends Activity {
         final String[] values = {"1.5", "1.75", "2.0"};
         int[] labels = {R.string.extra_reader_line_tight, R.string.extra_reader_line_normal,
                 R.string.extra_reader_line_loose};
+        String currentLine = AdvancedStore.readerLine(this);
+        int checked = 0;
+        for (int i = 0; i < values.length; i++) {
+            if (values[i].equals(currentLine)) {
+                checked = i;
+                break;
+            }
+        }
         KsDialog.choose(this, getString(R.string.extra_reader_line), new CharSequence[]{
                 getString(labels[0]), getString(labels[1]), getString(labels[2])},
-                new KsDialog.ChoiceAction() {
+                R.drawable.ic_page_style, checked, new KsDialog.ChoiceAction() {
                     @Override
                     public void run(int index) {
                         applyReaderStyle(AdvancedStore.readerFont(MainActivity.this),
@@ -4453,9 +4469,17 @@ public class MainActivity extends Activity {
         final int[] values = {620, 760, 1000};
         int[] labels = {R.string.extra_reader_narrow, R.string.extra_reader_medium,
                 R.string.extra_reader_wide};
+        int currentWidth = AdvancedStore.readerWidth(this);
+        int checked = 0;
+        for (int i = 0; i < values.length; i++) {
+            if (values[i] == currentWidth) {
+                checked = i;
+                break;
+            }
+        }
         KsDialog.choose(this, getString(R.string.extra_reader_width), new CharSequence[]{
                 getString(labels[0]), getString(labels[1]), getString(labels[2])},
-                new KsDialog.ChoiceAction() {
+                R.drawable.ic_page_style, checked, new KsDialog.ChoiceAction() {
                     @Override
                     public void run(int index) {
                         applyReaderStyle(AdvancedStore.readerFont(MainActivity.this),
@@ -4502,8 +4526,14 @@ public class MainActivity extends Activity {
         }
         int[] labels = {R.string.extra_clean_copy, R.string.extra_markdown_copy,
                 R.string.extra_clean_send, R.string.extra_markdown_send};
-        KsDialog.menu(this, R.string.extra_clean_title, new int[]{1, 2, 3, 4}, labels,
-                new int[]{0, 0, 0, 0}, -1, new KsDialog.ChoiceAction() {
+        int[] icons = {R.drawable.ic_menu_copy, R.drawable.ic_menu_copy,
+                R.drawable.ic_menu_share, R.drawable.ic_menu_share};
+        KsDialog.MenuAction[] actions = new KsDialog.MenuAction[labels.length];
+        for (int i = 0; i < labels.length; i++) {
+            actions[i] = new KsDialog.MenuAction(labels[i], icons[i], true);
+        }
+        KsDialog.menu(this, R.string.extra_clean_title, new int[]{1, 2, 3, 4}, actions,
+                new KsDialog.ChoiceAction() {
                     @Override
                     public void run(int index) {
                         String clean = AdBlocker.cleanNavigationUrl(MainActivity.this,
@@ -4592,8 +4622,13 @@ public class MainActivity extends Activity {
             view.draw(canvas);
             int[] labels = {R.string.extra_screenshot_save,
                     R.string.extra_screenshot_share};
-            KsDialog.menu(this, R.string.extra_screenshot, new int[]{1, 2}, labels,
-                    new int[]{0, 0}, -1, new KsDialog.ChoiceAction() {
+            int[] icons = {R.drawable.ic_file_download, R.drawable.ic_menu_share};
+            KsDialog.MenuAction[] actions = new KsDialog.MenuAction[labels.length];
+            for (int i = 0; i < labels.length; i++) {
+                actions[i] = new KsDialog.MenuAction(labels[i], icons[i], true);
+            }
+            KsDialog.menu(this, R.string.extra_screenshot, new int[]{1, 2}, actions,
+                    new KsDialog.ChoiceAction() {
                         @Override
                         public void run(int index) {
                             if (index == 0) {
@@ -4668,7 +4703,11 @@ public class MainActivity extends Activity {
                 getString(R.string.action_share) + " " + getString(R.string.extra_tabs_json),
                 getString(R.string.dialog_copy) + " " + getString(R.string.extra_tabs_markdown),
                 getString(R.string.action_share) + " " + getString(R.string.extra_tabs_markdown)};
-        KsDialog.choose(this, getString(R.string.extra_tabs_title), labels,
+        int[] icons = new int[labels.length];
+        for (int i = 0; i < icons.length; i++) {
+            icons[i] = i % 2 == 0 ? R.drawable.ic_menu_copy : R.drawable.ic_menu_share;
+        }
+        KsDialog.choose(this, getString(R.string.extra_tabs_title), labels, icons, -1,
                 new KsDialog.ChoiceAction() {
                     @Override
                     public void run(int index) {
@@ -4720,8 +4759,14 @@ public class MainActivity extends Activity {
     private void showNotesMenu() {
         int[] labels = {R.string.extra_notes_page, R.string.extra_notes_site,
                 R.string.extra_note_add};
-        KsDialog.menu(this, R.string.extra_notes_title, new int[]{1, 2, 3}, labels,
-                new int[]{0, 0, 0}, -1, new KsDialog.ChoiceAction() {
+        int[] icons = {R.drawable.ic_page_style, R.drawable.ic_globe,
+                R.drawable.ic_add};
+        KsDialog.MenuAction[] actions = new KsDialog.MenuAction[labels.length];
+        for (int i = 0; i < labels.length; i++) {
+            actions[i] = new KsDialog.MenuAction(labels[i], icons[i], true);
+        }
+        KsDialog.menu(this, R.string.extra_notes_title, new int[]{1, 2, 3}, actions,
+                new KsDialog.ChoiceAction() {
                     @Override
                     public void run(int index) {
                         if (index == 0) {
@@ -4760,7 +4805,7 @@ public class MainActivity extends Activity {
         }
         final boolean siteWide = site;
         KsDialog.choose(this, getString(R.string.extra_notes_title), labels,
-                new KsDialog.ChoiceAction() {
+                R.drawable.ic_edit, -1, new KsDialog.ChoiceAction() {
                     @Override
                     public void run(int index) {
                         showNoteActions(notes.optJSONObject(index), siteWide);
@@ -4778,8 +4823,14 @@ public class MainActivity extends Activity {
         final String url = note.optString("u");
         int[] labels = {R.string.dialog_copy, R.string.action_share,
                 R.string.extra_note_delete};
-        KsDialog.menu(this, R.string.extra_notes_title, new int[]{1, 2, 3}, labels,
-                new int[]{0, 0, 0}, -1, new KsDialog.ChoiceAction() {
+        KsDialog.MenuAction[] actions = new KsDialog.MenuAction[]{
+                new KsDialog.MenuAction(labels[0], R.drawable.ic_menu_copy, true),
+                new KsDialog.MenuAction(labels[1], R.drawable.ic_menu_share, true),
+                new KsDialog.MenuAction(labels[2], R.drawable.ic_delete, true)
+                        .destructive()
+        };
+        KsDialog.menu(this, R.string.extra_notes_title, new int[]{1, 2, 3}, actions,
+                new KsDialog.ChoiceAction() {
                     @Override
                     public void run(int index) {
                         if (index == 0) {
@@ -4923,6 +4974,7 @@ public class MainActivity extends Activity {
                             }
                             KsDialog.multiChoice(MainActivity.this,
                                     getString(R.string.extra_images_title), labels, null,
+                                    R.drawable.ic_image,
                                     R.string.dialog_cancel,
                                     R.string.download_confirm_action,
                                     new KsDialog.MultiChoiceAction() {
@@ -4972,8 +5024,13 @@ public class MainActivity extends Activity {
         final String title = view.getTitle() == null ? "" : view.getTitle();
         final String text = title + "\n" + view.getUrl();
         int[] labels = {R.string.extra_ai_copy, R.string.extra_ai_send};
-        KsDialog.menu(this, R.string.extra_ai_title, new int[]{1, 2}, labels,
-                new int[]{0, 0}, -1, new KsDialog.ChoiceAction() {
+        int[] icons = {R.drawable.ic_menu_copy, R.drawable.ic_menu_share};
+        KsDialog.MenuAction[] actions = new KsDialog.MenuAction[labels.length];
+        for (int i = 0; i < labels.length; i++) {
+            actions[i] = new KsDialog.MenuAction(labels[i], icons[i], true);
+        }
+        KsDialog.menu(this, R.string.extra_ai_title, new int[]{1, 2}, actions,
+                new KsDialog.ChoiceAction() {
                     @Override
                     public void run(int index) {
                         if (index == 0) {
