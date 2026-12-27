@@ -306,7 +306,10 @@ public class DownloadsActivity extends Activity {
     }
 
     private void applySearchLayout() {
-        boolean shortScreen = isShortScreen();
+        int widthDp = screenWidthDp();
+        boolean shortScreen = widthDp < 480;
+        search.setHint(widthDp < 380
+                ? R.string.shortcut_search : R.string.downloads_search_hint);
         if (searchOpen) {
             searchButton.setVisibility(View.GONE);
             search.setVisibility(View.VISIBLE);
@@ -339,7 +342,7 @@ public class DownloadsActivity extends Activity {
         }
     }
 
-    private boolean isShortScreen() {
+    private int screenWidthDp() {
         Configuration configuration = getResources().getConfiguration();
         int widthDp = configuration.screenWidthDp;
         if (widthDp <= 0) {
@@ -347,7 +350,7 @@ public class DownloadsActivity extends Activity {
             widthDp = Math.round(getResources().getDisplayMetrics().widthPixels
                     / density);
         }
-        return widthDp < 480;
+        return widthDp;
     }
 
     private int dp(int value) {
