@@ -409,7 +409,6 @@ example.com##.ad-banner</string>
     <string name="site_menu_screen_size">Screen size</string>
     <string name="site_menu_cookies">Cookies</string>
     <string name="site_info_security">Security</string>
-    <string name="site_info_screen_size">Screen size</string>
     <string name="site_info_cookies">Cookies</string>
     <string name="site_info_blocked">Blocked</string>
     <string name="site_info_blocked_none">None on this site</string>

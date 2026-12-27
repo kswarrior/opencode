@@ -2,6 +2,21 @@
 
 All notable changes to **KS Portal** are documented in this file. The newest release appears first.
 
+## 1.0.30 — 2026-12-27
+
+### Changed
+
+- **Toolbar site menu** — removed the redundant Screen size info row; the Screen size button remains available in the menu.
+
+### Platform
+
+- Version: **1.0.30** (versionCode 35)
+- Package: `com.ks.android.portal`
+- Language: Pure Java using the Android framework only
+- Minimum Android: 5.0 (API 21)
+- Target Android: 15 (API 35)
+- Engine: Android System WebView
+
 ## 1.0.29 — 2026-12-27
 
 ### Changed

@@ -5815,8 +5815,6 @@ public class MainActivity extends Activity {
         container.setOrientation(LinearLayout.VERTICAL);
         addSiteInfoRow(container, R.string.site_info_security,
                 siteSecurityLabel(siteUrl), siteSecurityColor(siteUrl));
-        addSiteInfoRow(container, R.string.site_info_screen_size,
-                SiteSettingsStore.screenSizeLabel(this, host), 0);
         addSiteInfoRow(container, R.string.site_info_blocked,
                 blockedCount > 0
                         ? getString(R.string.adblocker_site_blocked, blockedCount)
