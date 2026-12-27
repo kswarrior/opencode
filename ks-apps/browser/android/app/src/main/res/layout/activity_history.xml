@@ -13,38 +13,106 @@
         android:background="@drawable/bg_header_glass"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:padding="7dp">
+        android:padding="4dp">
 
         <ImageButton
             android:id="@+id/historyBack"
             android:layout_width="48dp"
             android:layout_height="48dp"
-            android:background="@drawable/bg_toolbar_button"
+            android:background="@drawable/bg_octagon_button"
             android:contentDescription="@string/back"
             android:padding="10dp"
             android:scaleType="centerInside"
             android:src="@drawable/ic_arrow_back"
             android:tint="@color/ks_red" />
 
-        <TextView
-            android:id="@+id/historyTitle"
+        <LinearLayout
+            android:id="@+id/historyTitleBox"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="7dp"
+            android:layout_marginStart="4dp"
             android:layout_weight="1"
-            android:ellipsize="end"
-            android:singleLine="true"
-            android:text="@string/history_title"
-            android:textColor="@color/ks_text"
-            android:textSize="18sp"
-            android:textStyle="bold" />
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/historyTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:singleLine="true"
+                android:text="@string/history_title"
+                android:textColor="@color/ks_text"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/historySubtitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:singleLine="true"
+                android:textColor="@color/ks_muted"
+                android:textSize="11sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/historySearchBox"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageButton
+                android:id="@+id/historySearchButton"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="@drawable/bg_octagon_button"
+                android:contentDescription="@string/shortcut_search"
+                android:padding="10dp"
+                android:scaleType="centerInside"
+                android:src="@drawable/ic_search"
+                android:tint="@color/ks_text" />
+
+            <EditText
+                android:id="@+id/historySearch"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:background="@drawable/bg_url_bar"
+                android:drawableStart="@drawable/ic_search"
+                android:drawableEnd="@drawable/ic_close"
+                android:drawablePadding="6dp"
+                android:hint="@string/history_search_hint"
+                android:imeOptions="actionSearch"
+                android:importantForAutofill="no"
+                android:inputType="text"
+                android:maxLines="1"
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
+                android:singleLine="true"
+                android:textColor="@color/ks_text"
+                android:textColorHint="@color/ks_muted"
+                android:textSize="13sp"
+                android:visibility="gone" />
+        </LinearLayout>
+
+        <ImageButton
+            android:id="@+id/historyFilterButton"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_marginStart="2dp"
+            android:background="@drawable/bg_octagon_button"
+            android:contentDescription="@string/history_filter"
+            android:padding="10dp"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_filter"
+            android:tint="@color/ks_text" />
 
         <ImageButton
             android:id="@+id/historyMore"
             android:layout_width="48dp"
             android:layout_height="48dp"
-            android:layout_marginStart="7dp"
-            android:background="@drawable/bg_toolbar_button"
+            android:layout_marginStart="2dp"
+            android:background="@drawable/bg_octagon_button"
             android:contentDescription="@string/history_options"
             android:padding="10dp"
             android:scaleType="centerInside"
@@ -53,45 +121,60 @@
     </LinearLayout>
 
     <LinearLayout
+        android:id="@+id/historySelectionBar"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="48dp"
+        android:background="@drawable/bg_header_glass"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingStart="16dp"
-        android:paddingTop="8dp"
-        android:paddingEnd="16dp"
-        android:paddingBottom="4dp">
+        android:paddingEnd="6dp"
+        android:visibility="gone">
 
-        <EditText
-            android:id="@+id/historySearch"
+        <TextView
+            android:id="@+id/historySelectionCount"
             android:layout_width="0dp"
-            android:layout_height="48dp"
+            android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:background="@drawable/bg_url_bar"
-            android:drawableStart="@drawable/ic_search"
-            android:drawablePadding="8dp"
-            android:hint="@string/history_search_hint"
-            android:imeOptions="actionSearch"
-            android:importantForAutofill="no"
-            android:inputType="text"
-            android:maxLines="1"
-            android:paddingStart="12dp"
-            android:paddingEnd="12dp"
-            android:singleLine="true"
             android:textColor="@color/ks_text"
-            android:textColorHint="@color/ks_muted"
-            android:textSize="13sp" />
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/historySelectAll"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:background="@drawable/bg_toolbar_button"
+            android:gravity="center"
+            android:paddingStart="10dp"
+            android:paddingEnd="10dp"
+            android:text="@string/history_select_all"
+            android:textColor="@color/ks_text"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/historyDeleteSelected"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:layout_marginStart="6dp"
+            android:background="@drawable/bg_danger_button"
+            android:gravity="center"
+            android:paddingStart="10dp"
+            android:paddingEnd="10dp"
+            android:text="@string/history_delete_selected"
+            android:textColor="@color/ks_on_danger"
+            android:textSize="12sp" />
 
         <ImageButton
-            android:id="@+id/historyFilterButton"
+            android:id="@+id/historySelectionClose"
             android:layout_width="48dp"
             android:layout_height="48dp"
-            android:layout_marginStart="7dp"
+            android:layout_marginStart="4dp"
             android:background="@drawable/bg_toolbar_button"
-            android:contentDescription="@string/history_filter"
+            android:contentDescription="@string/dialog_cancel"
             android:padding="10dp"
             android:scaleType="centerInside"
-            android:src="@drawable/ic_filter"
+            android:src="@drawable/ic_close"
             android:tint="@color/ks_text" />
     </LinearLayout>
 
@@ -108,19 +191,24 @@
             android:divider="@android:color/transparent"
             android:dividerHeight="6dp"
             android:paddingStart="8dp"
-            android:paddingTop="2dp"
+            android:paddingTop="4dp"
             android:paddingEnd="8dp"
             android:paddingBottom="14dp"
             android:scrollbars="vertical" />
 
-        <TextView
+        <LinearLayout
             android:id="@+id/historyEmpty"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:gravity="center"
-            android:padding="28dp"
-            android:text="@string/no_history"
-            android:textColor="@color/ks_muted"
-            android:textSize="14sp" />
+            android:orientation="vertical"
+            android:padding="28dp">
+
+            <ImageView
+                android:layout_width="170dp"
+                android:layout_height="170dp"
+                android:contentDescription="@string/no_history"
+                android:src="@drawable/ic_empty_history" />
+        </LinearLayout>
     </FrameLayout>
 </LinearLayout>

@@ -2,48 +2,74 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@drawable/bg_settings_row"
+    android:minHeight="@dimen/download_item_height"
+    android:background="@drawable/bg_settings_row_accent"
     android:gravity="center_vertical"
-    android:minHeight="52dp"
     android:orientation="horizontal"
-    android:paddingStart="16dp"
-    android:paddingTop="4dp"
-    android:paddingEnd="4dp"
-    android:paddingBottom="4dp">
+    android:paddingStart="22dp"
+    android:paddingTop="5dp"
+    android:paddingEnd="12dp"
+    android:paddingBottom="5dp">
+
+    <FrameLayout
+        android:layout_width="40dp"
+        android:layout_height="40dp">
+
+        <com.ks.android.portal.OctagonIconView
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+
+        <TextView
+            android:id="@+id/historyEntryInitial"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center"
+            android:textColor="@color/ks_muted"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <ImageView
+            android:id="@+id/historyEntryFavicon"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:contentDescription="@null"
+            android:padding="8dp"
+            android:scaleType="fitCenter" />
+    </FrameLayout>
 
     <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
+        android:layout_marginStart="10dp"
+        android:layout_marginEnd="6dp"
         android:layout_weight="1"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
+        android:orientation="vertical">
 
         <TextView
             android:id="@+id/historyName"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:ellipsize="end"
-            android:maxWidth="160dp"
             android:singleLine="true"
             android:textColor="@color/ks_text"
-            android:textSize="13sp"
+            android:textSize="14sp"
             android:textStyle="bold" />
 
         <TextView
-            android:layout_width="wrap_content"
+            android:id="@+id/historyUrl"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
+            android:layout_marginTop="1dp"
+            android:ellipsize="end"
             android:singleLine="true"
-            android:text="|"
-            android:textColor="@color/ks_border"
-            android:textSize="12sp" />
+            android:textColor="@color/ks_muted"
+            android:textSize="11sp" />
 
         <TextView
-            android:id="@+id/historyUrl"
-            android:layout_width="0dp"
+            android:id="@+id/historyEntryTime"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:layout_weight="1"
+            android:layout_marginTop="1dp"
             android:ellipsize="end"
             android:singleLine="true"
             android:textColor="@color/ks_muted"
@@ -54,10 +80,11 @@
         android:id="@+id/historyMore"
         android:layout_width="48dp"
         android:layout_height="48dp"
+        android:layout_gravity="center_vertical"
         android:background="?android:attr/selectableItemBackgroundBorderless"
         android:contentDescription="@string/history_entry_options"
-        android:padding="8dp"
+        android:padding="7dp"
         android:scaleType="centerInside"
         android:src="@drawable/ic_more_vert"
-        android:tint="@color/ks_muted" />
+        android:tint="@color/ks_text" />
 </LinearLayout>

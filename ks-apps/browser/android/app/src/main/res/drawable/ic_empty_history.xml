@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="170dp"
+    android:height="170dp"
+    android:viewportWidth="120"
+    android:viewportHeight="120">
+
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="@color/ks_text"
+        android:strokeWidth="5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M24,60 A36,36 0 1 0 60,24 A39,39 0 0 0 33.04,34.96 L24,44" />
+
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="@color/ks_text"
+        android:strokeWidth="5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M24,24 V44 H44" />
+
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="@color/ks_muted"
+        android:strokeWidth="5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M60,40 V60 L76,68" />
+
+    <path
+        android:fillColor="@color/ks_red"
+        android:pathData="M99,15 L101.4,22.6 L109,25 L101.4,27.4 L99,35 L96.6,27.4 L89,25 L96.6,22.6 Z" />
+
+    <path
+        android:fillColor="@color/ks_muted"
+        android:pathData="M20,78 L21.6,82.4 L26,84 L21.6,85.6 L20,90 L18.4,85.6 L14,84 L18.4,82.4 Z" />
+
+    <path
+        android:fillColor="@color/ks_muted"
+        android:fillAlpha="0.55"
+        android:pathData="M102.8,74 a2.2,2.2 0 1,0 4.4,0 a2.2,2.2 0 1,0 -4.4,0 Z" />
+
+    <path
+        android:fillColor="@color/ks_text"
+        android:fillAlpha="0.35"
+        android:pathData="M29.2,14 a1.8,1.8 0 1,0 3.6,0 a1.8,1.8 0 1,0 -3.6,0 Z" />
+
+    <path
+        android:fillColor="@color/ks_muted"
+        android:fillAlpha="0.45"
+        android:pathData="M97.5,102 a1.5,1.5 0 1,0 3,0 a1.5,1.5 0 1,0 -3,0 Z" />
+
+    <path
+        android:fillColor="@color/ks_muted"
+        android:fillAlpha="0.4"
+        android:pathData="M25.5,99 a1.5,1.5 0 1,0 3,0 a1.5,1.5 0 1,0 -3,0 Z" />
+
+    <path
+        android:fillColor="@color/ks_text"
+        android:fillAlpha="0.25"
+        android:pathData="M92.4,86 a1.6,1.6 0 1,0 3.2,0 a1.6,1.6 0 1,0 -3.2,0 Z" />
+
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="@color/ks_muted"
+        android:strokeAlpha="0.35"
+        android:strokeWidth="2.5"
+        android:strokeLineCap="round"
+        android:pathData="M38,107 Q60,112 82,107" />
+</vector>
