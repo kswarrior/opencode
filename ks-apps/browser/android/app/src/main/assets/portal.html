@@ -213,6 +213,21 @@ body.is-loading .shell {
     0 100%
   );
 }
+.dock-edge {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: linear-gradient(90deg, #ff1f1f 0%, #b40000 48%, #3d0000 100%) left bottom / 100% 2px no-repeat;
+  clip-path: polygon(
+    var(--dock-slant) 0,
+    calc(100% - var(--dock-slant)) 0,
+    calc(100% - var(--dock-bevel) - var(--dock-bevel-x)) calc(100% - var(--dock-bevel)),
+    calc(100% - var(--dock-bevel)) 100%,
+    var(--dock-bevel) 100%,
+    calc(var(--dock-bevel) + var(--dock-bevel-x)) calc(100% - var(--dock-bevel))
+  );
+  pointer-events: none;
+}
 .bottom-dock::before,
 .bottom-dock::after {
   content: "";
@@ -1998,6 +2013,7 @@ html.performance-lite .tile { scroll-snap-align: none; }
 
   <nav class="bottom-dock" aria-label="Quick actions">
     <span class="dock-cap" aria-hidden="true"></span>
+    <span class="dock-edge" aria-hidden="true"></span>
     <button class="dock-action" id="btnSettings" type="button" aria-label="Settings" title="Settings">
       <span class="dock-icon" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="currentColor">
