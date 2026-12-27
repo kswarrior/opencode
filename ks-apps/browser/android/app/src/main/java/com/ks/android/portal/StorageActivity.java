@@ -143,9 +143,14 @@ public class StorageActivity extends Activity {
                 getString(R.string.storage_location_shared),
                 customAction
         };
+        String current = StorageManager.get(this).location(category);
+        int checked = StorageFiles.LOCATION_SHARED.equals(current) ? 1
+                : StorageFiles.LOCATION_CUSTOM.equals(current) ? 2 : 0;
+        int[] icons = {R.drawable.ic_folder, R.drawable.ic_folder,
+                R.drawable.ic_edit};
         KsDialog.choose(this,
                 getString(R.string.storage_location_title, getString(category.titleRes)),
-                items, new KsDialog.ChoiceAction() {
+                items, icons, checked, new KsDialog.ChoiceAction() {
                     @Override
                     public void run(int index) {
                         if (index == 0) {
@@ -198,7 +203,7 @@ public class StorageActivity extends Activity {
                 getString(R.string.storage_backup_format_zip)
         };
         KsDialog.choose(this, getString(R.string.storage_backup_format_title), items,
-                new KsDialog.ChoiceAction() {
+                R.drawable.ic_file_download, -1, new KsDialog.ChoiceAction() {
                     @Override
                     public void run(int index) {
                         chooseBackupPasswords(index == 1);
@@ -211,8 +216,9 @@ public class StorageActivity extends Activity {
                 getString(R.string.storage_backup_include_no),
                 getString(R.string.storage_backup_include_yes)
         };
+        int[] icons = {R.drawable.ic_shield, R.drawable.ic_key};
         KsDialog.choose(this, getString(R.string.storage_backup_include_title), items,
-                new KsDialog.ChoiceAction() {
+                icons, -1, new KsDialog.ChoiceAction() {
                     @Override
                     public void run(int index) {
                         if (index == 1) {

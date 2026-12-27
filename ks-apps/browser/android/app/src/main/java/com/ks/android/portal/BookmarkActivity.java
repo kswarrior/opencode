@@ -185,7 +185,11 @@ public class BookmarkActivity extends Activity {
                 R.string.bookmarks_export_json, R.string.bookmarks_export_html};
         int[] icons = {R.drawable.ic_folder, R.drawable.ic_menu_open,
                 R.drawable.ic_file_download, R.drawable.ic_file_download};
-        KsDialog.menu(this, R.string.bookmarks_title, ids, labels, icons, -1,
+        KsDialog.MenuAction[] actions = new KsDialog.MenuAction[labels.length];
+        for (int i = 0; i < labels.length; i++) {
+            actions[i] = new KsDialog.MenuAction(labels[i], icons[i], true);
+        }
+        KsDialog.menu(this, R.string.bookmarks_title, ids, actions,
                 new KsDialog.ChoiceAction() {
                     @Override
                     public void run(int index) {
@@ -233,7 +237,12 @@ public class BookmarkActivity extends Activity {
         int[] labels = {R.string.bookmarks_new_subfolder, R.string.bookmarks_rename,
                 R.string.bookmarks_delete_folder};
         int[] icons = {R.drawable.ic_add, R.drawable.ic_edit, R.drawable.ic_delete};
-        KsDialog.menu(this, 0, ids, labels, icons, -1, new KsDialog.ChoiceAction() {
+        KsDialog.MenuAction[] actions = new KsDialog.MenuAction[labels.length];
+        for (int i = 0; i < labels.length; i++) {
+            actions[i] = new KsDialog.MenuAction(labels[i], icons[i], true);
+        }
+        actions[2].destructive();
+        KsDialog.menu(this, 0, ids, actions, new KsDialog.ChoiceAction() {
             @Override
             public void run(int index) {
                 switch (ids[index]) {
@@ -288,7 +297,12 @@ public class BookmarkActivity extends Activity {
                 R.string.bookmarks_move_down, R.string.bookmarks_delete};
         int[] icons = {R.drawable.ic_menu_open, R.drawable.ic_edit, R.drawable.ic_folder,
                 R.drawable.ic_chevron_up, R.drawable.ic_chevron_down, R.drawable.ic_delete};
-        KsDialog.menu(this, 0, ids, labels, icons, -1, new KsDialog.ChoiceAction() {
+        KsDialog.MenuAction[] actions = new KsDialog.MenuAction[labels.length];
+        for (int i = 0; i < labels.length; i++) {
+            actions[i] = new KsDialog.MenuAction(labels[i], icons[i], true);
+        }
+        actions[5].destructive();
+        KsDialog.menu(this, 0, ids, actions, new KsDialog.ChoiceAction() {
             @Override
             public void run(int index) {
                 switch (ids[index]) {
@@ -366,7 +380,7 @@ public class BookmarkActivity extends Activity {
         }
         int checked = ids.indexOf(bookmark.folder);
         KsDialog.choose(this, getString(R.string.bookmarks_move), labels.toArray(new String[0]),
-                new KsDialog.ChoiceAction() {
+                R.drawable.ic_folder, checked, new KsDialog.ChoiceAction() {
                     @Override
                     public void run(int index) {
                         BookmarkRepository.setAssignment(BookmarkActivity.this,

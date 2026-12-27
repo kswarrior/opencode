@@ -350,9 +350,20 @@ public class SiteSettingsActivity extends Activity {
                         getString(R.string.site_auto_remove_30_days),
                         getString(R.string.site_auto_remove_90_days)
                 };
+                int currentDays = SiteSettingsStore.getAutoRemoveDays(
+                        SiteSettingsActivity.this);
+                int checked = 0;
+                for (int i = 0; i < AUTO_REMOVE_DAYS.length; i++) {
+                    if (AUTO_REMOVE_DAYS[i] == currentDays) {
+                        checked = i;
+                        break;
+                    }
+                }
+                int[] icons = {R.drawable.ic_close, R.drawable.ic_calendar,
+                        R.drawable.ic_calendar, R.drawable.ic_calendar};
                 KsDialog.choose(SiteSettingsActivity.this,
                         getString(R.string.site_auto_remove_dialog_title), labels,
-                        new KsDialog.ChoiceAction() {
+                        icons, checked, new KsDialog.ChoiceAction() {
                             @Override
                             public void run(int index) {
                                 SiteSettingsStore.setAutoRemoveDays(
@@ -438,9 +449,21 @@ public class SiteSettingsActivity extends Activity {
                         getString(R.string.text_size_larger),
                         getString(R.string.text_size_largest)
                 };
+                int currentZoom = SiteSettingsStore.getTextZoom(
+                        SiteSettingsActivity.this, siteHost, settingsZoom());
+                int checked = 0;
+                for (int i = 0; i < values.length; i++) {
+                    if (values[i] == currentZoom) {
+                        checked = i;
+                        break;
+                    }
+                }
+                int[] icons = {R.drawable.ic_page_style, R.drawable.ic_page_style,
+                        R.drawable.ic_page_style, R.drawable.ic_page_style,
+                        R.drawable.ic_page_style, R.drawable.ic_page_style};
                 KsDialog.choose(SiteSettingsActivity.this,
                         getString(R.string.site_text_zoom), labels,
-                        new KsDialog.ChoiceAction() {
+                        icons, checked, new KsDialog.ChoiceAction() {
                             @Override
                             public void run(int index) {
                                 if (values[index] == 0) {
