@@ -2,6 +2,21 @@
 
 All notable changes to **KS Portal** are documented in this file. The newest release appears first.
 
+## 1.0.42 — 2026-12-27
+
+### Changed
+
+- **Group editor buttons** — Cancel and Create/Save now match as equal-width large octagon buttons styled like the tab card 3-dot menu actions, with a taller 56dp height, icons, and labels.
+
+### Platform
+
+- Version: **1.0.42** (versionCode 47)
+- Package: `com.ks.android.portal`
+- Language: Pure Java using the Android framework only
+- Minimum Android: 5.0 (API 21)
+- Target Android: 15 (API 35)
+- Engine: Android System WebView
+
 ## 1.0.41 — 2026-12-27
 
 ### Fixed
