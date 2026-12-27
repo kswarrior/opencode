@@ -57,7 +57,6 @@ public class DownloadsActivity extends Activity {
     private static final int MENU_SIGN_IN = 9;
     private static final int MENU_OPEN_WITH = 10;
     private static final int MENU_START_NOW = 13;
-    private static final int MENU_APP_INFO = 14;
     private static final int MENU_FILE_INFO = 15;
     private static final int MENU_COPY_URL = 16;
     private static final int MENU_REDOWNLOAD = 17;
@@ -820,45 +819,38 @@ public class DownloadsActivity extends Activity {
         boolean completed = item.status == DownloadItem.STATUS_COMPLETED;
         List<Integer> idList = new ArrayList<Integer>();
         List<KsDialog.MenuAction> actionList = new ArrayList<KsDialog.MenuAction>();
-        KsDialog.MenuAction headerAction = null;
-        if (completed) {
-            if (ApkInfoLoader.isPackageFile(item.fileName)) {
-                int infoLabel = ApkInfoLoader.isMinecraftPack(item.fileName)
-                        ? R.string.download_pack_info_action
-                        : R.string.download_app_info_action;
-                headerAction = new KsDialog.MenuAction(infoLabel,
-                        R.drawable.ic_info, true);
+        if (!completed) {
+            if (DownloadRepository.ERROR_WAITING_WIFI.equals(item.error)) {
+                idList.add(Integer.valueOf(MENU_START_NOW));
+                actionList.add(new KsDialog.MenuAction(R.string.download_start_now,
+                        R.drawable.ic_play, true));
+            } else if (item.status == DownloadItem.STATUS_PENDING
+                    || item.status == DownloadItem.STATUS_DOWNLOADING) {
+                idList.add(Integer.valueOf(MENU_PAUSE));
+                actionList.add(new KsDialog.MenuAction(R.string.download_pause,
+                        R.drawable.ic_pause, true));
+                idList.add(Integer.valueOf(MENU_CANCEL));
+                actionList.add(new KsDialog.MenuAction(R.string.download_cancel,
+                        R.drawable.ic_close, true));
+            } else if (item.status == DownloadItem.STATUS_PAUSED) {
+                idList.add(Integer.valueOf(MENU_RESUME));
+                actionList.add(new KsDialog.MenuAction(R.string.download_resume,
+                        R.drawable.ic_play, true));
+                idList.add(Integer.valueOf(MENU_CANCEL));
+                actionList.add(new KsDialog.MenuAction(R.string.download_cancel,
+                        R.drawable.ic_close, true));
+            } else if (DownloadRepository.ERROR_AUTH_REQUIRED.equals(item.error)) {
+                idList.add(Integer.valueOf(MENU_SIGN_IN));
+                actionList.add(new KsDialog.MenuAction(R.string.download_sign_in,
+                        R.drawable.ic_menu_open, true));
+                idList.add(Integer.valueOf(MENU_RETRY));
+                actionList.add(new KsDialog.MenuAction(R.string.download_retry,
+                        R.drawable.ic_menu_reload, true));
+            } else {
+                idList.add(Integer.valueOf(MENU_RETRY));
+                actionList.add(new KsDialog.MenuAction(R.string.download_retry,
+                        R.drawable.ic_menu_reload, true));
             }
-        } else if (DownloadRepository.ERROR_WAITING_WIFI.equals(item.error)) {
-            idList.add(Integer.valueOf(MENU_START_NOW));
-            actionList.add(new KsDialog.MenuAction(R.string.download_start_now,
-                    R.drawable.ic_play, true));
-        } else if (item.status == DownloadItem.STATUS_PENDING
-                || item.status == DownloadItem.STATUS_DOWNLOADING) {
-            idList.add(Integer.valueOf(MENU_PAUSE));
-            actionList.add(new KsDialog.MenuAction(R.string.download_pause,
-                    R.drawable.ic_pause, true));
-            idList.add(Integer.valueOf(MENU_CANCEL));
-            actionList.add(new KsDialog.MenuAction(R.string.download_cancel,
-                    R.drawable.ic_close, true));
-        } else if (item.status == DownloadItem.STATUS_PAUSED) {
-            idList.add(Integer.valueOf(MENU_RESUME));
-            actionList.add(new KsDialog.MenuAction(R.string.download_resume,
-                    R.drawable.ic_play, true));
-            idList.add(Integer.valueOf(MENU_CANCEL));
-            actionList.add(new KsDialog.MenuAction(R.string.download_cancel,
-                    R.drawable.ic_close, true));
-        } else if (DownloadRepository.ERROR_AUTH_REQUIRED.equals(item.error)) {
-            idList.add(Integer.valueOf(MENU_SIGN_IN));
-            actionList.add(new KsDialog.MenuAction(R.string.download_sign_in,
-                    R.drawable.ic_menu_open, true));
-            idList.add(Integer.valueOf(MENU_RETRY));
-            actionList.add(new KsDialog.MenuAction(R.string.download_retry,
-                    R.drawable.ic_menu_reload, true));
-        } else {
-            idList.add(Integer.valueOf(MENU_RETRY));
-            actionList.add(new KsDialog.MenuAction(R.string.download_retry,
-                    R.drawable.ic_menu_reload, true));
         }
         final boolean hasUrl = !TextUtils.isEmpty(item.url) && !item.url.trim().isEmpty();
         idList.add(Integer.valueOf(MENU_OPEN_WITH));
@@ -897,13 +889,7 @@ public class DownloadsActivity extends Activity {
                     public void run(int index) {
                         handleItemAction(item, ids[index]);
                     }
-                }, false, buildItemMenuHeader(item),
-                headerAction, new KsDialog.Action() {
-                    @Override
-                    public void run() {
-                        showAppInfo(item);
-                    }
-                });
+                }, false, buildItemMenuHeader(item), buildItemMenuBody(item));
     }
 
     private View buildItemMenuHeader(DownloadItem item) {
@@ -962,9 +948,6 @@ public class DownloadsActivity extends Activity {
                     toast(getString(R.string.download_start_failed));
                 }
                 break;
-            case MENU_APP_INFO:
-                showAppInfo(item);
-                break;
             case MENU_FILE_INFO:
                 showFileInfo(item);
                 break;
@@ -1002,34 +985,43 @@ public class DownloadsActivity extends Activity {
                 });
     }
 
-    private void showAppInfo(final DownloadItem item) {
+    private View buildItemMenuBody(final DownloadItem item) {
+        if (item.status != DownloadItem.STATUS_COMPLETED
+                || !ApkInfoLoader.isPackageFile(item.fileName)) {
+            return null;
+        }
         final boolean pack = ApkInfoLoader.isMinecraftPack(item.fileName);
+        final LinearLayout container = new LinearLayout(this);
+        container.setOrientation(LinearLayout.VERTICAL);
         ApkInfoLoader.Info cached = apkInfoLoader.get(item.id, item.downloadedBytes);
         if (cached != null) {
-            showAppInfoDialog(item, cached, pack);
-            return;
+            populateAppInfoBody(container, item, cached, pack);
+            return container;
         }
         apkInfoLoader.load(item, new ApkInfoLoader.Callback() {
             @Override
             public void onLoaded(long itemId, ApkInfoLoader.Info info) {
-                if (!isFinishing() && info != null) {
-                    showAppInfoDialog(item, info, pack);
-                } else if (!isFinishing()) {
-                    toast(getString(pack ? R.string.download_pack_info_failed
-                            : R.string.download_app_info_failed));
+                if (isFinishing() || isDestroyed()) {
+                    return;
                 }
+                populateAppInfoBody(container, item, info, pack);
             }
         });
+        return container;
     }
 
-    private void showAppInfoDialog(final DownloadItem item, ApkInfoLoader.Info info,
-                                  boolean pack) {
-        StringBuilder body = new StringBuilder();
+    private void populateAppInfoBody(final LinearLayout container, final DownloadItem item,
+                                     final ApkInfoLoader.Info info, final boolean pack) {
+        if (info == null) {
+            addAppInfoFailure(container, pack);
+            return;
+        }
         if (!TextUtils.isEmpty(info.label)) {
-            appendLine(body, getString(R.string.download_app_info_name, info.label));
+            addAppInfoRow(container, pack ? R.string.file_info_pack_name
+                    : R.string.file_info_app_name, info.label);
         }
         if (!TextUtils.isEmpty(info.packageName)) {
-            appendLine(body, getString(R.string.download_app_info_package, info.packageName));
+            addAppInfoRow(container, R.string.file_info_package, info.packageName);
         }
         String version = info.versionName == null ? "" : info.versionName.trim();
         if (info.versionCode > 0) {
@@ -1037,27 +1029,48 @@ public class DownloadsActivity extends Activity {
                     : version + " (" + info.versionCode + ")";
         }
         if (!TextUtils.isEmpty(version)) {
-            appendLine(body, getString(R.string.download_app_info_version, version));
+            addAppInfoRow(container, R.string.file_info_version, version);
         }
-        String digest = repository.sha256(item);
-        if (!TextUtils.isEmpty(digest)) {
-            appendLine(body, getString(R.string.download_app_info_sha256, digest));
-        }
-        if (body.length() == 0) {
-            toast(getString(pack ? R.string.download_pack_info_failed
-                    : R.string.download_app_info_failed));
-            return;
-        }
-        KsDialog.message(this, pack ? R.string.download_pack_info_action
-                        : R.string.download_app_info_action,
-                body.toString(), R.string.dialog_ok, null);
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                final String digest = repository.sha256(item);
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (isFinishing() || isDestroyed()) {
+                            return;
+                        }
+                        if (!TextUtils.isEmpty(digest)) {
+                            addAppInfoRow(container, R.string.file_info_sha256, digest);
+                        } else if (container.getChildCount() == 0) {
+                            addAppInfoFailure(container, pack);
+                        }
+                    }
+                });
+            }
+        }, "ks-app-info-sha").start();
     }
 
-    private static void appendLine(StringBuilder builder, String line) {
-        if (builder.length() > 0) {
-            builder.append('\n');
-        }
-        builder.append(line);
+    private void addAppInfoRow(LinearLayout container, int labelRes, String value) {
+        View row = LayoutInflater.from(this).inflate(
+                R.layout.item_ks_info_row, container, false);
+        TextView label = row.findViewById(R.id.ksInfoLabel);
+        TextView valueView = row.findViewById(R.id.ksInfoValue);
+        label.setText(labelRes);
+        valueView.setText(value);
+        container.addView(row);
+    }
+
+    private void addAppInfoFailure(LinearLayout container, boolean pack) {
+        TextView message = new TextView(this);
+        message.setText(pack ? R.string.download_pack_info_failed
+                : R.string.download_app_info_failed);
+        message.setTextColor(getResources().getColor(R.color.ks_muted));
+        message.setTextSize(13f);
+        int vertical = dp(8);
+        message.setPadding(0, vertical, 0, vertical);
+        container.addView(message);
     }
 
     private void copyDownloadUrl(DownloadItem item) {
