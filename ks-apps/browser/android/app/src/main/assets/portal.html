@@ -191,6 +191,81 @@ body.is-loading .shell {
     var(--dock-edge) calc(100% - var(--dock-edge))
   );
 }
+.bottom-side-add {
+  position: fixed;
+  left: 12px;
+  bottom: calc(14px + env(safe-area-inset-bottom) + 84px);
+  z-index: 16;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 62px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  animation: rise .55s .2s var(--ease) both;
+  transition: transform .18s ease;
+}
+.bottom-side-add.right { left: auto; right: 12px; }
+.bottom-side-add:hover, .bottom-side-add:focus-visible { transform: translateY(-2px); }
+.bottom-side-add:active { transform: scale(.96); }
+.bottom-side-add .tile-logo {
+  --tile-cut: 10px;
+  --tile-border: 1px;
+  width: 56px;
+  height: 56px;
+  border: 0;
+  border-radius: 0;
+  clip-path: polygon(
+    var(--tile-cut) 0,
+    100% 0,
+    100% calc(100% - var(--tile-cut)),
+    calc(100% - var(--tile-cut)) 100%,
+    0 100%,
+    0 var(--tile-cut)
+  );
+  background: rgba(255, 255, 255, .015);
+  box-shadow: none;
+}
+.bottom-side-add .tile-logo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: rgba(255, 255, 255, .12);
+  clip-path: polygon(evenodd,
+    var(--tile-cut) 0,
+    100% 0,
+    100% calc(100% - var(--tile-cut)),
+    calc(100% - var(--tile-cut)) 100%,
+    0 100%,
+    0 var(--tile-cut),
+    calc(var(--tile-cut) + var(--tile-border) * 0.4142) var(--tile-border),
+    calc(100% - var(--tile-border)) var(--tile-border),
+    calc(100% - var(--tile-border)) calc(100% - var(--tile-cut) - var(--tile-border) * 0.4142),
+    calc(100% - var(--tile-cut) - var(--tile-border) * 0.4142) calc(100% - var(--tile-border)),
+    var(--tile-border) calc(100% - var(--tile-border)),
+    var(--tile-border) calc(var(--tile-cut) + var(--tile-border) * 0.4142)
+  );
+}
+.bottom-side-add:hover .tile-logo::after,
+.bottom-side-add:focus-visible .tile-logo::after {
+  background: rgba(255, 255, 255, .26);
+}
+.bottom-side-add .tile-name {
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 650;
+}
+@media (min-width: 680px) {
+  .bottom-side-add { bottom: calc(14px + env(safe-area-inset-bottom)); }
+}
 .dock-action {
   --dock-cut: 9px;
   position: relative;
@@ -761,8 +836,8 @@ body.is-loading .shell {
 }
 .tile:hover, .tile:focus-visible { transform: translateY(-2px); }
 .tile:hover .tile-logo, .tile:focus-visible .tile-logo {
-  border-color: rgba(255, 255, 255, .26);
-  filter: brightness(1.1);
+  filter: brightness(1.08);
+  transform: translateY(-1px) scale(1.02);
 }
 .tile:active { transform: scale(.97); }
 .tile-logo {
@@ -773,10 +848,11 @@ body.is-loading .shell {
   place-items: center;
   border: 1px solid rgba(255, 255, 255, .12);
   border-radius: 0 var(--tile-leaf-radius) 0 var(--tile-leaf-radius);
-  background: var(--logo-bg, rgba(0, 0, 0, .22));
+  background-color: var(--logo-bg, rgba(0, 0, 0, .22));
+  background-image: linear-gradient(160deg, rgba(255, 255, 255, .17), rgba(255, 255, 255, .035) 42%, rgba(0, 0, 0, .14));
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08);
   overflow: hidden;
-  transition: filter .18s ease;
+  transition: filter .18s ease, transform .18s var(--ease);
 }
 .tile-logo::before {
   content: "";
@@ -805,16 +881,15 @@ body.is-loading .shell {
     0 100%,
     0 var(--tile-cut)
   );
-  background: var(--logo-bg, rgba(0, 0, 0, .22));
   box-shadow: none;
 }
 .sites .tile-logo::after {
   content: "";
   position: absolute;
   inset: 0;
-  z-index: 2;
+  z-index: 3;
   pointer-events: none;
-  background: rgba(255, 255, 255, .12);
+  background: linear-gradient(155deg, rgba(255, 255, 255, .34), rgba(255, 255, 255, .1) 42%, rgba(255, 255, 255, .05) 58%, rgba(255, 255, 255, .2));
   clip-path: polygon(evenodd,
     var(--tile-cut) 0,
     100% 0,
@@ -833,7 +908,7 @@ body.is-loading .shell {
 }
 .tile:hover .tile-logo::after,
 .tile:focus-visible .tile-logo::after {
-  background: rgba(255, 255, 255, .26);
+  background: var(--edge-line-strong);
 }
 .tile-logo .site-favicon {
   position: absolute;
@@ -844,6 +919,16 @@ body.is-loading .shell {
   object-fit: contain;
   padding: 0;
   pointer-events: none;
+}
+.tile-logo .logo-shine,
+.suggestion-icon .logo-shine {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background:
+    linear-gradient(150deg, rgba(255, 255, 255, .22) 0%, rgba(255, 255, 255, .06) 26%, rgba(255, 255, 255, 0) 48%),
+    linear-gradient(0deg, rgba(0, 0, 0, .14), rgba(0, 0, 0, 0) 36%);
 }
 .tile-logo.has-logo .fallback { display: none; }
 .fallback {
@@ -859,7 +944,8 @@ body.is-loading .shell {
   width: 28px;
   height: 28px;
   object-fit: contain;
-  opacity: .55;
+  opacity: .6;
+  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, .35));
   pointer-events: none;
 }
 .tile-add {
@@ -1125,10 +1211,15 @@ body.is-loading .shell {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  color: rgba(245, 245, 245, .86);
   font-size: 12px;
   font-weight: 600;
+  letter-spacing: .005em;
+  transition: color .18s ease;
 }
+.tile:hover .tile-name, .tile:focus-visible .tile-name { color: #ffffff; }
 body.launching .bottom-dock,
+body.launching .bottom-side-add,
 body.launching .wordmark,
 body.launching .brand,
 body.launching .mode-row,
@@ -1571,9 +1662,17 @@ body.searching .omni > .omni-back { display: grid; }
   height: 36px;
   border: 1px solid var(--popup-border-color);
   border-radius: 11px;
-  background: var(--logo-bg, rgba(255, 255, 255, .08));
+  background-color: var(--logo-bg, rgba(255, 255, 255, .08));
+  background-image: linear-gradient(160deg, rgba(255, 255, 255, .12), rgba(255, 255, 255, .02) 46%, rgba(0, 0, 0, .08));
   color: var(--muted);
   overflow: hidden;
+  transition: border-color .18s ease, filter .18s ease;
+}
+.suggestion-row:hover .suggestion-icon,
+.suggestion-row:focus-visible .suggestion-icon,
+.suggestion-row.highlighted .suggestion-icon {
+  border-color: rgba(255, 255, 255, .24);
+  filter: brightness(1.08);
 }
 .suggestion-icon::before {
   content: "";
@@ -1645,6 +1744,7 @@ body.searching .omni > .omni-back { display: grid; }
   text-align: center;
 }
 body.searching .bottom-dock,
+body.searching .bottom-side-add,
 body.searching .wordmark,
 body.searching .brand,
 body.searching .mode-row,
@@ -1863,6 +1963,14 @@ body.launching .search-panel {
       <span class="dock-label">Customize</span>
     </button>
   </nav>
+  <button class="bottom-side-add left" id="btnAddTopSite" type="button" aria-label="Add top site" title="Add top site">
+    <span class="tile-logo"><span class="add-plus" aria-hidden="true">+</span></span>
+    <span class="tile-name">Top site</span>
+  </button>
+  <button class="bottom-side-add right" id="btnAddBookmark" type="button" aria-label="Add bookmark" title="Add bookmark">
+    <span class="tile-logo"><span class="add-plus" aria-hidden="true">+</span></span>
+    <span class="tile-name">Bookmark</span>
+  </button>
 </main>
 
 <div class="modal-scrim" id="bookmarkModal" aria-hidden="true">
@@ -2037,6 +2145,7 @@ body.launching .search-panel {
       settings: 'Settings', history: 'History', go: 'Go',
       searchOptions: 'Search options', aiMode: 'AI Mode',
       incognito: 'Incognito', addTile: 'Add bookmark', topSitesAria: 'Top sites',
+      topSite: 'Top site', bookmark: 'Bookmark', addTopSite: 'Add top site',
       bookmarksAria: 'Bookmarks', recentAria: 'Recent sites',
       optionsFor: 'Options for ', open: 'Open', editTopSites: 'Edit top sites',
       addToBookmarks: 'Add to bookmarks', removeFromBookmarks: 'Remove from bookmarks',
@@ -2066,6 +2175,7 @@ body.launching .search-panel {
       settings: 'Ajustes', history: 'Historial', go: 'Ir',
       searchOptions: 'Opciones de búsqueda', aiMode: 'Modo IA',
       incognito: 'Incógnito', addTile: 'Añadir marcador', topSitesAria: 'Sitios principales',
+      topSite: 'Sitio principal', bookmark: 'Marcador', addTopSite: 'Añadir sitio principal',
       bookmarksAria: 'Marcadores', recentAria: 'Sitios recientes',
       optionsFor: 'Opciones de ', loading: 'Cargando',
       searchSuggestions: 'Sugerencias de búsqueda', searchFeatures: 'Funciones de búsqueda',
@@ -2087,6 +2197,7 @@ body.launching .search-panel {
       settings: 'Paramètres', history: 'Historique', go: 'Aller',
       searchOptions: 'Options de recherche', aiMode: 'Mode IA',
       incognito: 'Navigation privée', addTile: 'Ajouter un favori', topSitesAria: 'Sites principaux',
+      topSite: 'Site principal', bookmark: 'Favori', addTopSite: 'Ajouter un site principal',
       bookmarksAria: 'Favoris', recentAria: 'Sites récents',
       optionsFor: 'Options pour ', loading: 'Chargement',
       searchSuggestions: 'Suggestions de recherche', searchFeatures: 'Fonctions de recherche',
@@ -2108,6 +2219,7 @@ body.launching .search-panel {
       settings: 'Einstellungen', history: 'Verlauf', go: 'Los',
       searchOptions: 'Suchoptionen', aiMode: 'KI-Modus',
       incognito: 'Inkognito', addTile: 'Lesezeichen hinzufügen', topSitesAria: 'Top-Seiten',
+      topSite: 'Top-Seite', bookmark: 'Lesezeichen', addTopSite: 'Top-Seite hinzufügen',
       bookmarksAria: 'Lesezeichen', recentAria: 'Letzte Seiten',
       optionsFor: 'Optionen für ', loading: 'Laden',
       searchSuggestions: 'Suchvorschläge', searchFeatures: 'Suchfunktionen',
@@ -2129,6 +2241,7 @@ body.launching .search-panel {
       settings: 'Definições', history: 'Histórico', go: 'Ir',
       searchOptions: 'Opções de pesquisa', aiMode: 'Modo IA',
       incognito: 'Privado', addTile: 'Adicionar favorito', topSitesAria: 'Sites principais',
+      topSite: 'Site principal', bookmark: 'Favorito', addTopSite: 'Adicionar site principal',
       bookmarksAria: 'Favoritos', recentAria: 'Sites recentes',
       optionsFor: 'Opções de ', loading: 'Carregando',
       searchSuggestions: 'Sugestões de pesquisa', searchFeatures: 'Funcionalidades de pesquisa',
@@ -2150,6 +2263,7 @@ body.launching .search-panel {
       settings: 'सेटिंग्स', history: 'इतिहास', go: 'जाएं',
       searchOptions: 'खोज विकल्प', aiMode: 'AI मोड',
       incognito: 'गुप्त', addTile: 'बुकमार्क जोड़ें', topSitesAria: 'मुख्य साइटें',
+      topSite: 'मुख्य साइट', bookmark: 'बुकमार्क', addTopSite: 'मुख्य साइट जोड़ें',
       bookmarksAria: 'बुकमार्क', recentAria: 'हाल की साइटें',
       optionsFor: 'विकल्प: ', loading: 'लोड हो रहा है',
       searchSuggestions: 'खोज सुझाव', searchFeatures: 'खोज सुविधाएं',
@@ -3107,6 +3221,9 @@ body.launching .search-panel {
     defaultIcon.draggable = false;
     fallback.appendChild(defaultIcon);
     logo.appendChild(fallback);
+    var shine = document.createElement('span');
+    shine.className = 'logo-shine';
+    logo.appendChild(shine);
     var src = faviconUrl(url);
     if (!src) return;
     var brand = brandColorFor(url);

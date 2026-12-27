@@ -602,7 +602,8 @@ final class KsDialog {
             positive.setText(positiveRes);
         }
         if (danger) {
-            positive.setBackgroundResource(R.drawable.bg_danger_button);
+            InnerPageStyler.setBackgroundResource(activity, positive,
+                    R.drawable.bg_danger_button);
             positive.setTextColor(activity.getResources().getColor(R.color.ks_on_danger));
         }
         return new Sheet(dialog, titleView, messageView, scroll, body, negative, positive);

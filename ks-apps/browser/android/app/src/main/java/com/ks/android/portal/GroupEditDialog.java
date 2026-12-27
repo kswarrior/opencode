@@ -112,7 +112,8 @@ final class GroupEditDialog {
                     int gap = dp(activity, 3);
                     params.setMargins(gap, gap, gap, gap);
                     icon.setLayoutParams(params);
-                    icon.setBackgroundResource(R.drawable.bg_choice_chip);
+                    InnerPageStyler.setBackgroundResource(activity, icon,
+                            R.drawable.bg_choice_chip);
                     icon.setImageResource(GroupStyle.iconRes(key));
                     icon.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
                     int padding = dp(activity, 11);

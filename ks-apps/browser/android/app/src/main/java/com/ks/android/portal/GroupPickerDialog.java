@@ -114,7 +114,8 @@ final class GroupPickerDialog {
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(dp(activity, 8), 0, dp(activity, 8), 0);
-        row.setBackgroundResource(R.drawable.bg_group_picker_row);
+        InnerPageStyler.setBackgroundResource(activity, row,
+                R.drawable.bg_group_picker_row);
         row.setSelected(selected);
         row.setLayoutParams(new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(activity, 54)));
@@ -167,7 +168,8 @@ final class GroupPickerDialog {
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(dp(activity, 8), 0, dp(activity, 8), 0);
-        row.setBackgroundResource(R.drawable.bg_menu_item);
+        InnerPageStyler.setBackgroundResource(activity, row,
+                R.drawable.bg_menu_item);
         row.setLayoutParams(new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(activity, 54)));
         row.setOnClickListener(click);
