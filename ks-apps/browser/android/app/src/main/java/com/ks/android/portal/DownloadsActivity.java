@@ -1635,9 +1635,17 @@ public class DownloadsActivity extends Activity {
                             : R.drawable.bg_settings_row_accent);
             bindDownloadIcon(holder, item);
             holder.name.setText(item.fileName);
-            holder.status.setText(statusLine(item));
-            holder.status.setTextColor(item.status == DownloadItem.STATUS_FAILED
-                    ? getResources().getColor(R.color.ks_text) : getResources().getColor(R.color.ks_muted));
+            String statusText = statusLine(item);
+            if (TextUtils.isEmpty(statusText)) {
+                holder.status.setText("");
+                holder.status.setVisibility(View.GONE);
+            } else {
+                holder.status.setText(statusText);
+                holder.status.setVisibility(View.VISIBLE);
+                holder.status.setTextColor(item.status == DownloadItem.STATUS_FAILED
+                        ? getResources().getColor(R.color.ks_text)
+                        : getResources().getColor(R.color.ks_muted));
+            }
             if (item.status == DownloadItem.STATUS_COMPLETED) {
                 holder.sizeTag.setText(formatBytes(item.downloadedBytes));
                 holder.sizeTag.setVisibility(View.VISIBLE);
