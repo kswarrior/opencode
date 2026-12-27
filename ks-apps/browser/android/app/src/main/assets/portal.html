@@ -3415,6 +3415,18 @@ html.is-paused *::after {
     window.setTimeout(cleanup, duration + 60);
   }
 
+  function hasSearchQuery() {
+    return String(input.value || '').trim().length > 0;
+  }
+
+  function syncSearchState() {
+    var active = searchOpen && hasSearchQuery();
+    document.body.classList.toggle('searching', active);
+    searchPanel.setAttribute('aria-hidden', active ? 'false' : 'true');
+    input.setAttribute('aria-expanded', active ? 'true' : 'false');
+    if (active) syncSearchPanelLayout();
+  }
+
   function openSearchMode() {
     if (searchOpen) return;
     closeRecentMenu();
@@ -3425,10 +3437,7 @@ html.is-paused *::after {
     cancelSearchMotion();
     searchOpen = true;
     form.style.zIndex = '';
-    document.body.classList.add('searching');
-    syncSearchPanelLayout();
-    searchPanel.setAttribute('aria-hidden', 'false');
-    input.setAttribute('aria-expanded', 'true');
+    syncSearchState();
     syncSearchFeatures();
     var token = ++searchAnimToken;
     if (animate) {
@@ -4863,7 +4872,9 @@ html.is-paused *::after {
   });
 
   input.addEventListener('input', function () {
-    if (searchOpen) scheduleSearchSuggestions();
+    if (!searchOpen) return;
+    syncSearchState();
+    scheduleSearchSuggestions();
   });
 
   searchList.addEventListener('click', function (event) {
