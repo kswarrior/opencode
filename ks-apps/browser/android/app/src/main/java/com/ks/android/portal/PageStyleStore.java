@@ -29,7 +29,7 @@ final class PageStyleStore {
     static final int DEFAULT_LOGO_SCALE = 100;
     static final int MIN_RADIUS = 0;
     static final int MAX_RADIUS = 32;
-    static final int DEFAULT_RADIUS = 15;
+    static final int DEFAULT_RADIUS = 7;
     static final int MIN_TILE_SIZE = 80;
     static final int MAX_TILE_SIZE = 140;
     static final int DEFAULT_TILE_SIZE = 100;

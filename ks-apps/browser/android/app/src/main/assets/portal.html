@@ -18,8 +18,8 @@
   --edge-line: linear-gradient(180deg, #ff1f1f 0%, #b40000 48%, #3d0000 100%);
   --edge-line-strong: linear-gradient(180deg, #ff3b3b 0%, #c80000 48%, #520000 100%);
   --ease: cubic-bezier(.2, .8, .2, 1);
-  --page-radius: 15px;
-  --tile-leaf-radius: calc(var(--page-radius, 15px) * 1.1);
+  --page-radius: 7px;
+  --tile-leaf-radius: calc(var(--page-radius, 7px) * 1.1);
   --page-tile-size: 1;
   --page-logo-scale: 1;
   --page-header-scale: 1;
@@ -653,7 +653,7 @@ body.is-loading .shell {
   min-height: 52px;
   padding: 4px 4px 4px 14px;
   border: 1px solid var(--page-border-color);
-  border-radius: calc(var(--page-radius, 15px) * .67);
+  border-radius: calc(var(--page-radius, 7px) * .67);
   background: var(--page-glass-bg);
   box-shadow: 0 10px 24px rgba(0, 0, 0, .24), var(--page-ring);
   -webkit-backdrop-filter: blur(var(--page-soft-blur, 7px));
@@ -1094,7 +1094,7 @@ body.is-loading .shell {
   flex: 0 0 auto;
   width: 56px;
   height: 56px;
-  border-radius: calc(var(--page-radius, 15px) * .87);
+  border-radius: calc(var(--page-radius, 7px) * .87);
 }
 .item-sheet-meta {
   min-width: 0;
@@ -3691,7 +3691,7 @@ html.performance-lite .tile { scroll-snap-align: none; }
     var orbs = info.orbs !== false;
     var beam = info.beam !== false;
     var halo = info.halo !== false;
-    var radius = typeof info.radius === 'number' ? info.radius : 15;
+    var radius = typeof info.radius === 'number' ? info.radius : 7;
     var tileSize = typeof info.tileSize === 'number' ? info.tileSize : 100;
     var logoScale = typeof info.logoScale === 'number' ? info.logoScale : 100;
     var glass = typeof info.glass === 'number' ? info.glass : 50;
