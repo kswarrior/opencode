@@ -52,7 +52,6 @@ import android.view.LayoutInflater;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.Window;
 import android.view.WindowManager;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
@@ -5784,22 +5783,12 @@ public class MainActivity extends Activity {
         ((TextView) header.findViewById(R.id.siteMenuTitle)).setText(siteTitle);
         ((TextView) header.findViewById(R.id.siteMenuHost)).setText(host);
         ((TextView) header.findViewById(R.id.siteMenuUrl)).setText(siteUrl);
-        TextView security = header.findViewById(R.id.siteMenuSecurity);
-        security.setText(siteSecurityLabel(siteUrl));
-        security.setTextColor(getResources().getColor(siteSecurityColor(siteUrl)));
-        TextView siteBlocked = header.findViewById(R.id.siteMenuAdBlockCount);
-        int blockedCount = AdBlocker.siteBlocked(host);
-        if (blockedCount > 0) {
-            siteBlocked.setText(getString(R.string.adblocker_site_blocked, blockedCount));
-            siteBlocked.setVisibility(View.VISIBLE);
-        } else {
-            siteBlocked.setVisibility(View.GONE);
-        }
 
-        final int[] ids = {1, 2, 3, 4, 5};
+        int blockedCount = AdBlocker.siteBlocked(host);
+        View body = buildSiteMenuBody(siteUrl, host, blockedCount);
+
+        final int[] ids = {1, 2, 3, 4};
         KsDialog.MenuAction[] actions = new KsDialog.MenuAction[]{
-                new KsDialog.MenuAction(R.string.site_menu_information,
-                        R.drawable.ic_info, true),
                 new KsDialog.MenuAction(R.string.site_settings,
                         R.drawable.ic_settings, true),
                 new KsDialog.MenuAction(R.string.adblocking,
@@ -5818,21 +5807,18 @@ public class MainActivity extends Activity {
             public void run(int index) {
                 switch (ids[index]) {
                     case 1:
-                        showSiteInfoDialog(siteUrl, siteTitle);
-                        break;
-                    case 2:
                         Intent intent = new Intent(MainActivity.this,
                                 SiteSettingsActivity.class);
                         intent.putExtra(SiteSettingsActivity.EXTRA_SITE_URL, siteUrl);
                         intent.putExtra(SiteSettingsActivity.EXTRA_SITE_TITLE, siteTitle);
                         startActivityForResult(intent, REQUEST_SITE_SETTINGS);
                         break;
-                    case 3:
+                    case 2:
                         SiteSettingsStore.setBoolean(MainActivity.this, host,
                                 SiteSettingsStore.KEY_ADBLOCK, !adBlockEnabled);
                         reloadActiveTabWithSiteSettings();
                         break;
-                    case 4:
+                    case 3:
                         ScreenSizeDialog.show(MainActivity.this, siteUrl,
                                 new ScreenSizeDialog.Listener() {
                                     @Override
@@ -5841,55 +5827,43 @@ public class MainActivity extends Activity {
                                     }
                                 });
                         break;
-                    case 5:
+                    case 4:
                         CookieDialog.show(MainActivity.this, siteUrl);
                         break;
                     default:
                         break;
                 }
             }
-        }, false, header, null);
+        }, false, header, body);
     }
 
-    private void showSiteInfoDialog(String url, String title) {
-        final Dialog dialog = new Dialog(this);
-        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
-        dialog.setContentView(R.layout.dialog_site_info);
-        dialog.setCanceledOnTouchOutside(true);
-
-        String host = hostOf(url);
-        if (TextUtils.isEmpty(title)) {
-            title = host;
-        }
-        ((TextView) dialog.findViewById(R.id.siteInfoWebsite)).setText(title);
-        ((TextView) dialog.findViewById(R.id.siteInfoAddress)).setText(url);
-        ((TextView) dialog.findViewById(R.id.siteInfoHost)).setText(host);
-        TextView security = dialog.findViewById(R.id.siteInfoSecurity);
-        security.setText(siteSecurityLabel(url));
-        security.setTextColor(getResources().getColor(siteSecurityColor(url)));
-        ((TextView) dialog.findViewById(R.id.siteInfoScreenSize))
-                .setText(SiteSettingsStore.screenSizeLabel(this, host));
-        ((TextView) dialog.findViewById(R.id.siteInfoCookies))
-                .setText(SiteCookies.summary(this, url));
-        int blockedCount = AdBlocker.siteBlocked(host);
-        ((TextView) dialog.findViewById(R.id.siteInfoBlocked))
-                .setText(blockedCount > 0
+    private View buildSiteMenuBody(String siteUrl, String host, int blockedCount) {
+        LinearLayout container = new LinearLayout(this);
+        container.setOrientation(LinearLayout.VERTICAL);
+        addSiteInfoRow(container, R.string.site_info_security,
+                siteSecurityLabel(siteUrl), siteSecurityColor(siteUrl));
+        addSiteInfoRow(container, R.string.site_info_screen_size,
+                SiteSettingsStore.screenSizeLabel(this, host), 0);
+        addSiteInfoRow(container, R.string.site_info_blocked,
+                blockedCount > 0
                         ? getString(R.string.adblocker_site_blocked, blockedCount)
-                        : getString(R.string.site_info_blocked_none));
-        dialog.findViewById(R.id.siteInfoClose).setOnClickListener(
-                new View.OnClickListener() {
-                    @Override
-                    public void onClick(View view) {
-                        dialog.dismiss();
-                    }
-                });
-
-        dialog.show();
-        applyBottomSheetWindow(dialog);
+                        : getString(R.string.site_info_blocked_none), 0);
+        addSiteInfoRow(container, R.string.site_info_cookies,
+                SiteCookies.summary(this, siteUrl), 0);
+        return container;
     }
 
-    private void applyBottomSheetWindow(Dialog dialog) {
-        DialogStyle.apply(this, dialog);
+    private void addSiteInfoRow(LinearLayout container, int labelRes,
+                                String value, int colorRes) {
+        View row = getLayoutInflater().inflate(R.layout.item_ks_info_row,
+                container, false);
+        ((TextView) row.findViewById(R.id.ksInfoLabel)).setText(labelRes);
+        TextView valueView = row.findViewById(R.id.ksInfoValue);
+        valueView.setText(value);
+        if (colorRes != 0) {
+            valueView.setTextColor(getResources().getColor(colorRes));
+        }
+        container.addView(row);
     }
 
     private String siteSecurityLabel(String url) {

@@ -405,13 +405,8 @@ example.com##.ad-banner</string>
     <string name="site_auto_remove_90_days">After 90 days</string>
     <string name="site_auto_remove_dialog_title">Remove permissions after</string>
     <string name="site_permission_unsupported">Not supported by Android WebView</string>
-    <string name="site_menu_information">Site information</string>
     <string name="site_menu_screen_size">Screen size</string>
     <string name="site_menu_cookies">Cookies</string>
-    <string name="site_info_title">Website information</string>
-    <string name="site_info_website">Website</string>
-    <string name="site_info_address">Address</string>
-    <string name="site_info_host">Host</string>
     <string name="site_info_security">Security</string>
     <string name="site_info_screen_size">Screen size</string>
     <string name="site_info_cookies">Cookies</string>

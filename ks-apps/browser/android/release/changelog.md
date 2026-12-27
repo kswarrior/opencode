@@ -2,6 +2,21 @@
 
 All notable changes to **KS Portal** are documented in this file. The newest release appears first.
 
+## 1.0.26 — 2026-12-27
+
+### Changed
+
+- **Toolbar site menu** — removed the separate Site information button and dialog; security, screen size, blocked count, and cookies now appear inline in the menu using the same info-row style as the Download page 3-dot menu.
+
+### Platform
+
+- Version: **1.0.26** (versionCode 31)
+- Package: `com.ks.android.portal`
+- Language: Pure Java using the Android framework only
+- Minimum Android: 5.0 (API 21)
+- Target Android: 15 (API 35)
+- Engine: Android System WebView
+
 ## 1.0.25 — 2026-12-27
 
 ### Changed
