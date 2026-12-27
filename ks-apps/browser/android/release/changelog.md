@@ -2,6 +2,22 @@
 
 All notable changes to **KS Portal** are documented in this file. The newest release appears first.
 
+## 1.0.27 — 2026-12-27
+
+### Changed
+
+- **Toolbar 3-dot menu** — removed the site icon, page title, and URL header so the menu opens directly on the action buttons.
+- **Forward button** — now uses a mirrored SVG arrow matching the Back button instead of the `>` chevron.
+
+### Platform
+
+- Version: **1.0.27** (versionCode 32)
+- Package: `com.ks.android.portal`
+- Language: Pure Java using the Android framework only
+- Minimum Android: 5.0 (API 21)
+- Target Android: 15 (API 35)
+- Engine: Android System WebView
+
 ## 1.0.26 — 2026-12-27
 
 ### Changed

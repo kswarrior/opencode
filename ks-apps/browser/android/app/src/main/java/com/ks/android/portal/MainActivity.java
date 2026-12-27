@@ -5621,7 +5621,7 @@ public class MainActivity extends Activity {
                 R.drawable.ic_home, true).iconOnly().connected());
         idList.add(Integer.valueOf(14));
         actionList.add(new KsDialog.MenuAction(R.string.forward,
-                R.drawable.ic_chevron_right, canGoForward).iconOnly().connected());
+                R.drawable.ic_arrow_forward, canGoForward).iconOnly().connected());
         idList.add(Integer.valueOf(11));
         actionList.add(new KsDialog.MenuAction(R.string.settings_title,
                 R.drawable.ic_settings, true).iconOnly());
@@ -5663,33 +5663,6 @@ public class MainActivity extends Activity {
         }
         KsDialog.MenuAction[] actions = actionList.toArray(
                 new KsDialog.MenuAction[actionList.size()]);
-
-        View header = getLayoutInflater().inflate(R.layout.item_menu_header, null, false);
-        OctagonIconView headerIcon = header.findViewById(R.id.menuHeaderIcon);
-        android.graphics.drawable.Drawable logo = siteLogo == null ? null
-                : siteLogo.getDrawable();
-        if (logo != null) {
-            headerIcon.setArtwork(true);
-            headerIcon.setImageDrawable(logo);
-        } else {
-            headerIcon.setArtwork(false);
-            headerIcon.setImageResource(R.drawable.ic_globe);
-        }
-        TextView headerTitle = header.findViewById(R.id.menuHeaderTitle);
-        TextView headerSubtitle = header.findViewById(R.id.menuHeaderSubtitle);
-        String pageTitle = webView == null ? null : webView.getTitle();
-        if (TextUtils.isEmpty(pageTitle)) {
-            pageTitle = home || TextUtils.isEmpty(menuUrl)
-                    ? getString(R.string.app_name) : hostOf(menuUrl);
-        }
-        if (TextUtils.isEmpty(pageTitle)) {
-            pageTitle = getString(R.string.app_name);
-        }
-        headerTitle.setText(pageTitle);
-        if (!home && !TextUtils.isEmpty(menuUrl)) {
-            headerSubtitle.setText(menuUrl);
-            headerSubtitle.setVisibility(View.VISIBLE);
-        }
 
         KsDialog.menu(this, 0, ids, actions, new KsDialog.ChoiceAction() {
             @Override
@@ -5750,7 +5723,7 @@ public class MainActivity extends Activity {
                         break;
                 }
             }
-        }, false, header, null, true);
+        }, false, null, null, true);
     }
 
     private void showSiteMenu(View anchor) {
