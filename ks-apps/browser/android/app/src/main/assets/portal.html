@@ -928,6 +928,204 @@ body.is-loading .shell {
   color: #ffffff;
   box-shadow: 0 0 18px rgba(255, 255, 255, .12);
 }
+.voice-card {
+  --voice-cut: 12px;
+  --voice-border: 2px;
+  --voice-level: .25;
+  position: fixed;
+  top: calc(14px + env(safe-area-inset-top));
+  left: 50%;
+  z-index: 18;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: min(270px, calc(100vw - 36px));
+  min-height: 48px;
+  padding: 8px 10px 8px 12px;
+  border: 0;
+  border-radius: 0;
+  clip-path: polygon(
+    var(--voice-cut) 0,
+    calc(100% - var(--voice-cut)) 0,
+    100% var(--voice-cut),
+    100% calc(100% - var(--voice-cut)),
+    calc(100% - var(--voice-cut)) 100%,
+    var(--voice-cut) 100%,
+    0 calc(100% - var(--voice-cut)),
+    0 var(--voice-cut)
+  );
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .1), transparent 52%),
+    var(--page-glass-bg);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, .42), var(--page-ring), inset 0 -1px 0 rgba(0, 0, 0, .28);
+  color: var(--text);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  overflow: hidden;
+  isolation: isolate;
+  -webkit-backdrop-filter: blur(var(--page-soft-blur, 7px));
+  backdrop-filter: blur(var(--page-soft-blur, 7px));
+  transform: translate(-50%, -14px) scale(.94);
+  transition: opacity .2s ease, transform .24s var(--ease), visibility .24s;
+}
+.voice-card.open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translate(-50%, 0) scale(1);
+}
+.voice-card::before,
+.voice-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: var(--edge-line);
+  pointer-events: none;
+}
+.voice-card::before {
+  clip-path: polygon(
+    var(--voice-cut) 0,
+    0 var(--voice-cut),
+    0 calc(100% - var(--voice-cut)),
+    var(--voice-cut) 100%,
+    calc(var(--voice-cut) + var(--voice-border) * 1.4142) 100%,
+    var(--voice-border) calc(100% - var(--voice-cut) - var(--voice-border) * 0.4142),
+    var(--voice-border) calc(var(--voice-cut) + var(--voice-border) * 0.4142),
+    calc(var(--voice-cut) + var(--voice-border) * 1.4142) 0
+  );
+}
+.voice-card::after {
+  clip-path: polygon(
+    calc(100% - var(--voice-cut)) 0,
+    calc(100% - var(--voice-cut) - var(--voice-border) * 1.4142) 0,
+    calc(100% - var(--voice-border)) calc(var(--voice-cut) + var(--voice-border) * 0.4142),
+    calc(100% - var(--voice-border)) calc(100% - var(--voice-cut) - var(--voice-border) * 0.4142),
+    calc(100% - var(--voice-cut) - var(--voice-border) * 1.4142) 100%,
+    calc(100% - var(--voice-cut)) 100%,
+    100% calc(100% - var(--voice-cut)),
+    100% var(--voice-cut)
+  );
+}
+.voice-card.speaking::before,
+.voice-card.speaking::after {
+  background: var(--edge-line-strong);
+}
+.voice-card > * {
+  position: relative;
+  z-index: 1;
+}
+.voice-mic {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--page-border-color);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, .07);
+  color: var(--muted);
+  transition: background .2s ease, border-color .2s ease, color .2s ease, box-shadow .2s ease;
+}
+.voice-mic svg { display: block; width: 16px; height: 16px; }
+.voice-card.listening .voice-mic,
+.voice-card.speaking .voice-mic {
+  border-color: rgba(255, 255, 255, .2);
+  background: rgba(255, 255, 255, .15);
+  color: #ffffff;
+  box-shadow: 0 0 16px rgba(255, 255, 255, .12);
+}
+.voice-card.speaking .voice-mic {
+  box-shadow: 0 0 18px rgba(255, 70, 70, .3);
+}
+.voice-card.error .voice-mic {
+  border-color: rgba(255, 128, 128, .4);
+  background: rgba(255, 80, 80, .14);
+  color: #ffb4b4;
+}
+.voice-wave {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  height: calc(10px + var(--voice-level, .25) * 20px);
+  transition: height .09s linear;
+}
+.voice-bar {
+  display: block;
+  flex: 0 0 auto;
+  width: 3px;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ffb0b0, #ff4a4a 55%, #b80000);
+  box-shadow: 0 0 6px rgba(255, 70, 70, .35);
+  opacity: .55;
+  transform: scaleY(.5);
+  transform-origin: center;
+  animation: voiceBounce .9s ease-in-out infinite;
+  animation-delay: calc(var(--i, 0) * -.11s);
+  transition: opacity .2s ease;
+}
+.voice-bar:nth-child(1),
+.voice-bar:nth-child(7) { height: 42%; }
+.voice-bar:nth-child(2),
+.voice-bar:nth-child(6) { height: 68%; }
+.voice-bar:nth-child(3),
+.voice-bar:nth-child(5) { height: 88%; }
+.voice-bar:nth-child(4) { height: 100%; }
+.voice-card.listening .voice-bar,
+.voice-card.speaking .voice-bar { opacity: 1; }
+.voice-card.speaking .voice-bar { animation-duration: .58s; }
+.voice-card.processing .voice-bar {
+  opacity: .35;
+  animation-duration: 1.8s;
+}
+.voice-card.error .voice-bar {
+  background: #6b6b6b;
+  box-shadow: none;
+  opacity: .35;
+  animation: none;
+}
+@keyframes voiceBounce {
+  0%, 100% { transform: scaleY(.32); }
+  50% { transform: scaleY(1); }
+}
+.voice-close {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--page-border-color);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, .06);
+  color: var(--muted);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background .18s ease, color .18s ease, transform .12s ease;
+}
+.voice-close svg { display: block; width: 14px; height: 14px; }
+.voice-close:hover,
+.voice-close:focus-visible {
+  background: rgba(255, 255, 255, .13);
+  color: var(--text);
+}
+.voice-close:active { transform: scale(.92); }
+.voice-state {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
 .section-label {
   display: flex;
   align-items: center;
@@ -2038,7 +2236,8 @@ html.performance-lite .recent-row,
 html.performance-lite .suggestion-row,
 html.performance-lite .recent-menu,
 html.performance-lite .modal-scrim,
-html.performance-lite .modal-card {
+html.performance-lite .modal-card,
+html.performance-lite .voice-card {
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
 }
@@ -2093,6 +2292,11 @@ html.performance-lite .recent-menu-btn,
 html.performance-lite .recent-menu button,
 html.performance-lite .recent-main,
 html.performance-lite .item-sheet-action,
+html.performance-lite .voice-card,
+html.performance-lite .voice-mic,
+html.performance-lite .voice-bar,
+html.performance-lite .voice-wave,
+html.performance-lite .voice-close,
 html.performance-lite .qr-close,
 html.performance-lite .qr-torch,
 html.performance-lite .qr-status::before,
@@ -2123,6 +2327,13 @@ html.is-paused *::after {
 @media (prefers-contrast: more) {
   body, .tile-name, .section-label, .wordmark {
     color: #ffffff !important;
+  }
+  .voice-card {
+    border: 1px solid rgba(255, 255, 255, .82);
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, .9) !important;
+  }
+  .voice-card::before, .voice-card::after {
+    background-image: linear-gradient(180deg, #ffffff, #ffffff) !important;
   }
   .omni, .bottom-dock, .tile, .recent-button {
     border-color: rgba(255, 255, 255, .82) !important;
@@ -2304,6 +2515,32 @@ html.is-paused *::after {
     </button>
   </nav>
 </main>
+
+<div class="voice-card" id="voiceCard" role="group" aria-label="Voice search" aria-hidden="true">
+  <span class="voice-mic" aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="9" y="3" width="6" height="11" rx="3"/>
+      <path d="M5.5 11a6.5 6.5 0 0 0 13 0"/>
+      <path d="M12 17.5V21"/>
+    </svg>
+  </span>
+  <span class="voice-wave" aria-hidden="true">
+    <span class="voice-bar" style="--i:0"></span>
+    <span class="voice-bar" style="--i:1"></span>
+    <span class="voice-bar" style="--i:2"></span>
+    <span class="voice-bar" style="--i:3"></span>
+    <span class="voice-bar" style="--i:4"></span>
+    <span class="voice-bar" style="--i:5"></span>
+    <span class="voice-bar" style="--i:6"></span>
+  </span>
+  <button class="voice-close" id="voiceClose" type="button" aria-label="Cancel voice search">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true">
+      <path d="M6 6l12 12"/>
+      <path d="M18 6L6 18"/>
+    </svg>
+  </button>
+  <span class="voice-state" id="voiceState" role="status" aria-live="polite"></span>
+</div>
 
 <div class="modal-scrim" id="bookmarkModal" aria-hidden="true">
   <form class="modal-card" id="bookmarkForm" role="dialog" aria-modal="true" aria-labelledby="bookmarkTitle">
