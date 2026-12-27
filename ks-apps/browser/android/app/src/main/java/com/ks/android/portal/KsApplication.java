@@ -8,6 +8,7 @@ public class KsApplication extends Application {
         super.onCreate();
         CrashLogger.install(this);
         InnerPageStyler.install(this);
+        TabPreviewStore.init(this);
         StorageManager.get(this).initialize();
     }
 }
