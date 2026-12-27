@@ -938,7 +938,23 @@ final class KsDialog {
         sheet.scroll.setVisibility(View.VISIBLE);
     }
 
+    private static void syncScrollVisibility(Sheet sheet) {
+        if (sheet.scroll == null) {
+            return;
+        }
+        boolean hasBody = sheet.body != null && sheet.body.getChildCount() > 0;
+        boolean hasUpper = sheet.upperActionBar != null
+                && sheet.upperActionBar.getChildCount() > 0
+                && sheet.upperActionBar.getVisibility() == View.VISIBLE;
+        boolean hasActions = sheet.actionBar != null
+                && sheet.actionBar.getChildCount() > 0
+                && sheet.actionBar.getVisibility() == View.VISIBLE;
+        sheet.scroll.setVisibility(hasBody || hasUpper || hasActions
+                ? View.VISIBLE : View.GONE);
+    }
+
     private static void present(final Sheet sheet, boolean focusInput) {
+        syncScrollVisibility(sheet);
         sheet.dialog.show();
         DialogStyle.apply(sheet.dialog.getContext(), sheet.dialog);
 

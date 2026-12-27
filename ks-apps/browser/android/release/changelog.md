@@ -2,6 +2,24 @@
 
 All notable changes to **KS Portal** are documented in this file. The newest release appears first.
 
+## 1.0.2 — 2026-12-27
+
+### Fixed
+
+- **Menus showing nothing** — the shared dialog scroll container now becomes visible whenever a dialog has action buttons, menu grids, or body content, so sort/filter, history, tools, settings, and other action menus always render.
+- **Download item menu actions** — restored Open with, Open, Redownload, Info, Rename, Share, Copy URL, and Delete, plus status-specific Pause, Cancel, Resume, Retry, Sign in, and Start now actions.
+- **Download menu layout** — primary actions keep the labeled elongated-octagon style, while secondary actions use the compact icon row with accessible descriptions.
+- **Completed APK header** — App Info and Pack Info actions remain available from the download item header for completed package files.
+
+### Platform
+
+- Version: **1.0.2** (versionCode 7)
+- Package: `com.ks.android.portal`
+- Language: Pure Java using the Android framework only
+- Minimum Android: 5.0 (API 21)
+- Target Android: 15 (API 35)
+- Engine: Android System WebView
+
 ## 1.0.1 — 2026-12-27
 
 ### Added
