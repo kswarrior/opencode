@@ -139,6 +139,8 @@ body.is-loading .shell {
   }
 }
 .bottom-dock {
+  --dock-slant: 18px;
+  --dock-edge: 1px;
   position: fixed;
   left: 0;
   right: 0;
@@ -147,16 +149,42 @@ body.is-loading .shell {
   display: flex;
   align-items: stretch;
   gap: 8px;
-  width: min(calc(100% - 32px), 342px);
+  width: min(calc(100% - 16px), 378px);
   margin: 0 auto;
-  padding: 8px;
-  border: 1px solid rgba(255, 255, 255, .14);
-  border-radius: 22px;
-  background: linear-gradient(160deg, rgba(34, 34, 34, .94), rgba(14, 14, 14, .96));
-  box-shadow: 0 20px 48px rgba(0, 0, 0, .58), inset 0 1px 0 rgba(255, 255, 255, .12);
+  padding: 8px calc(var(--dock-slant) + 4px);
+  filter: drop-shadow(0 20px 28px rgba(0, 0, 0, .58)) drop-shadow(0 6px 12px rgba(0, 0, 0, .36));
+  animation: rise .55s .16s var(--ease) both;
+}
+.bottom-dock::before,
+.bottom-dock::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.bottom-dock::before {
+  z-index: -2;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .22), rgba(255, 255, 255, .1));
+  clip-path: polygon(
+    var(--dock-slant) 0,
+    calc(100% - var(--dock-slant)) 0,
+    100% 100%,
+    0 100%
+  );
+}
+.bottom-dock::after {
+  z-index: -1;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .08), transparent 12px),
+    linear-gradient(160deg, rgba(34, 34, 34, .94), rgba(14, 14, 14, .96));
   -webkit-backdrop-filter: blur(16px);
   backdrop-filter: blur(16px);
-  animation: rise .55s .16s var(--ease) both;
+  clip-path: polygon(
+    calc(var(--dock-slant) + var(--dock-edge)) var(--dock-edge),
+    calc(100% - var(--dock-slant) - var(--dock-edge)) var(--dock-edge),
+    calc(100% - var(--dock-edge)) calc(100% - var(--dock-edge)),
+    var(--dock-edge) calc(100% - var(--dock-edge))
+  );
 }
 .dock-action {
   --dock-cut: 9px;
