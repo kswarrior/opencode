@@ -40,6 +40,7 @@ public class OctagonIconView extends ImageView {
     private final RectF borderBounds = new RectF();
     private final RectF shapeBounds = new RectF();
     private boolean longHorizontalSides;
+    private boolean fillWidth;
     private boolean checked;
     private boolean destructive;
     private boolean trailingChevron;
@@ -87,6 +88,17 @@ public class OctagonIconView extends ImageView {
             return;
         }
         this.longHorizontalSides = longHorizontalSides;
+        if (getWidth() > 0 && getHeight() > 0) {
+            rebuildGeometry(getWidth(), getHeight());
+        }
+        invalidate();
+    }
+
+    public void setFillWidth(boolean fillWidth) {
+        if (this.fillWidth == fillWidth) {
+            return;
+        }
+        this.fillWidth = fillWidth;
         if (getWidth() > 0 && getHeight() > 0) {
             rebuildGeometry(getWidth(), getHeight());
         }
@@ -237,13 +249,13 @@ public class OctagonIconView extends ImageView {
 
     private void buildOctagon(Path path, RectF rect) {
         if (longHorizontalSides) {
-            buildElongatedOctagon(path, rect);
+            buildElongatedOctagon(path, rect, fillWidth);
         } else {
             buildEqualOctagon(path, rect);
         }
     }
 
-    private static void buildElongatedOctagon(Path path, RectF rect) {
+    private static void buildElongatedOctagon(Path path, RectF rect, boolean fillWidth) {
         float width = rect.width();
         float height = rect.height();
         if (width <= 0f || height <= 0f) {
@@ -251,15 +263,28 @@ public class OctagonIconView extends ImageView {
             return;
         }
         float root2 = (float) Math.sqrt(2.0);
-        // Top and bottom are 3s; the other six sides (left, right and four
-        // diagonals) are s. Width = s * (3 + sqrt(2)), height = s * (1 + sqrt(2)).
-        float side = Math.min(width / (3f + root2), height / (1f + root2));
-        float shapeWidth = side * (3f + root2);
-        float shapeHeight = side * (1f + root2);
-        float left = rect.left + (width - shapeWidth) / 2f;
-        float right = left + shapeWidth;
-        float top = rect.top + (height - shapeHeight) / 2f;
-        float bottom = top + shapeHeight;
+        float side = height / (1f + root2);
+        float left;
+        float right;
+        float top;
+        float bottom;
+        if (fillWidth) {
+            side = Math.min(side, width * root2 / 2f);
+            left = rect.left;
+            right = rect.right;
+            top = rect.top;
+            bottom = rect.bottom;
+        } else {
+            // Top and bottom are 3s; the other six sides (left, right and four
+            // diagonals) are s. Width = s * (3 + sqrt(2)), height = s * (1 + sqrt(2)).
+            side = Math.min(width / (3f + root2), side);
+            float shapeWidth = side * (3f + root2);
+            float shapeHeight = side * (1f + root2);
+            left = rect.left + (width - shapeWidth) / 2f;
+            right = left + shapeWidth;
+            top = rect.top + (height - shapeHeight) / 2f;
+            bottom = top + shapeHeight;
+        }
         float cut = side / root2;
         path.reset();
         path.moveTo(left + cut, top);
@@ -304,13 +329,17 @@ public class OctagonIconView extends ImageView {
             return;
         }
         if (longHorizontalSides) {
-            float root2 = (float) Math.sqrt(2.0);
-            float side = Math.min(width / (3f + root2), height / (1f + root2));
-            float shapeWidth = side * (3f + root2);
-            float shapeHeight = side * (1f + root2);
-            float left = (width - shapeWidth) / 2f;
-            float top = (height - shapeHeight) / 2f;
-            out.set(left, top, left + shapeWidth, top + shapeHeight);
+            if (fillWidth) {
+                out.set(0f, 0f, width, height);
+            } else {
+                float root2 = (float) Math.sqrt(2.0);
+                float side = Math.min(width / (3f + root2), height / (1f + root2));
+                float shapeWidth = side * (3f + root2);
+                float shapeHeight = side * (1f + root2);
+                float left = (width - shapeWidth) / 2f;
+                float top = (height - shapeHeight) / 2f;
+                out.set(left, top, left + shapeWidth, top + shapeHeight);
+            }
         } else {
             float size = Math.min(width, height);
             float left = (width - size) / 2f;

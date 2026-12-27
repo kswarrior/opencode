@@ -59,6 +59,8 @@ final class KsDialog {
         boolean destructive;
         boolean submenu;
         int rowColumns;
+        int customRowHeight;
+        boolean fillWidth;
 
         MenuAction(int labelRes, int iconRes, boolean enabled) {
             this(labelRes, null, iconRes, enabled);
@@ -97,6 +99,16 @@ final class KsDialog {
 
         MenuAction rowColumns(int columns) {
             this.rowColumns = columns;
+            return this;
+        }
+
+        MenuAction rowHeight(int heightDp) {
+            this.customRowHeight = heightDp;
+            return this;
+        }
+
+        MenuAction fillWidth() {
+            this.fillWidth = true;
             return this;
         }
 
@@ -745,7 +757,10 @@ final class KsDialog {
                 }
                 columns = maxLength <= 11 ? 3 : 2;
             }
-            int rowHeight = columns == 3 ? 54 : 70;
+            int rowHeight = actions[indices.get(cursor).intValue()].customRowHeight;
+            if (rowHeight <= 0) {
+                rowHeight = columns == 3 ? 54 : 70;
+            }
             for (int start = cursor; start < groupEnd; start += columns) {
                 int end = Math.min(start + columns, groupEnd);
                 int count = end - start;
@@ -850,6 +865,7 @@ final class KsDialog {
         CharSequence label = item.resolveLabel(activity);
         if (elongated) {
             button.setLongHorizontalSides(true);
+            button.setFillWidth(item.fillWidth);
             button.setLabel(label);
         } else {
             int inset = dp(activity, 10);
