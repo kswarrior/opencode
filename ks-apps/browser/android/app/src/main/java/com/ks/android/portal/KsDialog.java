@@ -268,7 +268,7 @@ final class KsDialog {
             return;
         }
         final Sheet sheet = createSheet(activity, activity.getString(titleRes), null,
-                0, R.string.dialog_ok, false);
+                0, 0, false);
         if (sheet == null) {
             return;
         }
@@ -282,12 +282,6 @@ final class KsDialog {
             value.setText(values[i]);
             addBody(sheet, row);
         }
-        sheet.positive.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                sheet.dialog.dismiss();
-            }
-        });
         present(sheet, false);
     }
 
