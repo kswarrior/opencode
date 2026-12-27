@@ -560,14 +560,19 @@ body.is-loading .shell {
 @media (min-width: 640px) {
   .brand { margin-top: 44px; }
 }
+.search-dock {
+  position: relative;
+  width: var(--search-width);
+  margin-left: calc((100% - var(--search-width)) / 2);
+  margin-right: calc((100% - var(--search-width)) / 2);
+}
 .omni {
   position: relative;
   display: flex;
   align-items: center;
   gap: 10px;
-  width: var(--search-width);
-  margin-left: calc((100% - var(--search-width)) / 2);
-  margin-right: calc((100% - var(--search-width)) / 2);
+  width: 100%;
+  margin: 0;
   padding: 6px 6px 6px 15px;
   border: 0;
   border-radius: 0;
@@ -619,7 +624,7 @@ body.is-loading .shell {
   transform: translateX(-160%) skewX(-18deg);
 }
 .omni:focus-within {
-  transform: translateY(-1px) scale(1.005);
+  transform: none;
   box-shadow: none;
 }
 .omni:focus-within::after {
@@ -1647,7 +1652,6 @@ body.launching .recents {
 
 /* Chrome-style search overlay */
 :root {
-  --search-dock-top: calc(10px + env(safe-area-inset-top));
   --search-width: min(calc(var(--app-width, 100vw) - 24px), 720px);
 }
 .search-scrim {
@@ -1667,14 +1671,14 @@ body.launching .recents {
   transition: opacity .2s ease, visibility 0s linear .2s;
 }
 .search-panel {
-  position: fixed;
-  top: calc(var(--search-dock-top) + 64px);
+  position: absolute;
+  top: calc(100% + 10px);
   left: 0;
   right: 0;
   z-index: 21;
-  width: min(calc(100% - 24px), 720px);
-  max-height: calc(var(--app-height, 100vh) - var(--search-dock-top) - 64px - 14px - env(safe-area-inset-bottom));
-  margin: 0 auto;
+  width: 100%;
+  max-height: max(0px, calc(var(--app-height, 100vh) - var(--search-panel-top, 240px) - var(--keyboard-offset, 0px) - 14px - env(safe-area-inset-bottom)));
+  margin: 0;
   padding: 10px;
   contain: layout style;
   overflow-x: hidden;
@@ -1698,24 +1702,7 @@ body.searching {
   overflow: hidden;
 }
 body.searching .omni {
-  position: fixed;
-  top: var(--search-dock-top);
-  left: 0;
-  right: 0;
   z-index: 22;
-  width: var(--search-width);
-  margin: 0 auto;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: 0 14px 34px rgba(0, 0, 0, .46), 0 4px 12px rgba(0, 0, 0, .3);
-}
-body.searching .omni:focus-within {
-  transform: none;
-  box-shadow: 0 14px 34px rgba(0, 0, 0, .46), 0 4px 12px rgba(0, 0, 0, .3);
-}
-body.searching .omni::before {
-  opacity: 1;
-  transition: opacity .26s ease .02s;
 }
 body.searching .omni::after {
   background: var(--edge-line-strong);
@@ -2143,6 +2130,8 @@ html.is-paused *::after {
     </div>
   </header>
 
+  <div class="search-scrim" id="searchScrim" aria-hidden="true"></div>
+  <div class="search-dock">
   <form class="omni" id="omni" autocomplete="off">
     <span class="omni-sheen" aria-hidden="true"></span>
     <button class="omni-back" id="omniBack" type="button" aria-label="Close search">
@@ -2177,8 +2166,6 @@ html.is-paused *::after {
       </button>
     </div>
   </form>
-
-  <div class="search-scrim" id="searchScrim" aria-hidden="true"></div>
   <section class="search-panel" id="searchPanel" aria-hidden="true" aria-label="Search suggestions">
     <div class="search-features" id="searchFeatures" role="group" aria-label="Search features">
       <button class="search-chip" id="searchChipAi" type="button" aria-pressed="false">
@@ -2220,6 +2207,7 @@ html.is-paused *::after {
     </div>
     <div class="search-list" id="searchList" role="listbox" aria-label="Search suggestions"></div>
   </section>
+  </div>
 
   <div class="mode-row" role="group" aria-label="Search options">
     <button class="mode-chip" id="btnAiMode" type="button" aria-pressed="false" aria-label="AI Mode" title="AI Mode">
@@ -2447,6 +2435,12 @@ html.is-paused *::after {
       stableViewport.appliedOffset = offset;
       root.style.setProperty('--keyboard-offset', offset + 'px');
     }
+    if (searchOpen) syncSearchPanelLayout();
+  }
+  function syncSearchPanelLayout() {
+    var rect = form.getBoundingClientRect();
+    var top = Math.max(0, Math.round(rect.bottom + 10));
+    document.documentElement.style.setProperty('--search-panel-top', top + 'px');
   }
   function schedulePortalViewport() {
     if (viewportFrame) return;
@@ -2465,6 +2459,9 @@ html.is-paused *::after {
   window.addEventListener('orientationchange', function () {
     window.setTimeout(schedulePortalViewport, 60);
   });
+  window.addEventListener('scroll', function () {
+    if (searchOpen) syncSearchPanelLayout();
+  }, { passive: true });
   var performanceLite = detectPerformanceLite();
   if (performanceLite) {
     document.documentElement.classList.add('performance-lite');
@@ -3469,6 +3466,7 @@ html.is-paused *::after {
     searchOpen = true;
     form.style.zIndex = '';
     document.body.classList.add('searching');
+    syncSearchPanelLayout();
     searchPanel.setAttribute('aria-hidden', 'false');
     input.setAttribute('aria-expanded', 'true');
     syncSearchFeatures();
