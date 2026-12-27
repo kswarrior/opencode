@@ -101,7 +101,14 @@ public class TopSitesActivity extends Activity {
                 R.string.home_move_down, R.string.search_engine_delete};
         int[] icons = {R.drawable.ic_settings, R.drawable.ic_chevron_up,
                 R.drawable.ic_chevron_down, R.drawable.ic_delete};
-        KsDialog.menu(this, R.string.home_top_sites, ids, labels, icons, -1,
+        KsDialog.MenuAction[] actions = new KsDialog.MenuAction[labels.length];
+        for (int i = 0; i < labels.length; i++) {
+            actions[i] = new KsDialog.MenuAction(labels[i], icons[i], true);
+            if (ids[i] == 4) {
+                actions[i].destructive();
+            }
+        }
+        KsDialog.menu(this, R.string.home_top_sites, ids, actions,
                 new KsDialog.ChoiceAction() {
                     @Override
                     public void run(int choice) {

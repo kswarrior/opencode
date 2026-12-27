@@ -106,7 +106,14 @@ public class SearchEngineActivity extends Activity {
         final int[] ids = {1, 2};
         int[] labels = {R.string.search_engine_edit, R.string.search_engine_delete};
         int[] icons = {R.drawable.ic_settings, R.drawable.ic_delete};
-        KsDialog.menu(this, R.string.search_engine_custom, ids, labels, icons, -1,
+        KsDialog.MenuAction[] actions = new KsDialog.MenuAction[labels.length];
+        for (int i = 0; i < labels.length; i++) {
+            actions[i] = new KsDialog.MenuAction(labels[i], icons[i], true);
+            if (ids[i] == 2) {
+                actions[i].destructive();
+            }
+        }
+        KsDialog.menu(this, R.string.search_engine_custom, ids, actions,
                 new KsDialog.ChoiceAction() {
                     @Override
                     public void run(int index) {

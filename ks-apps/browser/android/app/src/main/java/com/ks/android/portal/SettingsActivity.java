@@ -132,8 +132,12 @@ public class SettingsActivity extends Activity {
                 getString(R.string.clear_data_downloads),
                 getString(R.string.clear_data_download_files)};
         final boolean[] checked = new boolean[labels.length];
-        KsDialog.multiChoice(this, R.string.clear_data_title, labels, checked,
-                R.string.dialog_cancel, R.string.clear_data_confirm,
+        int[] icons = new int[]{
+                R.drawable.ic_history, R.drawable.ic_cookie, R.drawable.ic_file_download,
+                R.drawable.ic_edit, R.drawable.ic_settings, R.drawable.ic_file_download,
+                R.drawable.ic_delete};
+        KsDialog.multiChoice(this, getString(R.string.clear_data_title), labels, checked,
+                icons, R.string.dialog_cancel, R.string.clear_data_confirm,
                 new KsDialog.MultiChoiceAction() {
                     @Override
                     public void run(boolean[] selected) {

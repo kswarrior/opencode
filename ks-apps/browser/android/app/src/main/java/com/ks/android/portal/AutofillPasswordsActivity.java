@@ -134,7 +134,7 @@ public class AutofillPasswordsActivity extends ToggleSettingsActivity {
                     + " \u00b7 " + credential.username;
         }
         KsDialog.choose(this, getString(R.string.saved_logins), labels,
-                new KsDialog.ChoiceAction() {
+                R.drawable.ic_key, -1, new KsDialog.ChoiceAction() {
                     @Override
                     public void run(int index) {
                         credentialOptions(credentials.get(index));
@@ -143,11 +143,17 @@ public class AutofillPasswordsActivity extends ToggleSettingsActivity {
     }
 
     private void credentialOptions(final CredentialStore.Credential credential) {
-        KsDialog.menu(this, 0, new int[]{1, 2, 3},
-                new int[]{R.string.saved_logins_reveal, R.string.saved_logins_edit,
-                        R.string.saved_logins_delete},
-                new int[]{R.drawable.ic_menu_open, R.drawable.ic_edit,
-                        R.drawable.ic_delete}, -1,
+        int[] ids = {1, 2, 3};
+        int[] labels = {R.string.saved_logins_reveal, R.string.saved_logins_edit,
+                R.string.saved_logins_delete};
+        int[] icons = {R.drawable.ic_menu_open, R.drawable.ic_edit,
+                R.drawable.ic_delete};
+        KsDialog.MenuAction[] actions = new KsDialog.MenuAction[labels.length];
+        for (int i = 0; i < labels.length; i++) {
+            actions[i] = new KsDialog.MenuAction(labels[i], icons[i], true);
+        }
+        actions[2].destructive();
+        KsDialog.menu(this, 0, ids, actions,
                 new KsDialog.ChoiceAction() {
                     @Override
                     public void run(int index) {
