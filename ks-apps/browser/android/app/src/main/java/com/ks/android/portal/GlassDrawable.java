@@ -25,6 +25,7 @@ final class GlassDrawable extends Drawable {
     private final Paint sheenPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint borderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint leftEdgePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint bottomEdgePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF rect = new RectF();
     private final RectF strokeRect = new RectF();
     private final Path clipPath = new Path();
@@ -45,6 +46,7 @@ final class GlassDrawable extends Drawable {
     private final float dashPx;
     private final float gapPx;
     private final float leftEdgeWidthPx;
+    private final float bottomEdgeWidthPx;
 
     private int alpha = 255;
     private boolean shadersReady;
@@ -67,6 +69,16 @@ final class GlassDrawable extends Drawable {
                   int tintPercent, int sheenPercent, float strokeWidthPx, boolean borders,
                   boolean bottomCornersOnly, boolean oval, boolean dashed,
                   float dashPx, float gapPx, float leftEdgeWidthPx) {
+        this(baseColor, strokeColor, radiusPx, opacityPercent, tintPercent, sheenPercent,
+                strokeWidthPx, borders, bottomCornersOnly, oval, dashed, dashPx, gapPx,
+                leftEdgeWidthPx, 0f);
+    }
+
+    GlassDrawable(int baseColor, int strokeColor, float radiusPx, int opacityPercent,
+                  int tintPercent, int sheenPercent, float strokeWidthPx, boolean borders,
+                  boolean bottomCornersOnly, boolean oval, boolean dashed,
+                  float dashPx, float gapPx, float leftEdgeWidthPx,
+                  float bottomEdgeWidthPx) {
         this.baseColor = baseColor;
         this.strokeColor = strokeColor;
         this.radiusPx = Math.max(0f, radiusPx);
@@ -81,12 +93,14 @@ final class GlassDrawable extends Drawable {
         this.dashPx = Math.max(1f, dashPx);
         this.gapPx = Math.max(1f, gapPx);
         this.leftEdgeWidthPx = Math.max(0f, leftEdgeWidthPx);
+        this.bottomEdgeWidthPx = Math.max(0f, bottomEdgeWidthPx);
         fillPaint.setStyle(Paint.Style.FILL);
         tintPaint.setStyle(Paint.Style.FILL);
         sheenPaint.setStyle(Paint.Style.FILL);
         borderPaint.setStyle(Paint.Style.STROKE);
         borderPaint.setStrokeWidth(this.strokeWidthPx);
         leftEdgePaint.setStyle(Paint.Style.FILL);
+        bottomEdgePaint.setStyle(Paint.Style.FILL);
     }
 
     @Override
@@ -128,6 +142,13 @@ final class GlassDrawable extends Drawable {
             canvas.clipPath(clipPath);
             canvas.drawRect(rect.left, rect.top, rect.left + leftEdgeWidthPx, rect.bottom,
                     leftEdgePaint);
+            canvas.restore();
+        }
+        if (bottomEdgeWidthPx > 0f && bottomEdgePaint.getShader() != null) {
+            canvas.save();
+            canvas.clipPath(clipPath);
+            canvas.drawRect(rect.left, rect.bottom - bottomEdgeWidthPx, rect.right, rect.bottom,
+                    bottomEdgePaint);
             canvas.restore();
         }
     }
@@ -208,6 +229,17 @@ final class GlassDrawable extends Drawable {
         } else {
             leftEdgePaint.setShader(null);
         }
+
+        if (bottomEdgeWidthPx > 0f) {
+            bottomEdgePaint.setShader(new LinearGradient(rect.left, 0f, rect.right, 0f,
+                    new int[]{
+                            withAlpha(0xFFFF1F1F, alphaFactor),
+                            withAlpha(0xFFB40000, alphaFactor),
+                            withAlpha(0xFF3D0000, alphaFactor)},
+                    new float[]{0f, 0.48f, 1f}, Shader.TileMode.CLAMP));
+        } else {
+            bottomEdgePaint.setShader(null);
+        }
     }
 
     private void buildGeometry(float w, float h) {
@@ -280,6 +312,7 @@ final class GlassDrawable extends Drawable {
         sheenPaint.setColorFilter(colorFilter);
         borderPaint.setColorFilter(colorFilter);
         leftEdgePaint.setColorFilter(colorFilter);
+        bottomEdgePaint.setColorFilter(colorFilter);
         invalidateSelf();
     }
 
