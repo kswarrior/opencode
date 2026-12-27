@@ -450,7 +450,7 @@ public class MainActivity extends Activity {
                     text = currentUrl;
                 }
                 if (!TextUtils.isEmpty(text)) {
-                    copyPlainText(text);
+                    copyText(text);
                 }
             }
         });
