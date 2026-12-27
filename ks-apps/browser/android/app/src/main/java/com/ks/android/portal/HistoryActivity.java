@@ -296,6 +296,7 @@ public class HistoryActivity extends Activity {
     protected void onResume() {
         super.onResume();
         BackgroundManager.apply(this, BackgroundStore.TARGET_HOME);
+        refreshList();
     }
 
     @Override
@@ -312,10 +313,12 @@ public class HistoryActivity extends Activity {
         long previousBucket = Long.MIN_VALUE;
         Category current = null;
         rows.clear();
+        Set<String> availableKeys = new HashSet<String>();
         for (HistoryEntry entry : entries) {
             if (!matchesFilter(entry) || !matchesQuery(entry, needle)) {
                 continue;
             }
+            availableKeys.add(entryKey(entry));
             long bucket = startOfDay(entry.visitedAt);
             if (bucket != previousBucket) {
                 rows.add(Row.header(sectionLabelFor(bucket, todayStart, yesterdayStart)));
@@ -332,9 +335,135 @@ public class HistoryActivity extends Activity {
                 rows.add(Row.entry(entry));
             }
         }
+        if (selectionMode) {
+            selected.retainAll(availableKeys);
+            if (selected.isEmpty()) {
+                selectionMode = false;
+            }
+        }
         adapter.notifyDataSetChanged();
-        boolean filtering = !needle.isEmpty() || filter != FILTER_ALL;
-        emptyView.setText(filtering ? R.string.no_matching_history : R.string.no_history);
+        updateSelectionBar();
+        if (subtitleView != null) {
+            int count = availableKeys.size();
+            subtitleView.setText(getResources().getQuantityString(R.plurals.history_summary,
+                    count, count));
+        }
+    }
+
+    private static String entryKey(HistoryEntry entry) {
+        return entry.url + "\n" + entry.visitedAt;
+    }
+
+    private boolean isCategorySelected(Category category) {
+        if (category.entries.isEmpty()) {
+            return false;
+        }
+        for (HistoryEntry entry : category.entries) {
+            if (!selected.contains(entryKey(entry))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private void toggleEntrySelection(HistoryEntry entry) {
+        String key = entryKey(entry);
+        if (!selected.remove(key)) {
+            selected.add(key);
+        }
+        if (selected.isEmpty()) {
+            endSelection();
+            return;
+        }
+        refreshList();
+    }
+
+    private void toggleCategorySelection(Category category) {
+        boolean allSelected = isCategorySelected(category);
+        for (HistoryEntry entry : category.entries) {
+            String key = entryKey(entry);
+            if (allSelected) {
+                selected.remove(key);
+            } else {
+                selected.add(key);
+            }
+        }
+        if (selected.isEmpty()) {
+            endSelection();
+            return;
+        }
+        refreshList();
+    }
+
+    private void toggleSelectAll() {
+        List<HistoryEntry> entries = visibleEntries();
+        if (entries.isEmpty()) {
+            return;
+        }
+        boolean allSelected = true;
+        for (HistoryEntry entry : entries) {
+            if (!selected.contains(entryKey(entry))) {
+                allSelected = false;
+                break;
+            }
+        }
+        selected.clear();
+        if (!allSelected) {
+            for (HistoryEntry entry : entries) {
+                selected.add(entryKey(entry));
+            }
+        }
+        if (selected.isEmpty()) {
+            endSelection();
+            return;
+        }
+        refreshList();
+    }
+
+    private void endSelection() {
+        selectionMode = false;
+        selected.clear();
+        if (selectionBar != null) {
+            selectionBar.setVisibility(View.GONE);
+        }
+        refreshList();
+    }
+
+    private void updateSelectionBar() {
+        if (selectionBar == null) {
+            return;
+        }
+        selectionBar.setVisibility(selectionMode ? View.VISIBLE : View.GONE);
+        if (selectionMode) {
+            selectionCount.setText(getString(R.string.history_selected_count,
+                    selected.size()));
+        }
+    }
+
+    private void confirmDeleteSelected() {
+        final List<HistoryEntry> entries = new ArrayList<HistoryEntry>();
+        for (HistoryEntry entry : repository.getEntries()) {
+            if (selected.contains(entryKey(entry))) {
+                entries.add(entry);
+            }
+        }
+        if (entries.isEmpty()) {
+            endSelection();
+            return;
+        }
+        int count = entries.size();
+        KsDialog.confirmDanger(this, R.string.history_delete_selected_title,
+                getResources().getQuantityString(R.plurals.history_delete_selected_message,
+                        count, count),
+                R.string.history_cancel, R.string.history_delete,
+                new KsDialog.Action() {
+                    @Override
+                    public void run() {
+                        repository.removeAll(entries);
+                        endSelection();
+                        KsToast.show(HistoryActivity.this, R.string.history_deleted);
+                    }
+                });
     }
 
     private boolean matchesFilter(HistoryEntry entry) {
@@ -391,7 +520,7 @@ public class HistoryActivity extends Activity {
         final int[] ids = {FILTER_ALL, FILTER_TODAY, FILTER_7_DAYS, FILTER_30_DAYS};
         int[] labels = {R.string.history_filter_all, R.string.history_filter_today,
                 R.string.history_filter_7_days, R.string.history_filter_30_days};
-        KsDialog.menu(this, 0, ids, labels, null, filter - 1,
+        KsDialog.menu(this, R.string.history_filter, ids, labels, null, filter - 1,
                 new KsDialog.ChoiceAction() {
                     @Override
                     public void run(int index) {
@@ -749,6 +878,7 @@ public class HistoryActivity extends Activity {
                     holder.initial = convertView.findViewById(R.id.historyCategoryInitial);
                     holder.name = convertView.findViewById(R.id.historyCategoryName);
                     holder.url = convertView.findViewById(R.id.historyCategoryUrl);
+                    holder.latest = convertView.findViewById(R.id.historyCategoryLatest);
                     holder.count = convertView.findViewById(R.id.historyCategoryCount);
                     holder.more = convertView.findViewById(R.id.historyCategoryMore);
                     convertView.setTag(holder);
@@ -757,10 +887,17 @@ public class HistoryActivity extends Activity {
                 }
                 final Category category = row.category;
                 boolean expanded = expandedCategories.contains(category.key);
+                boolean categorySelected = selectionMode && isCategorySelected(category);
+                InnerPageStyler.setBackgroundResource(HistoryActivity.this, convertView,
+                        categorySelected
+                                ? R.drawable.bg_choice_card_selected
+                                : R.drawable.bg_settings_row_accent);
                 holder.chevron.setImageResource(expanded
                         ? R.drawable.ic_chevron_up : R.drawable.ic_chevron_down);
                 holder.name.setText(category.title);
                 holder.url.setText(category.primaryUrl);
+                holder.latest.setText(category.entries.isEmpty()
+                        ? "" : category.entries.get(0).name);
                 holder.count.setText(getString(R.string.history_category_count,
                         category.entries.size()));
                 holder.more.setOnClickListener(new View.OnClickListener() {
@@ -772,7 +909,22 @@ public class HistoryActivity extends Activity {
                 convertView.setOnClickListener(new View.OnClickListener() {
                     @Override
                     public void onClick(View view) {
-                        toggleCategory(category);
+                        if (selectionMode) {
+                            toggleCategorySelection(category);
+                        } else {
+                            toggleCategory(category);
+                        }
+                    }
+                });
+                convertView.setOnLongClickListener(new View.OnLongClickListener() {
+                    @Override
+                    public boolean onLongClick(View view) {
+                        if (!selectionMode) {
+                            selectionMode = true;
+                            selectionBar.setVisibility(View.VISIBLE);
+                        }
+                        toggleCategorySelection(category);
+                        return true;
                     }
                 });
                 bindFavicon(holder, category);
@@ -784,8 +936,11 @@ public class HistoryActivity extends Activity {
                 convertView = LayoutInflater.from(HistoryActivity.this)
                         .inflate(R.layout.item_history_entry, parent, false);
                 holder = new ItemHolder();
+                holder.icon = convertView.findViewById(R.id.historyEntryFavicon);
+                holder.initial = convertView.findViewById(R.id.historyEntryInitial);
                 holder.name = convertView.findViewById(R.id.historyName);
                 holder.url = convertView.findViewById(R.id.historyUrl);
+                holder.time = convertView.findViewById(R.id.historyEntryTime);
                 holder.more = convertView.findViewById(R.id.historyMore);
                 convertView.setTag(holder);
             } else {
@@ -793,8 +948,15 @@ public class HistoryActivity extends Activity {
             }
 
             final HistoryEntry entry = row.entry;
+            boolean entrySelected = selectionMode && selected.contains(entryKey(entry));
+            InnerPageStyler.setBackgroundResource(HistoryActivity.this, convertView,
+                    entrySelected
+                            ? R.drawable.bg_choice_card_selected
+                            : R.drawable.bg_settings_row_accent);
             holder.name.setText(entry.name);
             holder.url.setText(entry.url);
+            holder.time.setText(getString(R.string.history_visited_at,
+                    timeFormat.format(new Date(entry.visitedAt))));
             holder.more.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View view) {
@@ -804,9 +966,25 @@ public class HistoryActivity extends Activity {
             convertView.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View view) {
-                    openEntry(entry);
+                    if (selectionMode) {
+                        toggleEntrySelection(entry);
+                    } else {
+                        openEntry(entry);
+                    }
                 }
             });
+            convertView.setOnLongClickListener(new View.OnLongClickListener() {
+                @Override
+                public boolean onLongClick(View view) {
+                    if (!selectionMode) {
+                        selectionMode = true;
+                        selectionBar.setVisibility(View.VISIBLE);
+                    }
+                    toggleEntrySelection(entry);
+                    return true;
+                }
+            });
+            bindFavicon(holder.icon, holder.initial, groupHost(entry.url), entry.name);
             return convertView;
         }
     }
@@ -893,13 +1071,17 @@ public class HistoryActivity extends Activity {
         TextView initial;
         TextView name;
         TextView url;
+        TextView latest;
         TextView count;
         ImageButton more;
     }
 
     private static class ItemHolder {
+        ImageView icon;
+        TextView initial;
         TextView name;
         TextView url;
+        TextView time;
         ImageButton more;
     }
 }
