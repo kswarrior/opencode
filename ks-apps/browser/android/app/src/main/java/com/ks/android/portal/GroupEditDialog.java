@@ -25,8 +25,6 @@ final class GroupEditDialog {
         void onSave(String name, String icon, int color);
     }
 
-    private static final int ICON_COLUMNS = 4;
-    private static final int COLOR_COLUMNS = 6;
     private static final String CUSTOM_TILE = "__custom_svg__";
 
     private GroupEditDialog() {
@@ -249,52 +247,40 @@ final class GroupEditDialog {
                                    final EditText customSvgView,
                                    final ImageView customIconPreview) {
         int total = GroupStyle.ICON_KEYS.length + 1;
-        for (int i = 0; i < total; i += ICON_COLUMNS) {
-            LinearLayout row = new LinearLayout(activity);
-            row.setOrientation(LinearLayout.HORIZONTAL);
-            container.addView(row, new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT));
-            for (int j = i; j < i + ICON_COLUMNS; j++) {
-                if (j < total) {
-                    final boolean custom = j == GroupStyle.ICON_KEYS.length;
-                    final String key = custom ? CUSTOM_TILE : GroupStyle.ICON_KEYS[j];
-                    EdgeBorderImageView icon = new EdgeBorderImageView(activity);
-                    LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                            0, dp(activity, 44), 1f);
-                    int gap = dp(activity, 3);
-                    params.setMargins(gap, gap, gap, gap);
-                    icon.setLayoutParams(params);
-                    InnerPageStyler.setBackgroundResource(activity, icon,
-                            R.drawable.bg_choice_chip);
-                    icon.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-                    int padding = dp(activity, 10);
-                    icon.setPadding(padding, padding, padding, padding);
-                    icon.setTag(key);
-                    if (custom) {
-                        icon.setContentDescription(activity.getString(
-                                R.string.tabs_group_custom_icon_label));
-                    } else {
-                        icon.setContentDescription(key);
-                    }
-                    icon.setOnClickListener(new View.OnClickListener() {
-                        @Override
-                        public void onClick(View view) {
-                            selectedIcon[0] = key;
-                            refreshIcons(activity, iconViews, key, selectedColor[0],
-                                    customSvgView, customIconPreview);
-                            if (custom) {
-                                customSvgView.requestFocus();
-                            }
-                        }
-                    });
-                    iconViews.add(icon);
-                    row.addView(icon);
-                } else {
-                    View spacer = new View(activity);
-                    row.addView(spacer, new LinearLayout.LayoutParams(0, 1, 1f));
-                }
+        for (int i = 0; i < total; i++) {
+            final boolean custom = i == GroupStyle.ICON_KEYS.length;
+            final String key = custom ? CUSTOM_TILE : GroupStyle.ICON_KEYS[i];
+            EdgeBorderImageView icon = new EdgeBorderImageView(activity);
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                    dp(activity, 52), dp(activity, 44));
+            int gap = dp(activity, 3);
+            params.setMargins(gap, gap, gap, gap);
+            icon.setLayoutParams(params);
+            InnerPageStyler.setBackgroundResource(activity, icon,
+                    R.drawable.bg_choice_chip);
+            icon.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+            int padding = dp(activity, 10);
+            icon.setPadding(padding, padding, padding, padding);
+            icon.setTag(key);
+            if (custom) {
+                icon.setContentDescription(activity.getString(
+                        R.string.tabs_group_custom_icon_label));
+            } else {
+                icon.setContentDescription(key);
             }
+            icon.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    selectedIcon[0] = key;
+                    refreshIcons(activity, iconViews, key, selectedColor[0],
+                            customSvgView, customIconPreview);
+                    if (custom) {
+                        customSvgView.requestFocus();
+                    }
+                }
+            });
+            iconViews.add(icon);
+            container.addView(icon);
         }
     }
 
@@ -306,42 +292,30 @@ final class GroupEditDialog {
                                     final ImageView customIconPreview,
                                     final View customColorPreview,
                                     final EditText customColorView) {
-        for (int i = 0; i < GroupStyle.COLORS.length; i += COLOR_COLUMNS) {
-            LinearLayout row = new LinearLayout(activity);
-            row.setOrientation(LinearLayout.HORIZONTAL);
-            container.addView(row, new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT));
-            for (int j = i; j < i + COLOR_COLUMNS; j++) {
-                if (j < GroupStyle.COLORS.length) {
-                    final int color = GroupStyle.COLORS[j];
-                    View swatch = new View(activity);
-                    LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                            0, dp(activity, 36), 1f);
-                    int gap = dp(activity, 3);
-                    params.setMargins(gap, gap, gap, gap);
-                    swatch.setLayoutParams(params);
-                    swatch.setTag(Integer.valueOf(color));
-                    swatch.setOnClickListener(new View.OnClickListener() {
-                        @Override
-                        public void onClick(View view) {
-                            selectedColor[0] = color;
-                            customColorView.setError(null);
-                            if (!TextUtils.isEmpty(customColorView.getText().toString())) {
-                                customColorView.setText("");
-                            }
-                            refreshColors(activity, colorViews, customColorPreview, color);
-                            refreshIcons(activity, iconViews, selectedIconKey(iconViews,
-                                    customSvgView), color, customSvgView, customIconPreview);
-                        }
-                    });
-                    colorViews.add(swatch);
-                    row.addView(swatch);
-                } else {
-                    View spacer = new View(activity);
-                    row.addView(spacer, new LinearLayout.LayoutParams(0, 1, 1f));
+        for (int i = 0; i < GroupStyle.COLORS.length; i++) {
+            final int color = GroupStyle.COLORS[i];
+            View swatch = new View(activity);
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                    dp(activity, 42), dp(activity, 36));
+            int gap = dp(activity, 3);
+            params.setMargins(gap, gap, gap, gap);
+            swatch.setLayoutParams(params);
+            swatch.setTag(Integer.valueOf(color));
+            swatch.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    selectedColor[0] = color;
+                    customColorView.setError(null);
+                    if (!TextUtils.isEmpty(customColorView.getText().toString())) {
+                        customColorView.setText("");
+                    }
+                    refreshColors(activity, colorViews, customColorPreview, color);
+                    refreshIcons(activity, iconViews, selectedIconKey(iconViews,
+                            customSvgView), color, customSvgView, customIconPreview);
                 }
-            }
+            });
+            colorViews.add(swatch);
+            container.addView(swatch);
         }
     }
 
