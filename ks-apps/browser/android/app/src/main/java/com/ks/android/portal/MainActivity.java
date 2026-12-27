@@ -5621,19 +5621,19 @@ public class MainActivity extends Activity {
                 R.drawable.ic_menu_open, true));
         idList.add(Integer.valueOf(7));
         actionList.add(new KsDialog.MenuAction(R.string.downloads_action,
-                R.drawable.ic_file_download, true).iconOnly();
+                R.drawable.ic_file_download, true).iconOnly());
         idList.add(Integer.valueOf(8));
         actionList.add(new KsDialog.MenuAction(R.string.action_share,
-                R.drawable.ic_menu_share, true).iconOnly();
+                R.drawable.ic_menu_share, true).iconOnly());
         idList.add(Integer.valueOf(9));
         actionList.add(new KsDialog.MenuAction(R.string.action_copy,
-                R.drawable.ic_menu_copy, true).iconOnly();
+                R.drawable.ic_menu_copy, true).iconOnly());
         idList.add(Integer.valueOf(10));
         actionList.add(new KsDialog.MenuAction(R.string.action_open,
                 R.drawable.ic_menu_open, true));
         idList.add(Integer.valueOf(11));
         actionList.add(new KsDialog.MenuAction(R.string.settings_title,
-                R.drawable.ic_settings, true).iconOnly();
+                R.drawable.ic_settings, true).iconOnly());
 
         idList.add(Integer.valueOf(12));
         actionList.add(new KsDialog.MenuAction(R.string.home_description,
