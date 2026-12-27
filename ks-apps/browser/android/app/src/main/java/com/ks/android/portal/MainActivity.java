@@ -2464,7 +2464,7 @@ public class MainActivity extends Activity {
             return;
         }
         if (requestCode == REQUEST_VOICE_PERMISSION) {
-            boolean granted = grantResults.length > 0
+            boolean granted = grantResults != null && grantResults.length > 0
                     && grantResults[0] == PackageManager.PERMISSION_GRANTED;
             boolean pending = voiceSearchPendingPermission;
             voiceSearchPendingPermission = false;

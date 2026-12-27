@@ -976,6 +976,12 @@ body.is-loading .shell {
   pointer-events: auto;
   transform: translate(-50%, 0) scale(1);
 }
+body.voice-open .wordmark,
+body.voice-open .top-card {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-6px);
+}
 .voice-card::before,
 .voice-card::after {
   content: "";
@@ -4595,6 +4601,7 @@ html.is-paused *::after {
   function hideVoiceUi() {
     clearVoiceErrorTimer();
     voiceActive = false;
+    document.body.classList.remove('voice-open');
     if (voiceCard) {
       voiceCard.classList.remove('open', 'starting', 'listening', 'speaking', 'processing', 'error');
       voiceCard.setAttribute('aria-hidden', 'true');
@@ -4644,6 +4651,7 @@ html.is-paused *::after {
       renderSuggestions();
     }
     voiceActive = true;
+    document.body.classList.add('voice-open');
     if (voiceCard) {
       voiceCard.classList.add('open');
       voiceCard.setAttribute('aria-hidden', 'false');
@@ -5143,9 +5151,6 @@ html.is-paused *::after {
     syncDocumentPause();
     if (document.hidden) {
       closeRecentMenu();
-      if (voiceActive || (voiceCard && voiceCard.classList.contains('open'))) {
-        cancelVoiceUi();
-      }
       if (qrStream) stopQrScanner();
     }
   });
