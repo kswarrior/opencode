@@ -1,8 +1,8 @@
 {
-  "versionCode": 25,
-  "versionName": "1.0.20",
-  "apkUrl": "https://raw.githubusercontent.com/kswarrior/opencode/refs/heads/main/ks-apps/browser/android/release/ks-portal_1.0.20.apk",
+  "versionCode": 26,
+  "versionName": "1.0.21",
+  "apkUrl": "https://raw.githubusercontent.com/kswarrior/opencode/refs/heads/main/ks-apps/browser/android/release/ks-portal_1.0.21.apk",
   "changelogUrl": "https://raw.githubusercontent.com/kswarrior/opencode/refs/heads/main/ks-apps/browser/android/release/changelog.md",
-  "sha256": "d5eb64dff7447844e3b2583c258ea09d420c766c104062f657e303f405ebd0bc",
+  "sha256": "03e79e435152a5819b84b548460cbd2f1695d3cc34c339b960eaf8e41d5eea89",
   "publishedAt": "2026-12-27"
 }
