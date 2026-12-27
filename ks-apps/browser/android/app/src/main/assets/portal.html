@@ -2134,8 +2134,6 @@ html.performance-lite .bottom-dock,
 html.performance-lite .qr-status::before {
   animation: none !important;
 }
-html.performance-lite .heart-fade-in,
-html.performance-lite .heart-fade-out,
 html.performance-lite .qr-laser {
   display: none;
 }
@@ -3119,17 +3117,6 @@ html.is-paused *::after {
     qrScanInterval = 260;
     qrScanMaxSize = 320;
     logoLoadingEnabled = false;
-    if (loadingPage && !loadingFinished) {
-      loadingMinMs = Math.min(loadingMinMs, 300);
-      if (loadingTimer) {
-        window.clearTimeout(loadingTimer);
-        loadingTimer = 0;
-      }
-      loadingTimer = window.setTimeout(function () {
-        loadingTimer = 0;
-        finishLoadingPage();
-      }, 120);
-    }
   }
 
   function startAdaptivePerformanceWatch() {
@@ -4952,7 +4939,7 @@ html.is-paused *::after {
   var loadingPage = document.getElementById('loadingPage');
   var loadingStartedAt = Date.now();
   var loadingFinished = false;
-  var loadingMinMs = performanceLite ? 300 : 2500;
+  var loadingMinMs = 2500;
   var loadingTimer = 0;
   var loadingMaxTimer = 0;
 
@@ -4985,7 +4972,7 @@ html.is-paused *::after {
         loadingPage.parentNode.removeChild(loadingPage);
       }
       loadingPage = null;
-    }, performanceLite ? 120 : 500);
+    }, 500);
   }
 
   if (loadingPage) {
