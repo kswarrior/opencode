@@ -750,6 +750,9 @@ public class MainActivity extends Activity {
                 && active.audible && setting("media_background_audio", true);
         if (!inPip) {
             for (Map.Entry<Integer, WebView> entry : tabViews.entrySet()) {
+                captureTabPreview(entry.getKey().intValue(), entry.getValue());
+            }
+            for (Map.Entry<Integer, WebView> entry : tabViews.entrySet()) {
                 if (keepAudio && entry.getKey().intValue() == active.id) {
                     continue;
                 }
@@ -1119,6 +1122,7 @@ public class MainActivity extends Activity {
                     progressBar.setVisibility(View.GONE);
                     updateChrome(url);
                 }
+                scheduleTabPreview(tab.id, current);
                 restoreCacheMode(current);
                 if (isHomeUrl(url)) {
                     current.evaluateJavascript(
@@ -1945,6 +1949,7 @@ public class MainActivity extends Activity {
         injectAdBlock(view, url);
         injectAudioWatcher(view, tab);
         updateChrome(url);
+        scheduleTabPreview(tabId, view);
     }
 
     private void discardPendingPopup(int tabId) {
@@ -2036,6 +2041,12 @@ public class MainActivity extends Activity {
             return;
         }
         syncPrivateTabState();
+        BrowserTab nextActive = tabManager.getActiveTab();
+        if (webView != null && lastActiveTabId != -1
+                && (nextActive == null || nextActive.id != lastActiveTabId)
+                && tabManager.findTab(lastActiveTabId) != null) {
+            captureTabPreview(lastActiveTabId, webView);
+        }
         removeClosedTabViews();
         BrowserTab tab = tabManager.getActiveTab();
         if (tab == null) {
@@ -2160,6 +2171,7 @@ public class MainActivity extends Activity {
             }
             int tabId = entry.getKey().intValue();
             WebView closed = entry.getValue();
+            TabPreviewStore.remove(tabId);
             VideoSniffer.remove(tabId);
             if (existing != null && !tabManager.isPrivate(tabId)) {
                 SharedPreferences.Editor history = getSharedPreferences(
@@ -4199,6 +4211,52 @@ public class MainActivity extends Activity {
                         }
                     }
                 });
+    }
+
+    private static final int PREVIEW_MAX_WIDTH_PX = 360;
+
+    private void captureTabPreview(int tabId, WebView view) {
+        if (view == null || privateTabs.contains(tabId)) {
+            return;
+        }
+        String url = view.getUrl();
+        if (TextUtils.isEmpty(url) || "about:blank".equals(url)) {
+            return;
+        }
+        int width = view.getWidth();
+        int height = view.getHeight();
+        if (width <= 0 || height <= 0) {
+            return;
+        }
+        try {
+            float scale = Math.min(1f, (float) PREVIEW_MAX_WIDTH_PX / width);
+            int previewWidth = Math.max(1, Math.round(width * scale));
+            int previewHeight = Math.max(1, Math.round(height * scale));
+            Bitmap bitmap = Bitmap.createBitmap(previewWidth, previewHeight,
+                    Bitmap.Config.ARGB_8888);
+            Canvas canvas = new Canvas(bitmap);
+            canvas.scale(scale, scale);
+            view.draw(canvas);
+            TabPreviewStore.put(tabId, bitmap);
+        } catch (RuntimeException ignored) {
+        }
+    }
+
+    private void scheduleTabPreview(final int tabId, final WebView view) {
+        if (view == null || privateTabs.contains(tabId)) {
+            return;
+        }
+        view.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                if (webContainer == null || tabManager == null
+                        || tabManager.findTab(tabId) == null
+                        || tabViews.get(tabId) != view) {
+                    return;
+                }
+                captureTabPreview(tabId, view);
+            }
+        }, 450);
     }
 
     private void captureScreenshot() {
@@ -7055,6 +7113,7 @@ public class MainActivity extends Activity {
         mediaHandler.removeCallbacksAndMessages(null);
         if (isFinishing()) {
             boolean hadPrivateData = !privateTabHosts.isEmpty();
+            TabPreviewStore.clear();
             clearAllPrivateData();
             if (hadPrivateData) {
                 clearPrivateCache();
