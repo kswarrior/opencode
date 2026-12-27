@@ -45,15 +45,39 @@
             android:textSize="11sp"
             android:visibility="gone" />
 
-        <TextView
-            android:id="@+id/downloadStatus"
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
-            android:ellipsize="end"
-            android:singleLine="true"
-            android:textColor="@color/ks_muted"
-            android:textSize="12sp" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/downloadStatus"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:singleLine="true"
+                android:textColor="@color/ks_muted"
+                android:textSize="12sp" />
+
+            <TextView
+                android:id="@+id/downloadSizeTag"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:background="@drawable/bg_version_tag"
+                android:paddingStart="7dp"
+                android:paddingTop="2dp"
+                android:paddingEnd="7dp"
+                android:paddingBottom="2dp"
+                android:singleLine="true"
+                android:textColor="@color/ks_text"
+                android:textSize="10sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+        </LinearLayout>
 
         <ProgressBar
             android:id="@+id/downloadProgress"
@@ -73,6 +97,8 @@
         android:id="@+id/downloadMore"
         android:layout_width="48dp"
         android:layout_height="48dp"
+        android:layout_gravity="top"
+        android:layout_marginTop="-6dp"
         android:background="?android:attr/selectableItemBackgroundBorderless"
         android:contentDescription="@string/download_options"
         android:padding="7dp"

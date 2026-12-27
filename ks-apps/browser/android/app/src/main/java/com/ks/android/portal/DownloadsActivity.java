@@ -590,8 +590,7 @@ public class DownloadsActivity extends Activity {
                 return builder.toString();
             }
             case DownloadItem.STATUS_COMPLETED:
-                return getString(R.string.download_completed) + separator
-                        + formatBytes(item.downloadedBytes) + separator + formatDate(item.createdAt);
+                return formatDate(item.createdAt);
             case DownloadItem.STATUS_CANCELLED:
                 return getString(R.string.download_cancelled) + separator + formatDate(item.createdAt);
             case DownloadItem.STATUS_FAILED:
@@ -1159,6 +1158,7 @@ public class DownloadsActivity extends Activity {
                 holder.name = convertView.findViewById(R.id.downloadName);
                 holder.appInfo = convertView.findViewById(R.id.downloadAppInfo);
                 holder.status = convertView.findViewById(R.id.downloadStatus);
+                holder.sizeTag = convertView.findViewById(R.id.downloadSizeTag);
                 holder.progress = convertView.findViewById(R.id.downloadProgress);
                 holder.more = convertView.findViewById(R.id.downloadMore);
                 convertView.setTag(holder);
@@ -1176,6 +1176,12 @@ public class DownloadsActivity extends Activity {
             holder.status.setText(statusLine(item));
             holder.status.setTextColor(item.status == DownloadItem.STATUS_FAILED
                     ? getResources().getColor(R.color.ks_text) : getResources().getColor(R.color.ks_muted));
+            if (item.status == DownloadItem.STATUS_COMPLETED) {
+                holder.sizeTag.setText(formatBytes(item.downloadedBytes));
+                holder.sizeTag.setVisibility(View.VISIBLE);
+            } else {
+                holder.sizeTag.setVisibility(View.GONE);
+            }
 
             if (item.status == DownloadItem.STATUS_PENDING
                     || item.status == DownloadItem.STATUS_DOWNLOADING
@@ -1222,6 +1228,7 @@ public class DownloadsActivity extends Activity {
         TextView name;
         TextView appInfo;
         TextView status;
+        TextView sizeTag;
         ProgressBar progress;
         ImageButton more;
     }
