@@ -9,6 +9,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.text.TextUtils;
+import android.text.method.LinkMovementMethod;
 import android.view.View;
 import android.widget.Button;
 import android.widget.ImageButton;
@@ -27,7 +28,9 @@ public class UpdateActivity extends Activity {
     private TextView statusTitle;
     private TextView statusDetail;
     private View changelogRow;
+    private TextView changelogMeta;
     private TextView changelogText;
+    private String renderedChangelogKey;
     private ProgressBar progress;
     private Button updateButton;
     private Button reinstallButton;
@@ -65,6 +68,7 @@ public class UpdateActivity extends Activity {
         statusTitle = findViewById(R.id.updateStatusTitle);
         statusDetail = findViewById(R.id.updateStatusDetail);
         changelogRow = findViewById(R.id.updateChangelogRow);
+        changelogMeta = findViewById(R.id.updateChangelogMeta);
         changelogText = findViewById(R.id.updateChangelog);
         progress = findViewById(R.id.updateProgress);
         updateButton = findViewById(R.id.updateActionUpdate);
@@ -235,7 +239,7 @@ public class UpdateActivity extends Activity {
                 statusDetail.setText(R.string.update_downloading_unknown);
             }
             statusIcon.setImageTintList(ColorStateList.valueOf(resolveColor(R.color.ks_text)));
-            changelogRow.setVisibility(View.GONE);
+            renderChangelog(updateManager.getLatest());
             progress.setVisibility(View.VISIBLE);
             progress.setIndeterminate(downloadPercent < 0);
             if (downloadPercent >= 0) {
@@ -282,14 +286,7 @@ public class UpdateActivity extends Activity {
         statusTitle.setText(titleRes);
         statusDetail.setText(detail != null ? detail : getString(detailRes));
         statusIcon.setImageTintList(ColorStateList.valueOf(resolveColor(colorRes)));
-
-        boolean showChangelog = info != null && !TextUtils.isEmpty(info.changelog)
-                && (UpdateManager.STATE_AVAILABLE.equals(state)
-                || UpdateManager.STATE_LATEST.equals(state));
-        if (showChangelog) {
-            changelogText.setText(info.changelog);
-        }
-        changelogRow.setVisibility(showChangelog ? View.VISIBLE : View.GONE);
+        renderChangelog(info);
 
         progress.setVisibility(showProgress ? View.VISIBLE : View.GONE);
         progress.setIndeterminate(indeterminate);
@@ -301,6 +298,37 @@ public class UpdateActivity extends Activity {
         setButtonEnabled(updateButton, canUpdate && !checking);
         setButtonEnabled(reinstallButton, !checking);
         setButtonEnabled(checkButton, !checking);
+    }
+
+    private void renderChangelog(UpdateManager.ReleaseInfo info) {
+        if (info == null) {
+            changelogRow.setVisibility(View.GONE);
+            return;
+        }
+        changelogRow.setVisibility(View.VISIBLE);
+        String version = TextUtils.isEmpty(info.versionName)
+                ? String.valueOf(info.versionCode) : info.versionName;
+        if (TextUtils.isEmpty(info.publishedAt)) {
+            changelogMeta.setText(getString(R.string.update_changelog_version, version));
+        } else {
+            changelogMeta.setText(getString(R.string.update_changelog_meta,
+                    version, info.publishedAt));
+        }
+        String key = version + "|" + info.publishedAt + "|"
+                + info.changelog.length() + "|" + info.changelog.hashCode();
+        if (key.equals(renderedChangelogKey)) {
+            return;
+        }
+        renderedChangelogKey = key;
+        if (TextUtils.isEmpty(info.changelog)) {
+            changelogText.setText(R.string.update_changelog_unavailable);
+            changelogText.setTextColor(resolveColor(R.color.ks_muted));
+            changelogText.setMovementMethod(null);
+        } else {
+            changelogText.setText(MarkdownRenderer.render(this, info.changelog));
+            changelogText.setTextColor(resolveColor(R.color.ks_text));
+            changelogText.setMovementMethod(LinkMovementMethod.getInstance());
+        }
     }
 
     private void setButtonEnabled(Button button, boolean enabled) {
