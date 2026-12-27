@@ -14,6 +14,9 @@ final class InnerPageStyleStore {
     private static final String KEY_CONTROL_RADIUS = "inner_page_control_radius";
     private static final String KEY_OPACITY = "inner_page_opacity";
     private static final String KEY_BORDERS = "inner_page_borders";
+    private static final String KEY_GLASS_BLUR = "inner_page_glass_blur";
+    private static final String KEY_GLASS_TINT = "inner_page_glass_tint";
+    private static final String KEY_GLASS_SHEEN = "inner_page_glass_sheen";
 
     static final int MIN_RADIUS = 0;
     static final int MAX_RADIUS = 32;
@@ -22,8 +25,17 @@ final class InnerPageStyleStore {
     static final int DEFAULT_CONTROL_RADIUS = 14;
     static final int MIN_OPACITY = 30;
     static final int MAX_OPACITY = 100;
-    static final int DEFAULT_OPACITY = 100;
+    static final int DEFAULT_OPACITY = 74;
     static final boolean DEFAULT_BORDERS = true;
+    static final int MIN_GLASS_BLUR = 0;
+    static final int MAX_GLASS_BLUR = 30;
+    static final int DEFAULT_GLASS_BLUR = 14;
+    static final int MIN_GLASS_TINT = 0;
+    static final int MAX_GLASS_TINT = 50;
+    static final int DEFAULT_GLASS_TINT = 14;
+    static final int MIN_GLASS_SHEEN = 0;
+    static final int MAX_GLASS_SHEEN = 100;
+    static final int DEFAULT_GLASS_SHEEN = 65;
 
     private static final AtomicInteger STYLE_VERSION = new AtomicInteger(1);
 
@@ -55,6 +67,21 @@ final class InnerPageStyleStore {
 
     static boolean getBorders(Context context) {
         return preferences(context).getBoolean(KEY_BORDERS, DEFAULT_BORDERS);
+    }
+
+    static int getGlassBlur(Context context) {
+        return clampGlassBlur(preferences(context).getInt(KEY_GLASS_BLUR,
+                DEFAULT_GLASS_BLUR));
+    }
+
+    static int getGlassTint(Context context) {
+        return clampGlassTint(preferences(context).getInt(KEY_GLASS_TINT,
+                DEFAULT_GLASS_TINT));
+    }
+
+    static int getGlassSheen(Context context) {
+        return clampGlassSheen(preferences(context).getInt(KEY_GLASS_SHEEN,
+                DEFAULT_GLASS_SHEEN));
     }
 
     static void setHeaderRadius(Context context, int value) {
@@ -90,6 +117,27 @@ final class InnerPageStyleStore {
         STYLE_VERSION.incrementAndGet();
     }
 
+    static void setGlassBlur(Context context, int value) {
+        preferences(context).edit()
+                .putInt(KEY_GLASS_BLUR, clampGlassBlur(value))
+                .apply();
+        STYLE_VERSION.incrementAndGet();
+    }
+
+    static void setGlassTint(Context context, int value) {
+        preferences(context).edit()
+                .putInt(KEY_GLASS_TINT, clampGlassTint(value))
+                .apply();
+        STYLE_VERSION.incrementAndGet();
+    }
+
+    static void setGlassSheen(Context context, int value) {
+        preferences(context).edit()
+                .putInt(KEY_GLASS_SHEEN, clampGlassSheen(value))
+                .apply();
+        STYLE_VERSION.incrementAndGet();
+    }
+
     static void reset(Context context) {
         preferences(context).edit()
                 .putInt(KEY_HEADER_RADIUS, DEFAULT_HEADER_RADIUS)
@@ -97,6 +145,9 @@ final class InnerPageStyleStore {
                 .putInt(KEY_CONTROL_RADIUS, DEFAULT_CONTROL_RADIUS)
                 .putInt(KEY_OPACITY, DEFAULT_OPACITY)
                 .putBoolean(KEY_BORDERS, DEFAULT_BORDERS)
+                .putInt(KEY_GLASS_BLUR, DEFAULT_GLASS_BLUR)
+                .putInt(KEY_GLASS_TINT, DEFAULT_GLASS_TINT)
+                .putInt(KEY_GLASS_SHEEN, DEFAULT_GLASS_SHEEN)
                 .apply();
         STYLE_VERSION.incrementAndGet();
     }
@@ -105,21 +156,35 @@ final class InnerPageStyleStore {
         return STYLE_VERSION.get();
     }
 
-    private static int clampRadius(int value) {
+    static int clampRadius(int value) {
         return Math.max(MIN_RADIUS, Math.min(MAX_RADIUS, value));
     }
 
-    private static int clampOpacity(int value) {
+    static int clampOpacity(int value) {
         return Math.max(MIN_OPACITY, Math.min(MAX_OPACITY, value));
+    }
+
+    static int clampGlassBlur(int value) {
+        return Math.max(MIN_GLASS_BLUR, Math.min(MAX_GLASS_BLUR, value));
+    }
+
+    static int clampGlassTint(int value) {
+        return Math.max(MIN_GLASS_TINT, Math.min(MAX_GLASS_TINT, value));
+    }
+
+    static int clampGlassSheen(int value) {
+        return Math.max(MIN_GLASS_SHEEN, Math.min(MAX_GLASS_SHEEN, value));
     }
 
     static String summary(Context context) {
         if (!getBorders(context)) {
             return context.getString(R.string.inner_page_style_summary_no_borders,
-                    getHeaderRadius(context), getCardRadius(context), getOpacity(context));
+                    getHeaderRadius(context), getCardRadius(context),
+                    getOpacity(context), getGlassBlur(context));
         }
         return context.getString(R.string.inner_page_style_summary_value,
-                getHeaderRadius(context), getCardRadius(context), getOpacity(context));
+                getHeaderRadius(context), getCardRadius(context),
+                getOpacity(context), getGlassBlur(context));
     }
 
     static String json(Context context) {
@@ -130,6 +195,9 @@ final class InnerPageStyleStore {
             result.put("controlRadius", getControlRadius(context));
             result.put("opacity", getOpacity(context));
             result.put("borders", getBorders(context));
+            result.put("blur", getGlassBlur(context));
+            result.put("tint", getGlassTint(context));
+            result.put("sheen", getGlassSheen(context));
         } catch (Exception ignored) {
         }
         return result.toString();

@@ -4,7 +4,7 @@ import android.app.Dialog;
 import android.content.Context;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
-import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.view.Gravity;
 import android.view.View;
@@ -12,6 +12,9 @@ import android.view.Window;
 import android.view.WindowManager;
 
 final class DialogStyle {
+    private static final int SHEET_BASE = 0xFF15171C;
+    private static final int SHEET_BORDER = 0x33FFFFFF;
+
     private DialogStyle() {
     }
 
@@ -43,20 +46,28 @@ final class DialogStyle {
             if (blur > 0) {
                 params.setBlurBehindRadius(dp(context, blur));
                 params.flags |= WindowManager.LayoutParams.FLAG_BLUR_BEHIND;
+            } else {
+                params.setBlurBehindRadius(0);
+                params.flags &= ~WindowManager.LayoutParams.FLAG_BLUR_BEHIND;
             }
         }
         window.setAttributes(params);
 
         View sheet = dialog.findViewById(R.id.dialogSheet);
         if (sheet != null) {
-            GradientDrawable background = new GradientDrawable(
-                    GradientDrawable.Orientation.TOP_BOTTOM,
-                    new int[]{Color.rgb(25, 27, 32), Color.rgb(20, 21, 25)});
-            background.setCornerRadius(dp(context, DialogStyleStore.getShape(context)));
-            background.setStroke(dp(context, 1), 0xFF292B30);
-            sheet.setBackground(background);
+            sheet.setBackground(buildSheet(context, DialogStyleStore.getShape(context),
+                    DialogStyleStore.getGlassOpacity(context),
+                    DialogStyleStore.getTint(context),
+                    DialogStyleStore.getSheen(context),
+                    DialogStyleStore.getBorders(context)));
             sheet.setClipToOutline(true);
         }
+    }
+
+    static Drawable buildSheet(Context context, int shapeDp, int opacity, int tint,
+                               int sheen, boolean borders) {
+        return new GlassDrawable(SHEET_BASE, SHEET_BORDER, dp(context, shapeDp),
+                opacity, tint, sheen, Math.max(1f, dp(context, 1)), borders);
     }
 
     private static int dp(Context context, int value) {
