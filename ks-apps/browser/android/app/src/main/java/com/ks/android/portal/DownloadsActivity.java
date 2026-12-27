@@ -72,7 +72,7 @@ public class DownloadsActivity extends Activity {
     private ListView listView;
     private TextView emptyView;
     private TextView pathLabel;
-    private TextView titleView;
+    private View titleBox;
     private View searchBox;
     private ImageButton searchButton;
     private EditText search;
@@ -109,12 +109,12 @@ public class DownloadsActivity extends Activity {
         listView = findViewById(R.id.downloadsList);
         emptyView = findViewById(R.id.downloadsEmpty);
         pathLabel = findViewById(R.id.downloadPathLabel);
-        titleView = findViewById(R.id.downloadsTitle);
+        titleBox = findViewById(R.id.downloadTitleBox);
         searchBox = findViewById(R.id.downloadSearchBox);
         searchButton = findViewById(R.id.downloadSearchButton);
         search = findViewById(R.id.downloadSearch);
         ImageButton back = findViewById(R.id.downloadsBack);
-        ImageButton pathButton = findViewById(R.id.downloadPathButton);
+        View pathEdit = findViewById(R.id.downloadPathEdit);
         ImageButton filterButton = findViewById(R.id.downloadFilterButton);
         ImageButton addLink = findViewById(R.id.downloadAddLink);
         selectionBar = findViewById(R.id.downloadSelectionBar);
@@ -141,7 +141,7 @@ public class DownloadsActivity extends Activity {
                 startActivity(new Intent(DownloadsActivity.this, DownloadPathActivity.class));
             }
         };
-        pathButton.setOnClickListener(pathClick);
+        pathEdit.setOnClickListener(pathClick);
         pathLabel.setOnClickListener(pathClick);
         filterButton.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -313,13 +313,12 @@ public class DownloadsActivity extends Activity {
         if (searchOpen) {
             searchButton.setVisibility(View.GONE);
             search.setVisibility(View.VISIBLE);
-            titleView.setVisibility(shortScreen ? View.GONE : View.VISIBLE);
+            titleBox.setVisibility(shortScreen ? View.GONE : View.VISIBLE);
             LinearLayout.LayoutParams titleParams =
-                    (LinearLayout.LayoutParams) titleView.getLayoutParams();
-            titleParams.width = shortScreen
-                    ? 0 : LinearLayout.LayoutParams.WRAP_CONTENT;
-            titleParams.weight = 0f;
-            titleView.setLayoutParams(titleParams);
+                    (LinearLayout.LayoutParams) titleBox.getLayoutParams();
+            titleParams.width = 0;
+            titleParams.weight = shortScreen ? 0f : 1f;
+            titleBox.setLayoutParams(titleParams);
             LinearLayout.LayoutParams boxParams =
                     (LinearLayout.LayoutParams) searchBox.getLayoutParams();
             boxParams.width = 0;
@@ -328,12 +327,12 @@ public class DownloadsActivity extends Activity {
         } else {
             searchButton.setVisibility(View.VISIBLE);
             search.setVisibility(View.GONE);
-            titleView.setVisibility(View.VISIBLE);
+            titleBox.setVisibility(View.VISIBLE);
             LinearLayout.LayoutParams titleParams =
-                    (LinearLayout.LayoutParams) titleView.getLayoutParams();
+                    (LinearLayout.LayoutParams) titleBox.getLayoutParams();
             titleParams.width = 0;
             titleParams.weight = 1f;
-            titleView.setLayoutParams(titleParams);
+            titleBox.setLayoutParams(titleParams);
             LinearLayout.LayoutParams boxParams =
                     (LinearLayout.LayoutParams) searchBox.getLayoutParams();
             boxParams.width = LinearLayout.LayoutParams.WRAP_CONTENT;
