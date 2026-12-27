@@ -134,6 +134,7 @@
     <string name="download_app_info_name">Name: %1$s</string>
     <string name="download_app_info_package">Package: %1$s</string>
     <string name="download_app_info_version">Version: %1$s</string>
+    <string name="download_app_info_sha256">SHA-256: %1$s</string>
     <string name="download_app_info_failed">Could not read app info</string>
     <string name="download_pack_info_action">Pack info</string>
     <string name="download_pack_info_failed">Could not read pack info</string>
@@ -1052,9 +1053,6 @@ example.com##.ad-banner</string>
     <string name="download_delete_selected_title">Delete selected downloads?</string>
     <string name="download_delete_selected_message">Delete %1$d items? Downloaded files will also be removed.</string>
     <string name="download_deleted_selected">Deleted %1$d downloads</string>
-    <string name="download_checksum">SHA-256 checksum</string>
-    <string name="download_checksum_title">SHA-256 checksum</string>
-    <string name="download_checksum_failed">Could not compute checksum</string>
     <string name="download_copy_url">Copy URL</string>
     <string name="download_url_unavailable">No download URL available</string>
     <string name="download_file_info">File info</string>
@@ -1070,6 +1068,7 @@ example.com##.ad-banner</string>
     <string name="file_info_downloaded">Downloaded</string>
     <string name="file_info_modified">Modified</string>
     <string name="file_info_status">Status</string>
+    <string name="file_info_sha256">SHA-256</string>
     <string name="file_info_url">Source URL</string>
     <string name="file_info_error">Error</string>
     <string name="file_info_dimensions">Dimensions</string>

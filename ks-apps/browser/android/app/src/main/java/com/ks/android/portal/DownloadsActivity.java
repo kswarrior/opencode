@@ -57,7 +57,6 @@ public class DownloadsActivity extends Activity {
     private static final int MENU_SIGN_IN = 9;
     private static final int MENU_OPEN_WITH = 10;
     private static final int MENU_FOLDER = 11;
-    private static final int MENU_CHECKSUM = 12;
     private static final int MENU_START_NOW = 13;
     private static final int MENU_APP_INFO = 14;
     private static final int MENU_FILE_INFO = 15;
@@ -819,24 +818,24 @@ public class DownloadsActivity extends Activity {
                 int infoLabel = ApkInfoLoader.isMinecraftPack(item.fileName)
                         ? R.string.download_pack_info_action
                         : R.string.download_app_info_action;
-                ids = new int[]{MENU_OPEN_WITH, MENU_FOLDER, MENU_CHECKSUM,
+                ids = new int[]{MENU_OPEN_WITH, MENU_FOLDER,
                         MENU_COPY_URL, MENU_APP_INFO, MENU_REDOWNLOAD};
                 labels = new int[]{R.string.download_open_with,
-                        R.string.download_folder, R.string.download_checksum,
+                        R.string.download_folder,
                         R.string.download_copy_url, infoLabel,
                         R.string.download_redownload};
                 icons = new int[]{R.drawable.ic_menu_open,
-                        R.drawable.ic_folder, R.drawable.ic_key,
+                        R.drawable.ic_folder,
                         R.drawable.ic_menu_copy, R.drawable.ic_info,
                         R.drawable.ic_menu_reload};
             } else {
-                ids = new int[]{MENU_OPEN_WITH, MENU_FOLDER, MENU_CHECKSUM,
+                ids = new int[]{MENU_OPEN_WITH, MENU_FOLDER,
                         MENU_COPY_URL, MENU_REDOWNLOAD};
                 labels = new int[]{R.string.download_open_with,
-                        R.string.download_folder, R.string.download_checksum,
+                        R.string.download_folder,
                         R.string.download_copy_url, R.string.download_redownload};
                 icons = new int[]{R.drawable.ic_menu_open,
-                        R.drawable.ic_folder, R.drawable.ic_key,
+                        R.drawable.ic_folder,
                         R.drawable.ic_menu_copy, R.drawable.ic_menu_reload};
             }
         } else if (DownloadRepository.ERROR_WAITING_WIFI.equals(item.error)) {
@@ -939,9 +938,6 @@ public class DownloadsActivity extends Activity {
                     toast(getString(R.string.download_start_failed));
                 }
                 break;
-            case MENU_CHECKSUM:
-                showChecksum(item);
-                break;
             case MENU_APP_INFO:
                 showAppInfo(item);
                 break;
@@ -982,28 +978,18 @@ public class DownloadsActivity extends Activity {
                 });
     }
 
-    private void showChecksum(final DownloadItem item) {
-        String digest = repository.sha256(item);
-        if (TextUtils.isEmpty(digest)) {
-            toast(getString(R.string.download_checksum_failed));
-            return;
-        }
-        KsDialog.message(this, R.string.download_checksum_title, digest,
-                R.string.dialog_ok, null);
-    }
-
     private void showAppInfo(final DownloadItem item) {
         final boolean pack = ApkInfoLoader.isMinecraftPack(item.fileName);
         ApkInfoLoader.Info cached = apkInfoLoader.get(item.id, item.downloadedBytes);
         if (cached != null) {
-            showAppInfoDialog(cached, pack);
+            showAppInfoDialog(item, cached, pack);
             return;
         }
         apkInfoLoader.load(item, new ApkInfoLoader.Callback() {
             @Override
             public void onLoaded(long itemId, ApkInfoLoader.Info info) {
                 if (!isFinishing() && info != null) {
-                    showAppInfoDialog(info, pack);
+                    showAppInfoDialog(item, info, pack);
                 } else if (!isFinishing()) {
                     toast(getString(pack ? R.string.download_pack_info_failed
                             : R.string.download_app_info_failed));
@@ -1012,7 +998,8 @@ public class DownloadsActivity extends Activity {
         });
     }
 
-    private void showAppInfoDialog(ApkInfoLoader.Info info, boolean pack) {
+    private void showAppInfoDialog(final DownloadItem item, ApkInfoLoader.Info info,
+                                  boolean pack) {
         StringBuilder body = new StringBuilder();
         if (!TextUtils.isEmpty(info.label)) {
             appendLine(body, getString(R.string.download_app_info_name, info.label));
@@ -1027,6 +1014,10 @@ public class DownloadsActivity extends Activity {
         }
         if (!TextUtils.isEmpty(version)) {
             appendLine(body, getString(R.string.download_app_info_version, version));
+        }
+        String digest = repository.sha256(item);
+        if (!TextUtils.isEmpty(digest)) {
+            appendLine(body, getString(R.string.download_app_info_sha256, digest));
         }
         if (body.length() == 0) {
             toast(getString(pack ? R.string.download_pack_info_failed
@@ -1125,6 +1116,11 @@ public class DownloadsActivity extends Activity {
                     formatDate(file.lastModified()));
         }
         addInfo(labels, values, R.string.file_info_status, statusLabel(item));
+
+        String digest = repository.sha256(item);
+        if (!TextUtils.isEmpty(digest)) {
+            addInfo(labels, values, R.string.file_info_sha256, digest);
+        }
 
         boolean hasDimensions = false;
         MediaProbe probe = MediaProbe.probe(this, item.filePath, item.contentUri);
