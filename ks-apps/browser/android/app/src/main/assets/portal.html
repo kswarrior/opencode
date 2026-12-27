@@ -922,14 +922,7 @@ body.is-loading .shell {
   text-decoration: none;
   -webkit-tap-highlight-color: transparent;
   scroll-snap-align: start;
-  transition: transform .18s ease;
 }
-.tile:hover, .tile:focus-visible { transform: translateY(-2px); }
-.tile:hover .tile-logo, .tile:focus-visible .tile-logo {
-  filter: brightness(1.08);
-  transform: translateY(-1px) scale(1.02);
-}
-.tile:active { transform: scale(.97); }
 .tile-logo {
   position: relative;
   width: calc(60px * var(--page-tile-size, 1));
@@ -973,8 +966,18 @@ body.is-loading .shell {
     0 100%,
     0 var(--tile-cut)
   );
+  background-image: none;
   box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  transition: none;
 }
+.sites .tile-logo::before,
+.sites .tile-logo .logo-shine { display: none; }
+.sites .tile-logo .fallback-icon { filter: none; }
+.sites .tile-name { transition: none; }
+.sites .tile:hover .tile-name,
+.sites .tile:focus-visible .tile-name { color: rgba(245, 245, 245, .86); }
 .sites .tile-logo::after {
   content: "";
   position: absolute;
@@ -997,10 +1000,6 @@ body.is-loading .shell {
     var(--tile-border) calc(var(--tile-cut) + var(--tile-border) * 0.4142)
   );
   transition: background .18s ease;
-}
-.tile:hover .tile-logo::after,
-.tile:focus-visible .tile-logo::after {
-  background: var(--edge-line-strong);
 }
 .tile-logo .site-favicon {
   position: absolute;
