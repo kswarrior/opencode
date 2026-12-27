@@ -40,12 +40,9 @@ public class TabsActivity extends Activity {
     private static final int TYPE_TAB_ROW = 2;
     private static final int TYPE_GROUP_TABS = 3;
 
-    private static final int MENU_ADD_BOOKMARK = 1;
     private static final int MENU_MOVE_TO_GROUP = 2;
-    private static final int MENU_REMOVE_FROM_GROUP = 3;
     private static final int MENU_CLOSE_TAB = 4;
     private static final int MENU_MUTE_TAB = 5;
-    private static final int MENU_DISCARD_TAB = 6;
     private static final int MENU_OPEN_PRIVATE = 7;
     private static final int MENU_PIN_TAB = 8;
     private static final int MENU_MOVE_LEFT = 90;
@@ -491,63 +488,45 @@ public class TabsActivity extends Activity {
     }
 
     private void showTabMenu(View anchor, final BrowserTab tab) {
+        if (tab == null) {
+            return;
+        }
         List<Integer> ids = new ArrayList<Integer>();
-        List<Integer> labels = new ArrayList<Integer>();
-        List<Integer> icons = new ArrayList<Integer>();
-        if (!tab.isHome()) {
-            ids.add(MENU_ADD_BOOKMARK);
-            labels.add(R.string.tabs_add_bookmark);
-            icons.add(R.drawable.ic_bookmark);
-        }
-        ids.add(MENU_MOVE_TO_GROUP);
-        labels.add(R.string.tabs_move_to_group);
-        icons.add(R.drawable.ic_folder);
-        if (tab.groupId != 0) {
-            ids.add(MENU_REMOVE_FROM_GROUP);
-            labels.add(R.string.tabs_remove_from_group);
-            icons.add(R.drawable.ic_close);
-        }
-        ids.add(MENU_OPEN_PRIVATE);
-        labels.add(R.string.tabs_open_private);
-        icons.add(R.drawable.ic_shield);
-        ids.add(MENU_PIN_TAB);
-        labels.add(tab.pinned ? R.string.tabs_unpin : R.string.tabs_pin);
-        icons.add(R.drawable.ic_pin);
-        ids.add(MENU_MOVE_LEFT);
-        labels.add(R.string.tabs_move_left);
-        icons.add(R.drawable.ic_chevron_left);
-        ids.add(MENU_MOVE_RIGHT);
-        labels.add(R.string.tabs_move_right);
-        icons.add(R.drawable.ic_chevron_right);
-        ids.add(MENU_MUTE_TAB);
-        labels.add(tab.muted ? R.string.tabs_unmute : R.string.tabs_mute);
-        icons.add(R.drawable.ic_volume_off);
-        if (tab.id != tabManager.getActiveTabId()) {
-            ids.add(MENU_DISCARD_TAB);
-            labels.add(R.string.tabs_discard);
-            icons.add(R.drawable.ic_close);
-        }
-        ids.add(MENU_CLOSE_TAB);
-        labels.add(R.string.tabs_close);
-        icons.add(R.drawable.ic_close);
+        List<KsDialog.MenuAction> actionList = new ArrayList<KsDialog.MenuAction>();
+        ids.add(Integer.valueOf(MENU_MOVE_TO_GROUP));
+        actionList.add(new KsDialog.MenuAction(R.string.tabs_move_to_group,
+                R.drawable.ic_folder, true));
+        ids.add(Integer.valueOf(MENU_OPEN_PRIVATE));
+        actionList.add(new KsDialog.MenuAction(R.string.tabs_open_private,
+                R.drawable.ic_shield, true));
+        ids.add(Integer.valueOf(MENU_PIN_TAB));
+        actionList.add(new KsDialog.MenuAction(
+                tab.pinned ? R.string.tabs_unpin : R.string.tabs_pin,
+                R.drawable.ic_pin, true).iconOnly());
+        ids.add(Integer.valueOf(MENU_MOVE_LEFT));
+        actionList.add(new KsDialog.MenuAction(R.string.tabs_move_left,
+                R.drawable.ic_chevron_left, true).iconOnly());
+        ids.add(Integer.valueOf(MENU_MOVE_RIGHT));
+        actionList.add(new KsDialog.MenuAction(R.string.tabs_move_right,
+                R.drawable.ic_chevron_right, true).iconOnly());
+        ids.add(Integer.valueOf(MENU_MUTE_TAB));
+        actionList.add(new KsDialog.MenuAction(
+                tab.muted ? R.string.tabs_unmute : R.string.tabs_mute,
+                tab.muted ? R.drawable.ic_volume_up : R.drawable.ic_volume_off,
+                true).iconOnly());
+        ids.add(Integer.valueOf(MENU_CLOSE_TAB));
+        actionList.add(new KsDialog.MenuAction(R.string.tabs_close,
+                R.drawable.ic_close, true).iconOnly());
         final int[] idArray = toIntArray(ids);
-        KsDialog.MenuAction[] actions = new KsDialog.MenuAction[idArray.length];
-        for (int i = 0; i < idArray.length; i++) {
-            actions[i] = new KsDialog.MenuAction(labels.get(i), icons.get(i), true);
-        }
+        KsDialog.MenuAction[] actions = actionList.toArray(
+                new KsDialog.MenuAction[actionList.size()]);
         KsDialog.menu(this, 0, idArray, actions,
                 new KsDialog.ChoiceAction() {
                     @Override
                     public void run(int index) {
                         switch (idArray[index]) {
-                            case MENU_ADD_BOOKMARK:
-                                addBookmark(tab);
-                                break;
                             case MENU_MOVE_TO_GROUP:
                                 showMoveToGroup(tab);
-                                break;
-                            case MENU_REMOVE_FROM_GROUP:
-                                tabManager.moveTabToGroup(tab.id, 0);
                                 break;
                             case MENU_OPEN_PRIVATE:
                                 openPrivateTab(tab);
@@ -564,9 +543,6 @@ public class TabsActivity extends Activity {
                             case MENU_MUTE_TAB:
                                 tabManager.toggleMuted(tab.id);
                                 break;
-                            case MENU_DISCARD_TAB:
-                                tabManager.discardTab(tab.id);
-                                break;
                             case MENU_CLOSE_TAB:
                                 tabManager.closeTab(tab.id);
                                 break;
@@ -574,7 +550,33 @@ public class TabsActivity extends Activity {
                                 break;
                         }
                     }
-                });
+                }, false, buildTabMenuHeader(tab), null);
+    }
+
+    private View buildTabMenuHeader(BrowserTab tab) {
+        View header = LayoutInflater.from(this)
+                .inflate(R.layout.item_menu_header, null, false);
+        OctagonIconView icon = header.findViewById(R.id.menuHeaderIcon);
+        Bitmap favicon = tab.favicon;
+        if (favicon == null && !tab.isHome()) {
+            String host = hostOf(tab.url);
+            if (!TextUtils.isEmpty(host)) {
+                favicon = faviconLoader.get(host);
+            }
+        }
+        if (favicon != null) {
+            icon.setArtwork(true);
+            icon.setImageBitmap(favicon);
+        } else {
+            icon.setArtwork(false);
+            icon.setImageResource(tab.isHome() ? R.drawable.ic_home : R.drawable.ic_globe);
+        }
+        TextView title = header.findViewById(R.id.menuHeaderTitle);
+        TextView subtitle = header.findViewById(R.id.menuHeaderSubtitle);
+        title.setText(displayName(tab));
+        subtitle.setText(displayUrl(tab));
+        subtitle.setVisibility(View.VISIBLE);
+        return header;
     }
 
     private static int[] toIntArray(List<Integer> values) {
