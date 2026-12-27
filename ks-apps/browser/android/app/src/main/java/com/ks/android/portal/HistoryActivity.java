@@ -2,6 +2,8 @@ package com.ks.android.portal;
 
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Intent;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
@@ -15,6 +17,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.InputMethodManager;
+import android.widget.AdapterView;
 import android.widget.BaseAdapter;
 import android.widget.EditText;
 import android.widget.ImageButton;
@@ -41,17 +44,17 @@ public class HistoryActivity extends Activity {
     private static final int MENU_DELETE_HISTORY = 100;
     private static final int MENU_ADD_BOOKMARK = 101;
     private static final int MENU_REMOVE_ENTRY = 102;
-    private static final int MENU_DELETE_CATEGORY = 103;
     private static final int MENU_EXPORT_CSV = 104;
     private static final int MENU_EXPORT_JSON = 105;
     private static final int MENU_DELETE_FILTERED = 106;
+    private static final int MENU_COPY_URL = 107;
+    private static final int MENU_SHARE_ENTRY = 108;
 
     private static final int REQUEST_EXPORT_CSV = 4201;
     private static final int REQUEST_EXPORT_JSON = 4202;
 
     private static final int TYPE_SECTION = 0;
-    private static final int TYPE_CATEGORY = 1;
-    private static final int TYPE_ENTRY = 2;
+    private static final int TYPE_ENTRY = 1;
 
     private HistoryRepository repository;
     private ListView listView;
@@ -69,7 +72,6 @@ public class HistoryActivity extends Activity {
     private DateFormat dateFormat;
     private DateFormat timeFormat;
     private final List<Row> rows = new ArrayList<Row>();
-    private final Set<String> expandedCategories = new HashSet<String>();
     private final Set<String> selected = new HashSet<String>();
     private boolean selectionMode;
     private View selectionBar;
