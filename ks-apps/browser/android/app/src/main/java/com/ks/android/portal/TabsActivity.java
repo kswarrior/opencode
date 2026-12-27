@@ -50,7 +50,6 @@ public class TabsActivity extends Activity {
 
     private static final int GROUP_MENU_NEW_TAB = 10;
     private static final int GROUP_MENU_EDIT = 11;
-    private static final int GROUP_MENU_CLOSE = 12;
     private static final int GROUP_MENU_DELETE = 13;
 
     private static final int HEADER_MENU_ADD_BOOKMARK = 20;
@@ -668,12 +667,10 @@ public class TabsActivity extends Activity {
     }
 
     private void showGroupMenu(View anchor, final TabGroup group) {
-        final int[] ids = {GROUP_MENU_NEW_TAB, GROUP_MENU_EDIT, GROUP_MENU_CLOSE,
-                GROUP_MENU_DELETE};
+        final int[] ids = {GROUP_MENU_NEW_TAB, GROUP_MENU_EDIT, GROUP_MENU_DELETE};
         int[] labels = {R.string.tabs_group_new_tab, R.string.tabs_group_edit,
-                R.string.tabs_group_close, R.string.tabs_group_delete};
-        int[] icons = {R.drawable.ic_add, R.drawable.ic_edit, R.drawable.ic_close,
-                R.drawable.ic_delete};
+                R.string.tabs_group_delete};
+        int[] icons = {R.drawable.ic_add, R.drawable.ic_edit, R.drawable.ic_delete};
         KsDialog.MenuAction[] actions = new KsDialog.MenuAction[labels.length];
         for (int i = 0; i < labels.length; i++) {
             actions[i] = new KsDialog.MenuAction(labels[i], icons[i], true)
@@ -693,9 +690,6 @@ public class TabsActivity extends Activity {
                     case GROUP_MENU_EDIT:
                         promptEditGroup(group);
                         break;
-                    case GROUP_MENU_CLOSE:
-                        confirmCloseGroup(group);
-                        break;
                     case GROUP_MENU_DELETE:
                         confirmDeleteGroup(group);
                         break;
@@ -704,18 +698,6 @@ public class TabsActivity extends Activity {
                 }
             }
         });
-    }
-
-    private void confirmCloseGroup(final TabGroup group) {
-        KsDialog.confirm(this, R.string.tabs_group_close_title,
-                getString(R.string.tabs_group_close_message, group.name),
-                R.string.tabs_cancel, R.string.tabs_group_close,
-                new KsDialog.Action() {
-                    @Override
-                    public void run() {
-                        tabManager.closeGroup(group.id);
-                    }
-                });
     }
 
     private void confirmDeleteGroup(final TabGroup group) {

@@ -782,12 +782,9 @@ example.com##.ad-banner</string>
     <string name="tabs_group_color_label">Color</string>
     <string name="tabs_group_name_empty">Enter a group name</string>
     <string name="tabs_group_delete">Delete group</string>
-    <string name="tabs_group_close">Close group</string>
     <string name="tabs_group_new_tab">New tab in group</string>
     <string name="tabs_group_delete_title">Delete group?</string>
     <string name="tabs_group_delete_message">Delete &quot;%1$s&quot;? Its tabs will stay open.</string>
-    <string name="tabs_group_close_title">Close group?</string>
-    <string name="tabs_group_close_message">Close all tabs in &quot;%1$s&quot;?</string>
     <string name="tabs_other">Other tabs</string>
     <string name="tabs_empty">No open tabs</string>
     <string name="tabs_create">Create</string>
