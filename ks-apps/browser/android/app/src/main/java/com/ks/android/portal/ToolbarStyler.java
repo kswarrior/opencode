@@ -19,6 +19,7 @@ final class ToolbarStyler {
     private static final int COLOR_TABS = 0xFF4A4F59;
     private static final int COLOR_BORDER = 0x40FFFFFF;
     private static final int COLOR_RIPPLE = 0x33FFFFFF;
+    private static final float BUTTON_CUT_DP = 12f;
 
     private ToolbarStyler() {
     }
@@ -51,7 +52,9 @@ final class ToolbarStyler {
                 ToolbarSettingsStore.getTopTint(context),
                 ToolbarSettingsStore.getTopSheen(context),
                 Math.max(1f, density),
-                ToolbarSettingsStore.getTopBorders(context));
+                ToolbarSettingsStore.getTopBorders(context),
+                false, false, false, 0f, 0f, 0f, 0f,
+                BUTTON_CUT_DP * density);
         return new RippleDrawable(ColorStateList.valueOf(COLOR_RIPPLE), content, null);
     }
 
@@ -86,7 +89,9 @@ final class ToolbarStyler {
                 ToolbarSettingsStore.getTopTint(context),
                 ToolbarSettingsStore.getTopSheen(context),
                 Math.max(1f, density),
-                ToolbarSettingsStore.getTopBorders(context));
+                ToolbarSettingsStore.getTopBorders(context),
+                false, false, false, 0f, 0f, 0f, 0f,
+                BUTTON_CUT_DP * density);
         return new RippleDrawable(ColorStateList.valueOf(COLOR_RIPPLE), content, null);
     }
 }

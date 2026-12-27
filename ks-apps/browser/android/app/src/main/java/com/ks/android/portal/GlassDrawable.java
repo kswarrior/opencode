@@ -47,6 +47,7 @@ final class GlassDrawable extends Drawable {
     private final float gapPx;
     private final float leftEdgeWidthPx;
     private final float bottomEdgeWidthPx;
+    private final float cutCornerPx;
 
     private int alpha = 255;
     private boolean shadersReady;
@@ -79,6 +80,16 @@ final class GlassDrawable extends Drawable {
                   boolean bottomCornersOnly, boolean oval, boolean dashed,
                   float dashPx, float gapPx, float leftEdgeWidthPx,
                   float bottomEdgeWidthPx) {
+        this(baseColor, strokeColor, radiusPx, opacityPercent, tintPercent, sheenPercent,
+                strokeWidthPx, borders, bottomCornersOnly, oval, dashed, dashPx, gapPx,
+                leftEdgeWidthPx, bottomEdgeWidthPx, 0f);
+    }
+
+    GlassDrawable(int baseColor, int strokeColor, float radiusPx, int opacityPercent,
+                  int tintPercent, int sheenPercent, float strokeWidthPx, boolean borders,
+                  boolean bottomCornersOnly, boolean oval, boolean dashed,
+                  float dashPx, float gapPx, float leftEdgeWidthPx,
+                  float bottomEdgeWidthPx, float cutCornerPx) {
         this.baseColor = baseColor;
         this.strokeColor = strokeColor;
         this.radiusPx = Math.max(0f, radiusPx);
@@ -94,6 +105,7 @@ final class GlassDrawable extends Drawable {
         this.gapPx = Math.max(1f, gapPx);
         this.leftEdgeWidthPx = Math.max(0f, leftEdgeWidthPx);
         this.bottomEdgeWidthPx = Math.max(0f, bottomEdgeWidthPx);
+        this.cutCornerPx = Math.max(0f, cutCornerPx);
         fillPaint.setStyle(Paint.Style.FILL);
         tintPaint.setStyle(Paint.Style.FILL);
         sheenPaint.setStyle(Paint.Style.FILL);
@@ -246,6 +258,8 @@ final class GlassDrawable extends Drawable {
         clipPath.reset();
         if (oval) {
             clipPath.addOval(rect, Path.Direction.CW);
+        } else if (cutCornerPx > 0f) {
+            addChamferPath(clipPath, rect, cutCornerPx);
         } else {
             fillRadii(radii, rect, bottomCornersOnly);
             clipPath.addRoundRect(rect, radii, Path.Direction.CW);
@@ -258,11 +272,33 @@ final class GlassDrawable extends Drawable {
         strokePath.reset();
         if (oval) {
             strokePath.addOval(strokeRect, Path.Direction.CW);
+        } else if (cutCornerPx > 0f) {
+            float insetCut = Math.max(0f,
+                    cutCornerPx - strokeInset * (2f - 1.41421356f));
+            addChamferPath(strokePath, strokeRect, insetCut);
         } else {
             float[] strokeRadii = new float[8];
             fillRadii(strokeRadii, strokeRect, bottomCornersOnly);
             strokePath.addRoundRect(strokeRect, strokeRadii, Path.Direction.CW);
         }
+    }
+
+    private static void addChamferPath(Path path, RectF r, float cutPx) {
+        float maxCut = Math.min(r.width(), r.height()) / 2f;
+        float cut = Math.min(Math.max(0f, cutPx), maxCut);
+        if (cut <= 0f) {
+            path.addRect(r, Path.Direction.CW);
+            return;
+        }
+        path.moveTo(r.left + cut, r.top);
+        path.lineTo(r.right - cut, r.top);
+        path.lineTo(r.right, r.top + cut);
+        path.lineTo(r.right, r.bottom - cut);
+        path.lineTo(r.right - cut, r.bottom);
+        path.lineTo(r.left + cut, r.bottom);
+        path.lineTo(r.left, r.bottom - cut);
+        path.lineTo(r.left, r.top + cut);
+        path.close();
     }
 
     private void fillRadii(float[] out, RectF r, boolean bottomOnly) {
@@ -330,6 +366,16 @@ final class GlassDrawable extends Drawable {
         }
         if (oval) {
             outline.setOval(b);
+            return;
+        }
+        if (cutCornerPx > 0f) {
+            Path path = new Path();
+            addChamferPath(path, new RectF(b), cutCornerPx);
+            if (path.isConvex()) {
+                outline.setConvexPath(path);
+            } else {
+                outline.setRect(b);
+            }
             return;
         }
         if (radiusPx <= 0f) {
