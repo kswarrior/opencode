@@ -19,6 +19,11 @@ final class BackgroundManager {
     private static final int WEB_IMAGE_SIZE = 1440;
     private static final int SCREEN_IMAGE_SIZE = 2048;
 
+    private static final class LayerState {
+        int width;
+        int baseHeight;
+    }
+
     private static String webCacheKey = "";
     private static String webCacheData = null;
     private static String defaultWebKey = "";
@@ -57,6 +62,11 @@ final class BackgroundManager {
         String value = BackgroundStore.getValue(activity, target);
         int dim = BackgroundStore.getDim(activity);
         root.setBackground(null);
+        LayerState state = stateFor(content);
+        updateBaseHeight(content, state);
+        int layerHeight = state.baseHeight > 0
+                ? state.baseHeight
+                : ViewGroup.LayoutParams.MATCH_PARENT;
 
         View layer;
         Bitmap bitmap = null;
@@ -88,7 +98,7 @@ final class BackgroundManager {
         layer.setTag(R.id.ks_background_image_layer, Boolean.TRUE);
         content.addView(layer, 0,
                 new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                        ViewGroup.LayoutParams.MATCH_PARENT));
+                        layerHeight));
 
         if (dim > 0) {
             View overlay = new View(activity);
@@ -96,9 +106,75 @@ final class BackgroundManager {
             overlay.setBackgroundColor(Color.argb(Math.round(dim * 255f / 100f), 0, 0, 0));
             content.addView(overlay, 1,
                     new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                            ViewGroup.LayoutParams.MATCH_PARENT));
+                            layerHeight));
         }
+        ensureLayoutTracking(content, state);
         InnerPageStyler.applyBackgroundBlur(activity);
+    }
+
+    private static LayerState stateFor(View content) {
+        Object tag = content.getTag(R.id.ks_background_layer_state);
+        if (tag instanceof LayerState) {
+            return (LayerState) tag;
+        }
+        LayerState state = new LayerState();
+        content.setTag(R.id.ks_background_layer_state, state);
+        return state;
+    }
+
+    private static void ensureLayoutTracking(final ViewGroup content, final LayerState state) {
+        if (content.getTag(R.id.ks_background_layer_listener) == null) {
+            View.OnLayoutChangeListener listener = new View.OnLayoutChangeListener() {
+                @Override
+                public void onLayoutChange(View view, int left, int top, int right, int bottom,
+                                           int oldLeft, int oldTop, int oldRight, int oldBottom) {
+                    Object tag = content.getTag(R.id.ks_background_layer_state);
+                    if (tag instanceof LayerState) {
+                        updateBaseHeight(content, (LayerState) tag);
+                    }
+                }
+            };
+            content.addOnLayoutChangeListener(listener);
+            content.setTag(R.id.ks_background_layer_listener, listener);
+        }
+        updateBaseHeight(content, state);
+    }
+
+    private static void updateBaseHeight(ViewGroup content, LayerState state) {
+        int width = content.getWidth();
+        int height = content.getHeight();
+        if (width <= 0 || height <= 0) {
+            return;
+        }
+        boolean changed = false;
+        if (state.width != width) {
+            state.width = width;
+            state.baseHeight = height;
+            changed = true;
+        } else if (height > state.baseHeight) {
+            state.baseHeight = height;
+            changed = true;
+        }
+        if (changed) {
+            applyLayerHeight(content, state.baseHeight);
+        }
+    }
+
+    private static void applyLayerHeight(ViewGroup content, int height) {
+        if (height <= 0) {
+            return;
+        }
+        for (int i = 0; i < content.getChildCount(); i++) {
+            View child = content.getChildAt(i);
+            if (!LAYER_TAG.equals(child.getTag())) {
+                continue;
+            }
+            ViewGroup.LayoutParams params = child.getLayoutParams();
+            if (params != null && params.height != height) {
+                params.height = height;
+                child.setLayoutParams(params);
+            }
+        }
     }
 
     static Bitmap decodeThumbnail(Context context, String fileName, int maxSize) {
