@@ -510,6 +510,7 @@ public class DownloadsActivity extends Activity {
         KsDialog.MenuAction[] actions = new KsDialog.MenuAction[labels.length];
         for (int i = 0; i < labels.length; i++) {
             actions[i] = new KsDialog.MenuAction(labels[i], icons[i], true)
+                    .rowHeight(35).fillWidth()
                     .checked(i == checked);
         }
         KsDialog.menu(this, R.string.downloads_filter, ids, actions,
@@ -823,45 +824,45 @@ public class DownloadsActivity extends Activity {
             if (DownloadRepository.ERROR_WAITING_WIFI.equals(item.error)) {
                 idList.add(Integer.valueOf(MENU_START_NOW));
                 actionList.add(new KsDialog.MenuAction(R.string.download_start_now,
-                        R.drawable.ic_play, true));
+                        R.drawable.ic_play, true).rowHeight(35).fillWidth());
             } else if (item.status == DownloadItem.STATUS_PENDING
                     || item.status == DownloadItem.STATUS_DOWNLOADING) {
                 idList.add(Integer.valueOf(MENU_PAUSE));
                 actionList.add(new KsDialog.MenuAction(R.string.download_pause,
-                        R.drawable.ic_pause, true));
+                        R.drawable.ic_pause, true).rowHeight(35).fillWidth());
                 idList.add(Integer.valueOf(MENU_CANCEL));
                 actionList.add(new KsDialog.MenuAction(R.string.download_cancel,
-                        R.drawable.ic_close, true));
+                        R.drawable.ic_close, true).rowHeight(35).fillWidth());
             } else if (item.status == DownloadItem.STATUS_PAUSED) {
                 idList.add(Integer.valueOf(MENU_RESUME));
                 actionList.add(new KsDialog.MenuAction(R.string.download_resume,
-                        R.drawable.ic_play, true));
+                        R.drawable.ic_play, true).rowHeight(35).fillWidth());
                 idList.add(Integer.valueOf(MENU_CANCEL));
                 actionList.add(new KsDialog.MenuAction(R.string.download_cancel,
-                        R.drawable.ic_close, true));
+                        R.drawable.ic_close, true).rowHeight(35).fillWidth());
             } else if (DownloadRepository.ERROR_AUTH_REQUIRED.equals(item.error)) {
                 idList.add(Integer.valueOf(MENU_SIGN_IN));
                 actionList.add(new KsDialog.MenuAction(R.string.download_sign_in,
-                        R.drawable.ic_menu_open, true));
+                        R.drawable.ic_menu_open, true).rowHeight(35).fillWidth());
                 idList.add(Integer.valueOf(MENU_RETRY));
                 actionList.add(new KsDialog.MenuAction(R.string.download_retry,
-                        R.drawable.ic_menu_reload, true));
+                        R.drawable.ic_menu_reload, true).rowHeight(35).fillWidth());
             } else {
                 idList.add(Integer.valueOf(MENU_RETRY));
                 actionList.add(new KsDialog.MenuAction(R.string.download_retry,
-                        R.drawable.ic_menu_reload, true));
+                        R.drawable.ic_menu_reload, true).rowHeight(35).fillWidth());
             }
         }
         final boolean hasUrl = !TextUtils.isEmpty(item.url) && !item.url.trim().isEmpty();
         idList.add(Integer.valueOf(MENU_OPEN_WITH));
         actionList.add(new KsDialog.MenuAction(R.string.download_open_with,
-                R.drawable.ic_menu_open, completed));
+                R.drawable.ic_menu_open, completed).rowHeight(35).fillWidth());
         idList.add(Integer.valueOf(MENU_OPEN));
         actionList.add(new KsDialog.MenuAction(R.string.download_open,
-                R.drawable.ic_menu_open, completed));
+                R.drawable.ic_menu_open, completed).rowHeight(35).fillWidth());
         idList.add(Integer.valueOf(MENU_REDOWNLOAD));
         actionList.add(new KsDialog.MenuAction(R.string.download_redownload,
-                R.drawable.ic_menu_reload, completed));
+                R.drawable.ic_menu_reload, completed).rowHeight(35).fillWidth());
         idList.add(Integer.valueOf(MENU_FILE_INFO));
         actionList.add(new KsDialog.MenuAction(R.string.download_info,
                 R.drawable.ic_info, true).iconOnly());

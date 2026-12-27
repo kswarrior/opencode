@@ -524,6 +524,7 @@ public class HistoryActivity extends Activity {
         KsDialog.MenuAction[] actions = new KsDialog.MenuAction[labels.length];
         for (int i = 0; i < labels.length; i++) {
             actions[i] = new KsDialog.MenuAction(labels[i], icons[i], true)
+                    .rowHeight(35).fillWidth()
                     .checked(i == filter - 1);
         }
         KsDialog.menu(this, R.string.history_filter, ids, actions,
@@ -545,7 +546,8 @@ public class HistoryActivity extends Activity {
                 R.drawable.ic_delete, R.drawable.ic_delete};
         KsDialog.MenuAction[] actions = new KsDialog.MenuAction[labels.length];
         for (int i = 0; i < labels.length; i++) {
-            actions[i] = new KsDialog.MenuAction(labels[i], icons[i], true);
+            actions[i] = new KsDialog.MenuAction(labels[i], icons[i], true)
+                    .rowHeight(35).fillWidth();
             if (ids[i] == MENU_DELETE_FILTERED || ids[i] == MENU_DELETE_HISTORY) {
                 actions[i].destructive();
             }
