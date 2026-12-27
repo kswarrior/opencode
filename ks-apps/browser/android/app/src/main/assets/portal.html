@@ -753,55 +753,6 @@ body.is-loading .shell {
   background: linear-gradient(90deg, rgba(255, 255, 255, .14), transparent);
 }
 .top-sites-label { margin-bottom: 4px; }
-.section-history {
-  position: relative;
-  flex: 0 0 auto;
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: var(--muted);
-  cursor: pointer;
-  isolation: isolate;
-  -webkit-tap-highlight-color: transparent;
-  filter: drop-shadow(0 6px 9px rgba(0, 0, 0, .28));
-  transition: transform .2s var(--ease), color .2s ease;
-}
-.section-history::before,
-.section-history::after {
-  content: "";
-  position: absolute;
-  pointer-events: none;
-  -webkit-clip-path: polygon(29.289% 0, 70.711% 0, 100% 29.289%, 100% 70.711%, 70.711% 100%, 29.289% 100%, 0 70.711%, 0 29.289%);
-  clip-path: polygon(29.289% 0, 70.711% 0, 100% 29.289%, 100% 70.711%, 70.711% 100%, 29.289% 100%, 0 70.711%, 0 29.289%);
-  transition: background .2s ease;
-}
-.section-history::before {
-  inset: 0;
-  z-index: -2;
-  background: rgba(255, 255, 255, .15);
-}
-.section-history::after {
-  inset: 1px;
-  z-index: -1;
-  background: linear-gradient(145deg, rgba(255, 255, 255, .11), rgba(255, 255, 255, .03));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12);
-}
-.section-history svg { position: relative; z-index: 1; width: 15px; height: 15px; }
-.section-history:hover::before, .section-history:focus-visible::before {
-  background: rgba(255, 255, 255, .32);
-}
-.section-history:hover::after, .section-history:focus-visible::after {
-  background: linear-gradient(145deg, rgba(255, 255, 255, .16), rgba(255, 255, 255, .055));
-}
-.section-history:hover, .section-history:focus-visible {
-  color: var(--text);
-}
-.section-history:active { transform: scale(.9); }
 .sites {
   display: flex;
   gap: 10px;
@@ -1906,7 +1857,6 @@ html.performance-lite .logo {
   transform: none;
 }
 html.performance-lite .bottom-dock,
-html.performance-lite .section-history,
 html.performance-lite .fallback-icon,
 html.performance-lite .loader {
   filter: none !important;
@@ -1964,8 +1914,7 @@ html.performance-lite .tile-logo,
 html.performance-lite .recent-row,
 html.performance-lite .mode-chip,
 html.performance-lite .dock-action,
-html.performance-lite .dock-side,
-html.performance-lite .section-history {
+html.performance-lite .dock-side {
   transition: none !important;
 }
 html.performance-lite .sites { scroll-snap-type: none; }
@@ -1978,9 +1927,6 @@ html.performance-lite .tile { scroll-snap-align: none; }
   .omni, .bottom-dock, .tile, .recent-button, .search-panel, .search-chip {
     border-color: rgba(255, 255, 255, .82) !important;
     box-shadow: 0 0 0 1px rgba(0, 0, 0, .9) !important;
-  }
-  .section-history::before {
-    background: rgba(255, 255, 255, .82) !important;
   }
   .mode-chip::before, .mode-chip::after {
     background-image: linear-gradient(180deg, #ffffff, #ffffff) !important;
@@ -2135,11 +2081,6 @@ html.performance-lite .tile { scroll-snap-align: none; }
   <nav class="sites bookmarks-sites" id="bookmarks" aria-label="Bookmarks"></nav>
 
   <p class="section-label recents-label">
-    <button class="section-history" id="btnHistory" type="button" aria-label="History" title="History">
-      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-        <path d="M13,3c-4.97,0 -9,4.03 -9,9L1,12l3.89,3.89 0.07,0.14L9,12L6,12c0,-3.87 3.13,-7 7,-7s7,3.13 7,7 -3.13,7 -7,7c-1.93,0 -3.68,-0.79 -4.94,-2.06l-1.42,1.42C8.27,19.99 10.51,21 13,21c4.97,0 9,-4.03 9,-9s-4.03,-9 -9,-9zM12,8v5l4.28,2.54 0.72,-1.21 -3.5,-2.08L13.5,8L12,8z"/>
-      </svg>
-    </button>
     <span>RECENT SITES</span>
   </p>
   <nav class="recents" id="recents" aria-label="Recent sites"></nav>
@@ -2542,11 +2483,6 @@ html.performance-lite .tile { scroll-snap-align: none; }
     if (incognitoButton) {
       incognitoButton.setAttribute('aria-label', t('incognito'));
       incognitoButton.setAttribute('title', t('incognito'));
-    }
-    var historyButton = document.getElementById('btnHistory');
-    if (historyButton) {
-      historyButton.setAttribute('aria-label', t('history'));
-      historyButton.setAttribute('title', t('history'));
     }
     var dockHistoryButton = document.getElementById('btnDockHistory');
     if (dockHistoryButton) {
@@ -4591,10 +4527,6 @@ html.performance-lite .tile { scroll-snap-align: none; }
   document.getElementById('btnTabs').addEventListener('click', function (event) {
     event.preventDefault();
     invokeNative('openTabs');
-  });
-  document.getElementById('btnHistory').addEventListener('click', function (event) {
-    event.preventDefault();
-    invokeNative('openHistory');
   });
   document.getElementById('btnDockHistory').addEventListener('click', function (event) {
     event.preventDefault();
