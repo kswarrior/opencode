@@ -71,7 +71,7 @@ public class DownloadsActivity extends Activity {
     private MediaThumbnailLoader thumbnailLoader;
     private int iconPadding;
     private ListView listView;
-    private TextView emptyView;
+    private View emptyView;
     private TextView pathLabel;
     private View titleBox;
     private View searchBox;
@@ -688,9 +688,6 @@ public class DownloadsActivity extends Activity {
             adapter.notifyDataSetChanged();
         }
         updateSelectionBar();
-        if (emptyView != null) {
-            emptyView.setText(needle.isEmpty() ? R.string.no_downloads : R.string.no_matching_downloads);
-        }
     }
 
     private boolean matches(DownloadItem item, String needle) {

@@ -217,14 +217,19 @@
             android:paddingBottom="14dp"
             android:scrollbars="vertical" />
 
-        <TextView
+        <LinearLayout
             android:id="@+id/downloadsEmpty"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:gravity="center"
-            android:padding="28dp"
-            android:text="@string/no_downloads"
-            android:textColor="@color/ks_muted"
-            android:textSize="14sp" />
+            android:orientation="vertical"
+            android:padding="28dp">
+
+            <ImageView
+                android:layout_width="150dp"
+                android:layout_height="150dp"
+                android:contentDescription="@string/no_downloads"
+                android:src="@drawable/ic_empty_downloads" />
+        </LinearLayout>
     </FrameLayout>
 </LinearLayout>
