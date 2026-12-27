@@ -666,19 +666,37 @@ public class TabsActivity extends Activity {
                 });
     }
 
+    private View buildGroupMenuHeader(TabGroup group) {
+        View header = LayoutInflater.from(this)
+                .inflate(R.layout.item_menu_header, null, false);
+        OctagonIconView icon = header.findViewById(R.id.menuHeaderIcon);
+        Drawable drawable = GroupStyle.iconDrawable(this, group.icon, group.color);
+        if (drawable != null) {
+            icon.setArtwork(true);
+            icon.setImageDrawable(drawable);
+        } else {
+            icon.setArtwork(false);
+            icon.setImageResource(GroupStyle.iconRes(group.icon));
+        }
+        TextView title = header.findViewById(R.id.menuHeaderTitle);
+        TextView subtitle = header.findViewById(R.id.menuHeaderSubtitle);
+        title.setText(group.name);
+        int count = tabManager.countTabsInGroup(group.id);
+        subtitle.setText(getResources().getQuantityString(R.plurals.tabs_count, count, count));
+        subtitle.setVisibility(View.VISIBLE);
+        return header;
+    }
+
     private void showGroupMenu(View anchor, final TabGroup group) {
         final int[] ids = {GROUP_MENU_NEW_TAB, GROUP_MENU_EDIT, GROUP_MENU_DELETE};
-        int[] labels = {R.string.tabs_group_new_tab, R.string.tabs_group_edit,
-                R.string.tabs_group_delete};
-        int[] icons = {R.drawable.ic_add, R.drawable.ic_edit, R.drawable.ic_delete};
-        KsDialog.MenuAction[] actions = new KsDialog.MenuAction[labels.length];
-        for (int i = 0; i < labels.length; i++) {
-            actions[i] = new KsDialog.MenuAction(labels[i], icons[i], true)
-                    .rowHeight(35).fillWidth();
-            if (ids[i] == GROUP_MENU_DELETE) {
-                actions[i].destructive();
-            }
-        }
+        KsDialog.MenuAction[] actions = {
+                new KsDialog.MenuAction(R.string.tabs_group_new_tab,
+                        R.drawable.ic_add, true).rowHeight(35).fillWidth(),
+                new KsDialog.MenuAction(R.string.tabs_group_edit,
+                        R.drawable.ic_edit, true).rowHeight(35).fillWidth(),
+                new KsDialog.MenuAction(R.string.tabs_group_delete,
+                        R.drawable.ic_delete, true).iconOnly().destructive()
+        };
         KsDialog.menu(this, 0, ids, actions, new KsDialog.ChoiceAction() {
             @Override
             public void run(int index) {
@@ -697,7 +715,7 @@ public class TabsActivity extends Activity {
                         break;
                 }
             }
-        });
+        }, false, buildGroupMenuHeader(group), null);
     }
 
     private void confirmDeleteGroup(final TabGroup group) {
@@ -955,8 +973,7 @@ public class TabsActivity extends Activity {
                 holder.name.setText(group.name);
                 int count = tabManager.countTabsInGroup(group.id);
                 holder.count.setText(getString(R.string.tabs_group_count_badge, count));
-                holder.icon.setImageResource(GroupStyle.iconRes(group.icon));
-                holder.icon.setColorFilter(group.color);
+                GroupStyle.applyIcon(holder.icon, group.icon, group.color);
                 InnerPageStyler.setGroupIconBackground(TabsActivity.this, holder.icon,
                         GroupStyle.softColor(group.color));
                 holder.chevron.setImageResource(group.collapsed

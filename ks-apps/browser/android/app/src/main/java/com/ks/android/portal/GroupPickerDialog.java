@@ -30,8 +30,14 @@ final class GroupPickerDialog {
             int count = tabManager.countTabsInGroup(group.id);
             CharSequence label = group.name + " "
                     + activity.getString(R.string.tabs_group_count, count);
-            actionList.add(new KsDialog.MenuAction(label, GroupStyle.iconRes(group.icon),
-                    true).rowHeight(35).fillWidth().checked(group.id == currentGroupId));
+            KsDialog.MenuAction action = new KsDialog.MenuAction(label,
+                    GroupStyle.iconRes(group.icon), true).rowHeight(35).fillWidth()
+                    .checked(group.id == currentGroupId);
+            if (GroupStyle.isCustomIcon(group.icon)) {
+                action.iconDrawable(GroupStyle.iconDrawable(activity, group.icon,
+                        group.color));
+            }
+            actionList.add(action);
         }
         final int newGroupPosition = actionList.size();
         actionList.add(new KsDialog.MenuAction(R.string.tabs_new_group,

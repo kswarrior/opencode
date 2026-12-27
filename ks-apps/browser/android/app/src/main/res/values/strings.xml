@@ -780,6 +780,14 @@ example.com##.ad-banner</string>
     <string name="tabs_group_edit">Edit group</string>
     <string name="tabs_group_icon_label">Icon</string>
     <string name="tabs_group_color_label">Color</string>
+    <string name="tabs_group_custom_icon_label">Custom SVG icon</string>
+    <string name="tabs_group_svg_hint">&lt;svg viewBox=&quot;0 0 24 24&quot;&gt;…&lt;/svg&gt;</string>
+    <string name="tabs_group_svg_desc">Custom SVG icon preview</string>
+    <string name="tabs_group_svg_invalid">Enter valid SVG icon code</string>
+    <string name="tabs_group_custom_color_label">Custom color</string>
+    <string name="tabs_group_custom_color_hint">#RRGGBB</string>
+    <string name="tabs_group_color_apply">Apply</string>
+    <string name="tabs_group_color_invalid">Enter a color like #FF6B6B</string>
     <string name="tabs_group_name_empty">Enter a group name</string>
     <string name="tabs_group_delete">Delete group</string>
     <string name="tabs_group_new_tab">New tab in group</string>
