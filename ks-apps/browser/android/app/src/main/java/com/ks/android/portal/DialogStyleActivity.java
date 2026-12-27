@@ -1,14 +1,14 @@
 package com.ks.android.portal;
 
 import android.app.Activity;
-import android.graphics.Color;
-import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
+import android.widget.CompoundButton;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
 import android.widget.SeekBar;
+import android.widget.Switch;
 import android.widget.TextView;
 
 public class DialogStyleActivity extends Activity {
@@ -19,13 +19,20 @@ public class DialogStyleActivity extends Activity {
     private TextView blurValue;
     private TextView sizeValue;
     private TextView shapeValue;
+    private TextView glassOpacityValue;
+    private TextView glassTintValue;
+    private TextView glassSheenValue;
     private SeekBar dimBar;
     private SeekBar blurBar;
     private SeekBar sizeBar;
     private SeekBar shapeBar;
+    private SeekBar glassOpacityBar;
+    private SeekBar glassTintBar;
+    private SeekBar glassSheenBar;
+    private Switch bordersSwitch;
     private boolean loading;
 
-    private static final int SIZE_MIN = 70;
+    private static final int SIZE_MIN = DialogStyleStore.MIN_SIZE;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -48,15 +55,25 @@ public class DialogStyleActivity extends Activity {
         blurValue = findViewById(R.id.dialogStyleBlurValue);
         sizeValue = findViewById(R.id.dialogStyleSizeValue);
         shapeValue = findViewById(R.id.dialogStyleShapeValue);
+        glassOpacityValue = findViewById(R.id.dialogStyleGlassOpacityValue);
+        glassTintValue = findViewById(R.id.dialogStyleGlassTintValue);
+        glassSheenValue = findViewById(R.id.dialogStyleGlassSheenValue);
         dimBar = findViewById(R.id.dialogStyleDim);
         blurBar = findViewById(R.id.dialogStyleBlur);
         sizeBar = findViewById(R.id.dialogStyleSize);
         shapeBar = findViewById(R.id.dialogStyleShape);
+        glassOpacityBar = findViewById(R.id.dialogStyleGlassOpacity);
+        glassTintBar = findViewById(R.id.dialogStyleGlassTint);
+        glassSheenBar = findViewById(R.id.dialogStyleGlassSheen);
+        bordersSwitch = findViewById(R.id.dialogStyleBorders);
 
-        dimBar.setMax(90);
-        blurBar.setMax(30);
-        sizeBar.setMax(100 - SIZE_MIN);
-        shapeBar.setMax(32);
+        dimBar.setMax(DialogStyleStore.MAX_DIM - DialogStyleStore.MIN_DIM);
+        blurBar.setMax(DialogStyleStore.MAX_BLUR - DialogStyleStore.MIN_BLUR);
+        sizeBar.setMax(DialogStyleStore.MAX_SIZE - DialogStyleStore.MIN_SIZE);
+        shapeBar.setMax(DialogStyleStore.MAX_SHAPE - DialogStyleStore.MIN_SHAPE);
+        glassOpacityBar.setMax(DialogStyleStore.MAX_GLASS - DialogStyleStore.MIN_GLASS);
+        glassTintBar.setMax(DialogStyleStore.MAX_TINT - DialogStyleStore.MIN_TINT);
+        glassSheenBar.setMax(DialogStyleStore.MAX_SHEEN - DialogStyleStore.MIN_SHEEN);
 
         TextView blurNote = findViewById(R.id.dialogStyleBlurNote);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -81,13 +98,29 @@ public class DialogStyleActivity extends Activity {
 
             @Override
             public void onStopTrackingTouch(SeekBar seekBar) {
-                saveValues();
+                if (!loading) {
+                    saveValues();
+                }
             }
         };
         dimBar.setOnSeekBarChangeListener(listener);
         blurBar.setOnSeekBarChangeListener(listener);
         sizeBar.setOnSeekBarChangeListener(listener);
         shapeBar.setOnSeekBarChangeListener(listener);
+        glassOpacityBar.setOnSeekBarChangeListener(listener);
+        glassTintBar.setOnSeekBarChangeListener(listener);
+        glassSheenBar.setOnSeekBarChangeListener(listener);
+
+        bordersSwitch.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+            @Override
+            public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
+                if (loading) {
+                    return;
+                }
+                saveValues();
+                updatePreview();
+            }
+        });
 
         findViewById(R.id.dialogStyleReset).setOnClickListener(new View.OnClickListener() {
             @Override
@@ -117,39 +150,61 @@ public class DialogStyleActivity extends Activity {
 
     private void loadValues() {
         loading = true;
-        dimBar.setProgress(DialogStyleStore.getDim(this));
-        blurBar.setProgress(DialogStyleStore.getBlur(this));
-        sizeBar.setProgress(DialogStyleStore.getSize(this) - SIZE_MIN);
-        shapeBar.setProgress(DialogStyleStore.getShape(this));
+        dimBar.setProgress(DialogStyleStore.getDim(this) - DialogStyleStore.MIN_DIM);
+        blurBar.setProgress(DialogStyleStore.getBlur(this) - DialogStyleStore.MIN_BLUR);
+        sizeBar.setProgress(DialogStyleStore.getSize(this) - DialogStyleStore.MIN_SIZE);
+        shapeBar.setProgress(DialogStyleStore.getShape(this) - DialogStyleStore.MIN_SHAPE);
+        glassOpacityBar.setProgress(
+                DialogStyleStore.getGlassOpacity(this) - DialogStyleStore.MIN_GLASS);
+        glassTintBar.setProgress(
+                DialogStyleStore.getTint(this) - DialogStyleStore.MIN_TINT);
+        glassSheenBar.setProgress(
+                DialogStyleStore.getSheen(this) - DialogStyleStore.MIN_SHEEN);
+        bordersSwitch.setChecked(DialogStyleStore.getBorders(this));
         loading = false;
         updatePreview();
     }
 
     private void saveValues() {
-        DialogStyleStore.setDim(this, dimBar.getProgress());
-        DialogStyleStore.setBlur(this, blurBar.getProgress());
-        DialogStyleStore.setSize(this, sizeBar.getProgress() + SIZE_MIN);
-        DialogStyleStore.setShape(this, shapeBar.getProgress());
+        DialogStyleStore.setDim(this,
+                dimBar.getProgress() + DialogStyleStore.MIN_DIM);
+        DialogStyleStore.setBlur(this,
+                blurBar.getProgress() + DialogStyleStore.MIN_BLUR);
+        DialogStyleStore.setSize(this,
+                sizeBar.getProgress() + DialogStyleStore.MIN_SIZE);
+        DialogStyleStore.setShape(this,
+                shapeBar.getProgress() + DialogStyleStore.MIN_SHAPE);
+        DialogStyleStore.setGlassOpacity(this,
+                glassOpacityBar.getProgress() + DialogStyleStore.MIN_GLASS);
+        DialogStyleStore.setTint(this,
+                glassTintBar.getProgress() + DialogStyleStore.MIN_TINT);
+        DialogStyleStore.setSheen(this,
+                glassSheenBar.getProgress() + DialogStyleStore.MIN_SHEEN);
+        DialogStyleStore.setBorders(this, bordersSwitch.isChecked());
     }
 
     private void updatePreview() {
-        int dim = dimBar.getProgress();
-        int blur = blurBar.getProgress();
+        int dim = dimBar.getProgress() + DialogStyleStore.MIN_DIM;
+        int blur = blurBar.getProgress() + DialogStyleStore.MIN_BLUR;
         int size = sizeBar.getProgress() + SIZE_MIN;
-        int shape = shapeBar.getProgress();
+        int shape = shapeBar.getProgress() + DialogStyleStore.MIN_SHAPE;
+        int glassOpacity = glassOpacityBar.getProgress() + DialogStyleStore.MIN_GLASS;
+        int glassTint = glassTintBar.getProgress() + DialogStyleStore.MIN_TINT;
+        int glassSheen = glassSheenBar.getProgress() + DialogStyleStore.MIN_SHEEN;
+        boolean borders = bordersSwitch.isChecked();
 
         dimValue.setText(getString(R.string.dialog_style_percent_value, dim));
         blurValue.setText(getString(R.string.dialog_style_dp_value, blur));
         sizeValue.setText(getString(R.string.dialog_style_percent_value, size));
         shapeValue.setText(getString(R.string.dialog_style_dp_value, shape));
+        glassOpacityValue.setText(
+                getString(R.string.dialog_style_percent_value, glassOpacity));
+        glassTintValue.setText(getString(R.string.dialog_style_percent_value, glassTint));
+        glassSheenValue.setText(getString(R.string.dialog_style_percent_value, glassSheen));
         previewScrim.setAlpha(dim / 100f);
-
-        GradientDrawable background = new GradientDrawable(
-                GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{Color.rgb(25, 27, 32), Color.rgb(20, 21, 25)});
-        background.setCornerRadius(dp(shape));
-        background.setStroke(dp(1), 0xFF292B30);
-        previewSheet.setBackground(background);
+        previewSheet.setBackground(DialogStyle.buildSheet(this, shape, glassOpacity,
+                glassTint, glassSheen, borders));
+        previewSheet.setClipToOutline(true);
 
         int stageWidth = previewStage.getWidth();
         if (stageWidth <= 0) {
