@@ -3094,6 +3094,13 @@ body.launching .search-panel {
     image.referrerPolicy = 'no-referrer';
     image.onload = function () {
       if (logo.__ksLogoRequest !== request) return;
+      if (image.naturalWidth <= 16 && image.naturalHeight <= 16) {
+        image.remove();
+        logo.classList.remove('has-logo', 'has-brand-color');
+        logo.style.removeProperty('--logo-bg');
+        logo.style.removeProperty('--logo-image');
+        return;
+      }
       logo.classList.add('has-logo');
       if (brand) {
         logo.style.setProperty('--logo-bg', brand);
