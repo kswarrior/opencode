@@ -2356,21 +2356,7 @@ body.launching .search-panel {
       tile.href = site.url;
       var logo = document.createElement('span');
       logo.className = 'tile-logo';
-      var fallback = document.createElement('span');
-      fallback.className = 'fallback';
-      fallback.textContent = site.name.trim().slice(0, 2).toUpperCase() || '?';
-      logo.appendChild(fallback);
-      var host = hostFromUrl(site.url);
-      if (host) {
-        var icon = document.createElement('img');
-        icon.src = 'https://www.google.com/s2/favicons?domain='
-          + encodeURIComponent(host) + '&sz=64';
-        icon.alt = '';
-        icon.loading = 'lazy';
-        icon.referrerPolicy = 'no-referrer';
-        icon.onerror = function () { this.remove(); };
-        logo.appendChild(icon);
-      }
+      setupSiteLogo(logo, site.url, 'fallback', 'site-favicon');
       var name = document.createElement('span');
       name.className = 'tile-name';
       name.textContent = site.name;
@@ -2515,21 +2501,7 @@ body.launching .search-panel {
   function createSuggestionFavicon(item) {
     var icon = document.createElement('span');
     icon.className = 'suggestion-icon';
-    var fallback = document.createElement('span');
-    fallback.className = 'suggestion-fallback';
-    fallback.textContent = initialFor(item.name);
-    icon.appendChild(fallback);
-    var src = faviconUrl(item.url);
-    if (src) {
-      var image = document.createElement('img');
-      image.alt = '';
-      image.loading = 'lazy';
-      image.decoding = 'async';
-      image.referrerPolicy = 'no-referrer';
-      image.src = src;
-      image.onerror = function () { image.remove(); };
-      icon.appendChild(image);
-    }
+    setupSiteLogo(icon, item.url, 'suggestion-fallback', 'suggestion-logo');
     return icon;
   }
 
@@ -3017,6 +2989,64 @@ body.launching .search-panel {
     }
   }
 
+  var BRAND_COLORS = {
+    'youtube.com': '#ff0033',
+    'youtu.be': '#ff0033',
+    'discord.com': '#5865f2',
+    'discord.gg': '#5865f2',
+    'google.com': '#ffffff',
+    'gmail.com': '#ea4335',
+    'mail.google.com': '#ea4335',
+    'drive.google.com': '#1a73e8',
+    'docs.google.com': '#4285f4',
+    'gemini.google.com': '#4285f4',
+    'facebook.com': '#1877f2',
+    'instagram.com': '#e1306c',
+    'whatsapp.com': '#25d366',
+    'wa.me': '#25d366',
+    'telegram.org': '#229ed9',
+    't.me': '#229ed9',
+    'twitter.com': '#000000',
+    'x.com': '#000000',
+    'reddit.com': '#ff4500',
+    'tiktok.com': '#010101',
+    'github.com': '#24292f',
+    'twitch.tv': '#9146ff',
+    'spotify.com': '#1db954',
+    'netflix.com': '#e50914',
+    'amazon.com': '#ff9900',
+    'linkedin.com': '#0a66c2',
+    'pinterest.com': '#e60023',
+    'snapchat.com': '#fffc00',
+    'threads.net': '#000000',
+    'threads.com': '#000000',
+    'microsoft.com': '#00a4ef',
+    'apple.com': '#1d1d1f',
+    'wikipedia.org': '#ffffff',
+    'stackoverflow.com': '#f48024',
+    'roblox.com': '#e2231a',
+    'paypal.com': '#003087',
+    'ebay.com': '#e53238',
+    'zoom.us': '#2d8cff',
+    'zoom.com': '#2d8cff',
+    'dropbox.com': '#0061ff',
+    'notion.so': '#000000',
+    'openai.com': '#10a37f',
+    'chatgpt.com': '#10a37f',
+    'claude.ai': '#d97757',
+    'yahoo.com': '#6001d2',
+    'bing.com': '#008373',
+    'duckduckgo.com': '#de5833',
+    'flipkart.com': '#2874f0',
+    'myntra.com': '#ff3f6c',
+    'quora.com': '#b92b27',
+    'medium.com': '#000000',
+    'canva.com': '#00c4cc',
+    'figma.com': '#f24e1e',
+    'primevideo.com': '#00a8e1',
+    'hotstar.com': '#1f80e0'
+  };
+
   function faviconUrl(url) {
     try {
       return 'https://www.google.com/s2/favicons?domain=' + encodeURIComponent(new URL(url).hostname) + '&sz=64';
@@ -3025,12 +3055,62 @@ body.launching .search-panel {
     }
   }
 
-  function initialFor(name) {
-    var parts = String(name || '').trim().split(/\s+/);
-    if (parts.length > 1 && parts[0] && parts[1]) {
-      return (parts[0].charAt(0) + parts[1].charAt(0)).toUpperCase();
+  function brandColorFor(url) {
+    var host = hostFromUrl(url || '').toLowerCase();
+    if (!host) return '';
+    var parts = host.split('.');
+    for (var i = 0; i < parts.length - 1; i++) {
+      var domain = parts.slice(i).join('.');
+      if (Object.prototype.hasOwnProperty.call(BRAND_COLORS, domain)) {
+        return BRAND_COLORS[domain];
+      }
     }
-    return (String(name || '').trim().slice(0, 2) || '?').toUpperCase();
+    return '';
+  }
+
+  function setupSiteLogo(logo, url, fallbackClass, imageClass) {
+    logo.textContent = '';
+    logo.classList.remove('has-logo', 'has-brand-color');
+    logo.style.removeProperty('--logo-bg');
+    logo.style.removeProperty('--logo-image');
+    var request = (logo.__ksLogoRequest || 0) + 1;
+    logo.__ksLogoRequest = request;
+    var fallback = document.createElement('span');
+    fallback.className = fallbackClass || 'fallback';
+    var defaultIcon = document.createElement('img');
+    defaultIcon.className = 'fallback-icon';
+    defaultIcon.src = 'site-default.svg';
+    defaultIcon.alt = '';
+    defaultIcon.draggable = false;
+    fallback.appendChild(defaultIcon);
+    logo.appendChild(fallback);
+    var src = faviconUrl(url);
+    if (!src) return;
+    var brand = brandColorFor(url);
+    if (!brand) logo.style.setProperty('--logo-image', 'url("' + src + '")');
+    var image = document.createElement('img');
+    image.className = imageClass || 'site-favicon';
+    image.alt = '';
+    image.loading = 'lazy';
+    image.decoding = 'async';
+    image.referrerPolicy = 'no-referrer';
+    image.onload = function () {
+      if (logo.__ksLogoRequest !== request) return;
+      logo.classList.add('has-logo');
+      if (brand) {
+        logo.style.setProperty('--logo-bg', brand);
+        logo.classList.add('has-brand-color');
+      }
+    };
+    image.onerror = function () {
+      if (logo.__ksLogoRequest !== request) return;
+      image.remove();
+      logo.classList.remove('has-logo', 'has-brand-color');
+      logo.style.removeProperty('--logo-bg');
+      logo.style.removeProperty('--logo-image');
+    };
+    image.src = src;
+    logo.appendChild(image);
   }
 
   function saveBookmarks() {
@@ -3409,18 +3489,7 @@ body.launching .search-panel {
 
     var logo = document.createElement('span');
     logo.className = 'tile-logo';
-    var fallback = document.createElement('span');
-    fallback.className = 'fallback';
-    fallback.textContent = initialFor(bookmark.name);
-    logo.appendChild(fallback);
-    var favicon = document.createElement('img');
-    favicon.alt = '';
-    favicon.setAttribute('loading', 'lazy');
-    favicon.setAttribute('referrerpolicy', 'no-referrer');
-    var icon = faviconUrl(bookmark.url);
-    if (icon) favicon.src = icon;
-    favicon.onerror = function () { favicon.remove(); };
-    logo.appendChild(favicon);
+    setupSiteLogo(logo, bookmark.url, 'fallback', 'site-favicon');
 
     var name = document.createElement('span');
     name.className = 'tile-name';
@@ -3517,21 +3586,7 @@ body.launching .search-panel {
   window.KSPortalRefreshBookmarks = refreshBookmarks;
 
   function populateItemPreview(logo, nameEl, urlEl, name, url) {
-    logo.textContent = '';
-    var fallback = document.createElement('span');
-    fallback.className = 'fallback';
-    fallback.textContent = initialFor(name);
-    logo.appendChild(fallback);
-    var icon = faviconUrl(url);
-    if (icon) {
-      var image = document.createElement('img');
-      image.alt = '';
-      image.loading = 'lazy';
-      image.referrerPolicy = 'no-referrer';
-      image.src = icon;
-      image.onerror = function () { image.remove(); };
-      logo.appendChild(image);
-    }
+    setupSiteLogo(logo, url, 'fallback', 'site-favicon');
     if (nameEl) nameEl.textContent = name || hostFromUrl(url);
     if (urlEl) urlEl.textContent = url;
   }
