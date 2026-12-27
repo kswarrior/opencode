@@ -39,6 +39,19 @@
     <string name="history_filter_30_days">Last 30 days</string>
     <string name="history_today">Today</string>
     <string name="history_yesterday">Yesterday</string>
+    <plurals name="history_summary">
+        <item quantity="one">%1$d page</item>
+        <item quantity="other">%1$d pages</item>
+    </plurals>
+    <string name="history_visited_at">Visited %1$s</string>
+    <string name="history_select_all">Select all</string>
+    <string name="history_delete_selected">Delete</string>
+    <string name="history_selected_count">%1$d selected</string>
+    <string name="history_delete_selected_title">Delete selected history?</string>
+    <plurals name="history_delete_selected_message">
+        <item quantity="one">Remove %1$d selected history entry?</item>
+        <item quantity="other">Remove %1$d selected history entries?</item>
+    </plurals>
     <string name="no_history">No history yet</string>
     <string name="no_matching_history">No matching history</string>
     <string name="history_options">History options</string>

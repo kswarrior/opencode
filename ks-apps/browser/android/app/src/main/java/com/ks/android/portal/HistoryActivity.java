@@ -3,18 +3,23 @@ package com.ks.android.portal;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.graphics.Bitmap;
+import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.LayoutInflater;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.BaseAdapter;
 import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.TextView;
 
@@ -50,14 +55,25 @@ public class HistoryActivity extends Activity {
 
     private HistoryRepository repository;
     private ListView listView;
-    private TextView emptyView;
+    private View emptyView;
+    private View titleBox;
+    private View searchBox;
+    private ImageButton searchButton;
+    private EditText search;
+    private boolean searchOpen;
+    private TextView subtitleView;
     private ImageButton filterButton;
     private ImageButton moreButton;
     private HistoryAdapter adapter;
     private FaviconLoader faviconLoader;
     private DateFormat dateFormat;
+    private DateFormat timeFormat;
     private final List<Row> rows = new ArrayList<Row>();
     private final Set<String> expandedCategories = new HashSet<String>();
+    private final Set<String> selected = new HashSet<String>();
+    private boolean selectionMode;
+    private View selectionBar;
+    private TextView selectionCount;
     private String query = "";
     private int filter = FILTER_ALL;
     private String pendingExport;
@@ -70,13 +86,23 @@ public class HistoryActivity extends Activity {
         repository = HistoryRepository.getInstance(this);
         faviconLoader = new FaviconLoader();
         dateFormat = DateFormat.getDateInstance(DateFormat.MEDIUM);
+        timeFormat = DateFormat.getTimeInstance(DateFormat.SHORT);
 
         listView = findViewById(R.id.historyList);
         emptyView = findViewById(R.id.historyEmpty);
+        titleBox = findViewById(R.id.historyTitleBox);
+        searchBox = findViewById(R.id.historySearchBox);
+        searchButton = findViewById(R.id.historySearchButton);
+        search = findViewById(R.id.historySearch);
+        subtitleView = findViewById(R.id.historySubtitle);
         filterButton = findViewById(R.id.historyFilterButton);
         moreButton = findViewById(R.id.historyMore);
-        EditText search = findViewById(R.id.historySearch);
         ImageButton back = findViewById(R.id.historyBack);
+        selectionBar = findViewById(R.id.historySelectionBar);
+        selectionCount = findViewById(R.id.historySelectionCount);
+        View selectAll = findViewById(R.id.historySelectAll);
+        View deleteSelected = findViewById(R.id.historyDeleteSelected);
+        View closeSelection = findViewById(R.id.historySelectionClose);
 
         adapter = new HistoryAdapter();
         listView.setAdapter(adapter);
@@ -100,6 +126,29 @@ public class HistoryActivity extends Activity {
                 showHistoryMenu();
             }
         });
+        searchButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                openSearch();
+            }
+        });
+        search.setOnTouchListener(new View.OnTouchListener() {
+            @Override
+            public boolean onTouch(View view, MotionEvent event) {
+                if (event.getAction() == MotionEvent.ACTION_UP) {
+                    Drawable end = search.getCompoundDrawablesRelative()[2];
+                    if (end != null) {
+                        int closeLeft = search.getWidth() - search.getPaddingEnd()
+                                - end.getBounds().width() - dp(10);
+                        if (event.getX() >= closeLeft) {
+                            closeSearch();
+                            return true;
+                        }
+                    }
+                }
+                return false;
+            }
+        });
         search.addTextChangedListener(new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence text, int start, int count, int after) {
@@ -115,8 +164,132 @@ public class HistoryActivity extends Activity {
             public void afterTextChanged(Editable text) {
             }
         });
+        selectAll.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                toggleSelectAll();
+            }
+        });
+        deleteSelected.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                confirmDeleteSelected();
+            }
+        });
+        closeSelection.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                endSelection();
+            }
+        });
 
         refreshList();
+    }
+
+    private void openSearch() {
+        if (searchOpen) {
+            return;
+        }
+        searchOpen = true;
+        applySearchLayout();
+        search.requestFocus();
+        search.post(new Runnable() {
+            @Override
+            public void run() {
+                InputMethodManager imm = (InputMethodManager) getSystemService(
+                        INPUT_METHOD_SERVICE);
+                if (imm != null && searchOpen) {
+                    imm.showSoftInput(search, InputMethodManager.SHOW_IMPLICIT);
+                }
+            }
+        });
+    }
+
+    private void closeSearch() {
+        if (!searchOpen) {
+            return;
+        }
+        search.clearFocus();
+        InputMethodManager imm = (InputMethodManager) getSystemService(
+                INPUT_METHOD_SERVICE);
+        if (imm != null) {
+            imm.hideSoftInputFromWindow(search.getWindowToken(), 0);
+        }
+        searchOpen = false;
+        applySearchLayout();
+        if (search.length() > 0) {
+            search.setText("");
+        }
+        query = "";
+        refreshList();
+    }
+
+    private void applySearchLayout() {
+        int widthDp = screenWidthDp();
+        boolean shortScreen = widthDp < 480;
+        search.setHint(widthDp < 380
+                ? R.string.shortcut_search : R.string.history_search_hint);
+        if (searchOpen) {
+            searchButton.setVisibility(View.GONE);
+            search.setVisibility(View.VISIBLE);
+            titleBox.setVisibility(shortScreen ? View.GONE : View.VISIBLE);
+            LinearLayout.LayoutParams titleParams =
+                    (LinearLayout.LayoutParams) titleBox.getLayoutParams();
+            titleParams.width = 0;
+            titleParams.weight = shortScreen ? 0f : 1f;
+            titleBox.setLayoutParams(titleParams);
+            LinearLayout.LayoutParams boxParams =
+                    (LinearLayout.LayoutParams) searchBox.getLayoutParams();
+            boxParams.width = 0;
+            boxParams.weight = 1f;
+            searchBox.setLayoutParams(boxParams);
+        } else {
+            searchButton.setVisibility(View.VISIBLE);
+            search.setVisibility(View.GONE);
+            titleBox.setVisibility(View.VISIBLE);
+            LinearLayout.LayoutParams titleParams =
+                    (LinearLayout.LayoutParams) titleBox.getLayoutParams();
+            titleParams.width = 0;
+            titleParams.weight = 1f;
+            titleBox.setLayoutParams(titleParams);
+            LinearLayout.LayoutParams boxParams =
+                    (LinearLayout.LayoutParams) searchBox.getLayoutParams();
+            boxParams.width = LinearLayout.LayoutParams.WRAP_CONTENT;
+            boxParams.weight = 0f;
+            searchBox.setLayoutParams(boxParams);
+        }
+    }
+
+    private int screenWidthDp() {
+        Configuration configuration = getResources().getConfiguration();
+        int widthDp = configuration.screenWidthDp;
+        if (widthDp <= 0) {
+            float density = getResources().getDisplayMetrics().density;
+            widthDp = Math.round(getResources().getDisplayMetrics().widthPixels
+                    / density);
+        }
+        return widthDp;
+    }
+
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (searchOpen) {
+            closeSearch();
+            return;
+        }
+        super.onBackPressed();
+    }
+
+    @Override
+    public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        if (searchOpen) {
+            applySearchLayout();
+        }
     }
 
     @Override
