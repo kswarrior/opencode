@@ -43,8 +43,8 @@
   --page-tile-size: 1;
   --page-logo-scale: 1;
   --page-header-scale: 1;
-  --tile-width: calc(84px * var(--page-tile-size, 1));
-  --tile-height: calc(100px * var(--page-tile-size, 1));
+  --tile-width: calc(72px * var(--page-tile-size, 1));
+  --tile-height: calc(86px * var(--page-tile-size, 1));
   --popup-dim: .05;
   --popup-blur: 8px;
   --popup-soft-blur: 5px;
@@ -1152,7 +1152,7 @@ body.voice-open .top-card {
 .top-sites-label { margin-bottom: 4px; }
 .sites {
   display: flex;
-  gap: 10px;
+  gap: 8px;
   overflow-x: auto;
   overflow-y: hidden;
   overscroll-behavior-x: contain;
@@ -1397,7 +1397,7 @@ body.is-searching #recents {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 6px;
   padding: 0;
   border: 0;
   background: none;
@@ -1410,8 +1410,8 @@ body.is-searching #recents {
 }
 .tile-logo {
   position: relative;
-  width: calc(60px * var(--page-tile-size, 1));
-  height: calc(60px * var(--page-tile-size, 1));
+  width: calc(52px * var(--page-tile-size, 1));
+  height: calc(52px * var(--page-tile-size, 1));
   display: grid;
   place-items: center;
   border: 1px solid var(--page-border-color);
@@ -1439,7 +1439,7 @@ body.is-searching #recents {
 }
 .tile-logo.has-logo:not(.has-brand-color)::before { opacity: 1; }
 .sites .tile-logo {
-  --tile-cut: 10px;
+  --tile-cut: 8px;
   --tile-border: 1px;
   border: 0;
   border-radius: 0;
@@ -1516,8 +1516,8 @@ body.is-searching #recents {
 }
 .fallback-icon {
   display: block;
-  width: 28px;
-  height: 28px;
+  width: 24px;
+  height: 24px;
   object-fit: contain;
   opacity: .6;
   filter: drop-shadow(0 2px 5px rgba(0, 0, 0, .35));
@@ -1541,7 +1541,7 @@ body.is-searching #recents {
   position: relative;
   z-index: 1;
   color: var(--muted);
-  font-size: 30px;
+  font-size: 26px;
   font-weight: 300;
   line-height: 1;
   transform: translateY(-1px);
@@ -1965,7 +1965,7 @@ body.is-searching #recents {
   text-overflow: ellipsis;
   white-space: nowrap;
   color: rgba(245, 245, 245, .86);
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 600;
   letter-spacing: .005em;
   transition: color .18s ease;
