@@ -4082,7 +4082,11 @@ public class MainActivity extends Activity {
                 R.drawable.ic_globe,
                 R.drawable.ic_menu_open,
                 R.drawable.ic_settings};
-        KsDialog.menu(this, R.string.tools_title, ids, labels, icons, -1,
+        KsDialog.MenuAction[] actions = new KsDialog.MenuAction[ids.length];
+        for (int i = 0; i < ids.length; i++) {
+            actions[i] = new KsDialog.MenuAction(labels[i], icons[i], true);
+        }
+        KsDialog.menu(this, R.string.tools_title, ids, actions,
                 new KsDialog.ChoiceAction() {
                     @Override
                     public void run(int index) {
@@ -4172,8 +4176,14 @@ public class MainActivity extends Activity {
         }
         int[] labels = {R.string.extra_read_start, R.string.extra_read_stop,
                 R.string.extra_read_speed, R.string.extra_read_voice};
-        KsDialog.menu(this, R.string.extra_read_title, new int[]{1, 2, 3, 4}, labels,
-                new int[]{0, 0, 0, 0}, -1, new KsDialog.ChoiceAction() {
+        int[] icons = {R.drawable.ic_play, R.drawable.ic_pause,
+                R.drawable.ic_sort, R.drawable.ic_volume_up};
+        KsDialog.MenuAction[] actions = new KsDialog.MenuAction[labels.length];
+        for (int i = 0; i < labels.length; i++) {
+            actions[i] = new KsDialog.MenuAction(labels[i], icons[i], true);
+        }
+        KsDialog.menu(this, R.string.extra_read_title, new int[]{1, 2, 3, 4}, actions,
+                new KsDialog.ChoiceAction() {
                     @Override
                     public void run(int index) {
                         if (index == 0) {
@@ -4241,8 +4251,13 @@ public class MainActivity extends Activity {
                 checked = i;
             }
         }
-        KsDialog.menu(this, R.string.extra_read_speed, new int[]{1, 2, 3, 4}, labels,
-                new int[]{0, 0, 0, 0}, checked, new KsDialog.ChoiceAction() {
+        KsDialog.MenuAction[] actions = new KsDialog.MenuAction[labels.length];
+        for (int i = 0; i < labels.length; i++) {
+            actions[i] = new KsDialog.MenuAction(labels[i], R.drawable.ic_sort, true)
+                    .checked(i == checked);
+        }
+        KsDialog.menu(this, R.string.extra_read_speed, new int[]{1, 2, 3, 4}, actions,
+                new KsDialog.ChoiceAction() {
                     @Override
                     public void run(int index) {
                         readAloudRate = values[index];
@@ -4288,7 +4303,7 @@ public class MainActivity extends Activity {
             labels[i + 1] = readAloud.voiceLabel(choices.get(i));
         }
         KsDialog.choose(this, getString(R.string.extra_read_voice), labels,
-                new KsDialog.ChoiceAction() {
+                R.drawable.ic_volume_up, -1, new KsDialog.ChoiceAction() {
                     @Override
                     public void run(int index) {
                         if (readAloud != null) {
@@ -4316,8 +4331,13 @@ public class MainActivity extends Activity {
 
     private void showReadingAids() {
         int[] labels = {R.string.extra_bionic, R.string.extra_focus};
-        KsDialog.menu(this, R.string.extra_reading_aids_title, new int[]{1, 2}, labels,
-                new int[]{0, 0}, -1, new KsDialog.ChoiceAction() {
+        int[] icons = {R.drawable.ic_page_style, R.drawable.ic_search};
+        KsDialog.MenuAction[] actions = new KsDialog.MenuAction[labels.length];
+        for (int i = 0; i < labels.length; i++) {
+            actions[i] = new KsDialog.MenuAction(labels[i], icons[i], true);
+        }
+        KsDialog.menu(this, R.string.extra_reading_aids_title, new int[]{1, 2}, actions,
+                new KsDialog.ChoiceAction() {
                     @Override
                     public void run(int index) {
                         WebView view = webView;
