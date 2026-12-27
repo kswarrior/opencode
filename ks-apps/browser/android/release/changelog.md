@@ -2,6 +2,24 @@
 
 All notable changes to **KS Portal** are documented in this file. The newest release appears first.
 
+## 1.0.46 — 2026-12-27
+
+### Changed
+
+- **Home cards** — top-site and bookmark cards are now smaller and more compact.
+- **Bottom dock** — reduced dock height while keeping the top cap attached to the main card.
+- **Browser toolbar** — reduced toolbar height, button sizes, and URL bar size; the find bar matches the compact height.
+- **Toolbar borders** — removed the toolbar's bottom accent border, and replaced the URL/search bar outline with a matching bottom border.
+
+### Platform
+
+- Version: **1.0.46** (versionCode 51)
+- Package: `com.ks.android.portal`
+- Language: Pure Java using the Android framework only
+- Minimum Android: 5.0 (API 21)
+- Target Android: 15 (API 35)
+- Engine: Android System WebView
+
 ## 1.0.45 — 2026-12-27
 
 ### Changed
