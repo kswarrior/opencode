@@ -2,7 +2,9 @@ package com.ks.android.portal;
 
 import android.app.Activity;
 import android.content.ClipData;
+import android.content.res.Configuration;
 import android.graphics.Bitmap;
+import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -10,9 +12,11 @@ import android.text.Editable;
 import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.view.LayoutInflater;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.BaseAdapter;
 import android.widget.EditText;
 import android.widget.HorizontalScrollView;
@@ -65,7 +69,11 @@ public class TabsActivity extends Activity {
     private ListView listView;
     private TextView emptyView;
     private TextView subtitle;
+    private View titleBox;
+    private View searchBox;
+    private ImageButton searchButton;
     private EditText searchInput;
+    private boolean searchOpen;
     private String query = "";
     private TabsAdapter adapter;
     private final List<Row> rows = new ArrayList<Row>();
@@ -102,7 +110,33 @@ public class TabsActivity extends Activity {
         listView = findViewById(R.id.tabsList);
         emptyView = findViewById(R.id.tabsEmpty);
         subtitle = findViewById(R.id.tabsSubtitle);
+        titleBox = findViewById(R.id.tabsTitleBox);
+        searchBox = findViewById(R.id.tabsSearchBox);
+        searchButton = findViewById(R.id.tabsSearchButton);
         searchInput = findViewById(R.id.tabsSearch);
+        searchButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                openSearch();
+            }
+        });
+        searchInput.setOnTouchListener(new View.OnTouchListener() {
+            @Override
+            public boolean onTouch(View view, MotionEvent event) {
+                if (event.getAction() == MotionEvent.ACTION_UP) {
+                    Drawable end = searchInput.getCompoundDrawablesRelative()[2];
+                    if (end != null) {
+                        int closeLeft = searchInput.getWidth() - searchInput.getPaddingEnd()
+                                - end.getBounds().width() - dp(10);
+                        if (event.getX() >= closeLeft) {
+                            closeSearch();
+                            return true;
+                        }
+                    }
+                }
+                return false;
+            }
+        });
         searchInput.addTextChangedListener(new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence text, int start, int count, int after) {
@@ -217,6 +251,108 @@ public class TabsActivity extends Activity {
     protected void onDestroy() {
         faviconLoader.shutdownNow();
         super.onDestroy();
+    }
+
+    private void openSearch() {
+        if (searchOpen) {
+            return;
+        }
+        searchOpen = true;
+        applySearchLayout();
+        searchInput.requestFocus();
+        searchInput.post(new Runnable() {
+            @Override
+            public void run() {
+                InputMethodManager imm = (InputMethodManager) getSystemService(
+                        INPUT_METHOD_SERVICE);
+                if (imm != null && searchOpen) {
+                    imm.showSoftInput(searchInput, InputMethodManager.SHOW_IMPLICIT);
+                }
+            }
+        });
+    }
+
+    private void closeSearch() {
+        if (!searchOpen) {
+            return;
+        }
+        searchInput.clearFocus();
+        InputMethodManager imm = (InputMethodManager) getSystemService(
+                INPUT_METHOD_SERVICE);
+        if (imm != null) {
+            imm.hideSoftInputFromWindow(searchInput.getWindowToken(), 0);
+        }
+        searchOpen = false;
+        applySearchLayout();
+        if (searchInput.length() > 0) {
+            searchInput.setText("");
+        }
+        query = "";
+        refreshList();
+    }
+
+    private void applySearchLayout() {
+        int widthDp = screenWidthDp();
+        boolean shortScreen = widthDp < 480;
+        searchInput.setHint(widthDp < 380
+                ? R.string.shortcut_search : R.string.tabs_search_hint);
+        if (searchOpen) {
+            searchButton.setVisibility(View.GONE);
+            searchInput.setVisibility(View.VISIBLE);
+            titleBox.setVisibility(shortScreen ? View.GONE : View.VISIBLE);
+            LinearLayout.LayoutParams titleParams =
+                    (LinearLayout.LayoutParams) titleBox.getLayoutParams();
+            titleParams.width = 0;
+            titleParams.weight = shortScreen ? 0f : 1f;
+            titleBox.setLayoutParams(titleParams);
+            LinearLayout.LayoutParams boxParams =
+                    (LinearLayout.LayoutParams) searchBox.getLayoutParams();
+            boxParams.width = 0;
+            boxParams.weight = 1f;
+            searchBox.setLayoutParams(boxParams);
+        } else {
+            searchButton.setVisibility(View.VISIBLE);
+            searchInput.setVisibility(View.GONE);
+            titleBox.setVisibility(View.VISIBLE);
+            LinearLayout.LayoutParams titleParams =
+                    (LinearLayout.LayoutParams) titleBox.getLayoutParams();
+            titleParams.width = 0;
+            titleParams.weight = 1f;
+            titleBox.setLayoutParams(titleParams);
+            LinearLayout.LayoutParams boxParams =
+                    (LinearLayout.LayoutParams) searchBox.getLayoutParams();
+            boxParams.width = LinearLayout.LayoutParams.WRAP_CONTENT;
+            boxParams.weight = 0f;
+            searchBox.setLayoutParams(boxParams);
+        }
+    }
+
+    private int screenWidthDp() {
+        Configuration configuration = getResources().getConfiguration();
+        int widthDp = configuration.screenWidthDp;
+        if (widthDp <= 0) {
+            float density = getResources().getDisplayMetrics().density;
+            widthDp = Math.round(getResources().getDisplayMetrics().widthPixels
+                    / density);
+        }
+        return widthDp;
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (searchOpen) {
+            closeSearch();
+            return;
+        }
+        super.onBackPressed();
+    }
+
+    @Override
+    public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        if (searchOpen) {
+            applySearchLayout();
+        }
     }
 
     private void refreshList() {
