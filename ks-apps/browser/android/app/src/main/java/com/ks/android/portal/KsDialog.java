@@ -21,6 +21,9 @@ import android.widget.ScrollView;
 import android.widget.SeekBar;
 import android.widget.TextView;
 
+import java.util.ArrayList;
+import java.util.List;
+
 final class KsDialog {
     interface Action {
         void run();
@@ -48,14 +51,64 @@ final class KsDialog {
 
     static final class MenuAction {
         final int labelRes;
+        final CharSequence label;
         final int iconRes;
-        final boolean enabled;
+        boolean enabled;
+        boolean iconOnly;
+        boolean checked;
+        boolean destructive;
+        boolean submenu;
 
         MenuAction(int labelRes, int iconRes, boolean enabled) {
+            this(labelRes, null, iconRes, enabled);
+        }
+
+        MenuAction(CharSequence label, int iconRes, boolean enabled) {
+            this(0, label, iconRes, enabled);
+        }
+
+        private MenuAction(int labelRes, CharSequence label, int iconRes, boolean enabled) {
             this.labelRes = labelRes;
+            this.label = label;
             this.iconRes = iconRes;
             this.enabled = enabled;
         }
+
+        MenuAction iconOnly() {
+            this.iconOnly = true;
+            return this;
+        }
+
+        MenuAction checked(boolean checked) {
+            this.checked = checked;
+            return this;
+        }
+
+        MenuAction destructive() {
+            this.destructive = true;
+            return this;
+        }
+
+        MenuAction submenu() {
+            this.submenu = true;
+            return this;
+        }
+
+        MenuAction enabled(boolean enabled) {
+            this.enabled = enabled;
+            return this;
+        }
+
+        CharSequence resolveLabel(Context context) {
+            if (labelRes != 0) {
+                return context.getString(labelRes);
+            }
+            return label == null ? "" : label;
+        }
+    }
+
+    private interface ActionClick {
+        void onClick(int index, OctagonIconView button);
     }
 
     private static final class Sheet {
@@ -508,6 +561,113 @@ final class KsDialog {
             }
         });
         present(sheet, false);
+    }
+
+    static void choose(final Activity activity, CharSequence title, CharSequence[] items,
+                       int iconRes, int checkedIndex, final ChoiceAction action) {
+        int[] icons = null;
+        if (items != null) {
+            icons = new int[items.length];
+            for (int i = 0; i < icons.length; i++) {
+                icons[i] = iconRes;
+            }
+        }
+        choose(activity, title, items, icons, checkedIndex, action);
+    }
+
+    static void choose(final Activity activity, CharSequence title, CharSequence[] items,
+                       int[] iconRes, int checkedIndex, final ChoiceAction action) {
+        if (!canShow(activity) || items == null || items.length == 0) {
+            return;
+        }
+        MenuAction[] actions = new MenuAction[items.length];
+        for (int i = 0; i < items.length; i++) {
+            int icon = iconRes != null && i < iconRes.length && iconRes[i] != 0
+                    ? iconRes[i] : R.drawable.ic_menu_open;
+            actions[i] = new MenuAction(items[i], icon, true).checked(i == checkedIndex);
+        }
+        showChoiceSheet(activity, title, actions, action);
+    }
+
+    static void multiChoice(final Activity activity, CharSequence title, CharSequence[] items,
+                            boolean[] checked, int iconRes, int negativeRes, int positiveRes,
+                            final MultiChoiceAction action) {
+        int[] icons = null;
+        if (items != null) {
+            icons = new int[items.length];
+            for (int i = 0; i < icons.length; i++) {
+                icons[i] = iconRes;
+            }
+        }
+        multiChoice(activity, title, items, checked, icons, negativeRes, positiveRes, action);
+    }
+
+    static void multiChoice(final Activity activity, CharSequence title, CharSequence[] items,
+                            boolean[] checked, final int[] iconRes, int negativeRes,
+                            int positiveRes, final MultiChoiceAction action) {
+        if (!canShow(activity) || items == null) {
+            return;
+        }
+        final Sheet sheet = createSheet(activity, title, null,
+                negativeRes, positiveRes, false);
+        if (sheet == null) {
+            return;
+        }
+        final boolean[] selected = new boolean[items.length];
+        if (checked != null) {
+            System.arraycopy(checked, 0, selected, 0, Math.min(checked.length, selected.length));
+        }
+        final MenuAction[] actions = new MenuAction[items.length];
+        for (int i = 0; i < items.length; i++) {
+            int icon = iconRes != null && i < iconRes.length && iconRes[i] != 0
+                    ? iconRes[i] : R.drawable.ic_menu_open;
+            actions[i] = new MenuAction(items[i], icon, true).checked(selected[i]);
+        }
+        addActionGrids(activity, sheet, actions, new ActionClick() {
+            @Override
+            public void onClick(int index, OctagonIconView button) {
+                selected[index] = !selected[index];
+                actions[index].checked = selected[index];
+                button.setChecked(selected[index]);
+            }
+        });
+        sheet.negative.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                sheet.dialog.dismiss();
+            }
+        });
+        sheet.positive.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                sheet.dialog.dismiss();
+                if (action != null) {
+                    boolean[] result = new boolean[selected.length];
+                    System.arraycopy(selected, 0, result, 0, selected.length);
+                    action.run(result);
+                }
+            }
+        });
+        present(sheet, false);
+    }
+
+    static void items(final Activity activity, int titleRes, CharSequence[] labels,
+                      int iconRes, final ChoiceAction action) {
+        items(activity, titleRes == 0 ? null : activity.getString(titleRes), labels,
+                iconRes, action);
+    }
+
+    static void items(final Activity activity, CharSequence title, CharSequence[] labels,
+                      int iconRes, final ChoiceAction action) {
+        if (!canShow(activity) || labels == null || labels.length == 0) {
+            return;
+        }
+        MenuAction[] actions = new MenuAction[labels.length];
+        for (int i = 0; i < labels.length; i++) {
+            actions[i] = new MenuAction(labels[i],
+                    iconRes == 0 ? R.drawable.ic_menu_open : iconRes, true);
+        }
+        showChoiceSheet(activity, title, actions, action);
     }
 
     static void seek(final Activity activity, CharSequence title, int initial, int max,

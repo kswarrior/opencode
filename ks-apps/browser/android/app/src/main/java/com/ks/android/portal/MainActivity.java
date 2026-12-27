@@ -7007,6 +7007,20 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public boolean openAbout() {
+            if (!allowed()) {
+                return false;
+            }
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    startActivity(new Intent(MainActivity.this, AboutActivity.class));
+                }
+            });
+            return true;
+        }
+
+        @JavascriptInterface
         public boolean openCustomize() {
             if (!allowed()) {
                 return false;

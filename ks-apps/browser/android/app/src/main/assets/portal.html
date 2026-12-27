@@ -601,13 +601,37 @@ body.is-loading .shell {
   position: absolute;
   top: 50%;
   left: 50%;
-  z-index: 1;
+  z-index: 2;
   width: 1px;
   height: calc(100% - 16px);
   background: var(--edge-line);
   transform: translate(-50%, -50%);
   pointer-events: none;
 }
+.top-card-about {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  width: 50%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  cursor: pointer;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+  transition: background .16s ease;
+}
+.top-card-about:hover,
+.top-card-about:focus-visible {
+  background: rgba(255, 255, 255, .08);
+}
+.top-card-about:active {
+  background: rgba(255, 255, 255, .14);
+}
+.top-card-about:focus-visible { outline: 0; }
 .brand {
   display: flex;
   justify-content: center;
@@ -2122,6 +2146,7 @@ html.performance-lite .suggestion-icon::before,
 html.performance-lite .recent-row,
 html.performance-lite .mode-chip,
 html.performance-lite .mode-chip .mode-icon,
+html.performance-lite .top-card-about,
 html.performance-lite .dock-action,
 html.performance-lite .dock-side {
   transition: none !important;
@@ -2182,7 +2207,9 @@ html.is-paused *::after {
     <span class="wordmark-title">KS Portal</span>
     <span class="wordmark-sub">KS Warrior</span>
   </div>
-  <div class="top-card" aria-hidden="true"></div>
+  <div class="top-card">
+    <button class="top-card-about" id="btnAbout" type="button" aria-label="About" title="About"></button>
+  </div>
 
   <header class="brand">
     <div class="logo" role="img" aria-label="KS Portal">
@@ -2586,7 +2613,7 @@ html.is-paused *::after {
       invalidUrl: 'Enter a valid website address.',
       duplicate: 'This site is already in bookmarks.',
       tabs: 'Tabs', customize: 'Customize', downloads: 'Downloads',
-      settings: 'Settings', history: 'History', go: 'Go',
+      settings: 'Settings', history: 'History', about: 'About', go: 'Go',
       searchOptions: 'Search options', aiMode: 'AI Mode',
       incognito: 'Incognito', addTile: 'Add bookmark', topSitesAria: 'Top sites',
       bookmarksAria: 'Bookmarks', recentAria: 'Recent sites',
@@ -2615,7 +2642,7 @@ html.is-paused *::after {
       invalidUrl: 'Introduce una dirección web válida.',
       duplicate: 'Este sitio ya está en marcadores.',
       tabs: 'Pestañas', customize: 'Personalizar', downloads: 'Descargas',
-      settings: 'Ajustes', history: 'Historial', go: 'Ir',
+      settings: 'Ajustes', history: 'Historial', about: 'Acerca de', go: 'Ir',
       searchOptions: 'Opciones de búsqueda', aiMode: 'Modo IA',
       incognito: 'Incógnito', addTile: 'Añadir marcador', topSitesAria: 'Sitios principales',
       bookmarksAria: 'Marcadores', recentAria: 'Sitios recientes',
@@ -2636,7 +2663,7 @@ html.is-paused *::after {
       invalidUrl: 'Saisissez une adresse web valide.',
       duplicate: 'Ce site figure déjà dans les favoris.',
       tabs: 'Onglets', customize: 'Personnaliser', downloads: 'Téléchargements',
-      settings: 'Paramètres', history: 'Historique', go: 'Aller',
+      settings: 'Paramètres', history: 'Historique', about: 'À propos', go: 'Aller',
       searchOptions: 'Options de recherche', aiMode: 'Mode IA',
       incognito: 'Navigation privée', addTile: 'Ajouter un favori', topSitesAria: 'Sites principaux',
       bookmarksAria: 'Favoris', recentAria: 'Sites récents',
@@ -2657,7 +2684,7 @@ html.is-paused *::after {
       invalidUrl: 'Geben Sie eine gültige Webadresse ein.',
       duplicate: 'Diese Seite ist bereits in den Lesezeichen.',
       tabs: 'Tabs', customize: 'Anpassen', downloads: 'Downloads',
-      settings: 'Einstellungen', history: 'Verlauf', go: 'Los',
+      settings: 'Einstellungen', history: 'Verlauf', about: 'Über', go: 'Los',
       searchOptions: 'Suchoptionen', aiMode: 'KI-Modus',
       incognito: 'Inkognito', addTile: 'Lesezeichen hinzufügen', topSitesAria: 'Top-Seiten',
       bookmarksAria: 'Lesezeichen', recentAria: 'Letzte Seiten',
@@ -2678,7 +2705,7 @@ html.is-paused *::after {
       invalidUrl: 'Introduza um endereço web válido.',
       duplicate: 'Este site já está nos favoritos.',
       tabs: 'Separadores', customize: 'Personalizar', downloads: 'Transferências',
-      settings: 'Definições', history: 'Histórico', go: 'Ir',
+      settings: 'Definições', history: 'Histórico', about: 'Sobre', go: 'Ir',
       searchOptions: 'Opções de pesquisa', aiMode: 'Modo IA',
       incognito: 'Privado', addTile: 'Adicionar favorito', topSitesAria: 'Sites principais',
       bookmarksAria: 'Favoritos', recentAria: 'Sites recentes',
@@ -2699,7 +2726,7 @@ html.is-paused *::after {
       invalidUrl: 'मान्य वेबसाइट पता दर्ज करें।',
       duplicate: 'यह साइट पहले से बुकमार्क में है।',
       tabs: 'टैब', customize: 'अनुकूलित करें', downloads: 'डाउनलोड',
-      settings: 'सेटिंग्स', history: 'इतिहास', go: 'जाएं',
+      settings: 'सेटिंग्स', history: 'इतिहास', about: 'परिचय', go: 'जाएं',
       searchOptions: 'खोज विकल्प', aiMode: 'AI मोड',
       incognito: 'गुप्त', addTile: 'बुकमार्क जोड़ें', topSitesAria: 'मुख्य साइटें',
       bookmarksAria: 'बुकमार्क', recentAria: 'हाल की साइटें',
@@ -2752,6 +2779,11 @@ html.is-paused *::after {
     if (topNav) topNav.setAttribute('aria-label', t('topSitesAria'));
     bookmarksNav.setAttribute('aria-label', t('bookmarksAria'));
     recentsNav.setAttribute('aria-label', t('recentAria'));
+    var aboutButton = document.getElementById('btnAbout');
+    if (aboutButton) {
+      aboutButton.setAttribute('aria-label', t('about'));
+      aboutButton.setAttribute('title', t('about'));
+    }
     var modeRow = document.querySelector('.mode-row');
     if (modeRow) modeRow.setAttribute('aria-label', t('searchOptions'));
     if (aiButton) {
@@ -5059,6 +5091,10 @@ html.is-paused *::after {
   document.getElementById('btnCustomize').addEventListener('click', function (event) {
     event.preventDefault();
     invokeNative('openCustomize');
+  });
+  document.getElementById('btnAbout').addEventListener('click', function (event) {
+    event.preventDefault();
+    invokeNative('openAbout');
   });
 
   var topSitesNav = document.getElementById('topSites');
