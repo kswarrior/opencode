@@ -26,17 +26,20 @@ public final class R {
     public static final int ks_panel=0x7f01000b;
     public static final int ks_panel_2=0x7f01000c;
     public static final int ks_red=0x7f01000d;
-    public static final int ks_red_soft=0x7f01000e;
-    public static final int ks_ripple=0x7f01000f;
-    public static final int ks_scrim=0x7f010010;
-    public static final int ks_surface=0x7f010011;
-    public static final int ks_switch_thumb=0x7f010012;
-    public static final int ks_switch_track=0x7f010013;
-    public static final int ks_text=0x7f010014;
-    public static final int ks_toolbar=0x7f010015;
-    public static final int ks_update_available=0x7f010016;
-    public static final int ks_update_checking=0x7f010017;
-    public static final int ks_update_latest=0x7f010018;
+    public static final int ks_red_dark=0x7f01000e;
+    public static final int ks_red_mid=0x7f01000f;
+    public static final int ks_red_pressed=0x7f010010;
+    public static final int ks_red_soft=0x7f010011;
+    public static final int ks_ripple=0x7f010012;
+    public static final int ks_scrim=0x7f010013;
+    public static final int ks_surface=0x7f010014;
+    public static final int ks_switch_thumb=0x7f010015;
+    public static final int ks_switch_track=0x7f010016;
+    public static final int ks_text=0x7f010017;
+    public static final int ks_toolbar=0x7f010018;
+    public static final int ks_update_available=0x7f010019;
+    public static final int ks_update_checking=0x7f01001a;
+    public static final int ks_update_latest=0x7f01001b;
   }
   public static final class dimen {
     public static final int card_radius=0x7f020000;
