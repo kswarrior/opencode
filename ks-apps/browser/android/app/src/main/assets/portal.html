@@ -564,6 +564,9 @@ body.is-loading .shell {
   display: flex;
   align-items: center;
   gap: 10px;
+  width: var(--search-width);
+  margin-left: calc((100% - var(--search-width)) / 2);
+  margin-right: calc((100% - var(--search-width)) / 2);
   padding: 6px 6px 6px 15px;
   border: 0;
   border-radius: 0;
@@ -1590,6 +1593,7 @@ body.launching .recents {
 /* Chrome-style search overlay */
 :root {
   --search-dock-top: calc(10px + env(safe-area-inset-top));
+  --search-width: min(calc(var(--app-width, 100vw) - 24px), 720px);
 }
 .search-scrim {
   position: fixed;
@@ -1643,7 +1647,7 @@ body.searching .omni {
   left: 0;
   right: 0;
   z-index: 22;
-  width: min(calc(100% - 24px), 720px);
+  width: var(--search-width);
   margin: 0 auto;
   border-radius: 0;
   background: linear-gradient(90deg, #ff1f1f 0%, #b40000 48%, #3d0000 100%) left bottom / 100% 2px no-repeat;
