@@ -12,7 +12,7 @@ import android.widget.ImageView;
  * ImageView that can highlight its left and right edges in red for the
  * selected color or custom SVG option.
  */
-final class EdgeBorderImageView extends ImageView {
+public final class EdgeBorderImageView extends ImageView {
     private final Paint edgePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path clipPath = new Path();
     private final RectF bounds = new RectF();

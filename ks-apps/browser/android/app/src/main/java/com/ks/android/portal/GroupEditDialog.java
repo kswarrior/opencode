@@ -2,7 +2,6 @@ package com.ks.android.portal;
 
 import android.app.Activity;
 import android.app.Dialog;
-import android.graphics.drawable.GradientDrawable;
 import android.text.Editable;
 import android.text.TextUtils;
 import android.text.TextWatcher;
@@ -48,7 +47,7 @@ final class GroupEditDialog {
         final EditText nameView = dialog.findViewById(R.id.groupEditName);
         final LinearLayout iconContainer = dialog.findViewById(R.id.groupEditIcons);
         final LinearLayout colorContainer = dialog.findViewById(R.id.groupEditColors);
-        final ImageView customIconPreview =
+        final EdgeBorderImageView customIconPreview =
                 dialog.findViewById(R.id.groupEditCustomIconPreview);
         final EditText customSvgView = dialog.findViewById(R.id.groupEditCustomSvg);
         final View customColorPreview =
@@ -59,6 +58,12 @@ final class GroupEditDialog {
         final ScrollView scroll = dialog.findViewById(R.id.groupEditScroll);
         final OctagonIconView cancel = dialog.findViewById(R.id.groupEditCancel);
         final OctagonIconView save = dialog.findViewById(R.id.groupEditSave);
+
+        float density = activity.getResources().getDisplayMetrics().density;
+        int inputLineColor = activity.getResources().getColor(R.color.ks_red);
+        nameView.setBackground(new InputUnderlineDrawable(inputLineColor, 2f * density));
+        customSvgView.setBackground(new InputUnderlineDrawable(inputLineColor, 2f * density));
+        customColorView.setBackground(new InputUnderlineDrawable(inputLineColor, 2f * density));
 
         title.setText(titleRes);
         String cancelLabel = activity.getString(R.string.tabs_cancel);
@@ -254,7 +259,7 @@ final class GroupEditDialog {
                 if (j < total) {
                     final boolean custom = j == GroupStyle.ICON_KEYS.length;
                     final String key = custom ? CUSTOM_TILE : GroupStyle.ICON_KEYS[j];
-                    ImageView icon = new ImageView(activity);
+                    EdgeBorderImageView icon = new EdgeBorderImageView(activity);
                     LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                             0, dp(activity, 44), 1f);
                     int gap = dp(activity, 3);
@@ -376,6 +381,10 @@ final class GroupEditDialog {
                 icon.setColorFilter(tint);
             }
         }
+        if (customIconPreview instanceof EdgeBorderImageView) {
+            ((EdgeBorderImageView) customIconPreview)
+                    .setEdgeHighlighted(CUSTOM_TILE.equals(selectedIcon));
+        }
         refreshCustomSvgPreview(activity, customIconPreview, svgCode, color);
     }
 
@@ -401,20 +410,12 @@ final class GroupEditDialog {
         for (int i = 0; i < colorViews.size(); i++) {
             View view = colorViews.get(i);
             int color = ((Integer) view.getTag()).intValue();
-            GradientDrawable shape = new GradientDrawable();
-            shape.setShape(GradientDrawable.OVAL);
-            shape.setColor(color);
-            shape.setStroke(dp(activity, color == selectedColor ? 2 : 1),
-                    color == selectedColor ? 0xFFF5F5F5 : 0xFF292B30);
-            view.setBackground(shape);
+            view.setBackground(new OctagonSwatchDrawable(activity, color,
+                    color == selectedColor));
         }
         if (customColorPreview != null) {
-            GradientDrawable shape = new GradientDrawable();
-            shape.setShape(GradientDrawable.OVAL);
-            shape.setColor(selectedColor);
-            shape.setStroke(dp(activity, customSelected ? 2 : 1),
-                    customSelected ? 0xFFF5F5F5 : 0xFF292B30);
-            customColorPreview.setBackground(shape);
+            customColorPreview.setBackground(new OctagonSwatchDrawable(activity,
+                    selectedColor, customSelected));
         }
     }
 

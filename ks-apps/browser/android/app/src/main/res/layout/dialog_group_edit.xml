@@ -40,7 +40,8 @@
                     android:id="@+id/groupEditName"
                     android:layout_width="match_parent"
                     android:layout_height="48dp"
-                    android:background="@drawable/bg_url_bar"
+                    android:background="@null"
+                    android:gravity="center_vertical|start"
                     android:hint="@string/tabs_group_name_hint"
                     android:imeOptions="actionDone"
                     android:importantForAutofill="no"
@@ -88,7 +89,7 @@
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
 
-                    <ImageView
+                    <com.ks.android.portal.EdgeBorderImageView
                         android:id="@+id/groupEditCustomIconPreview"
                         android:layout_width="46dp"
                         android:layout_height="46dp"
@@ -104,7 +105,7 @@
                         android:layout_height="46dp"
                         android:layout_marginStart="8dp"
                         android:layout_weight="1"
-                        android:background="@drawable/bg_url_bar"
+                        android:background="@null"
                         android:fontFamily="monospace"
                         android:gravity="center_vertical|start"
                         android:hint="@string/tabs_group_svg_hint"
@@ -168,7 +169,8 @@
                         android:layout_height="46dp"
                         android:layout_marginStart="8dp"
                         android:layout_weight="1"
-                        android:background="@drawable/bg_url_bar"
+                        android:background="@null"
+                        android:gravity="center_vertical|start"
                         android:hint="@string/tabs_group_custom_color_hint"
                         android:imeOptions="actionDone"
                         android:importantForAutofill="no"

@@ -2,6 +2,22 @@
 
 All notable changes to **KS Portal** are documented in this file. The newest release appears first.
 
+## 1.0.44 — 2026-12-27
+
+### Changed
+
+- **Group editor styling** — input fields now have a clear background with square corners and only a red bottom border.
+- **Color and icon selection** — color swatches are now regular equal-sided octagons, and selected colors or icons/custom SVG show red borders on their left and right edges.
+
+### Platform
+
+- Version: **1.0.44** (versionCode 49)
+- Package: `com.ks.android.portal`
+- Language: Pure Java using the Android framework only
+- Minimum Android: 5.0 (API 21)
+- Target Android: 15 (API 35)
+- Engine: Android System WebView
+
 ## 1.0.43 — 2026-12-27
 
 ### Changed
