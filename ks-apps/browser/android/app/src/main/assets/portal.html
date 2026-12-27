@@ -189,16 +189,10 @@ body.is-loading .shell {
   }
 }
 .bottom-dock {
-  --dock-slant: 86px;
-  --dock-bevel: 18px;
-  --dock-bevel-x: 10px;
-  --dock-cap-height: 5px;
-  --dock-cap-inset: 7.5px;
-  --dock-cap-border: 2px;
-  --dock-cap-side: calc(var(--dock-cap-border) * 1.8);
-  --dock-gap-left: calc(12.5% + var(--dock-slant) * 0.75);
-  --dock-gap-right: calc(87.5% - var(--dock-slant) * 0.75);
-  --dock-edge: 1px;
+  --dock-cut: 13px;
+  --dock-edge: 2px;
+  --dock-inner-cut: calc(var(--dock-cut) + var(--dock-edge) * 0.41421356);
+  --dock-side-width: 62px;
   position: fixed;
   left: 0;
   right: 0;
@@ -206,164 +200,72 @@ body.is-loading .shell {
   z-index: 15;
   display: flex;
   align-items: stretch;
-  gap: 8px;
+  gap: 6px;
   width: min(calc(100% - 16px), 514px);
+  height: 64px;
   margin: 0 auto;
-  padding: 6px calc(var(--dock-slant) - 6px);
+  padding: 6px 12px;
   filter: drop-shadow(0 20px 28px rgba(0, 0, 0, .58)) drop-shadow(0 6px 12px rgba(0, 0, 0, .36));
   animation: rise .55s .16s var(--ease) backwards;
 }
-.dock-cap {
-  position: absolute;
-  top: calc(var(--dock-cap-height) * -1);
-  left: 0;
-  right: 0;
-  width: calc(75% - var(--dock-slant) * 1.5);
-  height: var(--dock-cap-height);
-  margin: 0 auto;
-  background: linear-gradient(180deg, rgba(255, 255, 255, .28), rgba(255, 255, 255, .14));
-  clip-path: polygon(
-    var(--dock-cap-inset) 0,
-    calc(100% - var(--dock-cap-inset)) 0,
-    100% 100%,
-    0 100%
-  );
-  pointer-events: none;
-}
-.dock-cap::before {
-  content: "";
-  position: absolute;
-  inset: 1px;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, .12), transparent 70%),
-    var(--page-glass-bg);
-  clip-path: polygon(
-    var(--dock-cap-inset) 0,
-    calc(100% - var(--dock-cap-inset)) 0,
-    100% 100%,
-    0 100%
-  );
-}
-.dock-cap::after {
-  --cap-left: calc(12.5% + var(--dock-slant) * 0.75);
-  --cap-inner-top: calc(var(--dock-cap-inset) * 0.6 + var(--dock-cap-side));
-  content: "";
-  position: absolute;
-  top: 0;
-  left: calc(-16.6667% - var(--dock-slant));
-  width: calc(133.3333% + var(--dock-slant) * 2);
-  height: 100%;
-  background: linear-gradient(90deg, #ff1f1f 0%, #b40000 48%, #3d0000 100%);
-  clip-path: polygon(
-    var(--cap-left) 100%,
-    calc(var(--cap-left) + var(--dock-cap-inset)) 0,
-    calc(100% - var(--cap-left) - var(--dock-cap-inset)) 0,
-    calc(100% - var(--cap-left)) 100%,
-    calc(100% - var(--cap-left) - var(--dock-cap-side)) 100%,
-    calc(100% - var(--cap-left) - var(--cap-inner-top)) var(--dock-cap-border),
-    calc(var(--cap-left) + var(--cap-inner-top)) var(--dock-cap-border),
-    calc(var(--cap-left) + var(--dock-cap-side)) 100%
-  );
-  pointer-events: none;
-}
-.dock-edge {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  background: linear-gradient(90deg, #ff1f1f 0%, #b40000 48%, #3d0000 100%) left bottom / 100% 2px no-repeat;
-  clip-path: polygon(
-    var(--dock-slant) 0,
-    calc(100% - var(--dock-slant)) 0,
-    calc(100% - var(--dock-bevel) - var(--dock-bevel-x)) calc(100% - var(--dock-bevel)),
-    calc(100% - var(--dock-bevel)) 100%,
-    var(--dock-bevel) 100%,
-    calc(var(--dock-bevel) + var(--dock-bevel-x)) calc(100% - var(--dock-bevel))
-  );
-  pointer-events: none;
-}
-.dock-top-edge {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 2px;
-  z-index: 2;
-  background: linear-gradient(90deg, #ff1f1f 0%, #b40000 48%, #3d0000 100%);
-  clip-path: polygon(
-    var(--dock-slant) -1px,
-    calc(var(--dock-gap-left) + var(--dock-cap-side)) -1px,
-    calc(var(--dock-gap-left) + var(--dock-cap-side)) 2px,
-    calc(var(--dock-gap-right) - var(--dock-cap-side)) 2px,
-    calc(var(--dock-gap-right) - var(--dock-cap-side)) -1px,
-    calc(100% - var(--dock-slant)) -1px,
-    calc(100% - var(--dock-slant)) 3px,
-    var(--dock-slant) 3px
-  );
-  pointer-events: none;
-}
-.dock-side {
-  position: absolute;
-  top: 6px;
-  z-index: 1;
-  width: 62px;
+.dock-side,
+.dock-action {
+  --dock-button-cut: 8px;
+  position: relative;
+  min-width: 0;
   height: 52px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: flex-end;
-  gap: 2px;
-  padding: 0 0 3px;
+  justify-content: center;
   border: 0;
   border-radius: 0;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, .1), transparent 52%),
-    var(--page-glass-bg);
-  -webkit-backdrop-filter: blur(var(--page-soft-blur, 7px));
-  backdrop-filter: blur(var(--page-soft-blur, 7px));
+  clip-path: polygon(
+    var(--dock-button-cut) 0,
+    calc(100% - var(--dock-button-cut)) 0,
+    100% var(--dock-button-cut),
+    100% calc(100% - var(--dock-button-cut)),
+    calc(100% - var(--dock-button-cut)) 100%,
+    var(--dock-button-cut) 100%,
+    0 calc(100% - var(--dock-button-cut)),
+    0 var(--dock-button-cut)
+  );
+  background: transparent;
   color: var(--muted);
   font: inherit;
-  font-size: 8px;
-  font-weight: 700;
-  letter-spacing: 0;
   cursor: pointer;
   overflow: hidden;
   isolation: isolate;
   -webkit-tap-highlight-color: transparent;
   transition: transform .2s var(--ease), background .2s ease, color .2s ease;
 }
-.dock-side-left {
-  left: 14px;
-  padding-left: 18px;
-  clip-path: polygon(
-    62px 6.3px,
-    62px 52px,
-    9.7px 52px,
-    16.4px 39.8px
-  );
+.dock-side {
+  flex: 0 0 var(--dock-side-width);
+  gap: 2px;
+  padding: 0 2px 2px;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0;
 }
-.dock-side-right {
-  right: 14px;
-  padding-right: 18px;
-  clip-path: polygon(
-    0 6.3px,
-    45.6px 39.8px,
-    52.3px 52px,
-    0 52px
-  );
+.dock-action {
+  flex: 1 1 0;
+  gap: 4px;
+  padding: 5px 4px 4px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .04em;
 }
-.dock-side:hover, .dock-side:focus-visible {
+.dock-side:hover, .dock-side:focus-visible,
+.dock-action:hover, .dock-action:focus-visible {
   color: var(--text);
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, .16), transparent 55%),
-    var(--page-glass-bg);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .16), rgba(255, 255, 255, .04) 60%);
 }
-.dock-side:active { transform: scale(.96); }
-.dock-side:focus-visible {
+.dock-side:active, .dock-action:active { transform: scale(.96); }
+.dock-side:focus-visible,
+.dock-action:focus-visible {
   outline: 0;
   color: #ffffff;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, .22), transparent 55%),
-    var(--page-glass-bg);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .22), rgba(255, 255, 255, .06) 60%);
 }
 .dock-side-icon {
   position: relative;
