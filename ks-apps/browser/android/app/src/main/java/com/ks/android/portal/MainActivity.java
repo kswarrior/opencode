@@ -321,7 +321,11 @@ public class MainActivity extends Activity {
         toolbarBar = findViewById(R.id.toolbar);
         InnerPageStyler.excludeSubtree(toolbarContainer);
         toolbarHeight = Math.round(56 * getResources().getDisplayMetrics().density);
+        urlBarContainer = findViewById(R.id.urlBarContainer);
         urlBar = findViewById(R.id.urlBar);
+        urlCopyButton = findViewById(R.id.urlCopyButton);
+        urlClearButton = findViewById(R.id.urlClearButton);
+        urlBarContainer.setAddStatesFromChildren(true);
         menuButton = findViewById(R.id.menuButton);
         toolbarToggle = findViewById(R.id.toolbarToggle);
         tabsButton = findViewById(R.id.tabsButton);
@@ -392,12 +396,63 @@ public class MainActivity extends Activity {
             @Override
             public void onTextChanged(CharSequence text, int start, int before, int count) {
                 if (!updatingUrlBar) {
+                    updateUrlActionState();
                     showSuggestions(text == null ? "" : text.toString());
                 }
             }
 
             @Override
             public void afterTextChanged(Editable editable) {
+            }
+        });
+        urlBar.setOnFocusChangeListener(new View.OnFocusChangeListener() {
+            @Override
+            public void onFocusChange(View view, boolean hasFocus) {
+                setUrlBarSearchMode(hasFocus && toolbarAvailable && !toolbarCollapsed);
+                if (hasFocus) {
+                    urlBar.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (urlBar != null && urlBar.hasFocus()) {
+                                updateUrlActionState();
+                                showSuggestions(urlBar.getText() == null
+                                        ? "" : urlBar.getText().toString());
+                            }
+                        }
+                    });
+                } else {
+                    hideSuggestions();
+                }
+            }
+        });
+        urlCopyButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                String text = urlBar.getText() == null ? ""
+                        : urlBar.getText().toString().trim();
+                if (text.isEmpty()) {
+                    text = currentUrl;
+                }
+                if (!TextUtils.isEmpty(text)) {
+                    copyText(text);
+                }
+            }
+        });
+        urlClearButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                updatingUrlBar = true;
+                urlBar.setText("");
+                updatingUrlBar = false;
+                urlBar.setSelection(0);
+                updateUrlActionState();
+                showSuggestions("");
+                urlBar.requestFocus();
+                InputMethodManager input = (InputMethodManager)
+                        getSystemService(INPUT_METHOD_SERVICE);
+                if (input != null) {
+                    input.showSoftInput(urlBar, InputMethodManager.SHOW_IMPLICIT);
+                }
             }
         });
         urlBar.setOnEditorActionListener(new TextView.OnEditorActionListener() {
@@ -439,13 +494,8 @@ public class MainActivity extends Activity {
                 }
                 if (keyCode == KeyEvent.KEYCODE_ENTER
                         && suggestionPosition >= 0
-                        && suggestionPosition < suggestionUrls.size()) {
-                    updatingUrlBar = true;
-                    urlBar.setText(suggestionUrls.get(suggestionPosition));
-                    urlBar.setSelection(urlBar.getText().length());
-                    updatingUrlBar = false;
-                    hideSuggestions();
-                    navigateFromBar();
+                        && suggestionPosition < suggestionItems.size()) {
+                    activateSuggestion(suggestionPosition);
                     return true;
                 }
                 return false;
@@ -2827,6 +2877,10 @@ public class MainActivity extends Activity {
         boolean home = isHomeUrl(url);
         if (home) {
             toolbarCollapsed = false;
+            if (urlBarSearchMode) {
+                urlBarSearchMode = false;
+                applyUrlBarSearchMode();
+            }
         }
         toolbarAvailable = !home;
         updateToolbarToggle();
@@ -3021,6 +3075,7 @@ public class MainActivity extends Activity {
         toolbarCollapsed = true;
         closeFindBar();
         hideKeyboard();
+        setUrlBarSearchMode(false);
         urlBar.clearFocus();
         updateToolbarToggle();
         setToolbarVisible(false);
@@ -3083,23 +3138,17 @@ public class MainActivity extends Activity {
         if (toolbarBar != null) {
             toolbarBar.setBackground(ToolbarStyler.toolbarBackground(this));
         }
+        if (urlBarContainer != null) {
+            urlBarContainer.setBackground(ToolbarStyler.urlBarBackground(this));
+        }
         if (siteLogo != null) {
             siteLogo.setBackground(ToolbarStyler.buttonBackground(this));
-            siteLogo.setVisibility(ToolbarSettingsStore.getTopShowLogo(this)
-                    ? View.VISIBLE : View.GONE);
-        }
-        if (urlBar != null) {
-            urlBar.setBackground(ToolbarStyler.urlBarBackground(this));
         }
         if (tabsButton != null) {
             tabsButton.setBackground(ToolbarStyler.tabsBackground(this));
-            tabsButton.setVisibility(ToolbarSettingsStore.getTopShowTabs(this)
-                    ? View.VISIBLE : View.GONE);
         }
         if (menuButton != null) {
             menuButton.setBackground(ToolbarStyler.buttonBackground(this));
-            menuButton.setVisibility(ToolbarSettingsStore.getTopShowMenu(this)
-                    ? View.VISIBLE : View.GONE);
         }
         if (findBar != null) {
             findBar.setBackground(ToolbarStyler.toolbarBackground(this));
@@ -3107,6 +3156,7 @@ public class MainActivity extends Activity {
         if (findInput != null) {
             findInput.setBackground(ToolbarStyler.urlBarBackground(this));
         }
+        applyUrlBarSearchMode();
         int[] findButtons = {R.id.findPrev, R.id.findNext, R.id.findClose};
         for (int i = 0; i < findButtons.length; i++) {
             View button = findViewById(findButtons[i]);
@@ -3114,6 +3164,58 @@ public class MainActivity extends Activity {
                 button.setBackground(ToolbarStyler.buttonBackground(this));
             }
         }
+    }
+
+    private void setUrlBarSearchMode(boolean editing) {
+        if (urlBarSearchMode == editing) {
+            updateUrlActionState();
+            return;
+        }
+        urlBarSearchMode = editing;
+        applyUrlBarSearchMode();
+    }
+
+    private void applyUrlBarSearchMode() {
+        boolean editing = urlBarSearchMode;
+        if (siteLogo != null) {
+            siteLogo.setVisibility(!editing
+                    && ToolbarSettingsStore.getTopShowLogo(this)
+                    ? View.VISIBLE : View.GONE);
+        }
+        if (tabsButton != null) {
+            tabsButton.setVisibility(!editing
+                    && ToolbarSettingsStore.getTopShowTabs(this)
+                    ? View.VISIBLE : View.GONE);
+        }
+        if (menuButton != null) {
+            menuButton.setVisibility(!editing
+                    && ToolbarSettingsStore.getTopShowMenu(this)
+                    ? View.VISIBLE : View.GONE);
+        }
+        if (urlCopyButton != null) {
+            urlCopyButton.setVisibility(editing ? View.VISIBLE : View.GONE);
+        }
+        if (urlClearButton != null) {
+            urlClearButton.setVisibility(editing ? View.VISIBLE : View.GONE);
+        }
+        if (urlBarContainer != null) {
+            urlBarContainer.setAddStatesFromChildren(true);
+            urlBarContainer.refreshDrawableState();
+        }
+        updateUrlActionState();
+    }
+
+    private void updateUrlActionState() {
+        if (urlBar == null || urlCopyButton == null || urlClearButton == null) {
+            return;
+        }
+        String text = urlBar.getText() == null ? "" : urlBar.getText().toString();
+        boolean hasText = !TextUtils.isEmpty(text);
+        boolean canCopy = hasText || !TextUtils.isEmpty(currentUrl);
+        urlCopyButton.setEnabled(canCopy);
+        urlCopyButton.setAlpha(canCopy ? 1f : 0.4f);
+        urlClearButton.setEnabled(hasText);
+        urlClearButton.setAlpha(hasText ? 1f : 0.4f);
     }
 
     private float hiddenToolbarOffset() {
@@ -3551,6 +3653,7 @@ public class MainActivity extends Activity {
 
     private void goHome() {
         hideKeyboard();
+        setUrlBarSearchMode(false);
         urlBar.clearFocus();
         toolbarCollapsed = false;
         toolbarAvailable = false;
