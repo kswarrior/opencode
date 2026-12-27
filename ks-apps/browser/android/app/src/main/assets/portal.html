@@ -596,6 +596,18 @@ body.is-loading .shell {
   );
   pointer-events: none;
 }
+.top-card::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 1;
+  width: 1px;
+  height: calc(100% - 16px);
+  background: var(--edge-line);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
 .brand {
   display: flex;
   justify-content: center;
@@ -2132,7 +2144,7 @@ html.is-paused *::after {
     border-color: rgba(255, 255, 255, .82) !important;
     box-shadow: 0 0 0 1px rgba(0, 0, 0, .9) !important;
   }
-  .mode-chip::before, .mode-chip::after, .top-card::before {
+  .mode-chip::before, .mode-chip::after, .top-card::before, .top-card::after {
     background-image: linear-gradient(180deg, #ffffff, #ffffff) !important;
   }
   .section-label, .tile-name, .suggestion-label, .suggestion-sub, .search-chip, .suggestion-empty {
