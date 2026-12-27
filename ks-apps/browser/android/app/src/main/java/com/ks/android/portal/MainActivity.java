@@ -5660,8 +5660,10 @@ public class MainActivity extends Activity {
         android.graphics.drawable.Drawable logo = siteLogo == null ? null
                 : siteLogo.getDrawable();
         if (logo != null) {
+            headerIcon.setArtwork(true);
             headerIcon.setImageDrawable(logo);
         } else {
+            headerIcon.setArtwork(false);
             headerIcon.setImageResource(R.drawable.ic_globe);
         }
         TextView headerTitle = header.findViewById(R.id.menuHeaderTitle);
@@ -5769,6 +5771,9 @@ public class MainActivity extends Activity {
         View header = getLayoutInflater().inflate(R.layout.item_site_menu_header, null, false);
         ImageView icon = header.findViewById(R.id.siteMenuIcon);
         if (siteLogo != null && siteLogo.getDrawable() != null) {
+            if (icon instanceof OctagonIconView) {
+                ((OctagonIconView) icon).setArtwork(true);
+            }
             icon.setImageDrawable(siteLogo.getDrawable());
         }
         ((TextView) header.findViewById(R.id.siteMenuTitle)).setText(siteTitle);

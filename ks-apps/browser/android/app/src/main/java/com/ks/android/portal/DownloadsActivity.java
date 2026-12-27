@@ -1538,6 +1538,9 @@ public class DownloadsActivity extends Activity {
         if (item.status == DownloadItem.STATUS_COMPLETED) {
             holder.sizeTag.setText(formatBytes(item.downloadedBytes));
             holder.sizeTag.setVisibility(View.VISIBLE);
+            if (holder.appInfo.getVisibility() == View.GONE) {
+                holder.appInfo.setVisibility(View.VISIBLE);
+            }
         } else {
             holder.sizeTag.setVisibility(View.GONE);
         }
@@ -1569,6 +1572,7 @@ public class DownloadsActivity extends Activity {
     }
 
     private void bindFileIcon(ViewHolder holder, DownloadItem item) {
+        holder.icon.setArtwork(false);
         holder.icon.setBackground(null);
         holder.icon.setPadding(iconPadding, iconPadding, iconPadding, iconPadding);
         holder.icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
@@ -1598,6 +1602,7 @@ public class DownloadsActivity extends Activity {
 
     private void applyArtwork(ViewHolder holder, Bitmap bitmap) {
         holder.icon.setColorFilter(null);
+        holder.icon.setArtwork(true);
         holder.icon.setBackground(null);
         holder.icon.setPadding(0, 0, 0, 0);
         holder.icon.setScaleType(ImageView.ScaleType.CENTER_CROP);
@@ -1715,7 +1720,7 @@ public class DownloadsActivity extends Activity {
     }
 
     private static class ViewHolder {
-        ImageView icon;
+        OctagonIconView icon;
         TextView name;
         TextView appInfo;
         TextView status;

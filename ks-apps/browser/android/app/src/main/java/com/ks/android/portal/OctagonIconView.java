@@ -2,6 +2,7 @@ package com.ks.android.portal;
 
 import android.content.Context;
 import android.graphics.Canvas;
+import android.graphics.ColorFilter;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
@@ -42,6 +43,7 @@ public class OctagonIconView extends ImageView {
     private boolean checked;
     private boolean destructive;
     private boolean trailingChevron;
+    private boolean artwork;
     private int contentColor;
     private String label = "";
 
@@ -135,6 +137,18 @@ public class OctagonIconView extends ImageView {
             return;
         }
         this.trailingChevron = trailingChevron;
+        invalidate();
+    }
+
+    /**
+     * Preserves the drawable's own colors for app icons, thumbnails, and
+     * favicons instead of tinting it with the button content color.
+     */
+    public void setArtwork(boolean artwork) {
+        if (this.artwork == artwork) {
+            return;
+        }
+        this.artwork = artwork;
         invalidate();
     }
 
@@ -312,7 +326,14 @@ public class OctagonIconView extends ImageView {
         }
         Drawable drawable = getDrawable();
         if (drawable != null) {
-            drawable.mutate().setColorFilter(contentColor, PorterDuff.Mode.SRC_IN);
+            ColorFilter filter = getColorFilter();
+            if (artwork) {
+                drawable.mutate().setColorFilter(null);
+            } else if (filter != null) {
+                drawable.mutate().setColorFilter(filter);
+            } else {
+                drawable.mutate().setColorFilter(contentColor, PorterDuff.Mode.SRC_IN);
+            }
         }
         canvas.save();
         canvas.clipPath(clipPath);
