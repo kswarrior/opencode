@@ -20,13 +20,15 @@ import android.widget.ListView;
 import android.widget.TextView;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 public class TabsActivity extends Activity {
     private static final int TYPE_SECTION = 0;
     private static final int TYPE_GROUP = 1;
-    private static final int TYPE_TAB = 2;
+    private static final int TYPE_TAB_ROW = 2;
 
     private static final int MENU_ADD_BOOKMARK = 1;
     private static final int MENU_MOVE_TO_GROUP = 2;
@@ -61,6 +63,7 @@ public class TabsActivity extends Activity {
     private String query = "";
     private TabsAdapter adapter;
     private final List<Row> rows = new ArrayList<Row>();
+    private int previewHeightPx;
 
     private final TabManager.Listener tabsListener = new TabManager.Listener() {
         @Override
@@ -76,6 +79,13 @@ public class TabsActivity extends Activity {
 
         tabManager = TabManager.get(this);
         faviconLoader = new FaviconLoader();
+        float density = getResources().getDisplayMetrics().density;
+        int screenWidthDp = Math.round(
+                getResources().getDisplayMetrics().widthPixels / density);
+        int cardWidthDp = Math.max(120, (screenWidthDp - 28) / 2);
+        int previewDp = Math.max(190, Math.min(310,
+                Math.round(cardWidthDp * 1.38f)));
+        previewHeightPx = dp(previewDp);
 
         listView = findViewById(R.id.tabsList);
         emptyView = findViewById(R.id.tabsEmpty);
@@ -125,10 +135,23 @@ public class TabsActivity extends Activity {
                             return false;
                         }
                         Row target = rows.get(position);
-                        if (target.type == TYPE_TAB && target.tab.id != draggedId) {
-                            tabManager.moveTabBefore(draggedId, target.tab.id);
-                            refreshList();
-                            return true;
+                        if (target.type == TYPE_TAB_ROW && !target.tabs.isEmpty()) {
+                            int index = 0;
+                            if (target.tabs.size() > 1) {
+                                View child = listView.getChildAt(
+                                        position - listView.getFirstVisiblePosition());
+                                if (child != null
+                                        && event.getX() - child.getLeft()
+                                        > child.getWidth() / 2f) {
+                                    index = 1;
+                                }
+                            }
+                            BrowserTab targetTab = target.tabs.get(index);
+                            if (targetTab.id != draggedId) {
+                                tabManager.moveTabBefore(draggedId, targetTab.id);
+                                refreshList();
+                                return true;
+                            }
                         }
                     }
                     return true;
@@ -187,6 +210,11 @@ public class TabsActivity extends Activity {
     private void refreshList() {
         List<BrowserTab> tabs = tabManager.getTabs();
         List<TabGroup> groups = tabManager.getGroups();
+        Set<Integer> liveTabIds = new HashSet<Integer>();
+        for (int i = 0; i < tabs.size(); i++) {
+            liveTabIds.add(Integer.valueOf(tabs.get(i).id));
+        }
+        TabPreviewStore.prune(liveTabIds);
         rows.clear();
         if (!query.isEmpty()) {
             String needle = query.toLowerCase(Locale.US);
@@ -196,7 +224,7 @@ public class TabsActivity extends Activity {
                 String haystack = (displayName(tab) + " " + displayUrl(tab))
                         .toLowerCase(Locale.US);
                 if (haystack.contains(needle)) {
-                    rows.add(Row.tab(tab));
+                    addTabRow(rows, tab);
                     matches++;
                 }
             }
@@ -220,7 +248,7 @@ public class TabsActivity extends Activity {
             for (int j = 0; j < tabs.size(); j++) {
                 BrowserTab tab = tabs.get(j);
                 if (tab.groupId == group.id) {
-                    rows.add(Row.tab(tab));
+                    addTabRow(rows, tab);
                 }
             }
         }
@@ -237,7 +265,7 @@ public class TabsActivity extends Activity {
         for (int i = 0; i < tabs.size(); i++) {
             BrowserTab tab = tabs.get(i);
             if (tab.groupId == 0) {
-                rows.add(Row.tab(tab));
+                addTabRow(rows, tab);
             }
         }
         if (adapter != null) {
@@ -245,6 +273,17 @@ public class TabsActivity extends Activity {
         }
         subtitle.setText(getResources().getQuantityString(R.plurals.tabs_count,
                 tabs.size(), tabs.size()));
+    }
+
+    private void addTabRow(List<Row> list, BrowserTab tab) {
+        if (!list.isEmpty()) {
+            Row last = list.get(list.size() - 1);
+            if (last.type == TYPE_TAB_ROW && last.tabs.size() == 1) {
+                last.tabs.add(tab);
+                return;
+            }
+        }
+        list.add(Row.tabRow(tab));
     }
 
     private String displayName(BrowserTab tab) {
@@ -786,96 +825,144 @@ public class TabsActivity extends Activity {
                 return convertView;
             }
 
-            final BrowserTab tab = row.tab;
-            ItemHolder holder;
+            final BrowserTab firstTab = row.tabs.get(0);
+            RowHolder rowHolder;
             if (convertView == null) {
                 convertView = LayoutInflater.from(TabsActivity.this)
-                        .inflate(R.layout.item_tab, parent, false);
-                holder = new ItemHolder();
-                holder.favicon = convertView.findViewById(R.id.tabFavicon);
-                holder.initial = convertView.findViewById(R.id.tabInitial);
-                holder.name = convertView.findViewById(R.id.tabName);
-                holder.url = convertView.findViewById(R.id.tabUrl);
-                holder.audio = convertView.findViewById(R.id.tabAudio);
-                holder.more = convertView.findViewById(R.id.tabMore);
-                convertView.setTag(holder);
+                        .inflate(R.layout.item_tab_row, parent, false);
+                rowHolder = new RowHolder();
+                rowHolder.first = createCardHolder(
+                        (ViewGroup) convertView.findViewById(R.id.tabCell0));
+                rowHolder.second = createCardHolder(
+                        (ViewGroup) convertView.findViewById(R.id.tabCell1));
+                convertView.setTag(rowHolder);
             } else {
-                holder = (ItemHolder) convertView.getTag();
+                rowHolder = (RowHolder) convertView.getTag();
             }
-            holder.name.setText(displayName(tab));
-            if (tab.pinned) {
-                android.graphics.drawable.Drawable pin = getDrawable(R.drawable.ic_pin);
-                if (pin != null) {
-                    pin.setBounds(0, 0, dp(12), dp(12));
-                    pin.setTint(getResources().getColor(R.color.ks_muted));
-                }
-                holder.name.setCompoundDrawables(pin, null, null, null);
-                holder.name.setCompoundDrawablePadding(dp(4));
+            bindCard(rowHolder.first, firstTab);
+            if (row.tabs.size() > 1) {
+                bindCard(rowHolder.second, row.tabs.get(1));
             } else {
-                holder.name.setCompoundDrawables(null, null, null, null);
+                rowHolder.second.card.setVisibility(View.INVISIBLE);
+                rowHolder.second.card.setOnClickListener(null);
+                rowHolder.second.card.setOnLongClickListener(null);
             }
-            holder.url.setText(displayUrl(tab));
-            holder.audio.setVisibility(tab.audible || tab.muted ? View.VISIBLE : View.GONE);
-            holder.audio.setAlpha(tab.muted ? 0.45f : 1f);
-            holder.audio.setImageResource(tab.muted
-                    ? R.drawable.ic_volume_off : R.drawable.ic_volume_up);
-            holder.audio.setContentDescription(getString(tab.muted
-                    ? R.string.tabs_muted_description : R.string.tabs_audible_description));
-            holder.audio.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View view) {
-                    tabManager.toggleMuted(tab.id);
-                }
-            });
-            boolean active = tab.id == tabManager.getActiveTabId();
-            InnerPageStyler.setBackgroundResource(TabsActivity.this, convertView,
-                    active ? R.drawable.bg_choice_card_selected
-                            : R.drawable.bg_download_item);
-            bindFavicon(holder, tab);
-            holder.more.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View view) {
-                    BrowserTab current = tabManager.findTab(tab.id);
-                    if (current != null) {
-                        showTabMenu(view, current);
-                    }
-                }
-            });
-            convertView.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View view) {
-                    BrowserTab current = tabManager.findTab(tab.id);
-                    if (current != null) {
-                        selectTab(current);
-                    }
-                }
-            });
-            convertView.setOnLongClickListener(Build.VERSION.SDK_INT >= 24
-                    ? new View.OnLongClickListener() {
-                        @Override
-                        public boolean onLongClick(View view) {
-                            ClipData data = ClipData.newPlainText("tab",
-                                    String.valueOf(tab.id));
-                            view.startDragAndDrop(data,
-                                    new View.DragShadowBuilder(view), null, 0);
-                            return true;
-                        }
-                    }
-                    : null);
             return convertView;
         }
+    }
+
+    private ItemHolder createCardHolder(ViewGroup cell) {
+        View card = LayoutInflater.from(TabsActivity.this)
+                .inflate(R.layout.item_tab, cell, false);
+        cell.addView(card);
+        ItemHolder holder = new ItemHolder();
+        holder.card = card;
+        holder.previewWrap = card.findViewById(R.id.tabPreviewWrap);
+        holder.previewImage = card.findViewById(R.id.tabPreviewImage);
+        holder.previewFallback = card.findViewById(R.id.tabPreviewFallback);
+        holder.previewInitial = card.findViewById(R.id.tabPreviewInitial);
+        holder.previewHost = card.findViewById(R.id.tabPreviewHost);
+        holder.favicon = card.findViewById(R.id.tabFavicon);
+        holder.initial = card.findViewById(R.id.tabInitial);
+        holder.name = card.findViewById(R.id.tabName);
+        holder.url = card.findViewById(R.id.tabUrl);
+        holder.audio = card.findViewById(R.id.tabAudio);
+        holder.more = card.findViewById(R.id.tabMore);
+        ViewGroup.LayoutParams previewParams = holder.previewWrap.getLayoutParams();
+        previewParams.height = previewHeightPx;
+        holder.previewWrap.setLayoutParams(previewParams);
+        return holder;
+    }
+
+    private void bindCard(final ItemHolder holder, final BrowserTab tab) {
+        holder.card.setVisibility(View.VISIBLE);
+        Bitmap preview = TabPreviewStore.get(tab.id);
+        if (preview != null) {
+            holder.previewImage.setImageBitmap(preview);
+            holder.previewImage.setVisibility(View.VISIBLE);
+            holder.previewFallback.setVisibility(View.GONE);
+        } else {
+            holder.previewImage.setImageDrawable(null);
+            holder.previewImage.setVisibility(View.GONE);
+            holder.previewFallback.setVisibility(View.VISIBLE);
+            holder.previewInitial.setText(initialFor(tab));
+            String host = hostOf(tab.url);
+            holder.previewHost.setText(TextUtils.isEmpty(host)
+                    ? displayName(tab) : host);
+        }
+
+        holder.name.setText(displayName(tab));
+        if (tab.pinned) {
+            android.graphics.drawable.Drawable pin = getDrawable(R.drawable.ic_pin);
+            if (pin != null) {
+                pin.setBounds(0, 0, dp(12), dp(12));
+                pin.setTint(getResources().getColor(R.color.ks_muted));
+            }
+            holder.name.setCompoundDrawables(pin, null, null, null);
+            holder.name.setCompoundDrawablePadding(dp(4));
+        } else {
+            holder.name.setCompoundDrawables(null, null, null, null);
+        }
+        holder.url.setText(displayUrl(tab));
+        holder.audio.setVisibility(tab.audible || tab.muted ? View.VISIBLE : View.GONE);
+        holder.audio.setAlpha(tab.muted ? 0.45f : 1f);
+        holder.audio.setImageResource(tab.muted
+                ? R.drawable.ic_volume_off : R.drawable.ic_volume_up);
+        holder.audio.setContentDescription(getString(tab.muted
+                ? R.string.tabs_muted_description : R.string.tabs_audible_description));
+        holder.audio.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                tabManager.toggleMuted(tab.id);
+            }
+        });
+        boolean active = tab.id == tabManager.getActiveTabId();
+        InnerPageStyler.setBackgroundResource(TabsActivity.this, holder.card,
+                active ? R.drawable.bg_choice_card_selected
+                        : R.drawable.bg_download_item);
+        bindFavicon(holder, tab);
+        holder.more.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                BrowserTab current = tabManager.findTab(tab.id);
+                if (current != null) {
+                    showTabMenu(view, current);
+                }
+            }
+        });
+        holder.card.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                BrowserTab current = tabManager.findTab(tab.id);
+                if (current != null) {
+                    selectTab(current);
+                }
+            }
+        });
+        holder.card.setOnLongClickListener(Build.VERSION.SDK_INT >= 24
+                ? new View.OnLongClickListener() {
+                    @Override
+                    public boolean onLongClick(View view) {
+                        ClipData data = ClipData.newPlainText("tab",
+                                String.valueOf(tab.id));
+                        view.startDragAndDrop(data,
+                                new View.DragShadowBuilder(view), null, 0);
+                        return true;
+                    }
+                }
+                : null);
     }
 
     private static final class Row {
         final int type;
         final TabGroup group;
-        final BrowserTab tab;
+        final List<BrowserTab> tabs;
         final String label;
 
-        private Row(int type, TabGroup group, BrowserTab tab, String label) {
+        private Row(int type, TabGroup group, List<BrowserTab> tabs, String label) {
             this.type = type;
             this.group = group;
-            this.tab = tab;
+            this.tabs = tabs;
             this.label = label;
         }
 
@@ -887,8 +974,10 @@ public class TabsActivity extends Activity {
             return new Row(TYPE_GROUP, group, null, null);
         }
 
-        static Row tab(BrowserTab tab) {
-            return new Row(TYPE_TAB, null, tab, null);
+        static Row tabRow(BrowserTab tab) {
+            List<BrowserTab> tabs = new ArrayList<BrowserTab>(2);
+            tabs.add(tab);
+            return new Row(TYPE_TAB_ROW, null, tabs, null);
         }
     }
 
@@ -904,7 +993,18 @@ public class TabsActivity extends Activity {
         ImageButton more;
     }
 
+    private static final class RowHolder {
+        ItemHolder first;
+        ItemHolder second;
+    }
+
     private static final class ItemHolder {
+        View card;
+        View previewWrap;
+        ImageView previewImage;
+        View previewFallback;
+        TextView previewInitial;
+        TextView previewHost;
         ImageView favicon;
         TextView initial;
         TextView name;
