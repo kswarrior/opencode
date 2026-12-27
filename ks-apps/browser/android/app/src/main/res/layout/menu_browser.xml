@@ -38,8 +38,8 @@
             android:contentDescription="@string/back"
             android:padding="11dp"
             android:scaleType="centerInside"
-            android:src="@drawable/ic_chevron_left"
-            android:tint="@color/ks_text" />
+            android:src="@drawable/ic_arrow_back"
+            android:tint="@color/ks_red" />
 
         <ImageButton
             android:id="@+id/menuReload"

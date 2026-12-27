@@ -24,7 +24,7 @@
             android:padding="10dp"
             android:scaleType="centerInside"
             android:src="@drawable/ic_arrow_back"
-            android:tint="@color/ks_text" />
+            android:tint="@color/ks_red" />
 
         <TextView
             android:layout_width="0dp"
@@ -89,7 +89,7 @@
                         android:padding="8dp"
                         android:scaleType="centerInside"
                         android:src="@drawable/ic_arrow_back"
-                        android:tint="@color/ks_text" />
+                        android:tint="@color/ks_red" />
 
                     <TextView
                         android:id="@+id/innerPageStylePreviewTitle"
