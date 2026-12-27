@@ -25,17 +25,17 @@ final class InnerPageStyleStore {
     static final int DEFAULT_CONTROL_RADIUS = 14;
     static final int MIN_OPACITY = 30;
     static final int MAX_OPACITY = 100;
-    static final int DEFAULT_OPACITY = 74;
-    static final boolean DEFAULT_BORDERS = true;
+    static final int DEFAULT_OPACITY = 55;
+    static final boolean DEFAULT_BORDERS = false;
     static final int MIN_GLASS_BLUR = 0;
     static final int MAX_GLASS_BLUR = 30;
-    static final int DEFAULT_GLASS_BLUR = 14;
+    static final int DEFAULT_GLASS_BLUR = 8;
     static final int MIN_GLASS_TINT = 0;
     static final int MAX_GLASS_TINT = 50;
-    static final int DEFAULT_GLASS_TINT = 14;
+    static final int DEFAULT_GLASS_TINT = 0;
     static final int MIN_GLASS_SHEEN = 0;
     static final int MAX_GLASS_SHEEN = 100;
-    static final int DEFAULT_GLASS_SHEEN = 65;
+    static final int DEFAULT_GLASS_SHEEN = 0;
 
     private static final AtomicInteger STYLE_VERSION = new AtomicInteger(1);
 
