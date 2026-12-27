@@ -2868,6 +2868,7 @@ html.is-paused *::after {
   }
 
   function detectPerformanceLite() {
+    if (document.documentElement.classList.contains('performance-lite')) return true;
     if (nativePortal && typeof nativePortal.isLowEndDevice === 'function') {
       try {
         if (nativePortal.isLowEndDevice()) return true;
@@ -2878,6 +2879,58 @@ html.is-paused *::after {
     var cores = navigator.hardwareConcurrency;
     if (typeof cores === 'number' && cores > 0 && cores <= 2) return true;
     return false;
+  }
+
+  function enablePerformanceLite() {
+    if (performanceLite) return;
+    performanceLite = true;
+    document.documentElement.classList.add('performance-lite');
+    qrScanInterval = 260;
+    qrScanMaxSize = 384;
+    logoLoadingEnabled = false;
+  }
+
+  function startAdaptivePerformanceWatch() {
+    if (performanceLite || !window.requestAnimationFrame) return;
+    var frames = 0;
+    var total = 0;
+    var slow = 0;
+    var last = 0;
+    var started = 0;
+    var done = false;
+    function finish() {
+      if (done) return;
+      done = true;
+      if (frames < 12) return;
+      var avg = total / frames;
+      if (avg > 27 || (avg > 22 && slow / frames > 0.45)) {
+        enablePerformanceLite();
+      }
+    }
+    function sample(now) {
+      if (done) return;
+      if (document.hidden) {
+        last = 0;
+        window.requestAnimationFrame(sample);
+        return;
+      }
+      if (!started) started = now;
+      if (last) {
+        var delta = now - last;
+        if (delta > 0 && delta < 200) {
+          total += delta;
+          frames++;
+          if (delta >= 28) slow++;
+        }
+      }
+      last = now;
+      if (frames >= 36 || now - started >= 1800) {
+        finish();
+        return;
+      }
+      window.requestAnimationFrame(sample);
+    }
+    window.requestAnimationFrame(sample);
   }
 
   function engineLabelForKey(key, template) {
@@ -3151,7 +3204,7 @@ html.is-paused *::after {
       if (!searchOpen || !searchRenderDirty) return;
       searchRenderDirty = false;
       renderSearchSuggestions();
-    }, 70);
+    }, performanceLite ? 120 : 70);
   }
 
   function flushSearchSuggestions() {
@@ -3379,19 +3432,13 @@ html.is-paused *::after {
   function sanitizeBookmarks(parsed) {
     var result = [];
     if (!Array.isArray(parsed)) return result;
+    var seen = {};
     for (var i = 0; i < parsed.length && result.length < 1000; i++) {
       var item = parsed[i];
       if (!item || typeof item.name !== 'string' || typeof item.url !== 'string') continue;
       var url = normalizeBookmarkUrl(item.url);
-      if (!url) continue;
-      var duplicate = false;
-      for (var j = 0; j < result.length; j++) {
-        if (result[j].url === url) {
-          duplicate = true;
-          break;
-        }
-      }
-      if (duplicate) continue;
+      if (!url || seen[url]) continue;
+      seen[url] = true;
       var name = item.name.trim().slice(0, 40);
       if (!name) name = new URL(url).hostname.replace(/^www\./, '');
       result.push({ name: name, url: url });
@@ -3619,12 +3666,35 @@ html.is-paused *::after {
     });
   }
 
+  var logoFlushFrame = 0;
+  var logoFlushTimer = 0;
+
+  function scheduleDeferredLogoFlush() {
+    if (logoFlushFrame || logoFlushTimer || !logoDeferredQueue.length) return;
+    var run = function () {
+      logoFlushFrame = 0;
+      logoFlushTimer = 0;
+      flushDeferredLogos();
+    };
+    if (window.requestAnimationFrame) {
+      logoFlushFrame = window.requestAnimationFrame(run);
+    } else {
+      logoFlushTimer = window.setTimeout(run, 32);
+    }
+  }
+
   function flushDeferredLogos() {
     if (!logoDeferredQueue.length) return;
     var queue = logoDeferredQueue;
     logoDeferredQueue = [];
-    for (var i = 0; i < queue.length; i++) {
+    var batch = performanceLite ? 10 : 20;
+    var count = Math.min(queue.length, batch);
+    for (var i = 0; i < count; i++) {
       try { queue[i](); } catch (error) {}
+    }
+    if (queue.length > count) {
+      logoDeferredQueue = queue.slice(count).concat(logoDeferredQueue);
+      scheduleDeferredLogoFlush();
     }
   }
 
