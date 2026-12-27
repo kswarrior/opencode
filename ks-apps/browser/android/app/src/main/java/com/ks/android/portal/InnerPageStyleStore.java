@@ -20,9 +20,9 @@ final class InnerPageStyleStore {
 
     static final int MIN_RADIUS = 0;
     static final int MAX_RADIUS = 32;
-    static final int DEFAULT_HEADER_RADIUS = 18;
-    static final int DEFAULT_CARD_RADIUS = 16;
-    static final int DEFAULT_CONTROL_RADIUS = 14;
+    static final int DEFAULT_HEADER_RADIUS = 5;
+    static final int DEFAULT_CARD_RADIUS = 5;
+    static final int DEFAULT_CONTROL_RADIUS = 5;
     static final int MIN_OPACITY = 30;
     static final int MAX_OPACITY = 100;
     static final int DEFAULT_OPACITY = 55;
