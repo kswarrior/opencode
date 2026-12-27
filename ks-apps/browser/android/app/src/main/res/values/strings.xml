@@ -354,7 +354,6 @@ example.com##.ad-banner</string>
     <string name="update_download_no_info">No update information available. Check for updates first.</string>
     <string name="update_install_failed">Could not open the installer.</string>
     <string name="update_install_permission_hint">Allow app installs for KS Portal, then come back to finish.</string>
-    <string name="settings_version">Version %1$s</string>
     <string name="about_owner">Owner: KS Warrior</string>
     <string name="about_version_tag">v%1$s</string>
     <string name="about_markdown_file">About.md</string>
@@ -703,8 +702,6 @@ example.com##.ad-banner</string>
     <string name="dialog_style_percent_value">%1$d%%</string>
     <string name="dialog_style_dp_value">%1$d dp</string>
     <string name="dialog_style_blur_unavailable">Background blur needs Android 12 or newer. Dim, glass, and shape still apply.</string>
-    <string name="customize_coming_soon">More options coming soon</string>
-    <string name="customize_description">New ways to personalize KS Portal are on the way.</string>
     <string name="toolbar_title">Toolbar</string>
     <string name="toolbar_top_section">WEBSITE TOOLBAR</string>
     <string name="toolbar_toggle_section">FLOATING TOGGLE</string>

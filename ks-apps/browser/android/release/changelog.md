@@ -2,6 +2,22 @@
 
 All notable changes to **KS Portal** are documented in this file. The newest release appears first.
 
+## 1.0.4 — 2026-12-27
+
+### Changed
+
+- **Settings** — removed the About row from the Settings page now that About lives on the home portal.
+- **Customize** — removed the “More options coming soon” card from the Customize page.
+
+### Platform
+
+- Version: **1.0.4** (versionCode 9)
+- Package: `com.ks.android.portal`
+- Language: Pure Java using the Android framework only
+- Minimum Android: 5.0 (API 21)
+- Target Android: 15 (API 35)
+- Engine: Android System WebView
+
 ## 1.0.3 — 2026-12-27
 
 ### Fixed

@@ -19,7 +19,6 @@ public class SettingsActivity extends Activity {
     private TextView aiModeValue;
     private TextView adBlockerValue;
     private TextView storageValue;
-    private TextView aboutValue;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -38,7 +37,6 @@ public class SettingsActivity extends Activity {
         aiModeValue = findViewById(R.id.settingsAiModeValue);
         adBlockerValue = findViewById(R.id.settingsAdBlockerValue);
         storageValue = findViewById(R.id.settingsStorageValue);
-        aboutValue = findViewById(R.id.settingsAboutValue);
         findViewById(R.id.settingsSearchEngine).setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
@@ -106,12 +104,6 @@ public class SettingsActivity extends Activity {
                         openDefaultBrowserSettings();
                     }
                 });
-        findViewById(R.id.settingsAbout).setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                startActivity(new Intent(SettingsActivity.this, AboutActivity.class));
-            }
-        });
         refreshValues();
     }
 
@@ -207,6 +199,5 @@ public class SettingsActivity extends Activity {
         adBlockerValue.setText(AdBlocker.isEnabled(this)
                 ? R.string.adblocker_on : R.string.adblocker_off);
         storageValue.setText(StorageManager.summary(this));
-        aboutValue.setText(getString(R.string.settings_version, AppInfo.versionName(this)));
     }
 }
