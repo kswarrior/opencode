@@ -35,11 +35,14 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.Parcel;
+import android.os.SystemClock;
 import android.print.PrintDocumentAdapter;
 import android.print.PrintManager;
 import android.security.KeyChain;
 import android.security.KeyChainAliasCallback;
+import android.speech.RecognitionListener;
 import android.speech.RecognizerIntent;
+import android.speech.SpeechRecognizer;
 import android.text.Editable;
 import android.text.InputType;
 import android.text.TextUtils;
@@ -193,6 +196,7 @@ public class MainActivity extends Activity {
     private static final int REQUEST_NOTIFICATIONS = 2002;
     private static final int REQUEST_SITE_SETTINGS = 2003;
     private static final int REQUEST_VOICE_SEARCH = 7002;
+    private static final int REQUEST_VOICE_PERMISSION = 2012;
     private static final int REQUEST_EXTRAS = 2008;
     private static final int REQUEST_DEV_TOOLS = 2009;
     private static final int REQUEST_APP_UNLOCK = 2010;
@@ -204,6 +208,10 @@ public class MainActivity extends Activity {
     private static final int REQUEST_PERMISSION_LOCATION = 2007;
     private String defaultUserAgent;
     private ValueCallback<Uri[]> fileChooserCallback;
+    private SpeechRecognizer speechRecognizer;
+    private int voiceSession;
+    private boolean voiceSearchPendingPermission;
+    private long voiceLevelSentAt;
     private PermissionRequest pendingPermissionRequest;
     private String pendingPermissionHost;
     private String pendingPermissionKey;
@@ -860,6 +868,10 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         activityResumed = false;
+        if (speechRecognizer != null) {
+            stopPortalSpeechRecognizer(true);
+            notifyPortalVoiceState("cancelled");
+        }
         saveTabHistories();
         boolean inPip = isInPipMode();
         BrowserTab active = tabManager == null ? null : tabManager.getActiveTab();
@@ -2449,6 +2461,23 @@ public class MainActivity extends Activity {
             super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         }
         if (requestCode == REQUEST_NOTIFICATIONS) {
+            return;
+        }
+        if (requestCode == REQUEST_VOICE_PERMISSION) {
+            boolean granted = grantResults.length > 0
+                    && grantResults[0] == PackageManager.PERMISSION_GRANTED;
+            boolean pending = voiceSearchPendingPermission;
+            voiceSearchPendingPermission = false;
+            if (!pending) {
+                return;
+            }
+            if (granted) {
+                startPortalSpeechRecognizer();
+            } else {
+                notifyPortalVoiceError("permission");
+                KsToast.show(this, R.string.voice_permission_needed,
+                        Toast.LENGTH_LONG);
+            }
             return;
         }
         if (requestCode == REQUEST_PERMISSION_CAMERA
@@ -5443,6 +5472,277 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void startPortalVoiceSearch() {
+        if (isFinishing()) {
+            return;
+        }
+        voiceSearchPendingPermission = false;
+        stopPortalSpeechRecognizer(true);
+        if (!SpeechRecognizer.isRecognitionAvailable(this)) {
+            notifyPortalVoiceError("unavailable");
+            KsToast.show(this, R.string.voice_unavailable);
+            return;
+        }
+        if (!hasRuntimePermission(Manifest.permission.RECORD_AUDIO)) {
+            voiceSearchPendingPermission = true;
+            requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},
+                    REQUEST_VOICE_PERMISSION);
+            return;
+        }
+        startPortalSpeechRecognizer();
+    }
+
+    private void startPortalSpeechRecognizer() {
+        if (isFinishing()) {
+            return;
+        }
+        if (!hasRuntimePermission(Manifest.permission.RECORD_AUDIO)) {
+            notifyPortalVoiceError("permission");
+            KsToast.show(this, R.string.voice_permission_needed, Toast.LENGTH_LONG);
+            return;
+        }
+        stopPortalSpeechRecognizer(false);
+        final int session = ++voiceSession;
+        final SpeechRecognizer recognizer = SpeechRecognizer.createSpeechRecognizer(this);
+        speechRecognizer = recognizer;
+        recognizer.setRecognitionListener(new RecognitionListener() {
+            @Override
+            public void onReadyForSpeech(Bundle params) {
+                if (session != voiceSession) {
+                    return;
+                }
+                notifyPortalVoiceState("listening");
+            }
+
+            @Override
+            public void onBeginningOfSpeech() {
+                if (session != voiceSession) {
+                    return;
+                }
+                notifyPortalVoiceState("speaking");
+            }
+
+            @Override
+            public void onRmsChanged(float rmsdB) {
+                if (session != voiceSession) {
+                    return;
+                }
+                long now = SystemClock.uptimeMillis();
+                if (now - voiceLevelSentAt < 70L) {
+                    return;
+                }
+                voiceLevelSentAt = now;
+                float level = (rmsdB + 2f) / 12f;
+                if (level < 0f) {
+                    level = 0f;
+                } else if (level > 1f) {
+                    level = 1f;
+                }
+                notifyPortalVoiceLevel(level);
+            }
+
+            @Override
+            public void onBufferReceived(byte[] buffer) {
+            }
+
+            @Override
+            public void onEndOfSpeech() {
+                if (session != voiceSession) {
+                    return;
+                }
+                notifyPortalVoiceState("processing");
+            }
+
+            @Override
+            public void onError(int error) {
+                if (session != voiceSession) {
+                    return;
+                }
+                stopPortalSpeechRecognizer(false);
+                String code = voiceErrorCode(error);
+                notifyPortalVoiceError(code);
+                showVoiceErrorToast(code);
+            }
+
+            @Override
+            public void onResults(Bundle results) {
+                if (session != voiceSession) {
+                    return;
+                }
+                String text = firstVoiceResult(results);
+                stopPortalSpeechRecognizer(false);
+                if (TextUtils.isEmpty(text)) {
+                    notifyPortalVoiceError("no_match");
+                    KsToast.show(MainActivity.this, R.string.voice_no_match,
+                            Toast.LENGTH_LONG);
+                    return;
+                }
+                String target = resolveUserInput(text);
+                if (target == null) {
+                    notifyPortalVoiceError("no_match");
+                    KsToast.show(MainActivity.this, R.string.voice_no_match,
+                            Toast.LENGTH_LONG);
+                    return;
+                }
+                notifyPortalVoiceState("done");
+                openUrlInActiveTab(target);
+            }
+
+            @Override
+            public void onPartialResults(Bundle partialResults) {
+                if (session != voiceSession) {
+                    return;
+                }
+                String text = firstVoiceResult(partialResults);
+                if (!TextUtils.isEmpty(text)) {
+                    notifyPortalVoicePartial(text);
+                }
+            }
+
+            @Override
+            public void onEvent(int eventType, Bundle params) {
+            }
+        });
+        Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE,
+                Locale.getDefault().toLanguageTag());
+        intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
+        intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
+        try {
+            recognizer.startListening(intent);
+        } catch (SecurityException exception) {
+            stopPortalSpeechRecognizer(false);
+            notifyPortalVoiceError("permission");
+            KsToast.show(this, R.string.voice_permission_needed, Toast.LENGTH_LONG);
+        } catch (RuntimeException exception) {
+            stopPortalSpeechRecognizer(false);
+            notifyPortalVoiceError("error");
+            KsToast.show(this, R.string.voice_error, Toast.LENGTH_LONG);
+        }
+    }
+
+    private void stopPortalSpeechRecognizer(boolean cancel) {
+        voiceSession++;
+        SpeechRecognizer recognizer = speechRecognizer;
+        speechRecognizer = null;
+        if (recognizer == null) {
+            return;
+        }
+        if (cancel) {
+            try {
+                recognizer.cancel();
+            } catch (RuntimeException ignored) {
+            }
+        }
+        try {
+            recognizer.destroy();
+        } catch (RuntimeException ignored) {
+        }
+    }
+
+    private static String voiceErrorCode(int error) {
+        switch (error) {
+            case SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS:
+                return "permission";
+            case SpeechRecognizer.ERROR_NETWORK:
+            case SpeechRecognizer.ERROR_NETWORK_TIMEOUT:
+            case SpeechRecognizer.ERROR_SERVER:
+                return "network";
+            case SpeechRecognizer.ERROR_NO_MATCH:
+            case SpeechRecognizer.ERROR_SPEECH_TIMEOUT:
+                return "no_match";
+            case SpeechRecognizer.ERROR_RECOGNIZER_BUSY:
+                return "busy";
+            case SpeechRecognizer.ERROR_AUDIO:
+                return "audio";
+            default:
+                return "error";
+        }
+    }
+
+    private void showVoiceErrorToast(String code) {
+        int message;
+        if ("permission".equals(code)) {
+            message = R.string.voice_permission_needed;
+        } else if ("network".equals(code)) {
+            message = R.string.voice_network_error;
+        } else if ("no_match".equals(code)) {
+            message = R.string.voice_no_match;
+        } else if ("busy".equals(code)) {
+            message = R.string.voice_busy;
+        } else if ("unavailable".equals(code)) {
+            message = R.string.voice_unavailable;
+        } else {
+            message = R.string.voice_error;
+        }
+        KsToast.show(this, message, Toast.LENGTH_LONG);
+    }
+
+    private static String firstVoiceResult(Bundle bundle) {
+        if (bundle == null) {
+            return "";
+        }
+        ArrayList<String> results = bundle.getStringArrayList(
+                SpeechRecognizer.RESULTS_RECOGNITION);
+        if (results == null) {
+            return "";
+        }
+        for (int i = 0; i < results.size(); i++) {
+            String value = results.get(i);
+            if (value != null && !value.trim().isEmpty()) {
+                return value.trim();
+            }
+        }
+        return "";
+    }
+
+    private void evaluatePortalVoiceScript(final String script) {
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    evaluatePortalVoiceScript(script);
+                }
+            });
+            return;
+        }
+        WebView view = webView;
+        if (view == null) {
+            return;
+        }
+        if (!isHomeUrl(currentUrl) && !isHomeUrl(view.getUrl())) {
+            return;
+        }
+        view.evaluateJavascript(script, null);
+    }
+
+    private void notifyPortalVoiceState(String state) {
+        evaluatePortalVoiceScript("(function(){try{if(typeof window.KSPortalVoiceState"
+                + "==='function'){window.KSPortalVoiceState("
+                + JSONObject.quote(state) + ");}}catch(e){}})();");
+    }
+
+    private void notifyPortalVoiceLevel(float level) {
+        evaluatePortalVoiceScript("(function(){try{if(typeof window.KSPortalVoiceLevel"
+                + "==='function'){window.KSPortalVoiceLevel("
+                + String.format(Locale.US, "%.3f", level)
+                + ");}}catch(e){}})();");
+    }
+
+    private void notifyPortalVoicePartial(String text) {
+        evaluatePortalVoiceScript("(function(){try{if(typeof window.KSPortalVoicePartial"
+                + "==='function'){window.KSPortalVoicePartial("
+                + JSONObject.quote(text) + ");}}catch(e){}})();");
+    }
+
+    private void notifyPortalVoiceError(String code) {
+        evaluatePortalVoiceScript("(function(){try{if(typeof window.KSPortalVoiceError"
+                + "==='function'){window.KSPortalVoiceError("
+                + JSONObject.quote(code) + ");}}catch(e){}})();");
+    }
+
     private void openCurrentInPrivateTab() {
         if (webView == null || TextUtils.isEmpty(webView.getUrl())
                 || isHomeUrl(webView.getUrl())) {
@@ -7119,16 +7419,31 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public void startVoiceSearch() {
+        public boolean startVoiceSearch() {
+            if (!allowed()) {
+                return false;
+            }
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    if (!isFinishing()) {
+                        MainActivity.this.startPortalVoiceSearch();
+                    }
+                }
+            });
+            return true;
+        }
+
+        @JavascriptInterface
+        public void cancelVoiceSearch() {
             if (!allowed()) {
                 return;
             }
             runOnUiThread(new Runnable() {
                 @Override
                 public void run() {
-                    if (!isFinishing()) {
-                        MainActivity.this.startVoiceSearch();
-                    }
+                    voiceSearchPendingPermission = false;
+                    stopPortalSpeechRecognizer(true);
                 }
             });
         }
@@ -7481,6 +7796,8 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        voiceSearchPendingPermission = false;
+        stopPortalSpeechRecognizer(true);
         if (videoSourceSheet != null) {
             videoSourceSheet.dismiss();
             videoSourceSheet = null;
