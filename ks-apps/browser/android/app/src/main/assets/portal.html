@@ -2644,6 +2644,12 @@ html.is-paused *::after {
   var qrClose = document.getElementById('qrClose');
   var qrCard = qrScanner ? qrScanner.querySelector('.qr-card') : null;
   var qrTorch = document.getElementById('qrTorch');
+  var voiceCard = document.getElementById('voiceCard');
+  var voiceClose = document.getElementById('voiceClose');
+  var voiceState = document.getElementById('voiceState');
+  var voiceActive = false;
+  var voiceErrorTimer = 0;
+  var voiceOriginalValue = '';
   var qrStream = null;
   var qrTorchOn = false;
   var qrTorchSupported = false;
@@ -2804,7 +2810,10 @@ html.is-paused *::after {
       optionsFor: 'Options for ', open: 'Open', editTopSites: 'Edit top sites',
       addToBookmarks: 'Add to bookmarks', removeFromBookmarks: 'Remove from bookmarks',
       removeFromRecents: 'Remove from recents', loading: 'Loading',
-      voiceSearch: 'Voice search', scanQr: 'Scan QR code',
+      voiceSearch: 'Voice search', voiceCancel: 'Cancel voice search',
+      voiceListening: 'Listening', voiceSpeaking: 'Listening',
+      voiceProcessing: 'Processing', voiceErrorLabel: 'Voice search failed',
+      scanQr: 'Scan QR code',
       qrTitle: 'Scan QR code', qrClose: 'Close QR scanner',
       qrStarting: 'Starting camera…',
       qrPoint: 'Point your camera at a QR code',
@@ -3016,6 +3025,9 @@ html.is-paused *::after {
       micLabel.setAttribute('aria-label', t('voiceSearch'));
       micLabel.setAttribute('title', t('voiceSearch'));
     }
+    if (voiceCard) voiceCard.setAttribute('aria-label', t('voiceSearch'));
+    var voiceCloseLabel = document.getElementById('voiceClose');
+    if (voiceCloseLabel) voiceCloseLabel.setAttribute('aria-label', t('voiceCancel'));
     var qrLabel = document.getElementById('omniQr');
     if (qrLabel) {
       qrLabel.setAttribute('aria-label', t('scanQr'));
@@ -3298,6 +3310,12 @@ html.is-paused *::after {
 
   function launch(url) {
     if (launching || !url) return;
+    if (voiceActive || (voiceCard && voiceCard.classList.contains('open'))) {
+      hideVoiceUi();
+      if (nativePortal && typeof nativePortal.cancelVoiceSearch === 'function') {
+        try { nativePortal.cancelVoiceSearch(); } catch (error) {}
+      }
+    }
     launching = true;
     closeRecentMenu();
     syncPrivateMode(incognito);
@@ -4509,6 +4527,11 @@ html.is-paused *::after {
   }
   document.addEventListener('keydown', function (event) {
     if (event.key !== 'Escape' || event.isComposing) return;
+    if (voiceActive || (voiceCard && voiceCard.classList.contains('open'))) {
+      event.preventDefault();
+      cancelVoiceUi();
+      return;
+    }
     if (qrScanner && qrScanner.classList.contains('open')) {
       event.preventDefault();
       stopQrScanner();
@@ -4532,14 +4555,158 @@ html.is-paused *::after {
 
   input.addEventListener('input', renderSuggestions);
 
+  function setVoiceLevel(level) {
+    if (!voiceCard) return;
+    var value = Number(level);
+    if (!isFinite(value)) value = 0.25;
+    if (value < 0) value = 0;
+    if (value > 1) value = 1;
+    voiceCard.style.setProperty('--voice-level', value.toFixed(2));
+  }
+
+  function setVoiceCardState(state) {
+    if (!voiceCard) return;
+    voiceCard.classList.toggle('starting', state === 'starting');
+    voiceCard.classList.toggle('listening', state === 'listening');
+    voiceCard.classList.toggle('speaking', state === 'speaking');
+    voiceCard.classList.toggle('processing', state === 'processing');
+    voiceCard.classList.toggle('error', state === 'error');
+    if (!voiceState) return;
+    if (state === 'listening' || state === 'starting') {
+      voiceState.textContent = t('voiceListening');
+    } else if (state === 'speaking') {
+      voiceState.textContent = t('voiceSpeaking');
+    } else if (state === 'processing') {
+      voiceState.textContent = t('voiceProcessing');
+    } else if (state === 'error') {
+      voiceState.textContent = t('voiceErrorLabel');
+    } else {
+      voiceState.textContent = '';
+    }
+  }
+
+  function clearVoiceErrorTimer() {
+    if (voiceErrorTimer) {
+      window.clearTimeout(voiceErrorTimer);
+      voiceErrorTimer = 0;
+    }
+  }
+
+  function hideVoiceUi() {
+    clearVoiceErrorTimer();
+    voiceActive = false;
+    if (voiceCard) {
+      voiceCard.classList.remove('open', 'starting', 'listening', 'speaking', 'processing', 'error');
+      voiceCard.setAttribute('aria-hidden', 'true');
+    }
+    setVoiceLevel(0.25);
+    if (voiceState) voiceState.textContent = '';
+  }
+
+  function restoreVoiceInput() {
+    if (!input) return;
+    input.value = voiceOriginalValue;
+    renderSuggestions();
+  }
+
+  function failVoiceUi() {
+    if (!voiceCard || !voiceCard.classList.contains('open')) return;
+    voiceActive = false;
+    clearVoiceErrorTimer();
+    setVoiceCardState('error');
+    setVoiceLevel(0.15);
+    restoreVoiceInput();
+    voiceErrorTimer = window.setTimeout(function () {
+      voiceErrorTimer = 0;
+      hideVoiceUi();
+    }, 1200);
+  }
+
+  function cancelVoiceUi(silent) {
+    clearVoiceErrorTimer();
+    var wasOpen = voiceActive || (voiceCard && voiceCard.classList.contains('open'));
+    hideVoiceUi();
+    if (wasOpen) restoreVoiceInput();
+    if (!silent && nativePortal && typeof nativePortal.cancelVoiceSearch === 'function') {
+      try { nativePortal.cancelVoiceSearch(); } catch (error) {}
+    }
+  }
+
+  function startVoiceUi() {
+    if (voiceActive) {
+      cancelVoiceUi();
+      return;
+    }
+    clearVoiceErrorTimer();
+    voiceOriginalValue = input ? input.value : '';
+    if (input) {
+      input.value = '';
+      renderSuggestions();
+    }
+    voiceActive = true;
+    if (voiceCard) {
+      voiceCard.classList.add('open');
+      voiceCard.setAttribute('aria-hidden', 'false');
+    }
+    setVoiceLevel(0.25);
+    setVoiceCardState('starting');
+    if (!nativePortal || typeof nativePortal.startVoiceSearch !== 'function') {
+      failVoiceUi();
+      return;
+    }
+    var started = false;
+    try {
+      started = nativePortal.startVoiceSearch();
+    } catch (error) {}
+    if (started === false) failVoiceUi();
+  }
+
+  window.KSPortalVoiceState = function (state) {
+    if (state === 'done') {
+      hideVoiceUi();
+      return;
+    }
+    if (state === 'cancelled' || state === 'idle') {
+      cancelVoiceUi(true);
+      return;
+    }
+    if (!voiceActive) return;
+    if (state === 'listening' || state === 'speaking'
+        || state === 'processing' || state === 'starting') {
+      if (state === 'processing') setVoiceLevel(0.15);
+      setVoiceCardState(state);
+    }
+  };
+
+  window.KSPortalVoiceLevel = function (level) {
+    if (!voiceActive) return;
+    setVoiceLevel(level);
+  };
+
+  window.KSPortalVoicePartial = function (text) {
+    if (!voiceActive || !input) return;
+    var value = text == null ? '' : String(text);
+    if (!value) return;
+    input.value = value;
+    try { renderSuggestions(); } catch (error) {}
+  };
+
+  window.KSPortalVoiceError = function () {
+    failVoiceUi();
+  };
+
   if (micButton) {
     micButton.addEventListener('click', function (event) {
       event.preventDefault();
       event.stopPropagation();
-      if (!nativePortal || typeof nativePortal.startVoiceSearch !== 'function') return;
-      try {
-        nativePortal.startVoiceSearch();
-      } catch (error) {}
+      startVoiceUi();
+    });
+  }
+  if (voiceClose) {
+    voiceClose.addEventListener('click', function (event) {
+      event.preventDefault();
+      event.stopPropagation();
+      cancelVoiceUi();
     });
   }
 
@@ -4738,6 +4905,9 @@ html.is-paused *::after {
 
   function openQrScanner() {
     if (!qrScanner) return;
+    if (voiceActive || (voiceCard && voiceCard.classList.contains('open'))) {
+      cancelVoiceUi();
+    }
     try {
       if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     } catch (error) {}
@@ -4973,6 +5143,9 @@ html.is-paused *::after {
     syncDocumentPause();
     if (document.hidden) {
       closeRecentMenu();
+      if (voiceActive || (voiceCard && voiceCard.classList.contains('open'))) {
+        cancelVoiceUi();
+      }
       if (qrStream) stopQrScanner();
     }
   });
