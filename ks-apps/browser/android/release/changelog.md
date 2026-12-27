@@ -2,6 +2,22 @@
 
 All notable changes to **KS Portal** are documented in this file. The newest release appears first.
 
+## 1.0.12 — 2026-12-27
+
+### Changed
+
+- **Browser 3-dot menu** — the large labeled buttons (bookmark, desktop/mobile site, tools, open in browser) are now half their previous height and span their full row width.
+- **Tools menu** — all tool buttons are now half their previous height.
+
+### Platform
+
+- Version: **1.0.12** (versionCode 17)
+- Package: `com.ks.android.portal`
+- Language: Pure Java using the Android framework only
+- Minimum Android: 5.0 (API 21)
+- Target Android: 15 (API 35)
+- Engine: Android System WebView
+
 ## 1.0.11 — 2026-12-27
 
 ### Changed
