@@ -89,7 +89,7 @@ import android.widget.Button;
 import android.widget.CompoundButton;
 import android.widget.EditText;
 import android.widget.FrameLayout;
-import android.widget.ArrayAdapter;
+import android.widget.BaseAdapter;
 import android.widget.ImageButton;
 import android.widget.ListPopupWindow;
 import android.widget.ImageView;
@@ -147,7 +147,11 @@ public class MainActivity extends Activity {
     private boolean mediaButtonVisible;
     private ImageView siteLogo;
     private FaviconLoader faviconLoader;
+    private View urlBarContainer;
     private EditText urlBar;
+    private ImageButton urlCopyButton;
+    private ImageButton urlClearButton;
+    private boolean urlBarSearchMode;
     private View findBar;
     private EditText findInput;
     private TextView findCount;
@@ -233,15 +237,36 @@ public class MainActivity extends Activity {
 
     private final Map<Integer, Boolean> appliedMuteState = new HashMap<Integer, Boolean>();
     private ListPopupWindow suggestionPopup;
-    private ArrayAdapter<String> suggestionAdapter;
-    private final List<String> suggestionUrls = new ArrayList<String>();
-    private final LinkedHashMap<String, String> suggestionLabels =
-            new LinkedHashMap<String, String>();
+    private BaseAdapter suggestionAdapter;
+    private final List<SuggestionItem> suggestionItems =
+            new ArrayList<SuggestionItem>();
     private final Handler suggestionHandler = new Handler(Looper.getMainLooper());
     private Runnable suggestionFetch;
     private int suggestionGeneration;
     private int suggestionPosition = -1;
     private boolean updatingUrlBar;
+
+    private static final int SUGGESTION_LIMIT = 10;
+
+    private static final class SuggestionItem {
+        final String title;
+        final String subtitle;
+        final String url;
+        final int iconRes;
+
+        SuggestionItem(String title, String subtitle, String url, int iconRes) {
+            this.title = title == null ? "" : title;
+            this.subtitle = subtitle == null ? "" : subtitle;
+            this.url = url == null ? "" : url;
+            this.iconRes = iconRes;
+        }
+    }
+
+    private static final class SuggestionViewHolder {
+        ImageView icon;
+        TextView title;
+        TextView subtitle;
+    }
     private BroadcastReceiver mediaReceiver;
     private BroadcastReceiver bookmarksReceiver;
     private boolean activityResumed;

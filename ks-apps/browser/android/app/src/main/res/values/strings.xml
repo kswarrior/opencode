@@ -2,6 +2,9 @@
 <resources>
     <string name="app_name">KS Portal</string>
     <string name="url_hint">Enter URL or search</string>
+    <string name="url_clear">Clear address</string>
+    <string name="search_suggestion_with">Search with %1$s</string>
+    <string name="search_suggestion_open">Open address</string>
     <string name="home_description">Home</string>
     <string name="site_logo_description">Website logo</string>
     <string name="forward">Forward</string>
