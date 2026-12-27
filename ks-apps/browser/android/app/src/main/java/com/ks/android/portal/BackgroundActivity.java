@@ -149,7 +149,7 @@ public class BackgroundActivity extends Activity {
             chip.setFocusable(true);
             chip.setPadding(dp(6), 0, dp(6), 0);
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                    0, dp(48), 1f);
+                    0, dp(24), 1f);
             params.setMargins(gap, 0, gap, 0);
             chip.setLayoutParams(params);
             chip.setOnClickListener(new View.OnClickListener() {
@@ -162,16 +162,6 @@ public class BackgroundActivity extends Activity {
             });
             row.addView(chip);
             targetChips.add(chip);
-        }
-        int remainder = TARGET_KEYS.length % 3;
-        if (row != null && remainder != 0) {
-            for (int i = remainder; i < 3; i++) {
-                View spacer = new View(this);
-                LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                        0, dp(1), 1f);
-                params.setMargins(gap, 0, gap, 0);
-                row.addView(spacer, params);
-            }
         }
         updateTargets();
     }

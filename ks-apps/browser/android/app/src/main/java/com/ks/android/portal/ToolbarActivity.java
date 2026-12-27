@@ -409,7 +409,7 @@ public class ToolbarActivity extends Activity {
     }
 
     private void addModeChip(LinearLayout row, final String mode, int labelRes) {
-        TextView chip = createChip(labelRes, dp(48));
+        TextView chip = createChip(labelRes, dp(24));
         chip.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
@@ -425,7 +425,7 @@ public class ToolbarActivity extends Activity {
             }
         });
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                0, dp(48), 1f);
+                0, dp(24), 1f);
         params.setMargins(dp(2), 0, dp(2), 0);
         chip.setLayoutParams(params);
         row.addView(chip);
@@ -473,9 +473,9 @@ public class ToolbarActivity extends Activity {
                 container.addView(row, rowParams);
             }
             final int edge = POSITION_EDGES[i];
-            TextView chip = createChip(POSITION_LABELS[i], dp(48));
+            TextView chip = createChip(POSITION_LABELS[i], dp(24));
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                    0, dp(48), 1f);
+                    0, dp(24), 1f);
             params.setMargins(dp(3), 0, dp(3), 0);
             chip.setLayoutParams(params);
             chip.setOnClickListener(new View.OnClickListener() {
@@ -492,12 +492,6 @@ public class ToolbarActivity extends Activity {
                 row.addView(chip);
             }
             positionChips.add(chip);
-        }
-        if (row != null && POSITION_EDGES.length % 3 != 0) {
-            for (int i = POSITION_EDGES.length % 3; i < 3; i++) {
-                View spacer = new View(this);
-                row.addView(spacer, new LinearLayout.LayoutParams(0, 1, 1f));
-            }
         }
     }
 
@@ -519,9 +513,9 @@ public class ToolbarActivity extends Activity {
     }
 
     private void addAddressChip(LinearLayout container, final boolean bottom, int labelRes) {
-        TextView chip = createChip(labelRes, dp(48));
+        TextView chip = createChip(labelRes, dp(24));
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                0, dp(48), 1f);
+                0, dp(24), 1f);
         params.setMargins(dp(3), 0, dp(3), 0);
         chip.setLayoutParams(params);
         chip.setOnClickListener(new View.OnClickListener() {

@@ -774,10 +774,6 @@ final class KsDialog {
                     rowParams.topMargin = dp(activity, 6);
                 }
                 row.setLayoutParams(rowParams);
-                float spacerWeight = (columns - count) / 2f;
-                if (spacerWeight > 0f) {
-                    addSpacer(row, spacerWeight);
-                }
                 for (int j = start; j < end; j++) {
                     final int actionIndex = indices.get(j).intValue();
                     MenuAction item = actions[actionIndex];
@@ -790,9 +786,6 @@ final class KsDialog {
                     }
                     button.setLayoutParams(params);
                     row.addView(button);
-                }
-                if (spacerWeight > 0f) {
-                    addSpacer(row, spacerWeight);
                 }
                 bar.addView(row);
             }
