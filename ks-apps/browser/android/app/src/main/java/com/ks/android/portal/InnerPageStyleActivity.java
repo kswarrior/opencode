@@ -4,10 +4,8 @@ import android.app.Activity;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
-import android.widget.CompoundButton;
 import android.widget.ImageButton;
 import android.widget.SeekBar;
-import android.widget.Switch;
 import android.widget.TextView;
 
 public class InnerPageStyleActivity extends Activity {
@@ -26,7 +24,7 @@ public class InnerPageStyleActivity extends Activity {
     private TextView glassTintValue;
     private TextView glassSheenValue;
     private TextView glassBlurNote;
-    private Switch bordersSwitch;
+    private OctagonBoxView bordersBox;
     private boolean loading;
 
     @Override
@@ -57,7 +55,7 @@ public class InnerPageStyleActivity extends Activity {
         glassTintValue = findViewById(R.id.innerPageStyleGlassTintValue);
         glassSheenValue = findViewById(R.id.innerPageStyleGlassSheenValue);
         glassBlurNote = findViewById(R.id.innerPageStyleGlassBlurNote);
-        bordersSwitch = findViewById(R.id.innerPageStyleBorders);
+        bordersBox = findViewById(R.id.innerPageStyleBorders);
 
         headerRadiusBar.setMax(InnerPageStyleStore.MAX_RADIUS - InnerPageStyleStore.MIN_RADIUS);
         cardRadiusBar.setMax(InnerPageStyleStore.MAX_RADIUS - InnerPageStyleStore.MIN_RADIUS);
@@ -105,12 +103,13 @@ public class InnerPageStyleActivity extends Activity {
         glassTintBar.setOnSeekBarChangeListener(seekListener);
         glassSheenBar.setOnSeekBarChangeListener(seekListener);
 
-        bordersSwitch.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+        bordersBox.setOnClickListener(new View.OnClickListener() {
             @Override
-            public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
+            public void onClick(View view) {
                 if (loading) {
                     return;
                 }
+                bordersBox.setChecked(!bordersBox.isChecked());
                 saveValues();
                 updateValues();
             }
@@ -152,7 +151,7 @@ public class InnerPageStyleActivity extends Activity {
                 InnerPageStyleStore.getGlassTint(this) - InnerPageStyleStore.MIN_GLASS_TINT);
         glassSheenBar.setProgress(
                 InnerPageStyleStore.getGlassSheen(this) - InnerPageStyleStore.MIN_GLASS_SHEEN);
-        bordersSwitch.setChecked(InnerPageStyleStore.getBorders(this));
+        bordersBox.setChecked(InnerPageStyleStore.getBorders(this));
         loading = false;
         updateValues();
     }
@@ -172,7 +171,7 @@ public class InnerPageStyleActivity extends Activity {
                 glassTintBar.getProgress() + InnerPageStyleStore.MIN_GLASS_TINT);
         InnerPageStyleStore.setGlassSheen(this,
                 glassSheenBar.getProgress() + InnerPageStyleStore.MIN_GLASS_SHEEN);
-        InnerPageStyleStore.setBorders(this, bordersSwitch.isChecked());
+        InnerPageStyleStore.setBorders(this, bordersBox.isChecked());
         InnerPageStyler.refresh(this);
     }
 

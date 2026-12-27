@@ -6,20 +6,18 @@ import android.text.InputType;
 import android.text.TextWatcher;
 import android.view.LayoutInflater;
 import android.view.View;
-import android.widget.CompoundButton;
 import android.widget.EditText;
 import android.widget.SeekBar;
-import android.widget.Switch;
 import android.widget.TextView;
 
 public class HomeLayoutActivity extends ToggleSettingsActivity {
-    private Switch showHeaderSwitch;
-    private Switch showLogoSwitch;
-    private Switch showWordmarkSwitch;
-    private Switch glowSwitch;
-    private Switch orbsSwitch;
-    private Switch beamSwitch;
-    private Switch haloSwitch;
+    private OctagonBoxView showHeaderBox;
+    private OctagonBoxView showLogoBox;
+    private OctagonBoxView showWordmarkBox;
+    private OctagonBoxView glowBox;
+    private OctagonBoxView orbsBox;
+    private OctagonBoxView beamBox;
+    private OctagonBoxView haloBox;
     private EditText titleInput;
     private EditText taglineInput;
     private SeekBar logoScaleBar;
@@ -89,13 +87,13 @@ public class HomeLayoutActivity extends ToggleSettingsActivity {
                 .inflate(R.layout.view_page_style_content, settingsList(), false);
         settingsList().addView(content);
 
-        showHeaderSwitch = findViewById(R.id.pageStyleShowHeader);
-        showLogoSwitch = findViewById(R.id.pageStyleShowLogo);
-        showWordmarkSwitch = findViewById(R.id.pageStyleShowWordmark);
-        glowSwitch = findViewById(R.id.pageStyleGlow);
-        orbsSwitch = findViewById(R.id.pageStyleOrbs);
-        beamSwitch = findViewById(R.id.pageStyleBeam);
-        haloSwitch = findViewById(R.id.pageStyleHalo);
+        showHeaderBox = findViewById(R.id.pageStyleShowHeader);
+        showLogoBox = findViewById(R.id.pageStyleShowLogo);
+        showWordmarkBox = findViewById(R.id.pageStyleShowWordmark);
+        glowBox = findViewById(R.id.pageStyleGlow);
+        orbsBox = findViewById(R.id.pageStyleOrbs);
+        beamBox = findViewById(R.id.pageStyleBeam);
+        haloBox = findViewById(R.id.pageStyleHalo);
         titleInput = findViewById(R.id.pageStyleTitleInput);
         taglineInput = findViewById(R.id.pageStyleTaglineInput);
         logoScaleBar = findViewById(R.id.pageStyleLogoScale);
@@ -121,24 +119,25 @@ public class HomeLayoutActivity extends ToggleSettingsActivity {
         glassSheenBar.setMax(PageStyleStore.MAX_SHEEN - PageStyleStore.MIN_SHEEN);
         glassBlurBar.setMax(PageStyleStore.MAX_BLUR - PageStyleStore.MIN_BLUR);
 
-        CompoundButton.OnCheckedChangeListener toggleListener =
-                new CompoundButton.OnCheckedChangeListener() {
-                    @Override
-                    public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
-                        if (loading) {
-                            return;
-                        }
-                        saveValues();
-                        updateValues();
-                    }
-                };
-        showHeaderSwitch.setOnCheckedChangeListener(toggleListener);
-        showLogoSwitch.setOnCheckedChangeListener(toggleListener);
-        showWordmarkSwitch.setOnCheckedChangeListener(toggleListener);
-        glowSwitch.setOnCheckedChangeListener(toggleListener);
-        orbsSwitch.setOnCheckedChangeListener(toggleListener);
-        beamSwitch.setOnCheckedChangeListener(toggleListener);
-        haloSwitch.setOnCheckedChangeListener(toggleListener);
+        View.OnClickListener toggleListener = new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                if (loading) {
+                    return;
+                }
+                OctagonBoxView box = (OctagonBoxView) view;
+                box.setChecked(!box.isChecked());
+                saveValues();
+                updateValues();
+            }
+        };
+        showHeaderBox.setOnClickListener(toggleListener);
+        showLogoBox.setOnClickListener(toggleListener);
+        showWordmarkBox.setOnClickListener(toggleListener);
+        glowBox.setOnClickListener(toggleListener);
+        orbsBox.setOnClickListener(toggleListener);
+        beamBox.setOnClickListener(toggleListener);
+        haloBox.setOnClickListener(toggleListener);
 
         SeekBar.OnSeekBarChangeListener seekListener = new SeekBar.OnSeekBarChangeListener() {
             @Override
@@ -223,13 +222,13 @@ public class HomeLayoutActivity extends ToggleSettingsActivity {
             return;
         }
         loading = true;
-        showHeaderSwitch.setChecked(PageStyleStore.getShowHeader(this));
-        showLogoSwitch.setChecked(PageStyleStore.getShowLogo(this));
-        showWordmarkSwitch.setChecked(PageStyleStore.getShowWordmark(this));
-        glowSwitch.setChecked(PageStyleStore.getGlow(this));
-        orbsSwitch.setChecked(PageStyleStore.getOrbs(this));
-        beamSwitch.setChecked(PageStyleStore.getBeam(this));
-        haloSwitch.setChecked(PageStyleStore.getHalo(this));
+        showHeaderBox.setChecked(PageStyleStore.getShowHeader(this));
+        showLogoBox.setChecked(PageStyleStore.getShowLogo(this));
+        showWordmarkBox.setChecked(PageStyleStore.getShowWordmark(this));
+        glowBox.setChecked(PageStyleStore.getGlow(this));
+        orbsBox.setChecked(PageStyleStore.getOrbs(this));
+        beamBox.setChecked(PageStyleStore.getBeam(this));
+        haloBox.setChecked(PageStyleStore.getHalo(this));
         titleInput.setText(PageStyleStore.getTitle(this));
         taglineInput.setText(PageStyleStore.getTagline(this));
         logoScaleBar.setProgress(PageStyleStore.getLogoScale(this) - PageStyleStore.MIN_LOGO_SCALE);
@@ -245,13 +244,13 @@ public class HomeLayoutActivity extends ToggleSettingsActivity {
     }
 
     private void saveValues() {
-        PageStyleStore.setShowHeader(this, showHeaderSwitch.isChecked());
-        PageStyleStore.setShowLogo(this, showLogoSwitch.isChecked());
-        PageStyleStore.setShowWordmark(this, showWordmarkSwitch.isChecked());
-        PageStyleStore.setGlow(this, glowSwitch.isChecked());
-        PageStyleStore.setOrbs(this, orbsSwitch.isChecked());
-        PageStyleStore.setBeam(this, beamSwitch.isChecked());
-        PageStyleStore.setHalo(this, haloSwitch.isChecked());
+        PageStyleStore.setShowHeader(this, showHeaderBox.isChecked());
+        PageStyleStore.setShowLogo(this, showLogoBox.isChecked());
+        PageStyleStore.setShowWordmark(this, showWordmarkBox.isChecked());
+        PageStyleStore.setGlow(this, glowBox.isChecked());
+        PageStyleStore.setOrbs(this, orbsBox.isChecked());
+        PageStyleStore.setBeam(this, beamBox.isChecked());
+        PageStyleStore.setHalo(this, haloBox.isChecked());
         PageStyleStore.setTitle(this, titleInput.getText().toString());
         PageStyleStore.setTagline(this, taglineInput.getText().toString());
         PageStyleStore.setLogoScale(this,

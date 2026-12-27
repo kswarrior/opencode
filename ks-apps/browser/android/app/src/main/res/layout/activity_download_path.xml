@@ -88,16 +88,33 @@
                 android:textSize="14sp" />
         </LinearLayout>
 
-        <CheckBox
-            android:id="@+id/pathCreateMissing"
-            android:layout_width="wrap_content"
+        <LinearLayout
+            android:id="@+id/pathCreateMissingRow"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:buttonTint="@color/ks_text"
-            android:paddingStart="0dp"
-            android:text="@string/create_missing_folder_long"
-            android:textColor="@color/ks_muted"
-            android:textSize="12sp" />
+            android:background="?android:attr/selectableItemBackground"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:minHeight="44dp"
+            android:orientation="horizontal">
+
+            <com.ks.android.portal.OctagonBoxView
+                android:id="@+id/pathCreateMissing"
+                android:layout_width="26dp"
+                android:layout_height="26dp"
+                android:visibility="gone" />
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:layout_weight="1"
+                android:text="@string/create_missing_folder_long"
+                android:textColor="@color/ks_muted"
+                android:textSize="12sp" />
+        </LinearLayout>
 
         <TextView
             android:id="@+id/pathAbsolute"

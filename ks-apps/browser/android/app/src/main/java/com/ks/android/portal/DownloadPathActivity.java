@@ -13,7 +13,6 @@ import android.view.ViewGroup;
 import android.widget.AdapterView;
 import android.widget.BaseAdapter;
 import android.widget.Button;
-import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.ListView;
@@ -28,7 +27,8 @@ public class DownloadPathActivity extends Activity {
     private DownloadRepository repository;
     private String currentRelative = "";
     private EditText pathInput;
-    private CheckBox createMissing;
+    private OctagonBoxView createMissing;
+    private View createMissingRow;
     private TextView absolutePath;
     private TextView emptyView;
     private Button upButton;
@@ -44,6 +44,7 @@ public class DownloadPathActivity extends Activity {
         repository = DownloadRepository.getInstance(this);
         pathInput = findViewById(R.id.pathInput);
         createMissing = findViewById(R.id.pathCreateMissing);
+        createMissingRow = findViewById(R.id.pathCreateMissingRow);
         absolutePath = findViewById(R.id.pathAbsolute);
         emptyView = findViewById(R.id.folderEmpty);
         upButton = findViewById(R.id.pathUp);
@@ -86,14 +87,13 @@ public class DownloadPathActivity extends Activity {
                 openRelative(currentRelative.isEmpty() ? name : currentRelative + "/" + name);
             }
         });
-        createMissing.setOnCheckedChangeListener(
-                new android.widget.CompoundButton.OnCheckedChangeListener() {
-                    @Override
-                    public void onCheckedChanged(android.widget.CompoundButton buttonView,
-                                                 boolean isChecked) {
-                        updateUi();
-                    }
-                });
+        createMissingRow.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                createMissing.setChecked(!createMissing.isChecked());
+                updateUi();
+            }
+        });
         pathInput.addTextChangedListener(new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence text, int start, int count, int after) {

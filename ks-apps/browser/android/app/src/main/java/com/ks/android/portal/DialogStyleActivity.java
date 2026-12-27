@@ -4,10 +4,8 @@ import android.app.Activity;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
-import android.widget.CompoundButton;
 import android.widget.ImageButton;
 import android.widget.SeekBar;
-import android.widget.Switch;
 import android.widget.TextView;
 
 public class DialogStyleActivity extends Activity {
@@ -25,7 +23,7 @@ public class DialogStyleActivity extends Activity {
     private SeekBar glassOpacityBar;
     private SeekBar glassTintBar;
     private SeekBar glassSheenBar;
-    private Switch bordersSwitch;
+    private OctagonBoxView bordersBox;
     private boolean loading;
 
     @Override
@@ -55,7 +53,7 @@ public class DialogStyleActivity extends Activity {
         glassOpacityBar = findViewById(R.id.dialogStyleGlassOpacity);
         glassTintBar = findViewById(R.id.dialogStyleGlassTint);
         glassSheenBar = findViewById(R.id.dialogStyleGlassSheen);
-        bordersSwitch = findViewById(R.id.dialogStyleBorders);
+        bordersBox = findViewById(R.id.dialogStyleBorders);
 
         dimBar.setMax(DialogStyleStore.MAX_DIM - DialogStyleStore.MIN_DIM);
         blurBar.setMax(DialogStyleStore.MAX_BLUR - DialogStyleStore.MIN_BLUR);
@@ -101,12 +99,13 @@ public class DialogStyleActivity extends Activity {
         glassTintBar.setOnSeekBarChangeListener(listener);
         glassSheenBar.setOnSeekBarChangeListener(listener);
 
-        bordersSwitch.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+        bordersBox.setOnClickListener(new View.OnClickListener() {
             @Override
-            public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
+            public void onClick(View view) {
                 if (loading) {
                     return;
                 }
+                bordersBox.setChecked(!bordersBox.isChecked());
                 saveValues();
                 updateValues();
             }
@@ -143,7 +142,7 @@ public class DialogStyleActivity extends Activity {
                 DialogStyleStore.getTint(this) - DialogStyleStore.MIN_TINT);
         glassSheenBar.setProgress(
                 DialogStyleStore.getSheen(this) - DialogStyleStore.MIN_SHEEN);
-        bordersSwitch.setChecked(DialogStyleStore.getBorders(this));
+        bordersBox.setChecked(DialogStyleStore.getBorders(this));
         loading = false;
         updateValues();
     }
@@ -163,7 +162,7 @@ public class DialogStyleActivity extends Activity {
                 glassTintBar.getProgress() + DialogStyleStore.MIN_TINT);
         DialogStyleStore.setSheen(this,
                 glassSheenBar.getProgress() + DialogStyleStore.MIN_SHEEN);
-        DialogStyleStore.setBorders(this, bordersSwitch.isChecked());
+        DialogStyleStore.setBorders(this, bordersBox.isChecked());
     }
 
     private void updateValues() {

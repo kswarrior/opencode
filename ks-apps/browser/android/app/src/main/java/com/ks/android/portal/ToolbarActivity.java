@@ -8,11 +8,9 @@ import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.CompoundButton;
 import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.SeekBar;
-import android.widget.Switch;
 import android.widget.TextView;
 
 import java.util.ArrayList;
@@ -56,11 +54,11 @@ public class ToolbarActivity extends Activity {
     private SeekBar topTintBar;
     private SeekBar topSheenBar;
     private SeekBar topButtonRadiusBar;
-    private Switch topBordersSwitch;
-    private Switch topBottomAccentSwitch;
-    private Switch showSiteLogoSwitch;
-    private Switch showTabsButtonSwitch;
-    private Switch showMenuButtonSwitch;
+    private OctagonBoxView topBordersBox;
+    private OctagonBoxView topBottomAccentBox;
+    private OctagonBoxView showSiteLogoBox;
+    private OctagonBoxView showTabsButtonBox;
+    private OctagonBoxView showMenuButtonBox;
     private boolean loadingTop;
     private final List<View> colorViews = new ArrayList<View>();
     private final List<TextView> modeChips = new ArrayList<TextView>();
@@ -196,11 +194,11 @@ public class ToolbarActivity extends Activity {
         topTintBar = findViewById(R.id.toolbarTopTint);
         topSheenBar = findViewById(R.id.toolbarTopSheen);
         topButtonRadiusBar = findViewById(R.id.toolbarButtonRadius);
-        topBordersSwitch = findViewById(R.id.toolbarTopBorders);
-        topBottomAccentSwitch = findViewById(R.id.toolbarTopBottomAccent);
-        showSiteLogoSwitch = findViewById(R.id.toolbarShowSiteLogo);
-        showTabsButtonSwitch = findViewById(R.id.toolbarShowTabsButton);
-        showMenuButtonSwitch = findViewById(R.id.toolbarShowMenuButton);
+        topBordersBox = findViewById(R.id.toolbarTopBorders);
+        topBottomAccentBox = findViewById(R.id.toolbarTopBottomAccent);
+        showSiteLogoBox = findViewById(R.id.toolbarShowSiteLogo);
+        showTabsButtonBox = findViewById(R.id.toolbarShowTabsButton);
+        showMenuButtonBox = findViewById(R.id.toolbarShowMenuButton);
 
         topOpacityBar.setMax(ToolbarSettingsStore.MAX_TOP_OPACITY
                 - ToolbarSettingsStore.MIN_TOP_OPACITY);
@@ -241,22 +239,22 @@ public class ToolbarActivity extends Activity {
         topSheenBar.setOnSeekBarChangeListener(styleListener);
         topButtonRadiusBar.setOnSeekBarChangeListener(styleListener);
 
-        CompoundButton.OnCheckedChangeListener switchListener =
-                new CompoundButton.OnCheckedChangeListener() {
-                    @Override
-                    public void onCheckedChanged(CompoundButton buttonView,
-                                                 boolean isChecked) {
-                        if (loadingTop) {
-                            return;
-                        }
-                        saveTopSettings();
-                    }
-                };
-        topBordersSwitch.setOnCheckedChangeListener(switchListener);
-        topBottomAccentSwitch.setOnCheckedChangeListener(switchListener);
-        showSiteLogoSwitch.setOnCheckedChangeListener(switchListener);
-        showTabsButtonSwitch.setOnCheckedChangeListener(switchListener);
-        showMenuButtonSwitch.setOnCheckedChangeListener(switchListener);
+        View.OnClickListener toggleListener = new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                if (loadingTop) {
+                    return;
+                }
+                OctagonBoxView box = (OctagonBoxView) view;
+                box.setChecked(!box.isChecked());
+                saveTopSettings();
+            }
+        };
+        topBordersBox.setOnClickListener(toggleListener);
+        topBottomAccentBox.setOnClickListener(toggleListener);
+        showSiteLogoBox.setOnClickListener(toggleListener);
+        showTabsButtonBox.setOnClickListener(toggleListener);
+        showMenuButtonBox.setOnClickListener(toggleListener);
     }
 
     private void loadTopToolbar() {
@@ -271,11 +269,11 @@ public class ToolbarActivity extends Activity {
                 - ToolbarSettingsStore.MIN_TOP_SHEEN);
         topButtonRadiusBar.setProgress(ToolbarSettingsStore.getTopButtonRadius(this)
                 - ToolbarSettingsStore.MIN_TOP_BUTTON_RADIUS);
-        topBordersSwitch.setChecked(ToolbarSettingsStore.getTopBorders(this));
-        topBottomAccentSwitch.setChecked(ToolbarSettingsStore.getTopBottomAccent(this));
-        showSiteLogoSwitch.setChecked(ToolbarSettingsStore.getTopShowLogo(this));
-        showTabsButtonSwitch.setChecked(ToolbarSettingsStore.getTopShowTabs(this));
-        showMenuButtonSwitch.setChecked(ToolbarSettingsStore.getTopShowMenu(this));
+        topBordersBox.setChecked(ToolbarSettingsStore.getTopBorders(this));
+        topBottomAccentBox.setChecked(ToolbarSettingsStore.getTopBottomAccent(this));
+        showSiteLogoBox.setChecked(ToolbarSettingsStore.getTopShowLogo(this));
+        showTabsButtonBox.setChecked(ToolbarSettingsStore.getTopShowTabs(this));
+        showMenuButtonBox.setChecked(ToolbarSettingsStore.getTopShowMenu(this));
         loadingTop = false;
         updateTopValues();
     }
@@ -292,11 +290,11 @@ public class ToolbarActivity extends Activity {
         ToolbarSettingsStore.setTopButtonRadius(this,
                 topButtonRadiusBar.getProgress()
                         + ToolbarSettingsStore.MIN_TOP_BUTTON_RADIUS);
-        ToolbarSettingsStore.setTopBorders(this, topBordersSwitch.isChecked());
-        ToolbarSettingsStore.setTopBottomAccent(this, topBottomAccentSwitch.isChecked());
-        ToolbarSettingsStore.setTopShowLogo(this, showSiteLogoSwitch.isChecked());
-        ToolbarSettingsStore.setTopShowTabs(this, showTabsButtonSwitch.isChecked());
-        ToolbarSettingsStore.setTopShowMenu(this, showMenuButtonSwitch.isChecked());
+        ToolbarSettingsStore.setTopBorders(this, topBordersBox.isChecked());
+        ToolbarSettingsStore.setTopBottomAccent(this, topBottomAccentBox.isChecked());
+        ToolbarSettingsStore.setTopShowLogo(this, showSiteLogoBox.isChecked());
+        ToolbarSettingsStore.setTopShowTabs(this, showTabsButtonBox.isChecked());
+        ToolbarSettingsStore.setTopShowMenu(this, showMenuButtonBox.isChecked());
     }
 
     private void updateTopValues() {
