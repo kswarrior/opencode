@@ -2096,8 +2096,13 @@ public final class R {
     public static final int video_sources_no_page=0x7f0905a5;
     public static final int video_sources_title=0x7f0905a6;
     public static final int video_stream_error=0x7f0905a7;
-    public static final int voice_prompt=0x7f0905a8;
-    public static final int voice_unavailable=0x7f0905a9;
+    public static final int voice_busy=0x7f0905a8;
+    public static final int voice_error=0x7f0905a9;
+    public static final int voice_network_error=0x7f0905aa;
+    public static final int voice_no_match=0x7f0905ab;
+    public static final int voice_permission_needed=0x7f0905ac;
+    public static final int voice_prompt=0x7f0905ad;
+    public static final int voice_unavailable=0x7f0905ae;
   }
   public static final class style {
     public static final int TextAppearance_KSPortal_PopupMenu=0x7f0a0000;
