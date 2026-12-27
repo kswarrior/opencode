@@ -178,7 +178,7 @@ body.is-loading .shell {
   opacity: 0;
   transform: translateY(8px);
   pointer-events: none;
-  animation: loadingShellFallback .001s linear 5.2s forwards;
+  animation: loadingShellFallback .001s linear 3.2s forwards;
 }
 @keyframes loadingShellFallback {
   to {
@@ -2002,7 +2002,7 @@ body.launching .bg {
   visibility: visible;
   pointer-events: auto;
   transition: opacity .42s ease, visibility 0s linear .42s;
-  animation: loadingFallback .42s ease 5.2s forwards;
+  animation: loadingFallback .42s ease 3.2s forwards;
   -webkit-tap-highlight-color: transparent;
 }
 .loading-page.done {
@@ -2024,12 +2024,12 @@ body.launching .bg {
   width: min(210px, 64vw);
   aspect-ratio: 150 / 73;
   color: #ff2d2d;
-  filter: drop-shadow(0 0 7px rgba(255, 45, 45, .55));
 }
 .heart-rate svg {
   display: block;
   width: 100%;
   height: 100%;
+  filter: drop-shadow(0 0 7px rgba(255, 45, 45, .55));
 }
 .heart-fade-in,
 .heart-fade-out {
@@ -2092,7 +2092,7 @@ html.performance-lite .logo {
 }
 html.performance-lite .bottom-dock,
 html.performance-lite .fallback-icon,
-html.performance-lite .heart-rate {
+html.performance-lite .heart-rate svg {
   filter: none !important;
 }
 html.performance-lite .bottom-dock::after,
@@ -3120,7 +3120,7 @@ html.is-paused *::after {
     qrScanMaxSize = 320;
     logoLoadingEnabled = false;
     if (loadingPage && !loadingFinished) {
-      loadingMinMs = Math.min(loadingMinMs, 200);
+      loadingMinMs = Math.min(loadingMinMs, 300);
       if (loadingTimer) {
         window.clearTimeout(loadingTimer);
         loadingTimer = 0;
@@ -4952,7 +4952,7 @@ html.is-paused *::after {
   var loadingPage = document.getElementById('loadingPage');
   var loadingStartedAt = Date.now();
   var loadingFinished = false;
-  var loadingMinMs = performanceLite ? 200 : 1400;
+  var loadingMinMs = performanceLite ? 300 : 2500;
   var loadingTimer = 0;
   var loadingMaxTimer = 0;
 
@@ -4997,7 +4997,7 @@ html.is-paused *::after {
     window.setTimeout(finishLoadingPage, minDelay);
     window.addEventListener('load', finishLoadingPage);
     if (document.readyState === 'complete') finishLoadingPage();
-    loadingMaxTimer = window.setTimeout(finishLoadingPage, 2600);
+    loadingMaxTimer = window.setTimeout(finishLoadingPage, 3000);
   } else {
     document.documentElement.classList.remove('is-loading');
     document.body.classList.remove('is-loading');
