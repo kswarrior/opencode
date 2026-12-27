@@ -87,6 +87,8 @@ public class TabsActivity extends Activity {
         setContentView(R.layout.activity_tabs);
 
         tabManager = TabManager.get(this);
+        BrowserTab activeTab = tabManager.getActiveTab();
+        tabManager.collapseGroupsExcept(activeTab == null ? 0 : activeTab.groupId);
         faviconLoader = new FaviconLoader();
         float density = getResources().getDisplayMetrics().density;
         int screenWidthDp = Math.round(

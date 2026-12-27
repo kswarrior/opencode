@@ -587,6 +587,21 @@ final class TabManager {
         saveAndNotify();
     }
 
+    synchronized void collapseGroupsExcept(int expandedGroupId) {
+        boolean changed = false;
+        for (int i = 0; i < groups.size(); i++) {
+            TabGroup group = groups.get(i);
+            boolean collapsed = group.id != expandedGroupId;
+            if (group.collapsed != collapsed) {
+                group.collapsed = collapsed;
+                changed = true;
+            }
+        }
+        if (changed) {
+            save();
+        }
+    }
+
     synchronized void moveTabToGroup(int tabId, int groupId) {
         BrowserTab tab = findTab(tabId);
         if (tab == null) {
