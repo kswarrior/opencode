@@ -1,26 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<HorizontalScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/tabGroupScroll"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:paddingStart="2dp"
-    android:paddingEnd="2dp">
+    android:background="@drawable/bg_group_tabs"
+    android:clipToOutline="true"
+    android:clipToPadding="false"
+    android:fadeScrollbars="false"
+    android:overScrollMode="ifContentScrolls"
+    android:padding="4dp"
+    android:scrollbars="horizontal">
 
-    <com.ks.android.portal.MaxHeightScrollView
-        android:id="@+id/tabGroupScroll"
-        android:layout_width="match_parent"
+    <LinearLayout
+        android:id="@+id/tabGroupList"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:background="@drawable/bg_group_tabs"
-        android:clipToOutline="true"
-        android:clipToPadding="false"
-        android:fadeScrollbars="false"
-        android:overScrollMode="ifContentScrolls"
-        android:padding="4dp"
-        android:scrollbars="vertical">
-
-        <LinearLayout
-            android:id="@+id/tabGroupList"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical" />
-    </com.ks.android.portal.MaxHeightScrollView>
-</FrameLayout>
+        android:orientation="horizontal" />
+</HorizontalScrollView>

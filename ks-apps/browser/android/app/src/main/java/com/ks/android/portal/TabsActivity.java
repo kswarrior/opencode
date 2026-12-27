@@ -12,8 +12,10 @@ import android.text.TextWatcher;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 import android.widget.BaseAdapter;
 import android.widget.EditText;
+import android.widget.HorizontalScrollView;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -70,8 +72,7 @@ public class TabsActivity extends Activity {
     private final Map<Integer, Integer> groupScrollPositions =
             new HashMap<Integer, Integer>();
     private int previewHeightPx;
-    private int groupPreviewHeightPx;
-    private int maxGroupHeightPx;
+    private int cardWidthPx;
 
     private final TabManager.Listener tabsListener = new TabManager.Listener() {
         @Override
@@ -90,17 +91,11 @@ public class TabsActivity extends Activity {
         float density = getResources().getDisplayMetrics().density;
         int screenWidthDp = Math.round(
                 getResources().getDisplayMetrics().widthPixels / density);
-        int screenHeightDp = Math.round(
-                getResources().getDisplayMetrics().heightPixels / density);
         int cardWidthDp = Math.max(120, (screenWidthDp - 28) / 2);
+        cardWidthPx = dp(cardWidthDp);
         int previewDp = Math.max(190, Math.min(310,
                 Math.round(cardWidthDp * 1.38f)));
         previewHeightPx = dp(previewDp);
-        int groupCardWidthDp = Math.max(160, screenWidthDp - 28);
-        int groupPreviewDp = Math.max(190, Math.min(310,
-                Math.round(groupCardWidthDp * 0.72f)));
-        groupPreviewHeightPx = dp(groupPreviewDp);
-        maxGroupHeightPx = dp(Math.max(280, Math.round(screenHeightDp * 0.52f)));
 
         listView = findViewById(R.id.tabsList);
         emptyView = findViewById(R.id.tabsEmpty);
@@ -852,20 +847,20 @@ public class TabsActivity extends Activity {
                     convertView = LayoutInflater.from(TabsActivity.this)
                             .inflate(R.layout.item_tab_group_tabs, parent, false);
                     holder = new GroupTabsHolder();
-                    holder.scroll = (MaxHeightScrollView) convertView.findViewById(
+                    holder.scroll = (HorizontalScrollView) convertView.findViewById(
                             R.id.tabGroupScroll);
                     holder.list = (LinearLayout) convertView.findViewById(
                             R.id.tabGroupList);
-                    holder.scroll.setMaxHeight(maxGroupHeightPx);
                     final GroupTabsHolder scrollHolder = holder;
-                    holder.scroll.setOnScrollListener(
-                            new MaxHeightScrollView.OnScrollListener() {
+                    holder.scroll.getViewTreeObserver().addOnScrollChangedListener(
+                            new ViewTreeObserver.OnScrollChangedListener() {
                                 @Override
-                                public void onScrollChanged(int scrollY) {
+                                public void onScrollChanged() {
                                     if (scrollHolder.groupId != 0) {
                                         groupScrollPositions.put(
                                                 Integer.valueOf(scrollHolder.groupId),
-                                                Integer.valueOf(scrollY));
+                                                Integer.valueOf(
+                                                        scrollHolder.scroll.getScrollX()));
                                     }
                                 }
                             });
@@ -889,7 +884,7 @@ public class TabsActivity extends Activity {
                     holder.list.removeView(removed.card);
                 }
                 while (holder.cards.size() < groupTabs.size()) {
-                    holder.cards.add(createCardHolder(holder.list, groupPreviewHeightPx));
+                    holder.cards.add(createCardHolder(holder.list, previewHeightPx));
                 }
                 for (int i = 0; i < groupTabs.size(); i++) {
                     ItemHolder cardHolder = holder.cards.get(i);
@@ -898,9 +893,12 @@ public class TabsActivity extends Activity {
                     if (params instanceof LinearLayout.LayoutParams) {
                         LinearLayout.LayoutParams cardParams =
                                 (LinearLayout.LayoutParams) params;
-                        cardParams.width = ViewGroup.LayoutParams.MATCH_PARENT;
+                        cardParams.width = cardWidthPx;
                         cardParams.height = ViewGroup.LayoutParams.WRAP_CONTENT;
-                        cardParams.bottomMargin = i < groupTabs.size() - 1 ? dp(8) : 0;
+                        cardParams.setMarginStart(0);
+                        cardParams.setMarginEnd(i < groupTabs.size() - 1 ? dp(8) : 0);
+                        cardParams.topMargin = 0;
+                        cardParams.bottomMargin = 0;
                         cardHolder.card.setLayoutParams(cardParams);
                     }
                 }
@@ -913,7 +911,7 @@ public class TabsActivity extends Activity {
                         @Override
                         public void run() {
                             if (scrollHolder.groupId == targetGroupId) {
-                                scrollHolder.scroll.scrollTo(0, targetScroll);
+                                scrollHolder.scroll.scrollTo(targetScroll, 0);
                             }
                         }
                     });
@@ -1098,7 +1096,7 @@ public class TabsActivity extends Activity {
     }
 
     private static final class GroupTabsHolder {
-        MaxHeightScrollView scroll;
+        HorizontalScrollView scroll;
         LinearLayout list;
         int groupId;
         final List<ItemHolder> cards = new ArrayList<ItemHolder>();
