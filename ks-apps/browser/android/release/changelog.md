@@ -2,6 +2,22 @@
 
 All notable changes to **KS Portal** are documented in this file. The newest release appears first.
 
+## 1.0.40 — 2026-12-27
+
+### Changed
+
+- **Tabs page group menu** — the group 3-dot menu now matches the download and tab card menus, with a group header, half-height labeled primary buttons, and a compact destructive delete icon button.
+- **Group editor** — added a 30-color palette, custom hex color entry with preview, more built-in icon choices, and a custom SVG icon field with live preview rendered in the selected group color.
+
+### Platform
+
+- Version: **1.0.40** (versionCode 45)
+- Package: `com.ks.android.portal`
+- Language: Pure Java using the Android framework only
+- Minimum Android: 5.0 (API 21)
+- Target Android: 15 (API 35)
+- Engine: Android System WebView
+
 ## 1.0.39 — 2026-12-27
 
 ### Changed
