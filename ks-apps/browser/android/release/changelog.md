@@ -2,6 +2,21 @@
 
 All notable changes to **KS Portal** are documented in this file. The newest release appears first.
 
+## 1.0.23 — 2026-12-27
+
+### Fixed
+
+- **Toolbar Desktop site / Mobile site toggle** — the selected mode now updates the WebView user agent and screen width before reloading, so sites such as YouTube stay in the chosen desktop or mobile layout instead of loading the mobile page again.
+
+### Platform
+
+- Version: **1.0.23** (versionCode 28)
+- Package: `com.ks.android.portal`
+- Language: Pure Java using the Android framework only
+- Minimum Android: 5.0 (API 21)
+- Target Android: 15 (API 35)
+- Engine: Android System WebView
+
 ## 1.0.22 — 2026-12-27
 
 ### Changed
