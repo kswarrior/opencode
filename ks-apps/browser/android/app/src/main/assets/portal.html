@@ -54,7 +54,7 @@
   --page-control-active-bg: linear-gradient(160deg, rgba(255, 255, 255, .161), rgba(255, 255, 255, .088));
 }
 * { box-sizing: border-box; }
-html, body { min-height: 100%; }
+html, body { min-height: var(--app-height, 100vh); }
 body {
   margin: 0;
   background: var(--bg);
@@ -66,7 +66,10 @@ body {
 }
 .bg {
   position: fixed;
-  inset: 0;
+  top: 0;
+  left: 0;
+  width: var(--app-width, 100vw);
+  height: var(--app-height, 100vh);
   z-index: 0;
   pointer-events: none;
   background:
@@ -175,7 +178,7 @@ body.is-loading .shell {
   position: fixed;
   left: 0;
   right: 0;
-  bottom: calc(14px + env(safe-area-inset-bottom));
+  bottom: calc(14px + env(safe-area-inset-bottom) - var(--keyboard-offset, 0px));
   z-index: 15;
   display: flex;
   align-items: stretch;
@@ -1565,7 +1568,10 @@ body.launching .recents {
 }
 .search-scrim {
   position: fixed;
-  inset: 0;
+  top: 0;
+  left: 0;
+  width: var(--app-width, 100vw);
+  height: var(--app-height, 100vh);
   z-index: 20;
   background: var(--popup-scrim-bg);
   -webkit-backdrop-filter: blur(var(--popup-soft-blur, 7px));
@@ -1583,7 +1589,7 @@ body.launching .recents {
   right: 0;
   z-index: 21;
   width: min(calc(100% - 24px), 720px);
-  max-height: calc(100% - var(--search-dock-top) - 64px - 14px - env(safe-area-inset-bottom));
+  max-height: calc(var(--app-height, 100vh) - var(--search-dock-top) - 64px - 14px - env(safe-area-inset-bottom));
   margin: 0 auto;
   padding: 10px;
   contain: layout style;
@@ -2240,6 +2246,36 @@ html.performance-lite .tile { scroll-snap-align: none; }
     'radial-gradient(70% 55% at 82% 10%, rgba(168,85,247,.35), transparent 62%), radial-gradient(65% 55% at 10% 90%, rgba(236,72,153,.25), transparent 66%), linear-gradient(180deg, #2b1633 0%, #180b1f 52%, #0a040f 100%)'
   ];
   var nativePortal = window.KSPortalNative;
+  var stableViewport = { width: 0, height: 0 };
+  function isEditableFocused() {
+    var el = document.activeElement;
+    if (!el) return false;
+    var tag = el.tagName;
+    return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT'
+        || el.isContentEditable;
+  }
+  function syncPortalViewport() {
+    var root = document.documentElement;
+    var width = window.innerWidth;
+    var height = window.innerHeight;
+    if (!stableViewport.width || width !== stableViewport.width) {
+      stableViewport.width = width;
+      stableViewport.height = height;
+    } else if (height >= stableViewport.height) {
+      stableViewport.height = height;
+    } else if (!isEditableFocused() && stableViewport.height - height < 160) {
+      stableViewport.height = height;
+    }
+    root.style.setProperty('--app-width', stableViewport.width + 'px');
+    root.style.setProperty('--app-height', stableViewport.height + 'px');
+    root.style.setProperty('--keyboard-offset',
+        Math.max(0, stableViewport.height - height) + 'px');
+  }
+  syncPortalViewport();
+  window.addEventListener('resize', syncPortalViewport);
+  window.addEventListener('orientationchange', function () {
+    window.setTimeout(syncPortalViewport, 60);
+  });
   var performanceLite = detectPerformanceLite();
   if (performanceLite) document.documentElement.classList.add('performance-lite');
   var bookmarks = loadBookmarks();
@@ -3718,11 +3754,11 @@ html.performance-lite .tile { scroll-snap-align: none; }
     var custom = false;
     var css = '';
     if (info && info.type === 'custom' && info.image) {
-      css = overlay + ', url("' + info.image + '") center / cover no-repeat fixed';
+      css = overlay + ', url("' + info.image + '") center / cover no-repeat';
       custom = true;
     } else if (info && info.type === 'default' && info.index > 0) {
       if (info.image) {
-        css = overlay + ', url("' + info.image + '") center / cover no-repeat fixed';
+        css = overlay + ', url("' + info.image + '") center / cover no-repeat';
         custom = true;
       } else if (DEFAULT_BACKGROUNDS[info.index]) {
         css = overlay + ', ' + DEFAULT_BACKGROUNDS[info.index];
