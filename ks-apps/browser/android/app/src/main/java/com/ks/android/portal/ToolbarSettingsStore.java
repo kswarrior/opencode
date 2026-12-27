@@ -13,6 +13,22 @@ final class ToolbarSettingsStore {
     static final int DEFAULT_COLOR = 0xFFF5F5F5;
     static final int DEFAULT_EDGE = FloatingToolbarToggle.EDGE_RIGHT;
 
+    static final int MIN_TOP_OPACITY = 30;
+    static final int MAX_TOP_OPACITY = 100;
+    static final int DEFAULT_TOP_OPACITY = 80;
+    static final int MIN_TOP_RADIUS = 0;
+    static final int MAX_TOP_RADIUS = 32;
+    static final int DEFAULT_TOP_RADIUS = 18;
+    static final int MIN_TOP_TINT = 0;
+    static final int MAX_TOP_TINT = 50;
+    static final int DEFAULT_TOP_TINT = 0;
+    static final int MIN_TOP_SHEEN = 0;
+    static final int MAX_TOP_SHEEN = 100;
+    static final int DEFAULT_TOP_SHEEN = 0;
+    static final int MIN_TOP_BUTTON_RADIUS = 0;
+    static final int MAX_TOP_BUTTON_RADIUS = 24;
+    static final int DEFAULT_TOP_BUTTON_RADIUS = 12;
+
     private static final String PREFS = "ks_toolbar_toggle";
     private static final String KEY_WIDTH = "width_dp";
     private static final String KEY_HEIGHT = "height_dp";
@@ -23,6 +39,15 @@ final class ToolbarSettingsStore {
     private static final String KEY_CENTER_X = "center_x";
     private static final String KEY_CENTER_Y = "center_y";
     private static final String KEY_ADDRESS_BAR_BOTTOM = "address_bar_bottom";
+    private static final String KEY_TOP_SHOW_LOGO = "top_show_logo";
+    private static final String KEY_TOP_SHOW_TABS = "top_show_tabs";
+    private static final String KEY_TOP_SHOW_MENU = "top_show_menu";
+    private static final String KEY_TOP_OPACITY = "top_opacity";
+    private static final String KEY_TOP_RADIUS = "top_radius";
+    private static final String KEY_TOP_TINT = "top_tint";
+    private static final String KEY_TOP_SHEEN = "top_sheen";
+    private static final String KEY_TOP_BORDERS = "top_borders";
+    private static final String KEY_TOP_BUTTON_RADIUS = "top_button_radius";
 
     private ToolbarSettingsStore() {
     }
@@ -78,6 +103,99 @@ final class ToolbarSettingsStore {
         preferences(context).edit().putBoolean(KEY_ADDRESS_BAR_BOTTOM, bottom).apply();
     }
 
+    static boolean getTopShowLogo(Context context) {
+        return preferences(context).getBoolean(KEY_TOP_SHOW_LOGO, true);
+    }
+
+    static void setTopShowLogo(Context context, boolean show) {
+        preferences(context).edit().putBoolean(KEY_TOP_SHOW_LOGO, show).apply();
+    }
+
+    static boolean getTopShowTabs(Context context) {
+        return preferences(context).getBoolean(KEY_TOP_SHOW_TABS, true);
+    }
+
+    static void setTopShowTabs(Context context, boolean show) {
+        preferences(context).edit().putBoolean(KEY_TOP_SHOW_TABS, show).apply();
+    }
+
+    static boolean getTopShowMenu(Context context) {
+        return preferences(context).getBoolean(KEY_TOP_SHOW_MENU, true);
+    }
+
+    static void setTopShowMenu(Context context, boolean show) {
+        preferences(context).edit().putBoolean(KEY_TOP_SHOW_MENU, show).apply();
+    }
+
+    static int getTopOpacity(Context context) {
+        return clampRange(preferences(context).getInt(KEY_TOP_OPACITY,
+                DEFAULT_TOP_OPACITY), MIN_TOP_OPACITY, MAX_TOP_OPACITY);
+    }
+
+    static void setTopOpacity(Context context, int value) {
+        preferences(context).edit()
+                .putInt(KEY_TOP_OPACITY,
+                        clampRange(value, MIN_TOP_OPACITY, MAX_TOP_OPACITY))
+                .apply();
+    }
+
+    static int getTopRadius(Context context) {
+        return clampRange(preferences(context).getInt(KEY_TOP_RADIUS,
+                DEFAULT_TOP_RADIUS), MIN_TOP_RADIUS, MAX_TOP_RADIUS);
+    }
+
+    static void setTopRadius(Context context, int value) {
+        preferences(context).edit()
+                .putInt(KEY_TOP_RADIUS,
+                        clampRange(value, MIN_TOP_RADIUS, MAX_TOP_RADIUS))
+                .apply();
+    }
+
+    static int getTopTint(Context context) {
+        return clampRange(preferences(context).getInt(KEY_TOP_TINT,
+                DEFAULT_TOP_TINT), MIN_TOP_TINT, MAX_TOP_TINT);
+    }
+
+    static void setTopTint(Context context, int value) {
+        preferences(context).edit()
+                .putInt(KEY_TOP_TINT,
+                        clampRange(value, MIN_TOP_TINT, MAX_TOP_TINT))
+                .apply();
+    }
+
+    static int getTopSheen(Context context) {
+        return clampRange(preferences(context).getInt(KEY_TOP_SHEEN,
+                DEFAULT_TOP_SHEEN), MIN_TOP_SHEEN, MAX_TOP_SHEEN);
+    }
+
+    static void setTopSheen(Context context, int value) {
+        preferences(context).edit()
+                .putInt(KEY_TOP_SHEEN,
+                        clampRange(value, MIN_TOP_SHEEN, MAX_TOP_SHEEN))
+                .apply();
+    }
+
+    static boolean getTopBorders(Context context) {
+        return preferences(context).getBoolean(KEY_TOP_BORDERS, true);
+    }
+
+    static void setTopBorders(Context context, boolean borders) {
+        preferences(context).edit().putBoolean(KEY_TOP_BORDERS, borders).apply();
+    }
+
+    static int getTopButtonRadius(Context context) {
+        return clampRange(preferences(context).getInt(KEY_TOP_BUTTON_RADIUS,
+                DEFAULT_TOP_BUTTON_RADIUS),
+                MIN_TOP_BUTTON_RADIUS, MAX_TOP_BUTTON_RADIUS);
+    }
+
+    static void setTopButtonRadius(Context context, int value) {
+        preferences(context).edit()
+                .putInt(KEY_TOP_BUTTON_RADIUS,
+                        clampRange(value, MIN_TOP_BUTTON_RADIUS, MAX_TOP_BUTTON_RADIUS))
+                .apply();
+    }
+
     static int getSavedEdge(Context context) {
         return normalizeEdge(preferences(context).getInt(KEY_EDGE, getDefaultEdge(context)));
     }
@@ -108,7 +226,8 @@ final class ToolbarSettingsStore {
                 ? context.getString(positionLabelRes(getDefaultEdge(context)))
                 : context.getString(positionLabelRes(getSavedEdge(context)));
         return context.getString(R.string.toolbar_summary,
-                context.getString(modeLabelRes(mode)), position);
+                context.getString(modeLabelRes(mode)), position,
+                getTopOpacity(context));
     }
 
     static int modeLabelRes(String mode) {
@@ -137,6 +256,13 @@ final class ToolbarSettingsStore {
             return MIN_SIZE_DP;
         }
         return Math.min(value, MAX_SIZE_DP);
+    }
+
+    private static int clampRange(int value, int min, int max) {
+        if (value < min) {
+            return min;
+        }
+        return Math.min(value, max);
     }
 
     private static int normalizeEdge(int edge) {
