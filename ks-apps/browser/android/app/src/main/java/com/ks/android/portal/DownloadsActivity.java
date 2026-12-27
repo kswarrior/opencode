@@ -2,6 +2,7 @@ package com.ks.android.portal;
 
 import android.app.Activity;
 import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
@@ -55,6 +56,7 @@ public class DownloadsActivity extends Activity {
     private static final int MENU_START_NOW = 13;
     private static final int MENU_APP_INFO = 14;
     private static final int MENU_FILE_INFO = 15;
+    private static final int MENU_COPY_URL = 16;
     private static final int ROW_SECTION = 0;
     private static final int ROW_DOWNLOAD = 1;
 
@@ -678,59 +680,73 @@ public class DownloadsActivity extends Activity {
                         ? R.string.download_pack_info_action
                         : R.string.download_app_info_action;
                 ids = new int[]{MENU_OPEN, MENU_OPEN_WITH, MENU_FOLDER, MENU_RENAME,
-                        MENU_SHARE, MENU_CHECKSUM, MENU_FILE_INFO, MENU_APP_INFO,
+                        MENU_SHARE, MENU_CHECKSUM, MENU_COPY_URL, MENU_FILE_INFO,
+                        MENU_APP_INFO, MENU_DELETE};
+                labels = new int[]{R.string.download_open, R.string.download_open_with,
+                        R.string.download_folder, R.string.download_rename,
+                        R.string.download_share, R.string.download_checksum,
+                        R.string.download_copy_url, R.string.download_file_info,
+                        infoLabel, R.string.download_delete};
+                icons = new int[]{R.drawable.ic_menu_open, R.drawable.ic_menu_open,
+                        R.drawable.ic_folder, R.drawable.ic_edit,
+                        R.drawable.ic_menu_share, R.drawable.ic_key,
+                        R.drawable.ic_menu_copy, R.drawable.ic_file_info,
+                        R.drawable.ic_info, R.drawable.ic_delete};
+            } else {
+                ids = new int[]{MENU_OPEN, MENU_OPEN_WITH, MENU_FOLDER, MENU_RENAME,
+                        MENU_SHARE, MENU_CHECKSUM, MENU_COPY_URL, MENU_FILE_INFO,
                         MENU_DELETE};
                 labels = new int[]{R.string.download_open, R.string.download_open_with,
                         R.string.download_folder, R.string.download_rename,
                         R.string.download_share, R.string.download_checksum,
-                        R.string.download_file_info, infoLabel, R.string.download_delete};
+                        R.string.download_copy_url, R.string.download_file_info,
+                        R.string.download_delete};
                 icons = new int[]{R.drawable.ic_menu_open, R.drawable.ic_menu_open,
                         R.drawable.ic_folder, R.drawable.ic_edit,
                         R.drawable.ic_menu_share, R.drawable.ic_key,
-                        R.drawable.ic_file_info, R.drawable.ic_info, R.drawable.ic_delete};
-            } else {
-                ids = new int[]{MENU_OPEN, MENU_OPEN_WITH, MENU_FOLDER, MENU_RENAME,
-                        MENU_SHARE, MENU_CHECKSUM, MENU_FILE_INFO, MENU_DELETE};
-                labels = new int[]{R.string.download_open, R.string.download_open_with,
-                        R.string.download_folder, R.string.download_rename,
-                        R.string.download_share, R.string.download_checksum,
-                        R.string.download_file_info, R.string.download_delete};
-                icons = new int[]{R.drawable.ic_menu_open, R.drawable.ic_menu_open,
-                        R.drawable.ic_folder, R.drawable.ic_edit,
-                        R.drawable.ic_menu_share, R.drawable.ic_key,
-                        R.drawable.ic_file_info, R.drawable.ic_delete};
+                        R.drawable.ic_menu_copy, R.drawable.ic_file_info,
+                        R.drawable.ic_delete};
             }
         } else if (DownloadRepository.ERROR_WAITING_WIFI.equals(item.error)) {
-            ids = new int[]{MENU_START_NOW, MENU_FILE_INFO, MENU_DELETE};
-            labels = new int[]{R.string.download_start_now, R.string.download_file_info,
-                    R.string.download_delete};
-            icons = new int[]{R.drawable.ic_play, R.drawable.ic_file_info,
-                    R.drawable.ic_delete};
+            ids = new int[]{MENU_START_NOW, MENU_COPY_URL, MENU_FILE_INFO, MENU_DELETE};
+            labels = new int[]{R.string.download_start_now, R.string.download_copy_url,
+                    R.string.download_file_info, R.string.download_delete};
+            icons = new int[]{R.drawable.ic_play, R.drawable.ic_menu_copy,
+                    R.drawable.ic_file_info, R.drawable.ic_delete};
         } else if (item.status == DownloadItem.STATUS_PENDING
                 || item.status == DownloadItem.STATUS_DOWNLOADING) {
-            ids = new int[]{MENU_PAUSE, MENU_CANCEL, MENU_FILE_INFO, MENU_DELETE};
+            ids = new int[]{MENU_PAUSE, MENU_CANCEL, MENU_COPY_URL, MENU_FILE_INFO,
+                    MENU_DELETE};
             labels = new int[]{R.string.download_pause, R.string.download_cancel,
-                    R.string.download_file_info, R.string.download_delete};
-            icons = new int[]{R.drawable.ic_pause, R.drawable.ic_close,
-                    R.drawable.ic_file_info, R.drawable.ic_delete};
-        } else if (item.status == DownloadItem.STATUS_PAUSED) {
-            ids = new int[]{MENU_RESUME, MENU_CANCEL, MENU_FILE_INFO, MENU_DELETE};
-            labels = new int[]{R.string.download_resume, R.string.download_cancel,
-                    R.string.download_file_info, R.string.download_delete};
-            icons = new int[]{R.drawable.ic_play, R.drawable.ic_close,
-                    R.drawable.ic_file_info, R.drawable.ic_delete};
-        } else if (DownloadRepository.ERROR_AUTH_REQUIRED.equals(item.error)) {
-            ids = new int[]{MENU_SIGN_IN, MENU_RETRY, MENU_FILE_INFO, MENU_DELETE};
-            labels = new int[]{R.string.download_sign_in, R.string.download_retry,
-                    R.string.download_file_info, R.string.download_delete};
-            icons = new int[]{R.drawable.ic_menu_open, R.drawable.ic_menu_reload,
-                    R.drawable.ic_file_info, R.drawable.ic_delete};
-        } else {
-            ids = new int[]{MENU_RETRY, MENU_FILE_INFO, MENU_DELETE};
-            labels = new int[]{R.string.download_retry, R.string.download_file_info,
+                    R.string.download_copy_url, R.string.download_file_info,
                     R.string.download_delete};
-            icons = new int[]{R.drawable.ic_menu_reload, R.drawable.ic_file_info,
+            icons = new int[]{R.drawable.ic_pause, R.drawable.ic_close,
+                    R.drawable.ic_menu_copy, R.drawable.ic_file_info,
                     R.drawable.ic_delete};
+        } else if (item.status == DownloadItem.STATUS_PAUSED) {
+            ids = new int[]{MENU_RESUME, MENU_CANCEL, MENU_COPY_URL, MENU_FILE_INFO,
+                    MENU_DELETE};
+            labels = new int[]{R.string.download_resume, R.string.download_cancel,
+                    R.string.download_copy_url, R.string.download_file_info,
+                    R.string.download_delete};
+            icons = new int[]{R.drawable.ic_play, R.drawable.ic_close,
+                    R.drawable.ic_menu_copy, R.drawable.ic_file_info,
+                    R.drawable.ic_delete};
+        } else if (DownloadRepository.ERROR_AUTH_REQUIRED.equals(item.error)) {
+            ids = new int[]{MENU_SIGN_IN, MENU_RETRY, MENU_COPY_URL, MENU_FILE_INFO,
+                    MENU_DELETE};
+            labels = new int[]{R.string.download_sign_in, R.string.download_retry,
+                    R.string.download_copy_url, R.string.download_file_info,
+                    R.string.download_delete};
+            icons = new int[]{R.drawable.ic_menu_open, R.drawable.ic_menu_reload,
+                    R.drawable.ic_menu_copy, R.drawable.ic_file_info,
+                    R.drawable.ic_delete};
+        } else {
+            ids = new int[]{MENU_RETRY, MENU_COPY_URL, MENU_FILE_INFO, MENU_DELETE};
+            labels = new int[]{R.string.download_retry, R.string.download_copy_url,
+                    R.string.download_file_info, R.string.download_delete};
+            icons = new int[]{R.drawable.ic_menu_reload, R.drawable.ic_menu_copy,
+                    R.drawable.ic_file_info, R.drawable.ic_delete};
         }
         KsDialog.menu(this, 0, ids, labels, icons, -1, new KsDialog.ChoiceAction() {
             @Override
@@ -786,6 +802,9 @@ public class DownloadsActivity extends Activity {
                         break;
                     case MENU_FILE_INFO:
                         showFileInfo(item);
+                        break;
+                    case MENU_COPY_URL:
+                        copyDownloadUrl(item);
                         break;
                     default:
                         break;
@@ -876,6 +895,46 @@ public class DownloadsActivity extends Activity {
             builder.append('\n');
         }
         builder.append(line);
+    }
+
+    private void copyDownloadUrl(DownloadItem item) {
+        String url = item == null || item.url == null ? "" : item.url;
+        if (TextUtils.isEmpty(url.trim())) {
+            toast(getString(R.string.download_url_unavailable));
+            return;
+        }
+        ClipboardManager clipboard = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+        if (clipboard == null) {
+            toast(getString(R.string.download_url_unavailable));
+            return;
+        }
+        clipboard.setPrimaryClip(ClipData.newPlainText("URL", url));
+        toast(getString(R.string.url_copied));
+    }
+
+    private static String sourceDomain(String rawUrl) {
+        if (TextUtils.isEmpty(rawUrl)) {
+            return "";
+        }
+        String value = rawUrl.trim();
+        if (value.startsWith("//")) {
+            value = "http:" + value;
+        } else if (!value.contains("://")) {
+            value = "http://" + value;
+        }
+        String host = null;
+        try {
+            host = Uri.parse(value).getHost();
+        } catch (Exception ignored) {
+        }
+        if (TextUtils.isEmpty(host)) {
+            return "";
+        }
+        host = host.toLowerCase(Locale.US);
+        if (host.startsWith("www.")) {
+            host = host.substring(4);
+        }
+        return host;
     }
 
     private void showFileInfo(final DownloadItem item) {
@@ -1423,6 +1482,7 @@ public class DownloadsActivity extends Activity {
                 holder.appInfo = convertView.findViewById(R.id.downloadAppInfo);
                 holder.status = convertView.findViewById(R.id.downloadStatus);
                 holder.sizeTag = convertView.findViewById(R.id.downloadSizeTag);
+                holder.source = convertView.findViewById(R.id.downloadSource);
                 holder.progress = convertView.findViewById(R.id.downloadProgress);
                 holder.more = convertView.findViewById(R.id.downloadMore);
                 convertView.setTag(holder);
@@ -1445,6 +1505,13 @@ public class DownloadsActivity extends Activity {
                 holder.sizeTag.setVisibility(View.VISIBLE);
             } else {
                 holder.sizeTag.setVisibility(View.GONE);
+            }
+            String source = sourceDomain(item.url);
+            if (TextUtils.isEmpty(source)) {
+                holder.source.setVisibility(View.GONE);
+            } else {
+                holder.source.setText(source);
+                holder.source.setVisibility(View.VISIBLE);
             }
 
             if (item.status == DownloadItem.STATUS_PENDING
@@ -1493,6 +1560,7 @@ public class DownloadsActivity extends Activity {
         TextView appInfo;
         TextView status;
         TextView sizeTag;
+        TextView source;
         ProgressBar progress;
         ImageButton more;
     }

@@ -1038,6 +1038,8 @@ example.com##.ad-banner</string>
     <string name="download_checksum">SHA-256 checksum</string>
     <string name="download_checksum_title">SHA-256 checksum</string>
     <string name="download_checksum_failed">Could not compute checksum</string>
+    <string name="download_copy_url">Copy URL</string>
+    <string name="download_url_unavailable">No download URL available</string>
     <string name="download_file_info">File info</string>
     <string name="file_info_title">File info</string>
     <string name="file_info_name">Name</string>
