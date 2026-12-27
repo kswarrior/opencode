@@ -28,8 +28,6 @@ public class DialogStyleActivity extends Activity {
     private Switch bordersSwitch;
     private boolean loading;
 
-    private static final int SIZE_MIN = DialogStyleStore.MIN_SIZE;
-
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
