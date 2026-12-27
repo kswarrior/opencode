@@ -5601,7 +5601,7 @@ public class MainActivity extends Activity {
         urlBar.clearFocus();
         final String menuUrl = webView == null ? currentUrl : webView.getUrl();
         final boolean home = isHomeUrl(menuUrl);
-        final String desktopHost = hostOf(menuUrl);
+        final String desktopHost = SiteSettingsStore.hostOf(menuUrl);
         final boolean desktopSite = SiteSettingsStore.SCREEN_DESKTOP.equals(
                 SiteSettingsStore.getScreenSizeId(this, desktopHost));
         final boolean bookmarked = BookmarkRepository.contains(this, menuUrl);
@@ -5712,9 +5712,7 @@ public class MainActivity extends Activity {
                         SiteSettingsStore.setScreenSizeId(MainActivity.this, desktopHost,
                                 desktopSite ? SiteSettingsStore.SCREEN_DEFAULT
                                         : SiteSettingsStore.SCREEN_DESKTOP);
-                        if (webView != null) {
-                            reloadPage(webView);
-                        }
+                        reloadActiveTabWithSiteSettings();
                         break;
                     case 6:
                         showToolsMenu();
@@ -5766,7 +5764,7 @@ public class MainActivity extends Activity {
             return;
         }
         final String siteUrl = url;
-        final String host = hostOf(siteUrl);
+        final String host = SiteSettingsStore.hostOf(siteUrl);
         String title = tab == null ? "" : tab.title;
         if (TextUtils.isEmpty(title)) {
             title = host;
