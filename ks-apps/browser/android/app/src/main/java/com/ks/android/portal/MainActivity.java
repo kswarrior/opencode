@@ -7408,6 +7408,15 @@ public class MainActivity extends Activity {
             videoSourceSheet = null;
         }
         mediaHandler.removeCallbacksAndMessages(null);
+        suggestionGeneration++;
+        suggestionHandler.removeCallbacksAndMessages(null);
+        suggestionFetch = null;
+        if (suggestionPopup != null) {
+            suggestionPopup.dismiss();
+            suggestionPopup = null;
+        }
+        suggestionItems.clear();
+        suggestionAdapter = null;
         if (isFinishing()) {
             boolean hadPrivateData = !privateTabHosts.isEmpty();
             TabPreviewStore.clear();

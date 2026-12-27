@@ -66,6 +66,7 @@
                     android:layout_width="28dp"
                     android:layout_height="28dp"
                     android:layout_marginStart="2dp"
+                    android:layout_marginEnd="10dp"
                     android:background="?android:attr/selectableItemBackgroundBorderless"
                     android:contentDescription="@string/download_button"
                     android:padding="5dp"

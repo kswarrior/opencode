@@ -404,7 +404,7 @@ public class DownloadsActivity extends Activity {
     }
 
     private void refreshPath() {
-        pathLabel.setText(getString(R.string.save_to, repository.getDisplayPath()));
+        pathLabel.setText(repository.getAbsoluteDisplayPath(repository.getRelativePath()));
     }
 
     private void promptDownloadLink() {
