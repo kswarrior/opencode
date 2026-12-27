@@ -53,6 +53,7 @@ final class KsDialog {
         final int labelRes;
         final CharSequence label;
         final int iconRes;
+        android.graphics.drawable.Drawable iconDrawable;
         boolean enabled;
         boolean iconOnly;
         boolean checked;
@@ -81,6 +82,11 @@ final class KsDialog {
 
         MenuAction iconOnly() {
             this.iconOnly = true;
+            return this;
+        }
+
+        MenuAction iconDrawable(android.graphics.drawable.Drawable drawable) {
+            this.iconDrawable = drawable;
             return this;
         }
 
@@ -962,8 +968,13 @@ final class KsDialog {
             button.setPadding(inset, inset, inset, inset);
         }
         button.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        button.setImageResource(item.iconRes == 0
-                ? R.drawable.ic_menu_open : item.iconRes);
+        if (item.iconDrawable != null) {
+            button.setArtwork(true);
+            button.setImageDrawable(item.iconDrawable);
+        } else {
+            button.setImageResource(item.iconRes == 0
+                    ? R.drawable.ic_menu_open : item.iconRes);
+        }
         button.setContentDescription(label);
         button.setChecked(item.checked);
         button.setDestructive(item.destructive);
