@@ -5794,20 +5794,24 @@ public class MainActivity extends Activity {
         final int[] ids = {1, 2, 3, 4, 5};
         KsDialog.MenuAction[] actions = new KsDialog.MenuAction[]{
                 new KsDialog.MenuAction(R.string.site_menu_information,
-                        R.drawable.ic_info, true).rowColumns(3),
+                        R.drawable.ic_info, true).rowColumns(3)
+                        .rowHeight(35).fillWidth(),
                 new KsDialog.MenuAction(R.string.site_settings,
-                        R.drawable.ic_settings, true).rowColumns(3),
+                        R.drawable.ic_settings, true).rowColumns(3)
+                        .rowHeight(35).fillWidth(),
                 new KsDialog.MenuAction(R.string.adblocking,
                         R.drawable.ic_adblock, true).checked(adBlockEnabled)
-                        .rowColumns(3),
+                        .rowColumns(3).rowHeight(35).fillWidth(),
                 new KsDialog.MenuAction(getString(R.string.label_with_value,
                         getString(R.string.site_menu_screen_size),
                         SiteSettingsStore.screenSizeLabel(this, host)),
-                        R.drawable.ic_screen_size, true).submenu().rowColumns(2),
+                        R.drawable.ic_screen_size, true).submenu().rowColumns(2)
+                        .rowHeight(35).fillWidth(),
                 new KsDialog.MenuAction(getString(R.string.label_with_value,
                         getString(R.string.site_menu_cookies),
                         SiteCookies.summary(this, siteUrl)),
                         R.drawable.ic_cookie, true).submenu().rowColumns(2)
+                        .rowHeight(35).fillWidth()
         };
         KsDialog.menu(this, 0, ids, actions, new KsDialog.ChoiceAction() {
             @Override
