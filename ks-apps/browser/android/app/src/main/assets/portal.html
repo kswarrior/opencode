@@ -178,7 +178,7 @@ body.is-loading .shell {
   opacity: 0;
   transform: translateY(8px);
   pointer-events: none;
-  animation: loadingShellFallback .001s linear 2.8s forwards;
+  animation: loadingShellFallback .001s linear 5.2s forwards;
 }
 @keyframes loadingShellFallback {
   to {
@@ -1987,7 +1987,7 @@ body.launching .bg {
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: translateY(0); }
 }
-/* Loading page (loader style from Uiverse.io by andrew-manzyk) */
+/* Loading page (heart-rate loader from Uiverse.io by forzayt) */
 .loading-page {
   position: fixed;
   inset: 0;
@@ -1997,12 +1997,12 @@ body.launching .bg {
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   overflow: hidden;
   contain: layout paint style;
-  background: transparent;
+  background: #070707;
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
   transition: opacity .42s ease, visibility 0s linear .42s;
-  animation: loadingFallback .42s ease 2.8s forwards;
+  animation: loadingFallback .42s ease 5.2s forwards;
   -webkit-tap-highlight-color: transparent;
 }
 .loading-page.done {
@@ -2013,190 +2013,51 @@ body.launching .bg {
 @keyframes loadingFallback {
   to { opacity: 0; visibility: hidden; pointer-events: none; }
 }
-.loader {
-  --main-size: 4em;
-  --text-color: #ffffff;
-  --shine-color: #ffffff40;
-  --shadow-color: #aaaaaa;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  overflow: hidden;
-  user-select: none;
-  position: relative;
-  font-size: clamp(46px, 15vw, 64px);
-  font-weight: 900;
-  text-transform: uppercase;
-  color: var(--text-color);
-  width: min(7.3em, 100vw);
-  height: 1em;
-  filter: drop-shadow(0 0 0.05em var(--shine-color)) drop-shadow(0 0.08em 0.18em rgba(0, 0, 0, .55));
-}
-.loader .text {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  white-space: nowrap;
-  overflow: hidden;
-  position: absolute;
-}
-.loader .text:nth-child(1) {
-  clip-path: polygon(0% 0%, 11.11% 0%, 11.11% 100%, 0% 100%);
-  font-size: calc(var(--main-size) / 20);
-  margin-left: -2.1em;
-  opacity: 0.6;
-}
-.loader .text:nth-child(2) {
-  clip-path: polygon(11.11% 0%, 22.22% 0%, 22.22% 100%, 11.11% 100%);
-  font-size: calc(var(--main-size) / 16);
-  margin-left: -0.98em;
-  opacity: 0.7;
-}
-.loader .text:nth-child(3) {
-  clip-path: polygon(22.22% 0%, 33.33% 0%, 33.33% 100%, 22.22% 100%);
-  font-size: calc(var(--main-size) / 13);
-  margin-left: -0.33em;
-  opacity: 0.8;
-}
-.loader .text:nth-child(4) {
-  clip-path: polygon(33.33% 0%, 44.44% 0%, 44.44% 100%, 33.33% 100%);
-  font-size: calc(var(--main-size) / 11);
-  margin-left: -0.05em;
-  opacity: 0.9;
-}
-.loader .text:nth-child(5) {
-  clip-path: polygon(44.44% 0%, 55.55% 0%, 55.55% 100%, 44.44% 100%);
-  font-size: calc(var(--main-size) / 10);
-  margin-left: 0em;
-  opacity: 1;
-}
-.loader .text:nth-child(6) {
-  clip-path: polygon(55.55% 0%, 66.66% 0%, 66.66% 100%, 55.55% 100%);
-  font-size: calc(var(--main-size) / 11);
-  margin-left: 0.05em;
-  opacity: 0.9;
-}
-.loader .text:nth-child(7) {
-  clip-path: polygon(66.66% 0%, 77.77% 0%, 77.77% 100%, 66.66% 100%);
-  font-size: calc(var(--main-size) / 13);
-  margin-left: 0.33em;
-  opacity: 0.8;
-}
-.loader .text:nth-child(8) {
-  clip-path: polygon(77.77% 0%, 88.88% 0%, 88.88% 100%, 77.77% 100%);
-  font-size: calc(var(--main-size) / 16);
-  margin-left: 0.98em;
-  opacity: 0.7;
-}
-.loader .text:nth-child(9) {
-  clip-path: polygon(88.88% 0%, 100% 0%, 100% 100%, 88.88% 100%);
-  font-size: calc(var(--main-size) / 20);
-  margin-left: 2.1em;
-  opacity: 0.6;
-}
-.loader .text span {
-  animation:
-    scrolling 2s cubic-bezier(0.1, 0.6, 0.9, 0.4) infinite,
-    shadow 2s cubic-bezier(0.1, 0.6, 0.9, 0.4) infinite;
-}
-.loader .text:nth-child(1) span {
-  background: linear-gradient(to right, var(--text-color) 4%, var(--shadow-color) 7%);
-  background-size: 200% auto;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-.loader .text:nth-child(2) span {
-  background: linear-gradient(to right, var(--text-color) 9%, var(--shadow-color) 13%);
-  background-size: 200% auto;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-.loader .text:nth-child(3) span {
-  background: linear-gradient(to right, var(--text-color) 15%, var(--shadow-color) 18%);
-  background-size: 200% auto;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-.loader .text:nth-child(4) span {
-  background: linear-gradient(to right, var(--text-color) 20%, var(--shadow-color) 23%);
-  background-size: 200% auto;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-.loader .text:nth-child(6) span {
-  background: linear-gradient(to right, var(--shadow-color) 29%, var(--text-color) 32%);
-  background-size: 200% auto;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-.loader .text:nth-child(7) span {
-  background: linear-gradient(to right, var(--shadow-color) 34%, var(--text-color) 37%);
-  background-size: 200% auto;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-.loader .text:nth-child(8) span {
-  background: linear-gradient(to right, var(--shadow-color) 39%, var(--text-color) 42%);
-  background-size: 200% auto;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-.loader .text:nth-child(9) span {
-  background: linear-gradient(to right, var(--shadow-color) 45%, var(--text-color) 48%);
-  background-size: 200% auto;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-.loader .line {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  height: 0.05em;
-  width: calc(var(--main-size) / 2);
-  margin-top: 0.9em;
-  border-radius: 0.05em;
-}
-.loader .line::before {
-  content: "";
-  position: absolute;
-  height: 100%;
+.heart-loader {
+  display: grid;
+  place-items: center;
   width: 100%;
-  background-color: var(--text-color);
-  opacity: 0.3;
+  padding: 0 24px;
 }
-.loader .line::after {
-  content: "";
-  position: absolute;
-  height: 100%;
+.heart-rate {
+  position: relative;
+  width: min(210px, 64vw);
+  aspect-ratio: 150 / 73;
+  color: #ff2d2d;
+  filter: drop-shadow(0 0 7px rgba(255, 45, 45, .55));
+}
+.heart-rate svg {
+  display: block;
   width: 100%;
-  background-color: var(--text-color);
-  border-radius: 0.05em;
-  transform: translateX(-90%);
-  animation: wobble 2s cubic-bezier(0.5, 0.8, 0.5, 0.2) infinite;
+  height: 100%;
 }
-@keyframes wobble {
-  0% { transform: translateX(-90%); }
-  50% { transform: translateX(90%); }
-  100% { transform: translateX(-90%); }
+.heart-fade-in,
+.heart-fade-out {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  background-color: #070707;
+  pointer-events: none;
 }
-@keyframes scrolling {
-  0% { transform: translateX(-100%); }
-  100% { transform: translateX(100%); }
+.heart-fade-in {
+  right: 0;
+  width: 100%;
+  animation: heartRateIn 2.5s linear infinite;
 }
-@keyframes shadow {
-  0% { background-position: -98% 0; }
-  100% { background-position: 102% 0; }
+.heart-fade-out {
+  left: -120%;
+  width: 120%;
+  animation: heartRateOut 2.5s linear infinite;
+}
+@keyframes heartRateIn {
+  0% { width: 100%; }
+  50% { width: 0; }
+  100% { width: 0; }
+}
+@keyframes heartRateOut {
+  0% { left: -120%; }
+  30% { left: -120%; }
+  100% { left: 0; }
 }
 
 :root {
@@ -2231,7 +2092,7 @@ html.performance-lite .logo {
 }
 html.performance-lite .bottom-dock,
 html.performance-lite .fallback-icon,
-html.performance-lite .loader {
+html.performance-lite .heart-rate {
   filter: none !important;
 }
 html.performance-lite .bottom-dock::after,
@@ -2270,11 +2131,11 @@ html.performance-lite .sites,
 html.performance-lite .recents,
 html.performance-lite .suggestions,
 html.performance-lite .bottom-dock,
-html.performance-lite .loader .text span,
-html.performance-lite .loader .line::after,
 html.performance-lite .qr-status::before {
   animation: none !important;
 }
+html.performance-lite .heart-fade-in,
+html.performance-lite .heart-fade-out,
 html.performance-lite .qr-laser {
   display: none;
 }
@@ -2359,22 +2220,22 @@ html.is-paused *::after {
     animation-iteration-count: 1 !important;
     transition-duration: .001ms !important;
   }
+  .heart-fade-in, .heart-fade-out {
+    display: none;
+  }
 }
 </style>
 </head>
 <body class="is-loading">
 <div class="loading-page" id="loadingPage" role="status" aria-live="polite" aria-label="Loading">
-  <div class="loader" aria-hidden="true">
-    <div class="text"><span>Loading</span></div>
-    <div class="text"><span>Loading</span></div>
-    <div class="text"><span>Loading</span></div>
-    <div class="text"><span>Loading</span></div>
-    <div class="text"><span>Loading</span></div>
-    <div class="text"><span>Loading</span></div>
-    <div class="text"><span>Loading</span></div>
-    <div class="text"><span>Loading</span></div>
-    <div class="text"><span>Loading</span></div>
-    <div class="line"></div>
+  <div class="heart-loader" aria-hidden="true">
+    <div class="heart-rate">
+      <svg viewBox="0 0 150 73" width="150" height="73" aria-hidden="true" focusable="false">
+        <polyline points="0,45.486 38.514,45.486 44.595,33.324 50.676,45.486 57.771,45.486 62.838,55.622 71.959,9 80.067,63.729 84.122,45.486 97.297,45.486 103.379,40.419 110.473,45.486 150,45.486" stroke="currentColor" stroke-width="3" stroke-miterlimit="10" fill="none"></polyline>
+      </svg>
+      <div class="heart-fade-in"></div>
+      <div class="heart-fade-out"></div>
+    </div>
   </div>
 </div>
 <div class="bg" aria-hidden="true"><span class="orb orb-a"></span><span class="orb orb-b"></span><span class="orb orb-c"></span><span class="beam"></span></div>
