@@ -614,6 +614,13 @@ final class KsDialog {
     static void menu(final Activity activity, int titleRes, final int[] ids,
                      final MenuAction[] actions, final ChoiceAction action,
                      boolean showClose, final View header, final View body) {
+        menu(activity, titleRes, ids, actions, action, showClose, header, body, false);
+    }
+
+    static void menu(final Activity activity, int titleRes, final int[] ids,
+                     final MenuAction[] actions, final ChoiceAction action,
+                     boolean showClose, final View header, final View body,
+                     boolean iconRowFirst) {
         if (!canShow(activity) || ids == null || actions == null
                 || ids.length != actions.length) {
             return;
@@ -636,7 +643,7 @@ final class KsDialog {
                     action.run(index);
                 }
             }
-        });
+        }, iconRowFirst);
         if (showClose) {
             sheet.negative.setOnClickListener(new View.OnClickListener() {
                 @Override
@@ -691,6 +698,13 @@ final class KsDialog {
     private static void addActionGrids(final Activity activity, final Sheet sheet,
                                        final MenuAction[] actions,
                                        final ActionClick clickListener) {
+        addActionGrids(activity, sheet, actions, clickListener, false);
+    }
+
+    private static void addActionGrids(final Activity activity, final Sheet sheet,
+                                       final MenuAction[] actions,
+                                       final ActionClick clickListener,
+                                       boolean iconRowFirst) {
         List<Integer> primary = new ArrayList<Integer>();
         List<Integer> secondary = new ArrayList<Integer>();
         for (int i = 0; i < actions.length; i++) {
@@ -705,31 +719,43 @@ final class KsDialog {
             }
         }
         boolean hasBody = sheet.body.getChildCount() > 0;
-        boolean hasPrimary = !primary.isEmpty() && sheet.upperActionBar != null;
-        if (hasPrimary || !secondary.isEmpty()) {
+        boolean hasPrimary = !primary.isEmpty()
+                && (iconRowFirst ? sheet.actionBar : sheet.upperActionBar) != null;
+        boolean hasSecondary = !secondary.isEmpty()
+                && (iconRowFirst ? sheet.upperActionBar : sheet.actionBar) != null;
+        if (hasPrimary || hasSecondary) {
             sheet.scroll.setVisibility(View.VISIBLE);
         }
+        LinearLayout primaryBar = iconRowFirst ? sheet.actionBar : sheet.upperActionBar;
+        LinearLayout iconBar = iconRowFirst ? sheet.upperActionBar : sheet.actionBar;
         if (hasPrimary) {
-            renderPrimaryGrid(activity, sheet.upperActionBar, primary, actions, clickListener);
+            renderPrimaryGrid(activity, primaryBar, primary, actions, clickListener);
             LinearLayout.LayoutParams params = (LinearLayout.LayoutParams)
-                    sheet.upperActionBar.getLayoutParams();
-            params.topMargin = hasBody ? dp(activity, 12) : 0;
-            sheet.upperActionBar.setLayoutParams(params);
-            sheet.upperActionBar.setVisibility(View.VISIBLE);
+                    primaryBar.getLayoutParams();
+            if (iconRowFirst) {
+                params.topMargin = hasSecondary ? dp(activity, 10)
+                        : (hasBody ? dp(activity, 12) : 0);
+            } else {
+                params.topMargin = hasBody ? dp(activity, 12) : 0;
+            }
+            primaryBar.setLayoutParams(params);
+            primaryBar.setVisibility(View.VISIBLE);
         }
-        if (!secondary.isEmpty() && sheet.actionBar != null) {
-            renderIconGrid(activity, sheet.actionBar, secondary, actions, clickListener);
+        if (hasSecondary) {
+            renderIconGrid(activity, iconBar, secondary, actions, clickListener);
             LinearLayout.LayoutParams params = (LinearLayout.LayoutParams)
-                    sheet.actionBar.getLayoutParams();
-            if (hasPrimary) {
+                    iconBar.getLayoutParams();
+            if (iconRowFirst) {
+                params.topMargin = hasBody ? dp(activity, 12) : 0;
+            } else if (hasPrimary) {
                 params.topMargin = dp(activity, 10);
             } else if (hasBody) {
                 params.topMargin = dp(activity, 12);
             } else {
                 params.topMargin = 0;
             }
-            sheet.actionBar.setLayoutParams(params);
-            sheet.actionBar.setVisibility(View.VISIBLE);
+            iconBar.setLayoutParams(params);
+            iconBar.setVisibility(View.VISIBLE);
         }
     }
 

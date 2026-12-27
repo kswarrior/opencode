@@ -5741,7 +5741,7 @@ public class MainActivity extends Activity {
                         break;
                 }
             }
-        }, false, header, null);
+        }, false, header, null, true);
     }
 
     private void showSiteMenu(View anchor) {

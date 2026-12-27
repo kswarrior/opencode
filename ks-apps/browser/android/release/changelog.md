@@ -2,6 +2,21 @@
 
 All notable changes to **KS Portal** are documented in this file. The newest release appears first.
 
+## 1.0.18 — 2026-12-27
+
+### Changed
+
+- **Toolbar 3-dot menu** — moved the compact icon-only row to the top and the large labeled buttons to the bottom.
+
+### Platform
+
+- Version: **1.0.18** (versionCode 23)
+- Package: `com.ks.android.portal`
+- Language: Pure Java using the Android framework only
+- Minimum Android: 5.0 (API 21)
+- Target Android: 15 (API 35)
+- Engine: Android System WebView
+
 ## 1.0.17 — 2026-12-27
 
 ### Changed
