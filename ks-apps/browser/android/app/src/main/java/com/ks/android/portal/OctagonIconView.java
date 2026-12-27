@@ -7,6 +7,7 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
 import android.graphics.Shader;
+import android.graphics.Typeface;
 import android.util.AttributeSet;
 import android.widget.ImageView;
 
@@ -19,11 +20,13 @@ public class OctagonIconView extends ImageView {
     private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint borderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint pressPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint labelPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path clipPath = new Path();
     private final Path borderPath = new Path();
     private final RectF bounds = new RectF();
     private final RectF borderBounds = new RectF();
     private boolean longHorizontalSides;
+    private String label = "";
 
     public OctagonIconView(Context context) {
         super(context);
@@ -47,6 +50,9 @@ public class OctagonIconView extends ImageView {
         borderPaint.setColor(getResources().getColor(R.color.ks_red));
         borderPaint.setStrokeWidth(2f * getResources().getDisplayMetrics().density);
         pressPaint.setColor(0x33FFFFFF);
+        labelPaint.setColor(getResources().getColor(R.color.ks_text));
+        labelPaint.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        labelPaint.setTextAlign(Paint.Align.LEFT);
         setClipToOutline(false);
     }
 
@@ -58,6 +64,15 @@ public class OctagonIconView extends ImageView {
         if (getWidth() > 0 && getHeight() > 0) {
             rebuildGeometry(getWidth(), getHeight());
         }
+        invalidate();
+    }
+
+    public void setLabel(CharSequence label) {
+        String next = label == null ? "" : label.toString();
+        if (next.equals(this.label)) {
+            return;
+        }
+        this.label = next;
         invalidate();
     }
 
@@ -166,7 +181,11 @@ public class OctagonIconView extends ImageView {
         canvas.save();
         canvas.clipPath(clipPath);
         canvas.drawRect(bounds, fillPaint);
-        super.onDraw(canvas);
+        if (label.length() > 0) {
+            drawLabelContent(canvas);
+        } else {
+            super.onDraw(canvas);
+        }
         if (isPressed()) {
             canvas.drawRect(bounds, pressPaint);
         }
@@ -174,5 +193,45 @@ public class OctagonIconView extends ImageView {
         if (!borderPath.isEmpty()) {
             canvas.drawPath(borderPath, borderPaint);
         }
+    }
+
+    private void drawLabelContent(Canvas canvas) {
+        float density = getResources().getDisplayMetrics().density;
+        float scaledDensity = getResources().getDisplayMetrics().scaledDensity;
+        float width = getWidth();
+        float height = getHeight();
+        float root2 = (float) Math.sqrt(2.0);
+        float shapeWidth = longHorizontalSides
+                ? Math.min(width, height * (3f + root2) / (1f + root2))
+                : Math.min(width, height);
+        float shapeLeft = (width - shapeWidth) / 2f;
+        float centerY = height / 2f;
+        float horizontalInset = 6f * density;
+        float iconSize = 17f * density;
+        float gap = 4f * density;
+        Drawable icon = getDrawable();
+        float maxTextWidth = Math.max(0f,
+                shapeWidth - horizontalInset * 2f - (icon != null ? iconSize + gap : 0f));
+        float textSize = 11f * scaledDensity;
+        labelPaint.setTextSize(textSize);
+        float textWidth = labelPaint.measureText(label);
+        if (textWidth > maxTextWidth && maxTextWidth > 0f) {
+            textSize = Math.max(8f * scaledDensity, textSize * maxTextWidth / textWidth);
+            labelPaint.setTextSize(textSize);
+            textWidth = labelPaint.measureText(label);
+        }
+        float contentWidth = textWidth + (icon != null ? iconSize + gap : 0f);
+        float contentLeft = shapeLeft + (shapeWidth - contentWidth) / 2f;
+        if (icon != null) {
+            icon.setBounds(Math.round(contentLeft),
+                    Math.round(centerY - iconSize / 2f),
+                    Math.round(contentLeft + iconSize),
+                    Math.round(centerY + iconSize / 2f));
+            icon.draw(canvas);
+            contentLeft += iconSize + gap;
+        }
+        Paint.FontMetrics metrics = labelPaint.getFontMetrics();
+        float baseline = centerY - (metrics.ascent + metrics.descent) / 2f;
+        canvas.drawText(label, contentLeft, baseline, labelPaint);
     }
 }
