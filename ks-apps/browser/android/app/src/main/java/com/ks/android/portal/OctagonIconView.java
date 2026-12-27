@@ -5,12 +5,18 @@ import android.graphics.Canvas;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.PorterDuff;
 import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
+import android.text.TextPaint;
+import android.text.TextUtils;
 import android.util.AttributeSet;
 import android.widget.ImageView;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * ImageView that clips its artwork into an octagon framed by a red border.
@@ -21,12 +27,22 @@ public class OctagonIconView extends ImageView {
     private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint borderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint pressPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint labelPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint chevronPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint checkFillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint checkStrokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final TextPaint labelPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
     private final Path clipPath = new Path();
     private final Path borderPath = new Path();
+    private final Path chevronPath = new Path();
+    private final Path checkPath = new Path();
     private final RectF bounds = new RectF();
     private final RectF borderBounds = new RectF();
+    private final RectF shapeBounds = new RectF();
     private boolean longHorizontalSides;
+    private boolean checked;
+    private boolean destructive;
+    private boolean trailingChevron;
+    private int contentColor;
     private String label = "";
 
     public OctagonIconView(Context context) {
@@ -48,12 +64,19 @@ public class OctagonIconView extends ImageView {
         fillPaint.setStyle(Paint.Style.FILL);
         borderPaint.setStyle(Paint.Style.STROKE);
         borderPaint.setStrokeJoin(Paint.Join.MITER);
-        borderPaint.setColor(getResources().getColor(R.color.ks_red));
-        borderPaint.setStrokeWidth(2f * getResources().getDisplayMetrics().density);
         pressPaint.setColor(0x33FFFFFF);
-        labelPaint.setColor(getResources().getColor(R.color.ks_text));
+        chevronPaint.setStyle(Paint.Style.STROKE);
+        chevronPaint.setStrokeCap(Paint.Cap.ROUND);
+        chevronPaint.setStrokeJoin(Paint.Join.ROUND);
+        chevronPaint.setStrokeWidth(1.6f * getResources().getDisplayMetrics().density);
         labelPaint.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        labelPaint.setTextAlign(Paint.Align.LEFT);
+        labelPaint.setTextAlign(Paint.Align.CENTER);
+        checkFillPaint.setStyle(Paint.Style.FILL);
+        checkStrokePaint.setStyle(Paint.Style.STROKE);
+        checkStrokePaint.setStrokeCap(Paint.Cap.ROUND);
+        checkStrokePaint.setStrokeJoin(Paint.Join.ROUND);
+        contentColor = getResources().getColor(R.color.ks_text);
+        updateStatePaints();
         setClipToOutline(false);
     }
 
@@ -77,6 +100,44 @@ public class OctagonIconView extends ImageView {
         invalidate();
     }
 
+    public void setChecked(boolean checked) {
+        if (this.checked == checked) {
+            return;
+        }
+        this.checked = checked;
+        if (getWidth() > 0 && getHeight() > 0) {
+            rebuildGeometry(getWidth(), getHeight());
+        } else {
+            updateStatePaints();
+        }
+        invalidate();
+    }
+
+    public boolean isChecked() {
+        return checked;
+    }
+
+    public void setDestructive(boolean destructive) {
+        if (this.destructive == destructive) {
+            return;
+        }
+        this.destructive = destructive;
+        if (getWidth() > 0 && getHeight() > 0) {
+            rebuildGeometry(getWidth(), getHeight());
+        } else {
+            updateStatePaints();
+        }
+        invalidate();
+    }
+
+    public void setTrailingChevron(boolean trailingChevron) {
+        if (this.trailingChevron == trailingChevron) {
+            return;
+        }
+        this.trailingChevron = trailingChevron;
+        invalidate();
+    }
+
     @Override
     protected void drawableStateChanged() {
         super.drawableStateChanged();
@@ -89,6 +150,56 @@ public class OctagonIconView extends ImageView {
         rebuildGeometry(width, height);
     }
 
+    private void updateStatePaints() {
+        float density = getResources().getDisplayMetrics().density;
+        int fillStart;
+        int fillCenter;
+        int fillEnd;
+        int borderColor;
+        float borderWidth;
+        if (destructive) {
+            fillStart = 0xCC3B1E23;
+            fillCenter = 0xBD25161A;
+            fillEnd = 0xBD160F11;
+            borderColor = getResources().getColor(R.color.ks_red_soft);
+            borderWidth = 2.2f * density;
+            contentColor = checked
+                    ? getResources().getColor(R.color.ks_text)
+                    : getResources().getColor(R.color.ks_red_soft);
+        } else if (checked) {
+            fillStart = 0xE63F2629;
+            fillCenter = 0xD9261A1D;
+            fillEnd = 0xD9171215;
+            borderColor = getResources().getColor(R.color.ks_text);
+            borderWidth = 2.4f * density;
+            contentColor = getResources().getColor(R.color.ks_text);
+        } else {
+            fillStart = 0xCC2A2E37;
+            fillCenter = 0xBD1A1D24;
+            fillEnd = 0xBD101216;
+            borderColor = getResources().getColor(R.color.ks_red);
+            borderWidth = 2f * density;
+            contentColor = getResources().getColor(R.color.ks_text);
+        }
+        borderPaint.setColor(borderColor);
+        borderPaint.setStrokeWidth(borderWidth);
+        labelPaint.setColor(contentColor);
+        chevronPaint.setColor(contentColor);
+        checkFillPaint.setColor(checked && !destructive
+                ? getResources().getColor(R.color.ks_text)
+                : getResources().getColor(R.color.ks_red_soft));
+        checkStrokePaint.setColor(checked && !destructive
+                ? getResources().getColor(R.color.ks_on_danger)
+                : getResources().getColor(R.color.ks_text));
+        checkStrokePaint.setStrokeWidth(1.8f * density);
+        if (bounds.width() > 0f && bounds.height() > 0f) {
+            fillPaint.setShader(new LinearGradient(bounds.left, bounds.top,
+                    bounds.right, bounds.bottom,
+                    new int[]{fillStart, fillCenter, fillEnd},
+                    null, Shader.TileMode.CLAMP));
+        }
+    }
+
     private void rebuildGeometry(int width, int height) {
         if (width <= 0 || height <= 0) {
             clipPath.reset();
@@ -97,10 +208,7 @@ public class OctagonIconView extends ImageView {
         }
         bounds.set(0f, 0f, width, height);
         buildOctagon(clipPath, bounds);
-        fillPaint.setShader(new LinearGradient(bounds.left, bounds.top,
-                bounds.right, bounds.bottom,
-                new int[]{0xCC2A2E37, 0xBD1A1D24, 0xBD101216},
-                null, Shader.TileMode.CLAMP));
+        updateStatePaints();
 
         float stroke = borderPaint.getStrokeWidth();
         float inset = stroke / 2f + 0.5f;
@@ -174,16 +282,43 @@ public class OctagonIconView extends ImageView {
         path.close();
     }
 
+    private void computeShapeBounds(RectF out) {
+        float width = getWidth();
+        float height = getHeight();
+        if (width <= 0f || height <= 0f) {
+            out.setEmpty();
+            return;
+        }
+        if (longHorizontalSides) {
+            float root2 = (float) Math.sqrt(2.0);
+            float side = Math.min(width / (3f + root2), height / (1f + root2));
+            float shapeWidth = side * (3f + root2);
+            float shapeHeight = side * (1f + root2);
+            float left = (width - shapeWidth) / 2f;
+            float top = (height - shapeHeight) / 2f;
+            out.set(left, top, left + shapeWidth, top + shapeHeight);
+        } else {
+            float size = Math.min(width, height);
+            float left = (width - size) / 2f;
+            float top = (height - size) / 2f;
+            out.set(left, top, left + size, top + size);
+        }
+    }
+
     @Override
     protected void onDraw(Canvas canvas) {
         if (clipPath.isEmpty() && getWidth() > 0 && getHeight() > 0) {
             rebuildGeometry(getWidth(), getHeight());
         }
+        Drawable drawable = getDrawable();
+        if (drawable != null) {
+            drawable.mutate().setColorFilter(contentColor, PorterDuff.Mode.SRC_IN);
+        }
         canvas.save();
         canvas.clipPath(clipPath);
         canvas.drawRect(bounds, fillPaint);
         if (label.length() > 0) {
-            drawLabelContent(canvas);
+            drawLabelContent(canvas, drawable);
         } else {
             super.onDraw(canvas);
         }
@@ -194,34 +329,71 @@ public class OctagonIconView extends ImageView {
         if (!borderPath.isEmpty()) {
             canvas.drawPath(borderPath, borderPaint);
         }
+        if (checked) {
+            drawCheckBadge(canvas);
+        }
     }
 
-    private void drawLabelContent(Canvas canvas) {
+    private void drawCheckBadge(Canvas canvas) {
+        computeShapeBounds(shapeBounds);
+        if (shapeBounds.isEmpty()) {
+            return;
+        }
+        float density = getResources().getDisplayMetrics().density;
+        float radius = 5.8f * density;
+        float centerX = shapeBounds.right - 12f * density;
+        float centerY = shapeBounds.top + 10f * density;
+        canvas.drawCircle(centerX, centerY, radius, checkFillPaint);
+        checkPath.reset();
+        checkPath.moveTo(centerX - radius * 0.48f, centerY + radius * 0.02f);
+        checkPath.lineTo(centerX - radius * 0.12f, centerY + radius * 0.36f);
+        checkPath.lineTo(centerX + radius * 0.52f, centerY - radius * 0.34f);
+        canvas.drawPath(checkPath, checkStrokePaint);
+    }
+
+    private void drawLabelContent(Canvas canvas, Drawable icon) {
         float density = getResources().getDisplayMetrics().density;
         float scaledDensity = getResources().getDisplayMetrics().scaledDensity;
         float width = getWidth();
         float height = getHeight();
-        float root2 = (float) Math.sqrt(2.0);
-        float shapeWidth = longHorizontalSides
-                ? Math.min(width, height * (3f + root2) / (1f + root2))
-                : Math.min(width, height);
-        float shapeLeft = (width - shapeWidth) / 2f;
         float centerY = height / 2f;
+        computeShapeBounds(shapeBounds);
+        float shapeLeft = shapeBounds.left;
+        float shapeWidth = shapeBounds.width();
         float horizontalInset = 6f * density;
         float iconSize = 17f * density;
         float gap = 4f * density;
-        Drawable icon = getDrawable();
+        float chevronSize = 7f * density;
+        float chevronGap = 3f * density;
+        float reserved = (icon != null ? iconSize + gap : 0f)
+                + (trailingChevron ? chevronSize + chevronGap : 0f);
         float maxTextWidth = Math.max(0f,
-                shapeWidth - horizontalInset * 2f - (icon != null ? iconSize + gap : 0f));
-        float textSize = 11f * scaledDensity;
-        labelPaint.setTextSize(textSize);
-        float textWidth = labelPaint.measureText(label);
-        if (textWidth > maxTextWidth && maxTextWidth > 0f) {
-            textSize = Math.max(8f * scaledDensity, textSize * maxTextWidth / textWidth);
-            labelPaint.setTextSize(textSize);
-            textWidth = labelPaint.measureText(label);
+                shapeWidth - horizontalInset * 2f - reserved);
+
+        float preferredSize = 11f * scaledDensity;
+        float minSize = 8.5f * scaledDensity;
+        float chosenSize = preferredSize;
+        List<String> chosenLines = null;
+        for (float size = preferredSize; size >= minSize - 0.01f; size -= 0.5f * scaledDensity) {
+            labelPaint.setTextSize(size);
+            boolean[] fits = new boolean[1];
+            List<String> lines = wrapLabel(label, labelPaint, maxTextWidth, 2, fits);
+            chosenLines = lines;
+            chosenSize = size;
+            if (fits[0]) {
+                break;
+            }
         }
-        float contentWidth = textWidth + (icon != null ? iconSize + gap : 0f);
+        if (chosenLines == null || chosenLines.isEmpty()) {
+            chosenLines = new ArrayList<String>();
+            chosenLines.add(label);
+        }
+        labelPaint.setTextSize(chosenSize);
+        float maxLineWidth = 0f;
+        for (String line : chosenLines) {
+            maxLineWidth = Math.max(maxLineWidth, labelPaint.measureText(line));
+        }
+        float contentWidth = maxLineWidth + reserved;
         float contentLeft = shapeLeft + (shapeWidth - contentWidth) / 2f;
         if (icon != null) {
             icon.setBounds(Math.round(contentLeft),
@@ -231,8 +403,87 @@ public class OctagonIconView extends ImageView {
             icon.draw(canvas);
             contentLeft += iconSize + gap;
         }
+        float textCenterX = contentLeft + maxLineWidth / 2f;
         Paint.FontMetrics metrics = labelPaint.getFontMetrics();
-        float baseline = centerY - (metrics.ascent + metrics.descent) / 2f;
-        canvas.drawText(label, contentLeft, baseline, labelPaint);
+        float lineHeight = chosenSize * 1.08f;
+        float blockHeight = lineHeight * chosenLines.size();
+        float blockTop = centerY - blockHeight / 2f;
+        for (int i = 0; i < chosenLines.size(); i++) {
+            float baseline = blockTop + i * lineHeight
+                    + (lineHeight - (metrics.descent - metrics.ascent)) / 2f
+                    - metrics.ascent;
+            canvas.drawText(chosenLines.get(i), textCenterX, baseline, labelPaint);
+        }
+        if (trailingChevron) {
+            float chevronLeft = contentLeft + maxLineWidth + chevronGap;
+            float halfHeight = chevronSize * 0.5f;
+            chevronPath.reset();
+            chevronPath.moveTo(chevronLeft, centerY - halfHeight);
+            chevronPath.lineTo(chevronLeft + chevronSize * 0.58f, centerY);
+            chevronPath.lineTo(chevronLeft, centerY + halfHeight);
+            canvas.drawPath(chevronPath, chevronPaint);
+        }
+    }
+
+    private static List<String> wrapLabel(String text, TextPaint paint, float maxWidth,
+                                          int maxLines, boolean[] fitsOut) {
+        fitsOut[0] = true;
+        List<String> all = new ArrayList<String>();
+        String safe = text == null ? "" : text.replace('\r', ' ').trim();
+        if (safe.isEmpty()) {
+            all.add("");
+            return all;
+        }
+        if (maxWidth <= 0f) {
+            fitsOut[0] = false;
+            all.add(safe);
+            return all;
+        }
+        String[] paragraphs = safe.split("\n", -1);
+        for (String rawParagraph : paragraphs) {
+            String paragraph = rawParagraph.trim();
+            if (paragraph.isEmpty()) {
+                continue;
+            }
+            String[] words = paragraph.split("\\s+");
+            StringBuilder line = new StringBuilder();
+            for (String word : words) {
+                if (word.isEmpty()) {
+                    continue;
+                }
+                String candidate = line.length() == 0 ? word : line + " " + word;
+                if (line.length() == 0 || paint.measureText(candidate) <= maxWidth) {
+                    line.setLength(0);
+                    line.append(candidate);
+                } else {
+                    all.add(line.toString());
+                    line.setLength(0);
+                    line.append(word);
+                }
+            }
+            if (line.length() > 0) {
+                all.add(line.toString());
+            }
+        }
+        if (all.isEmpty()) {
+            all.add("");
+        }
+        boolean truncated = all.size() > maxLines;
+        int count = Math.min(all.size(), maxLines);
+        List<String> result = new ArrayList<String>();
+        for (int i = 0; i < count; i++) {
+            String line = all.get(i);
+            String pending = (truncated && i == count - 1) ? line + "…" : line;
+            CharSequence fitted = TextUtils.ellipsize(pending, paint, maxWidth,
+                    TextUtils.TruncateAt.END);
+            String fittedText = fitted.toString();
+            if (!fittedText.equals(line)) {
+                fitsOut[0] = false;
+            } else if (truncated && i == count - 1) {
+                fitsOut[0] = false;
+            }
+            result.add(fittedText);
+        }
+        return result;
     }
 }
