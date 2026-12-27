@@ -57,11 +57,23 @@ final class GroupEditDialog {
         final Button customColorApply =
                 dialog.findViewById(R.id.groupEditCustomColorApply);
         final ScrollView scroll = dialog.findViewById(R.id.groupEditScroll);
-        Button cancel = dialog.findViewById(R.id.groupEditCancel);
-        Button save = dialog.findViewById(R.id.groupEditSave);
+        final OctagonIconView cancel = dialog.findViewById(R.id.groupEditCancel);
+        final OctagonIconView save = dialog.findViewById(R.id.groupEditSave);
 
         title.setText(titleRes);
-        save.setText(positiveRes);
+        String cancelLabel = activity.getString(R.string.tabs_cancel);
+        String positiveLabel = activity.getString(positiveRes);
+        cancel.setLongHorizontalSides(true);
+        cancel.setFillWidth(true);
+        cancel.setLabel(cancelLabel);
+        cancel.setImageResource(R.drawable.ic_close);
+        cancel.setContentDescription(cancelLabel);
+        save.setLongHorizontalSides(true);
+        save.setFillWidth(true);
+        save.setLabel(positiveLabel);
+        save.setImageResource(positiveRes == R.string.tabs_create
+                ? R.drawable.ic_add : R.drawable.ic_check_dark);
+        save.setContentDescription(positiveLabel);
         nameView.setText(initialName == null ? "" : initialName);
         nameView.setSelection(nameView.getText().length());
 
