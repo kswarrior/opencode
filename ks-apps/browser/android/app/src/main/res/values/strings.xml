@@ -134,6 +134,7 @@
     <string name="download_delete">Delete</string>
     <string name="download_cancel">Cancel</string>
     <string name="download_retry">Retry</string>
+    <string name="download_redownload">Redownload</string>
     <string name="ssl_warning_title">Security warning</string>
     <string name="ssl_warning_message">The connection to %1$s is not private.\n\nReason: %2$s\nIssued to: %3$s\nIssued by: %4$s\n\nOnly continue if you trust this site.</string>
     <string name="ssl_go_back">Go back</string>

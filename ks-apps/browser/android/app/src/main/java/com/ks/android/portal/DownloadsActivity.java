@@ -62,6 +62,7 @@ public class DownloadsActivity extends Activity {
     private static final int MENU_APP_INFO = 14;
     private static final int MENU_FILE_INFO = 15;
     private static final int MENU_COPY_URL = 16;
+    private static final int MENU_REDOWNLOAD = 17;
     private static final int ROW_SECTION = 0;
     private static final int ROW_DOWNLOAD = 1;
 
@@ -822,31 +823,32 @@ public class DownloadsActivity extends Activity {
                         : R.string.download_app_info_action;
                 ids = new int[]{MENU_OPEN, MENU_OPEN_WITH, MENU_FOLDER, MENU_RENAME,
                         MENU_SHARE, MENU_CHECKSUM, MENU_COPY_URL, MENU_FILE_INFO,
-                        MENU_APP_INFO, MENU_DELETE};
+                        MENU_APP_INFO, MENU_REDOWNLOAD, MENU_DELETE};
                 labels = new int[]{R.string.download_open, R.string.download_open_with,
                         R.string.download_folder, R.string.download_rename,
                         R.string.download_share, R.string.download_checksum,
                         R.string.download_copy_url, R.string.download_file_info,
-                        infoLabel, R.string.download_delete};
+                        infoLabel, R.string.download_redownload, R.string.download_delete};
                 icons = new int[]{R.drawable.ic_menu_open, R.drawable.ic_menu_open,
                         R.drawable.ic_folder, R.drawable.ic_edit,
                         R.drawable.ic_menu_share, R.drawable.ic_key,
                         R.drawable.ic_menu_copy, R.drawable.ic_file_info,
-                        R.drawable.ic_info, R.drawable.ic_delete};
+                        R.drawable.ic_info, R.drawable.ic_menu_reload,
+                        R.drawable.ic_delete};
             } else {
                 ids = new int[]{MENU_OPEN, MENU_OPEN_WITH, MENU_FOLDER, MENU_RENAME,
                         MENU_SHARE, MENU_CHECKSUM, MENU_COPY_URL, MENU_FILE_INFO,
-                        MENU_DELETE};
+                        MENU_REDOWNLOAD, MENU_DELETE};
                 labels = new int[]{R.string.download_open, R.string.download_open_with,
                         R.string.download_folder, R.string.download_rename,
                         R.string.download_share, R.string.download_checksum,
                         R.string.download_copy_url, R.string.download_file_info,
-                        R.string.download_delete};
+                        R.string.download_redownload, R.string.download_delete};
                 icons = new int[]{R.drawable.ic_menu_open, R.drawable.ic_menu_open,
                         R.drawable.ic_folder, R.drawable.ic_edit,
                         R.drawable.ic_menu_share, R.drawable.ic_key,
                         R.drawable.ic_menu_copy, R.drawable.ic_file_info,
-                        R.drawable.ic_delete};
+                        R.drawable.ic_menu_reload, R.drawable.ic_delete};
             }
         } else if (DownloadRepository.ERROR_WAITING_WIFI.equals(item.error)) {
             ids = new int[]{MENU_START_NOW, MENU_COPY_URL, MENU_FILE_INFO, MENU_DELETE};
@@ -946,6 +948,11 @@ public class DownloadsActivity extends Activity {
                         break;
                     case MENU_COPY_URL:
                         copyDownloadUrl(item);
+                        break;
+                    case MENU_REDOWNLOAD:
+                        if (!repository.redownload(item.id)) {
+                            toast(getString(R.string.download_start_failed));
+                        }
                         break;
                     default:
                         break;
