@@ -136,8 +136,10 @@ public class MainActivity extends Activity {
     private FrameLayout webContainer;
     private ProgressBar progressBar;
     private View toolbarContainer;
+    private View toolbarBar;
     private FloatingToolbarToggle toolbarToggle;
     private TextView tabsButton;
+    private ImageButton menuButton;
     private ImageButton mediaButton;
     private VideoSourceSheet videoSourceSheet;
     private final Handler mediaHandler = new Handler(Looper.getMainLooper());
@@ -291,9 +293,11 @@ public class MainActivity extends Activity {
         webContainer = findViewById(R.id.webContainer);
         progressBar = findViewById(R.id.progress);
         toolbarContainer = findViewById(R.id.toolbarContainer);
+        toolbarBar = findViewById(R.id.toolbar);
+        InnerPageStyler.excludeSubtree(toolbarContainer);
         toolbarHeight = Math.round(56 * getResources().getDisplayMetrics().density);
         urlBar = findViewById(R.id.urlBar);
-        ImageButton menuButton = findViewById(R.id.menuButton);
+        menuButton = findViewById(R.id.menuButton);
         toolbarToggle = findViewById(R.id.toolbarToggle);
         tabsButton = findViewById(R.id.tabsButton);
         mediaButton = findViewById(R.id.mediaButton);
@@ -324,7 +328,9 @@ public class MainActivity extends Activity {
             }
         });
         setupFindBar();
+        InnerPageStyler.excludeSubtree(findBar);
         applyToolbarPlacement();
+        applyToolbarStyle();
         siteLogo.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
@@ -506,6 +512,7 @@ public class MainActivity extends Activity {
         activityResumed = true;
         cancelMediaNotification();
         applyToolbarPlacement();
+        applyToolbarStyle();
         applyToolbarToggleSettings();
         AdBlocker.maybeUpdate();
         boolean adBlockEnabled = AdBlocker.isEnabled(this);
@@ -3032,6 +3039,43 @@ public class MainActivity extends Activity {
             params.topMargin = toolbarAtBottom ? 0 : toolbarHeight;
             params.bottomMargin = toolbarAtBottom ? toolbarHeight : 0;
             findBar.setLayoutParams(params);
+        }
+    }
+
+    private void applyToolbarStyle() {
+        if (toolbarBar != null) {
+            toolbarBar.setBackground(ToolbarStyler.toolbarBackground(this));
+        }
+        if (siteLogo != null) {
+            siteLogo.setBackground(ToolbarStyler.buttonBackground(this));
+            siteLogo.setVisibility(ToolbarSettingsStore.getTopShowLogo(this)
+                    ? View.VISIBLE : View.GONE);
+        }
+        if (urlBar != null) {
+            urlBar.setBackground(ToolbarStyler.urlBarBackground(this));
+        }
+        if (tabsButton != null) {
+            tabsButton.setBackground(ToolbarStyler.tabsBackground(this));
+            tabsButton.setVisibility(ToolbarSettingsStore.getTopShowTabs(this)
+                    ? View.VISIBLE : View.GONE);
+        }
+        if (menuButton != null) {
+            menuButton.setBackground(ToolbarStyler.buttonBackground(this));
+            menuButton.setVisibility(ToolbarSettingsStore.getTopShowMenu(this)
+                    ? View.VISIBLE : View.GONE);
+        }
+        if (findBar != null) {
+            findBar.setBackground(ToolbarStyler.toolbarBackground(this));
+        }
+        if (findInput != null) {
+            findInput.setBackground(ToolbarStyler.urlBarBackground(this));
+        }
+        int[] findButtons = {R.id.findPrev, R.id.findNext, R.id.findClose};
+        for (int i = 0; i < findButtons.length; i++) {
+            View button = findViewById(findButtons[i]);
+            if (button != null) {
+                button.setBackground(ToolbarStyler.buttonBackground(this));
+            }
         }
     }
 

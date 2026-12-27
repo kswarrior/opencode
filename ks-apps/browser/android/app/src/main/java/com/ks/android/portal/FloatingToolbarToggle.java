@@ -374,12 +374,11 @@ public class FloatingToolbarToggle extends View {
         int fillRed = Math.min(255, 16 + red * 24 / 100);
         int fillGreen = Math.min(255, 18 + green * 24 / 100);
         int fillBlue = Math.min(255, 24 + blue * 24 / 100);
-        int opacity = InnerPageStyleStore.getOpacity(getContext());
-        int tint = InnerPageStyleStore.getGlassTint(getContext());
-        int sheen = InnerPageStyleStore.getGlassSheen(getContext());
-        float opacityFactor = Math.max(0.3f, Math.min(1f, opacity / 100f));
-        float sheenFactor = Math.max(0f, Math.min(1f, sheen / 100f));
-        float tintFactor = Math.max(0f, Math.min(1f, tint / 100f));
+        // The floating toggle has its own appearance and is intentionally
+        // independent from the app pages style customization.
+        final float opacityFactor = 0.55f;
+        final float sheenFactor = 0f;
+        final float tintFactor = 0f;
 
         int baseColor = Color.rgb(fillRed, fillGreen, fillBlue);
         int fillAlpha = Math.round((dragging ? 240 : 214) * opacityFactor);
@@ -416,17 +415,6 @@ public class FloatingToolbarToggle extends View {
         if (dragging) {
             glowPaint.setColor((accentColor & 0x00FFFFFF) | 0x55000000);
             canvas.drawRoundRect(visualRect, visualRadius, visualRadius, glowPaint);
-        }
-
-        if (InnerPageStyleStore.getBorders(getContext())) {
-            float strokeAlpha = Math.min(1f, (0.32f + sheenFactor * 0.24f)
-                    * opacityFactor);
-            int strokeColor = GlassDrawable.blend(
-                    GlassDrawable.withAlpha(Color.WHITE, strokeAlpha),
-                    GlassDrawable.withAlpha(accentColor, strokeAlpha),
-                    dragging ? 0.65f : 0.12f);
-            strokePaint.setColor(strokeColor);
-            canvas.drawRoundRect(visualRect, visualRadius, visualRadius, strokePaint);
         }
 
         iconPaint.setColor(dragging ? textColor : accentColor);
