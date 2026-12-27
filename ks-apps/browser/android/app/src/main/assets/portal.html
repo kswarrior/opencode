@@ -3394,8 +3394,11 @@ html.performance-lite .tile { scroll-snap-align: none; }
       } catch (error) {}
     }
     try {
-      window.localStorage.setItem(BOOKMARK_MIGRATED_KEY, '1');
-      window.localStorage.setItem(BOOKMARK_KEY, JSON.stringify(result));
+      if (!migrated) window.localStorage.setItem(BOOKMARK_MIGRATED_KEY, '1');
+      var resultJson = JSON.stringify(result);
+      if (window.localStorage.getItem(BOOKMARK_KEY) !== resultJson) {
+        window.localStorage.setItem(BOOKMARK_KEY, resultJson);
+      }
     } catch (error) {}
     return result;
   }
@@ -4785,7 +4788,7 @@ html.performance-lite .tile { scroll-snap-align: none; }
   var loadingPage = document.getElementById('loadingPage');
   var loadingStartedAt = Date.now();
   var loadingFinished = false;
-  var loadingMinMs = performanceLite ? 450 : 1400;
+  var loadingMinMs = performanceLite ? 300 : 1400;
   var loadingTimer = 0;
   var loadingMaxTimer = 0;
 
@@ -4822,7 +4825,7 @@ html.performance-lite .tile { scroll-snap-align: none; }
   if (loadingPage) {
     document.body.setAttribute('aria-busy', 'true');
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      loadingMinMs = 350;
+      loadingMinMs = Math.min(loadingMinMs, 300);
     }
     if (document.readyState === 'complete') {
       finishLoadingPage();
