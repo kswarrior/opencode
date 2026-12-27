@@ -1007,6 +1007,88 @@ public class DownloadRepository {
         return changed;
     }
 
+    public boolean redownload(long id) {
+        DownloadItem item;
+        Uri oldContent = null;
+        File oldFile = null;
+        synchronized (lock) {
+            item = findLocked(id);
+            if (item == null || item.status != DownloadItem.STATUS_COMPLETED) {
+                return false;
+            }
+            String url = item.url == null ? "" : item.url.trim();
+            String lower = url.toLowerCase(Locale.US);
+            if (!lower.startsWith("http://") && !lower.startsWith("https://")) {
+                return false;
+            }
+            if (!TextUtils.isEmpty(item.contentUri)) {
+                try {
+                    oldContent = Uri.parse(item.contentUri);
+                } catch (Exception ignored) {
+                }
+            }
+            if (!TextUtils.isEmpty(item.filePath)) {
+                oldFile = new File(item.filePath);
+            }
+            item.status = DownloadItem.STATUS_PENDING;
+            item.error = "";
+            item.downloadedBytes = 0;
+            item.totalBytes = 0;
+            item.contentUri = "";
+            persistLocked();
+        }
+        notifyListeners();
+        deletePublished(oldContent, oldFile);
+        DownloadTask task;
+        synchronized (lock) {
+            item = findLocked(id);
+            if (item == null) {
+                return false;
+            }
+            String relative = normalizeRelative(item.relativePath);
+            if (TextUtils.isEmpty(relative)) {
+                relative = getRelativePath();
+            }
+            if (!ensureFolderLocked(relative)) {
+                item.error = context.getString(R.string.download_folder_missing);
+                item.status = DownloadItem.STATUS_FAILED;
+                persistLocked();
+                notifyListeners();
+                return false;
+            }
+            boolean hls = HlsPlaylist.isHls(item.url, item.mimeType);
+            String name = adjustExtensionForMime(sanitizeFileName(item.fileName),
+                    item.mimeType);
+            if (TextUtils.isEmpty(name)) {
+                name = "download";
+            }
+            if (hls) {
+                name = withExtension(name, ".mp4");
+            }
+            String unique = uniqueFileNameLocked(relative, name, item.id);
+            item.relativePath = relative;
+            item.fileName = unique;
+            if (!hls) {
+                item.mimeType = mimeTypeForName(unique, item.mimeType);
+            }
+            item.filePath = filePathFor(relative, unique);
+            item.createdAt = System.currentTimeMillis();
+            File part = new File(stagingRoot, item.id + ".part");
+            part.delete();
+            String cookie = CookieManager.getInstance().getCookie(item.url);
+            task = new DownloadTask(item.id, part, item.url, item.userAgent,
+                    item.referer, cookie, 0, hls);
+            tasks.put(item.id, task);
+            persistLocked();
+        }
+        notifyListeners();
+        synchronized (lock) {
+            NotificationHelper.downloadStarted(context, findLocked(id));
+        }
+        executor.execute(task);
+        return true;
+    }
+
     public boolean retry(long id) {
         DownloadTask task = null;
         synchronized (lock) {
