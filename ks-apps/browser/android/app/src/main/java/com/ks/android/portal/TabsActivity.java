@@ -795,7 +795,7 @@ public class TabsActivity extends Activity {
                                 break;
                         }
                     }
-                });
+                }, false, null, null);
     }
 
     private void confirmCloseOthers() {
