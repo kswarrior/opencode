@@ -2,6 +2,21 @@
 
 All notable changes to **KS Portal** are documented in this file. The newest release appears first.
 
+## 1.0.14 — 2026-12-27
+
+### Changed
+
+- **Browser 3-dot menu** — removed the Copy URL button and moved the Reload button into its place in the compact icon row.
+
+### Platform
+
+- Version: **1.0.14** (versionCode 19)
+- Package: `com.ks.android.portal`
+- Language: Pure Java using the Android framework only
+- Minimum Android: 5.0 (API 21)
+- Target Android: 15 (API 35)
+- Engine: Android System WebView
+
 ## 1.0.13 — 2026-12-27
 
 ### Changed

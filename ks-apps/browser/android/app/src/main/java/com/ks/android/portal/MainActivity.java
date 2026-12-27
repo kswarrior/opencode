@@ -5627,8 +5627,8 @@ public class MainActivity extends Activity {
         actionList.add(new KsDialog.MenuAction(R.string.action_share,
                 R.drawable.ic_menu_share, true).iconOnly());
         idList.add(Integer.valueOf(9));
-        actionList.add(new KsDialog.MenuAction(R.string.action_copy,
-                R.drawable.ic_menu_copy, true).iconOnly());
+        actionList.add(new KsDialog.MenuAction(R.string.action_reload,
+                R.drawable.ic_menu_reload, true).iconOnly());
         idList.add(Integer.valueOf(10));
         actionList.add(new KsDialog.MenuAction(R.string.action_open,
                 R.drawable.ic_menu_open, true).rowHeight(35).fillWidth());
@@ -5643,9 +5643,6 @@ public class MainActivity extends Activity {
         actionList.add(new KsDialog.MenuAction(R.string.back,
                 R.drawable.ic_arrow_back, canGoBack).iconOnly());
         idList.add(Integer.valueOf(14));
-        actionList.add(new KsDialog.MenuAction(R.string.action_reload,
-                R.drawable.ic_menu_reload, true).iconOnly());
-        idList.add(Integer.valueOf(15));
         actionList.add(new KsDialog.MenuAction(R.string.forward,
                 R.drawable.ic_chevron_right, canGoForward).iconOnly());
 
@@ -5717,7 +5714,9 @@ public class MainActivity extends Activity {
                         shareUrl();
                         break;
                     case 9:
-                        copyUrl();
+                        if (webView != null) {
+                            reloadPage(webView);
+                        }
                         break;
                     case 10:
                         openInBrowser();
@@ -5734,11 +5733,6 @@ public class MainActivity extends Activity {
                         }
                         break;
                     case 14:
-                        if (webView != null) {
-                            reloadPage(webView);
-                        }
-                        break;
-                    case 15:
                         if (webView != null && webView.canGoForward()) {
                             webView.goForward();
                         }
