@@ -1058,6 +1058,7 @@ example.com##.ad-banner</string>
     <string name="download_copy_url">Copy URL</string>
     <string name="download_url_unavailable">No download URL available</string>
     <string name="download_file_info">File info</string>
+    <string name="download_info">Info</string>
     <string name="file_info_title">File info</string>
     <string name="file_info_name">Name</string>
     <string name="file_info_size">Size</string>

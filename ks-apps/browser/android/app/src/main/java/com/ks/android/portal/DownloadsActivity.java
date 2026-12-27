@@ -813,35 +813,36 @@ public class DownloadsActivity extends Activity {
         final int[] ids;
         int[] labels;
         int[] icons;
-        if (item.status == DownloadItem.STATUS_COMPLETED) {
+        boolean completed = item.status == DownloadItem.STATUS_COMPLETED;
+        if (completed) {
             if (ApkInfoLoader.isPackageFile(item.fileName)) {
                 int infoLabel = ApkInfoLoader.isMinecraftPack(item.fileName)
                         ? R.string.download_pack_info_action
                         : R.string.download_app_info_action;
-                ids = new int[]{MENU_OPEN, MENU_OPEN_WITH, MENU_FOLDER, MENU_RENAME,
+                ids = new int[]{MENU_OPEN_WITH, MENU_FOLDER, MENU_RENAME,
                         MENU_SHARE, MENU_CHECKSUM, MENU_COPY_URL, MENU_FILE_INFO,
                         MENU_APP_INFO, MENU_REDOWNLOAD, MENU_DELETE};
-                labels = new int[]{R.string.download_open, R.string.download_open_with,
+                labels = new int[]{R.string.download_open_with,
                         R.string.download_folder, R.string.download_rename,
                         R.string.download_share, R.string.download_checksum,
                         R.string.download_copy_url, R.string.download_file_info,
                         infoLabel, R.string.download_redownload, R.string.download_delete};
-                icons = new int[]{R.drawable.ic_menu_open, R.drawable.ic_menu_open,
+                icons = new int[]{R.drawable.ic_menu_open,
                         R.drawable.ic_folder, R.drawable.ic_edit,
                         R.drawable.ic_menu_share, R.drawable.ic_key,
                         R.drawable.ic_menu_copy, R.drawable.ic_file_info,
                         R.drawable.ic_info, R.drawable.ic_menu_reload,
                         R.drawable.ic_delete};
             } else {
-                ids = new int[]{MENU_OPEN, MENU_OPEN_WITH, MENU_FOLDER, MENU_RENAME,
+                ids = new int[]{MENU_OPEN_WITH, MENU_FOLDER, MENU_RENAME,
                         MENU_SHARE, MENU_CHECKSUM, MENU_COPY_URL, MENU_FILE_INFO,
                         MENU_REDOWNLOAD, MENU_DELETE};
-                labels = new int[]{R.string.download_open, R.string.download_open_with,
+                labels = new int[]{R.string.download_open_with,
                         R.string.download_folder, R.string.download_rename,
                         R.string.download_share, R.string.download_checksum,
                         R.string.download_copy_url, R.string.download_file_info,
                         R.string.download_redownload, R.string.download_delete};
-                icons = new int[]{R.drawable.ic_menu_open, R.drawable.ic_menu_open,
+                icons = new int[]{R.drawable.ic_menu_open,
                         R.drawable.ic_folder, R.drawable.ic_edit,
                         R.drawable.ic_menu_share, R.drawable.ic_key,
                         R.drawable.ic_menu_copy, R.drawable.ic_file_info,
@@ -888,74 +889,98 @@ public class DownloadsActivity extends Activity {
             icons = new int[]{R.drawable.ic_menu_reload, R.drawable.ic_menu_copy,
                     R.drawable.ic_file_info, R.drawable.ic_delete};
         }
-        KsDialog.menu(this, 0, ids, labels, icons, -1, new KsDialog.ChoiceAction() {
-            @Override
-            public void run(int index) {
-                switch (ids[index]) {
-                    case MENU_OPEN:
-                        openItem(item);
-                        break;
-                    case MENU_OPEN_WITH:
-                        openWith(item);
-                        break;
-                    case MENU_FOLDER:
-                        openFolder(item);
-                        break;
-                    case MENU_RENAME:
-                        renameItem(item);
-                        break;
-                    case MENU_SHARE:
-                        shareItem(item);
-                        break;
-                    case MENU_DELETE:
-                        confirmDelete(item);
-                        break;
-                    case MENU_CANCEL:
-                        repository.cancel(item.id);
-                        break;
-                    case MENU_RETRY:
-                        if (!repository.retry(item.id)) {
-                            toast(getString(R.string.download_start_failed));
-                        }
-                        break;
-                    case MENU_PAUSE:
-                        repository.pause(item.id);
-                        break;
-                    case MENU_RESUME:
-                        if (!repository.resume(item.id)) {
-                            toast(getString(R.string.download_start_failed));
-                        }
-                        break;
-                    case MENU_SIGN_IN:
-                        signIn(item);
-                        break;
-                    case MENU_START_NOW:
-                        if (!repository.startQueued(item.id)) {
-                            toast(getString(R.string.download_start_failed));
-                        }
-                        break;
-                    case MENU_CHECKSUM:
-                        showChecksum(item);
-                        break;
-                    case MENU_APP_INFO:
-                        showAppInfo(item);
-                        break;
-                    case MENU_FILE_INFO:
-                        showFileInfo(item);
-                        break;
-                    case MENU_COPY_URL:
-                        copyDownloadUrl(item);
-                        break;
-                    case MENU_REDOWNLOAD:
-                        if (!repository.redownload(item.id)) {
-                            toast(getString(R.string.download_start_failed));
-                        }
-                        break;
-                    default:
-                        break;
+        final int[] quickIds = new int[]{MENU_FILE_INFO, MENU_RENAME, MENU_SHARE,
+                MENU_OPEN, MENU_DELETE};
+        KsDialog.MenuAction[] quickActions = new KsDialog.MenuAction[]{
+                new KsDialog.MenuAction(R.string.download_info,
+                        R.drawable.ic_info, true),
+                new KsDialog.MenuAction(R.string.download_rename,
+                        R.drawable.ic_edit, completed),
+                new KsDialog.MenuAction(R.string.download_share,
+                        R.drawable.ic_menu_share, completed),
+                new KsDialog.MenuAction(R.string.download_open,
+                        R.drawable.ic_menu_open, completed),
+                new KsDialog.MenuAction(R.string.download_delete,
+                        R.drawable.ic_delete, true)
+        };
+        KsDialog.menu(this, 0, ids, labels, icons, -1,
+                new KsDialog.ChoiceAction() {
+                    @Override
+                    public void run(int index) {
+                        handleItemAction(item, ids[index]);
+                    }
+                }, false, quickActions, new KsDialog.ChoiceAction() {
+                    @Override
+                    public void run(int index) {
+                        handleItemAction(item, quickIds[index]);
+                    }
+                });
+    }
+
+    private void handleItemAction(final DownloadItem item, int action) {
+        switch (action) {
+            case MENU_OPEN:
+                openItem(item);
+                break;
+            case MENU_OPEN_WITH:
+                openWith(item);
+                break;
+            case MENU_FOLDER:
+                openFolder(item);
+                break;
+            case MENU_RENAME:
+                renameItem(item);
+                break;
+            case MENU_SHARE:
+                shareItem(item);
+                break;
+            case MENU_DELETE:
+                confirmDelete(item);
+                break;
+            case MENU_CANCEL:
+                repository.cancel(item.id);
+                break;
+            case MENU_RETRY:
+                if (!repository.retry(item.id)) {
+                    toast(getString(R.string.download_start_failed));
                 }
-            }
-        });
+                break;
+            case MENU_PAUSE:
+                repository.pause(item.id);
+                break;
+            case MENU_RESUME:
+                if (!repository.resume(item.id)) {
+                    toast(getString(R.string.download_start_failed));
+                }
+                break;
+            case MENU_SIGN_IN:
+                signIn(item);
+                break;
+            case MENU_START_NOW:
+                if (!repository.startQueued(item.id)) {
+                    toast(getString(R.string.download_start_failed));
+                }
+                break;
+            case MENU_CHECKSUM:
+                showChecksum(item);
+                break;
+            case MENU_APP_INFO:
+                showAppInfo(item);
+                break;
+            case MENU_FILE_INFO:
+                showFileInfo(item);
+                break;
+            case MENU_COPY_URL:
+                copyDownloadUrl(item);
+                break;
+            case MENU_REDOWNLOAD:
+                if (!repository.redownload(item.id)) {
+                    toast(getString(R.string.download_start_failed));
+                }
+                break;
+            default:
+                break;
+        }
     }
 
     private void signIn(final DownloadItem item) {
