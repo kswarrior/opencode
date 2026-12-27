@@ -332,8 +332,9 @@ public class MainActivity extends Activity {
             public void onLayoutChange(View view, int left, int top, int right, int bottom,
                                        int oldLeft, int oldTop, int oldRight, int oldBottom) {
                 if (suggestionPopup != null && suggestionPopup.isShowing()
-                        && right - left != oldRight - oldLeft) {
+                        && right - left > 0 && right - left != oldRight - oldLeft) {
                     suggestionPopup.setWidth(right - left);
+                    suggestionPopup.show();
                 }
             }
         });
@@ -421,18 +422,22 @@ public class MainActivity extends Activity {
             public void onFocusChange(View view, boolean hasFocus) {
                 setUrlBarSearchMode(hasFocus && toolbarAvailable && !toolbarCollapsed);
                 if (hasFocus) {
-                    urlBar.post(new Runnable() {
-                        @Override
-                        public void run() {
-                            if (urlBar != null && urlBar.hasFocus()) {
-                                updateUrlActionState();
-                                showSuggestions(urlBar.getText() == null
-                                        ? "" : urlBar.getText().toString());
-                            }
-                        }
-                    });
+                    updateUrlActionState();
+                    showSuggestions(urlBar.getText() == null
+                            ? "" : urlBar.getText().toString());
                 } else {
                     hideSuggestions();
+                }
+            }
+        });
+        urlBar.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                if (urlBarSearchMode
+                        && (suggestionPopup == null || !suggestionPopup.isShowing())) {
+                    updateUrlActionState();
+                    showSuggestions(urlBar.getText() == null
+                            ? "" : urlBar.getText().toString());
                 }
             }
         });
@@ -3943,7 +3948,12 @@ public class MainActivity extends Activity {
     }
 
     private void appendRemoteSuggestions(List<String> suggestions) {
-        if (suggestions == null || suggestions.isEmpty()) {
+        if (suggestions == null || suggestions.isEmpty()
+                || !SuggestionProvider.enabled(this)) {
+            return;
+        }
+        BrowserTab active = tabManager == null ? null : tabManager.getActiveTab();
+        if (active != null && privateTabs.contains(active.id)) {
             return;
         }
         String engineName = SearchEngine.label(this, SearchEngine.getKey(this));
