@@ -61,6 +61,7 @@ final class KsDialog {
         int rowColumns;
         int customRowHeight;
         boolean fillWidth;
+        boolean connected;
 
         MenuAction(int labelRes, int iconRes, boolean enabled) {
             this(labelRes, null, iconRes, enabled);
@@ -109,6 +110,11 @@ final class KsDialog {
 
         MenuAction fillWidth() {
             this.fillWidth = true;
+            return this;
+        }
+
+        MenuAction connected() {
+            this.connected = true;
             return this;
         }
 
@@ -840,15 +846,43 @@ final class KsDialog {
             if (spacerWeight > 0f) {
                 addSpacer(row, spacerWeight);
             }
-            for (int j = start; j < end; j++) {
+            int j = start;
+            while (j < end) {
                 final int actionIndex = indices.get(j).intValue();
                 MenuAction item = actions[actionIndex];
+                if (item.connected) {
+                    int runEnd = j + 1;
+                    while (runEnd < end
+                            && actions[indices.get(runEnd).intValue()].connected) {
+                        runEnd++;
+                    }
+                    int runCount = runEnd - j;
+                    if (runCount > 1) {
+                        ConnectedIconGroup group = new ConnectedIconGroup(activity);
+                        LinearLayout.LayoutParams groupParams = new LinearLayout.LayoutParams(
+                                0, dp(activity, 44), runCount);
+                        group.setLayoutParams(groupParams);
+                        for (int k = j; k < runEnd; k++) {
+                            int memberIndex = indices.get(k).intValue();
+                            OctagonIconView button = createActionButton(activity,
+                                    actions[memberIndex], false,
+                                    createClickListener(memberIndex, clickListener));
+                            button.setFrameHidden(true);
+                            group.addView(button, new LinearLayout.LayoutParams(
+                                    0, LinearLayout.LayoutParams.MATCH_PARENT, 1f));
+                        }
+                        row.addView(group);
+                        j = runEnd;
+                        continue;
+                    }
+                }
                 OctagonIconView button = createActionButton(activity, item, false,
                         createClickListener(actionIndex, clickListener));
                 LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                         0, dp(activity, 44), 1f);
                 button.setLayoutParams(params);
                 row.addView(button);
+                j++;
             }
             if (spacerWeight > 0f) {
                 addSpacer(row, spacerWeight);

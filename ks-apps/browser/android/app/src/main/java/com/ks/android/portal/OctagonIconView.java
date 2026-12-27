@@ -45,6 +45,7 @@ public class OctagonIconView extends ImageView {
     private boolean destructive;
     private boolean trailingChevron;
     private boolean artwork;
+    private boolean frameHidden;
     private int contentColor;
     private String label = "";
 
@@ -161,6 +162,14 @@ public class OctagonIconView extends ImageView {
             return;
         }
         this.artwork = artwork;
+        invalidate();
+    }
+
+    void setFrameHidden(boolean frameHidden) {
+        if (this.frameHidden == frameHidden) {
+            return;
+        }
+        this.frameHidden = frameHidden;
         invalidate();
     }
 
@@ -363,6 +372,10 @@ public class OctagonIconView extends ImageView {
             } else {
                 drawable.mutate().setColorFilter(contentColor, PorterDuff.Mode.SRC_IN);
             }
+        }
+        if (frameHidden) {
+            super.onDraw(canvas);
+            return;
         }
         canvas.save();
         canvas.clipPath(clipPath);

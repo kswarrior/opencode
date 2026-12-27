@@ -2,6 +2,21 @@
 
 All notable changes to **KS Portal** are documented in this file. The newest release appears first.
 
+## 1.0.20 — 2026-12-27
+
+### Changed
+
+- **Toolbar 3-dot menu** — the Back (<), Home, and Forward (>) buttons are now joined into one connected card with shared border and dividers, matching the About/Update card on the home portal.
+
+### Platform
+
+- Version: **1.0.20** (versionCode 25)
+- Package: `com.ks.android.portal`
+- Language: Pure Java using the Android framework only
+- Minimum Android: 5.0 (API 21)
+- Target Android: 15 (API 35)
+- Engine: Android System WebView
+
 ## 1.0.19 — 2026-12-27
 
 ### Changed

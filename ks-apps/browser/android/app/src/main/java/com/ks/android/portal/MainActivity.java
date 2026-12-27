@@ -5603,13 +5603,13 @@ public class MainActivity extends Activity {
                 R.drawable.ic_menu_reload, true).iconOnly());
         idList.add(Integer.valueOf(13));
         actionList.add(new KsDialog.MenuAction(R.string.back,
-                R.drawable.ic_arrow_back, canGoBack).iconOnly());
+                R.drawable.ic_arrow_back, canGoBack).iconOnly().connected());
         idList.add(Integer.valueOf(12));
         actionList.add(new KsDialog.MenuAction(R.string.home_description,
-                R.drawable.ic_home, true).iconOnly());
+                R.drawable.ic_home, true).iconOnly().connected());
         idList.add(Integer.valueOf(14));
         actionList.add(new KsDialog.MenuAction(R.string.forward,
-                R.drawable.ic_chevron_right, canGoForward).iconOnly());
+                R.drawable.ic_chevron_right, canGoForward).iconOnly().connected());
         idList.add(Integer.valueOf(11));
         actionList.add(new KsDialog.MenuAction(R.string.settings_title,
                 R.drawable.ic_settings, true).iconOnly());
