@@ -256,14 +256,14 @@ body.is-loading .shell {
   height: 2px;
   z-index: 2;
   background: linear-gradient(90deg, #ff1f1f 0%, #b40000 48%, #3d0000 100%);
-  clip-path: polygon(evenodd,
+  clip-path: polygon(
     var(--dock-slant) -1px,
+    var(--dock-gap-left) -1px,
+    var(--dock-gap-left) 2px,
+    var(--dock-gap-right) 2px,
+    var(--dock-gap-right) -1px,
     calc(100% - var(--dock-slant)) -1px,
     calc(100% - var(--dock-slant)) 3px,
-    var(--dock-gap-right) 3px,
-    var(--dock-gap-right) -2px,
-    var(--dock-gap-left) -2px,
-    var(--dock-gap-left) 3px,
     var(--dock-slant) 3px
   );
   pointer-events: none;
