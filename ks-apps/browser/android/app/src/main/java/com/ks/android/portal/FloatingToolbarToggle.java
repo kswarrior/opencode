@@ -35,7 +35,7 @@ public class FloatingToolbarToggle extends View {
         void onPositionChanged();
     }
 
-    private static final int SHAPE_SIDES = 16;
+    private static final int SHAPE_SIDES = 8;
 
     private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint sheenPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -86,7 +86,7 @@ public class FloatingToolbarToggle extends View {
         viewHeight = 56f * density;
         snapDistance = 44f * density;
         touchSlop = ViewConfiguration.get(context).getScaledTouchSlop();
-        accentColor = getResources().getColor(R.color.ks_accent);
+        accentColor = getResources().getColor(R.color.ks_red);
         textColor = getResources().getColor(R.color.ks_text);
 
         fillPaint.setStyle(Paint.Style.FILL);
@@ -382,13 +382,13 @@ public class FloatingToolbarToggle extends View {
             return;
         }
 
-        buildHexadecagon(clipPath, visualRect);
+        buildOctagon(clipPath, visualRect);
         float borderWidth = 1.75f * density;
         float borderInset = borderWidth / 2f + 0.5f * density;
         borderRect.set(visualRect);
         borderRect.inset(borderInset, borderInset);
         if (borderRect.width() > 1f && borderRect.height() > 1f) {
-            buildHexadecagon(borderPath, borderRect);
+            buildOctagon(borderPath, borderRect);
         } else {
             borderPath.reset();
         }
@@ -397,7 +397,7 @@ public class FloatingToolbarToggle extends View {
         innerRect.set(visualRect);
         innerRect.inset(rimInset, rimInset);
         if (innerRect.width() > 1f && innerRect.height() > 1f) {
-            buildHexadecagon(innerPath, innerRect);
+            buildOctagon(innerPath, innerRect);
         } else {
             innerPath.reset();
         }
@@ -483,7 +483,7 @@ public class FloatingToolbarToggle extends View {
         drawChevron(canvas);
     }
 
-    private static void buildHexadecagon(Path path, RectF rect) {
+    private static void buildOctagon(Path path, RectF rect) {
         float centerX = rect.centerX();
         float centerY = rect.centerY();
         float radiusX = rect.width() / 2f;

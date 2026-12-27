@@ -20,7 +20,7 @@ import java.util.List;
 
 public class ToolbarActivity extends Activity {
     private static final int[] COLORS = {
-            0xFFF5F5F5, 0xFFE4E4E7, 0xFFD4D4D8, 0xFFBFBFC7,
+            0xFFE53935, 0xFFF5F5F5, 0xFFE4E4E7, 0xFFD4D4D8,
             0xFFA1A1AA, 0xFF8A8A93, 0xFF71717A, 0xFF5C5C66,
             0xFF52525B, 0xFF3F3F46, 0xFF292B30, 0xFF191B20
     };

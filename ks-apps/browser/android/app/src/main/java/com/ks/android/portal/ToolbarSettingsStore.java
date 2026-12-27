@@ -10,7 +10,7 @@ final class ToolbarSettingsStore {
     static final int MIN_SIZE_DP = 36;
     static final int MAX_SIZE_DP = 88;
     static final int DEFAULT_SIZE_DP = 56;
-    static final int DEFAULT_COLOR = 0xFFF5F5F5;
+    static final int DEFAULT_COLOR = 0xFFE53935;
     static final int DEFAULT_EDGE = FloatingToolbarToggle.EDGE_RIGHT;
 
     static final int MIN_TOP_OPACITY = 30;
