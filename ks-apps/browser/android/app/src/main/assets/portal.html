@@ -34,6 +34,12 @@
   --popup-border-color: rgba(255, 255, 255, .30);
   --popup-border-width: 1px;
   --popup-ring: inset 0 1px 0 rgba(255, 255, 255, .25);
+  --popup-control-bg: linear-gradient(160deg, rgba(255, 255, 255, .172), rgba(255, 255, 255, .094));
+  --popup-control-hover-bg: linear-gradient(160deg, rgba(255, 255, 255, .232), rgba(255, 255, 255, .128));
+  --popup-control-active-bg: linear-gradient(160deg, rgba(255, 255, 255, .282), rgba(255, 255, 255, .155));
+  --popup-inset-bg: rgba(255, 255, 255, .124);
+  --popup-status-bg: rgba(6, 8, 11, .58);
+  --popup-scrim-bg: radial-gradient(110% 70% at 50% 0%, rgba(38, 38, 38, .5), transparent 62%), rgba(6, 6, 6, .858);
 }
 * { box-sizing: border-box; }
 html, body { min-height: 100%; }
@@ -644,7 +650,7 @@ body.is-loading .shell {
 }
 .recent-row:hover, .recent-row:focus-within {
   background:
-    linear-gradient(145deg, rgba(255, 255, 255, .11), rgba(255, 255, 255, .035)),
+    var(--popup-control-hover-bg),
     var(--popup-glass-bg);
   border-color: rgba(255, 255, 255, .32);
 }
@@ -702,7 +708,7 @@ body.is-loading .shell {
   transition: background .15s ease, color .15s ease;
 }
 .recent-menu-btn:hover, .recent-menu-btn:focus-visible, .recent-menu-btn[aria-expanded="true"] {
-  background: rgba(255, 255, 255, .08);
+  background: var(--popup-control-bg);
   color: var(--text);
 }
 .recent-menu {
@@ -738,7 +744,7 @@ body.is-loading .shell {
   -webkit-tap-highlight-color: transparent;
 }
 .recent-menu button:hover, .recent-menu button:focus-visible {
-  background: rgba(255, 255, 255, .085);
+  background: var(--popup-control-bg);
   outline: 0;
 }
 .recent-menu button.danger { color: #ff9a9a; }
@@ -951,17 +957,17 @@ body.is-loading .shell {
   width: 100%;
   height: 42px;
   padding: 0 12px;
-  border: 1px solid var(--popup-border-color);
+  border: var(--popup-border-width) solid var(--popup-border-color);
   border-radius: 8px;
   outline: 0;
-  background: rgba(255, 255, 255, .065);
+  background: var(--popup-control-bg);
   color: var(--text);
   font: inherit;
   font-size: 14px;
 }
 .modal-field input:focus {
   border-color: rgba(255, 255, 255, .32);
-  background: rgba(255, 255, 255, .075);
+  background: var(--popup-control-hover-bg);
 }
 .modal-field input::placeholder { color: var(--dim); }
 .modal-copy {
@@ -993,8 +999,8 @@ body.is-loading .shell {
   -webkit-tap-highlight-color: transparent;
 }
 .modal-btn.secondary {
-  border: 1px solid var(--popup-border-color);
-  background: rgba(255, 255, 255, .075);
+  border: var(--popup-border-width) solid var(--popup-border-color);
+  background: var(--popup-control-bg);
   color: var(--text);
 }
 .modal-btn.primary {
@@ -1024,9 +1030,9 @@ body.is-loading .shell {
   width: 34px;
   height: 34px;
   padding: 0;
-  border: 1px solid var(--popup-border-color);
+  border: var(--popup-border-width) solid var(--popup-border-color);
   border-radius: 0;
-  background: rgba(255, 255, 255, .075);
+  background: var(--popup-control-bg);
   color: var(--text);
   font-size: 16px;
   line-height: 1;
@@ -1058,7 +1064,7 @@ body.is-loading .shell {
   bottom: 12px;
   margin: 0;
   padding: 8px 10px;
-  background: rgba(0, 0, 0, .58);
+  background: var(--popup-status-bg);
   color: #fff;
   font-size: 12px;
   line-height: 1.35;
@@ -1108,9 +1114,9 @@ body.is-loading .shell {
   width: 100%;
   height: 44px;
   padding: 0 14px;
-  border: 1px solid var(--popup-border-color);
+  border: var(--popup-border-width) solid var(--popup-border-color);
   border-radius: 9px;
-  background: rgba(255, 255, 255, .075);
+  background: var(--popup-control-bg);
   color: var(--text);
   font: inherit;
   font-size: 13px;
@@ -1119,7 +1125,10 @@ body.is-loading .shell {
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-.item-sheet-action:active { transform: scale(.99); }
+.item-sheet-action:active {
+  transform: scale(.99);
+  background: var(--popup-control-active-bg);
+}
 .item-sheet-action.danger {
   border-color: rgba(255, 120, 120, .28);
   background: rgba(255, 80, 80, .1);
@@ -1131,9 +1140,9 @@ body.is-loading .shell {
   gap: 12px;
   margin-bottom: 14px;
   padding: 10px;
-  border: 1px solid var(--popup-border-color);
+  border: var(--popup-border-width) solid var(--popup-border-color);
   border-radius: 10px;
-  background: rgba(255, 255, 255, .055);
+  background: var(--popup-inset-bg);
 }
 .item-preview[hidden] { display: none; }
 .tile-name {
@@ -1400,9 +1409,7 @@ body.launching .recents {
   position: fixed;
   inset: 0;
   z-index: 20;
-  background:
-    radial-gradient(110% 70% at 50% 0%, rgba(38, 38, 38, .5), transparent 62%),
-    rgba(6, 6, 6, .86);
+  background: var(--popup-scrim-bg);
   -webkit-backdrop-filter: blur(var(--popup-soft-blur, 7px));
   backdrop-filter: blur(var(--popup-soft-blur, 7px));
   opacity: 0;
@@ -1578,10 +1585,10 @@ body.searching .omni > .omni-back { display: grid; }
 .suggestion-row:hover,
 .suggestion-row:focus-visible,
 .suggestion-row.highlighted {
-  background: rgba(255, 255, 255, .1);
+  background: var(--popup-control-bg);
   outline: 0;
 }
-.suggestion-row:active { background: rgba(255, 255, 255, .15); }
+.suggestion-row:active { background: var(--popup-control-active-bg); }
 .suggestion-icon {
   position: relative;
   flex: 0 0 auto;
@@ -1589,10 +1596,10 @@ body.searching .omni > .omni-back { display: grid; }
   place-items: center;
   width: 36px;
   height: 36px;
-  border: 1px solid var(--popup-border-color);
+  border: var(--popup-border-width) solid var(--popup-border-color);
   border-radius: 11px;
-  background-color: var(--logo-bg, rgba(255, 255, 255, .08));
-  background-image: linear-gradient(160deg, rgba(255, 255, 255, .12), rgba(255, 255, 255, .02) 46%, rgba(0, 0, 0, .08));
+  background-color: var(--logo-bg, var(--popup-inset-bg));
+  background-image: var(--popup-control-bg);
   color: var(--muted);
   overflow: hidden;
   transition: border-color .18s ease, filter .18s ease;
@@ -3508,6 +3515,14 @@ body.launching .search-panel {
         ? Math.min(0.5, 0.14 + tintF * 0.4 + sheenF * 0.16) : 0;
     var ringAlpha = borders
         ? Math.min(0.55, 0.12 + sheenF * 0.2) : 0;
+    var controlAlpha = Math.min(0.42,
+        (0.07 + tintF * 0.34 + sheenF * 0.12) * (0.45 + glassF * 0.55));
+    var hoverAlpha = Math.min(0.5, controlAlpha + 0.06);
+    var activeAlpha = Math.min(0.56, controlAlpha + 0.11);
+    var insetAlpha = Math.min(0.32, controlAlpha * 0.72);
+    var statusAlpha = Math.min(0.88, 0.3 + glassF * 0.36);
+    var scrimAlpha = Math.min(0.96, 0.25 + (dim / 100) * 0.98);
+    var scrimGlow = Math.min(0.55, 0.2 + scrimAlpha * 0.35);
     var root = document.documentElement;
     root.style.setProperty('--popup-dim', String(dim / 100));
     root.style.setProperty('--popup-blur', blur + 'px');
@@ -3521,6 +3536,23 @@ body.launching .search-panel {
     root.style.setProperty('--popup-border-width', borders ? '1px' : '0px');
     root.style.setProperty('--popup-ring',
         'inset 0 1px 0 rgba(255, 255, 255, ' + ringAlpha.toFixed(3) + ')');
+    root.style.setProperty('--popup-control-bg',
+        'linear-gradient(160deg, rgba(255, 255, 255, ' + controlAlpha.toFixed(3)
+        + '), rgba(255, 255, 255, ' + (controlAlpha * 0.55).toFixed(3) + '))');
+    root.style.setProperty('--popup-control-hover-bg',
+        'linear-gradient(160deg, rgba(255, 255, 255, ' + hoverAlpha.toFixed(3)
+        + '), rgba(255, 255, 255, ' + (hoverAlpha * 0.55).toFixed(3) + '))');
+    root.style.setProperty('--popup-control-active-bg',
+        'linear-gradient(160deg, rgba(255, 255, 255, ' + activeAlpha.toFixed(3)
+        + '), rgba(255, 255, 255, ' + (activeAlpha * 0.55).toFixed(3) + '))');
+    root.style.setProperty('--popup-inset-bg',
+        'rgba(255, 255, 255, ' + insetAlpha.toFixed(3) + ')');
+    root.style.setProperty('--popup-status-bg',
+        'rgba(6, 8, 11, ' + statusAlpha.toFixed(3) + ')');
+    root.style.setProperty('--popup-scrim-bg',
+        'radial-gradient(110% 70% at 50% 0%, rgba(38, 38, 38, '
+        + scrimGlow.toFixed(3) + '), transparent 62%), rgba(6, 6, 6, '
+        + scrimAlpha.toFixed(3) + ')');
   }
 
   window.KSPortalRefreshPopupStyle = applyPopupStyle;
