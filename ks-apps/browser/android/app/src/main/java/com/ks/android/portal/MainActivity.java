@@ -4111,7 +4111,8 @@ public class MainActivity extends Activity {
                 R.drawable.ic_settings};
         KsDialog.MenuAction[] actions = new KsDialog.MenuAction[ids.length];
         for (int i = 0; i < ids.length; i++) {
-            actions[i] = new KsDialog.MenuAction(labels[i], icons[i], true);
+            actions[i] = new KsDialog.MenuAction(labels[i], icons[i], true)
+                    .rowHeight(35).fillWidth();
         }
         KsDialog.menu(this, R.string.tools_title, ids, actions,
                 new KsDialog.ChoiceAction() {
@@ -5603,7 +5604,7 @@ public class MainActivity extends Activity {
         idList.add(Integer.valueOf(2));
         actionList.add(new KsDialog.MenuAction(
                 bookmarked ? R.string.bookmark_remove : R.string.bookmark_add,
-                R.drawable.ic_bookmark, true));
+                R.drawable.ic_bookmark, true).rowHeight(35).fillWidth());
         idList.add(Integer.valueOf(3));
         actionList.add(new KsDialog.MenuAction(R.string.history_title,
                 R.drawable.ic_history, true).iconOnly());
@@ -5614,11 +5615,11 @@ public class MainActivity extends Activity {
             idList.add(Integer.valueOf(5));
             actionList.add(new KsDialog.MenuAction(
                     desktopSite ? R.string.mobile_site : R.string.desktop_site,
-                    R.drawable.ic_screen_size, true));
+                    R.drawable.ic_screen_size, true).rowHeight(35).fillWidth());
         }
         idList.add(Integer.valueOf(6));
         actionList.add(new KsDialog.MenuAction(R.string.tools_title,
-                R.drawable.ic_menu_open, true));
+                R.drawable.ic_menu_open, true).rowHeight(35).fillWidth());
         idList.add(Integer.valueOf(7));
         actionList.add(new KsDialog.MenuAction(R.string.downloads_action,
                 R.drawable.ic_file_download, true).iconOnly());
@@ -5630,7 +5631,7 @@ public class MainActivity extends Activity {
                 R.drawable.ic_menu_copy, true).iconOnly());
         idList.add(Integer.valueOf(10));
         actionList.add(new KsDialog.MenuAction(R.string.action_open,
-                R.drawable.ic_menu_open, true));
+                R.drawable.ic_menu_open, true).rowHeight(35).fillWidth());
         idList.add(Integer.valueOf(11));
         actionList.add(new KsDialog.MenuAction(R.string.settings_title,
                 R.drawable.ic_settings, true).iconOnly());
