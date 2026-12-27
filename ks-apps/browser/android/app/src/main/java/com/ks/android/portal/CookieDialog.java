@@ -1,16 +1,9 @@
 package com.ks.android.portal;
 
 import android.app.Activity;
-import android.app.Dialog;
 import android.text.TextUtils;
-import android.view.LayoutInflater;
-import android.view.View;
-import android.view.Window;
-import android.widget.ImageView;
-import android.widget.LinearLayout;
-import android.widget.ScrollView;
-import android.widget.TextView;
 
+import java.util.ArrayList;
 import java.util.List;
 
 final class CookieDialog {
@@ -22,84 +15,51 @@ final class CookieDialog {
             return;
         }
         final String host = SiteSettingsStore.hostOf(url);
-        final Dialog dialog = new Dialog(activity);
-        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
-        dialog.setContentView(R.layout.dialog_cookies);
-        dialog.setCanceledOnTouchOutside(true);
-
-        TextView siteView = dialog.findViewById(R.id.cookiesSite);
-        siteView.setText(TextUtils.isEmpty(host) ? url : host);
-
-        final ScrollView scroll = dialog.findViewById(R.id.cookiesScroll);
-        final LinearLayout list = dialog.findViewById(R.id.cookieList);
-        final TextView summary = dialog.findViewById(R.id.cookiesSummary);
-        final TextView empty = dialog.findViewById(R.id.cookieEmpty);
-        final View deleteAll = dialog.findViewById(R.id.cookieDeleteAll);
-        final Runnable refresh = new Runnable() {
-            @Override
-            public void run() {
-                    populate(activity, url, scroll, list, summary, empty, deleteAll);
-            }
-        };
-        refresh.run();
-
-        deleteAll.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                confirmDeleteAll(activity, url, host, refresh);
-            }
-        });
-        dialog.findViewById(R.id.cookieClose).setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                dialog.dismiss();
-            }
-        });
-
-        dialog.show();
-        applySheetWindow(activity, dialog);
-        limitListHeight(activity, dialog);
-    }
-
-    private static void populate(final Activity activity, final String url,
-                                 ScrollView scroll, final LinearLayout list, TextView summary,
-                                 TextView empty, View deleteAll) {
-        list.removeAllViews();
-        List<SiteCookies.Cookie> cookies = SiteCookies.cookies(url);
-        boolean hasCookies = !cookies.isEmpty();
-
-        scroll.setVisibility(hasCookies ? View.VISIBLE : View.GONE);
-        empty.setVisibility(hasCookies ? View.GONE : View.VISIBLE);
-        summary.setVisibility(hasCookies ? View.VISIBLE : View.GONE);
-        summary.setText(SiteCookies.summary(activity, url));
-        deleteAll.setEnabled(hasCookies);
-        deleteAll.setAlpha(hasCookies ? 1f : 0.4f);
-
-        LayoutInflater inflater = LayoutInflater.from(activity);
+        final List<SiteCookies.Cookie> cookies = SiteCookies.cookies(url);
+        List<KsDialog.MenuAction> actionList = new ArrayList<KsDialog.MenuAction>();
         for (int i = 0; i < cookies.size(); i++) {
             final SiteCookies.Cookie cookie = cookies.get(i);
-            View row = inflater.inflate(R.layout.item_cookie, list, false);
-            ((TextView) row.findViewById(R.id.cookieName)).setText(cookie.name);
-            TextView valueView = row.findViewById(R.id.cookieValue);
-            valueView.setText(TextUtils.isEmpty(cookie.value)
-                    ? activity.getString(R.string.site_cookie_empty_value) : cookie.value);
-            ImageView delete = row.findViewById(R.id.cookieDelete);
-            delete.setContentDescription(activity.getString(R.string.site_cookies_delete)
-                    + ": " + cookie.name);
-            delete.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View view) {
-                    SiteCookies.delete(url, cookie.name);
-                    KsToast.show(activity, R.string.site_cookies_deleted);
-                    populate(activity, url, scroll, list, summary, empty, deleteAll);
-                }
-            });
-            list.addView(row);
+            String value = TextUtils.isEmpty(cookie.value)
+                    ? activity.getString(R.string.site_cookie_empty_value) : cookie.value;
+            CharSequence label = activity.getString(R.string.label_with_value,
+                    cookie.name, value);
+            actionList.add(new KsDialog.MenuAction(label, R.drawable.ic_cookie, true)
+                    .rowColumns(1).removable(new Runnable() {
+                        @Override
+                        public void run() {
+                            SiteCookies.delete(url, cookie.name);
+                            KsToast.show(activity, R.string.site_cookies_deleted);
+                            show(activity, url);
+                        }
+                    }));
         }
+        if (cookies.isEmpty()) {
+            actionList.add(new KsDialog.MenuAction(R.string.site_cookies_empty,
+                    R.drawable.ic_cookie, false).rowColumns(1));
+        }
+        final int deleteAllPosition = actionList.size();
+        actionList.add(new KsDialog.MenuAction(R.string.site_cookies_delete_all,
+                R.drawable.ic_delete, !cookies.isEmpty()).rowColumns(2).destructive());
+
+        final KsDialog.MenuAction[] actions = actionList.toArray(
+                new KsDialog.MenuAction[actionList.size()]);
+        final int[] ids = new int[actions.length];
+        for (int i = 0; i < ids.length; i++) {
+            ids[i] = i;
+        }
+        KsDialog.menu(activity, R.string.site_cookies_title, ids, actions,
+                new KsDialog.ChoiceAction() {
+                    @Override
+                    public void run(int index) {
+                        if (index == deleteAllPosition) {
+                            confirmDeleteAll(activity, url, host);
+                        }
+                    }
+                }, false, null, null);
     }
 
     private static void confirmDeleteAll(final Activity activity, final String url,
-                                         String host, final Runnable refresh) {
+                                         String host) {
         String site = TextUtils.isEmpty(host) ? url : host;
         KsDialog.confirmDanger(activity, R.string.site_cookies_delete_all_title,
                 activity.getString(R.string.site_cookies_delete_all_message, site),
@@ -109,30 +69,8 @@ final class CookieDialog {
                     public void run() {
                         SiteCookies.deleteAll(url);
                         KsToast.show(activity, R.string.site_cookies_deleted);
-                        refresh.run();
+                        show(activity, url);
                     }
                 });
-    }
-
-    private static void limitListHeight(Activity activity, Dialog dialog) {
-        final ScrollView scroll = dialog.findViewById(R.id.cookiesScroll);
-        if (scroll == null) {
-            return;
-        }
-        final int max = Math.round(
-                320 * activity.getResources().getDisplayMetrics().density);
-        scroll.post(new Runnable() {
-            @Override
-            public void run() {
-                if (scroll.getHeight() > max) {
-                    scroll.getLayoutParams().height = max;
-                    scroll.requestLayout();
-                }
-            }
-        });
-    }
-
-    private static void applySheetWindow(Activity activity, Dialog dialog) {
-        DialogStyle.apply(activity, dialog);
     }
 }
