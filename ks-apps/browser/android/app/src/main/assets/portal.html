@@ -5,6 +5,22 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#070707">
 <meta name="color-scheme" content="dark">
+<script>
+(function () {
+  var lite = false;
+  try {
+    var native = window.KSPortalNative;
+    if (native && typeof native.isLowEndDevice === 'function' && native.isLowEndDevice()) lite = true;
+  } catch (error) {}
+  if (!lite) {
+    var memory = navigator.deviceMemory;
+    var cores = navigator.hardwareConcurrency;
+    if ((typeof memory === 'number' && memory > 0 && memory <= 2)
+        || (typeof cores === 'number' && cores > 0 && cores <= 2)) lite = true;
+  }
+  if (lite) document.documentElement.classList.add('performance-lite');
+})();
+</script>
 <title>KS Portal</title>
 <style>
 :root {
