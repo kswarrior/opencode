@@ -2,6 +2,23 @@
 
 All notable changes to **KS Portal** are documented in this file. The newest release appears first.
 
+## 1.0.13 — 2026-12-27
+
+### Changed
+
+- **Download and History menus** — all large labeled buttons are now half their previous height and stretch across the full row width.
+- **Customize option menus** — target, toolbar mode, toolbar position, and address-bar options are now half-height and fill their rows.
+- **Partial menu rows** — when a menu row has fewer buttons than columns, the remaining buttons now expand to cover the full line.
+
+### Platform
+
+- Version: **1.0.13** (versionCode 18)
+- Package: `com.ks.android.portal`
+- Language: Pure Java using the Android framework only
+- Minimum Android: 5.0 (API 21)
+- Target Android: 15 (API 35)
+- Engine: Android System WebView
+
 ## 1.0.12 — 2026-12-27
 
 ### Changed
