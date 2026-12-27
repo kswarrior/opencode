@@ -13,6 +13,7 @@
     <color name="ks_muted">#A1A1AA</color>
     <color name="ks_dim">#6F717A</color>
     <color name="ks_accent">#F5F5F5</color>
+    <color name="ks_red">#E53935</color>
     <color name="ks_danger">#F5F5F5</color>
     <color name="ks_on_danger">#08090B</color>
     <color name="ks_glass">#14FFFFFF</color>
