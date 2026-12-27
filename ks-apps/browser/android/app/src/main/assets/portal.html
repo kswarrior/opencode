@@ -164,6 +164,7 @@ body.is-loading .shell {
 .bottom-dock {
   --dock-slant: 86px;
   --dock-bevel: 18px;
+  --dock-bevel-x: 10px;
   --dock-edge: 1px;
   position: fixed;
   left: 0;
@@ -192,10 +193,10 @@ body.is-loading .shell {
   clip-path: polygon(
     var(--dock-slant) 0,
     calc(100% - var(--dock-slant)) 0,
-    calc(100% - var(--dock-bevel) * 2) calc(100% - var(--dock-bevel)),
+    calc(100% - var(--dock-bevel) - var(--dock-bevel-x)) calc(100% - var(--dock-bevel)),
     calc(100% - var(--dock-bevel)) 100%,
     var(--dock-bevel) 100%,
-    calc(var(--dock-bevel) * 2) calc(100% - var(--dock-bevel))
+    calc(var(--dock-bevel) + var(--dock-bevel-x)) calc(100% - var(--dock-bevel))
   );
 }
 .bottom-dock::after {
@@ -208,10 +209,10 @@ body.is-loading .shell {
   clip-path: polygon(
     calc(var(--dock-slant) + var(--dock-edge)) var(--dock-edge),
     calc(100% - var(--dock-slant) - var(--dock-edge)) var(--dock-edge),
-    calc(100% - var(--dock-bevel) * 2 - var(--dock-edge)) calc(100% - var(--dock-bevel) + var(--dock-edge)),
+    calc(100% - var(--dock-bevel) - var(--dock-bevel-x) - var(--dock-edge)) calc(100% - var(--dock-bevel) + var(--dock-edge)),
     calc(100% - var(--dock-bevel) - var(--dock-edge)) calc(100% - var(--dock-edge)),
     calc(var(--dock-bevel) + var(--dock-edge)) calc(100% - var(--dock-edge)),
-    calc(var(--dock-bevel) * 2 + var(--dock-edge)) calc(100% - var(--dock-bevel) + var(--dock-edge))
+    calc(var(--dock-bevel) + var(--dock-bevel-x) + var(--dock-edge)) calc(100% - var(--dock-bevel) + var(--dock-edge))
   );
 }
 .dock-action {
