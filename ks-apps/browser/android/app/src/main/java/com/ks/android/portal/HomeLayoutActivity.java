@@ -218,7 +218,7 @@ public class HomeLayoutActivity extends ToggleSettingsActivity {
     }
 
     private void loadValues() {
-        if (showHeaderSwitch == null) {
+        if (showHeaderBox == null) {
             return;
         }
         loading = true;
