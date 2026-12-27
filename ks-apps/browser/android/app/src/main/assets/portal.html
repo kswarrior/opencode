@@ -3734,7 +3734,6 @@ html.is-paused *::after {
   }
 
   function openItemSheet(item, actions) {
-    closeRecentMenu();
     itemSheetLastFocused = document.activeElement;
     itemSheetName.textContent = item.name || hostFromUrl(item.url);
     itemSheetUrl.textContent = item.url;
@@ -3923,12 +3922,6 @@ html.is-paused *::after {
   itemSheet.addEventListener('click', function (event) {
     if (event.target === itemSheet) closeItemSheet();
   });
-  document.addEventListener('click', function (event) {
-    if (!recentMenu.classList.contains('open')) return;
-    if (recentMenu.contains(event.target)) return;
-    closeRecentMenu();
-  });
-  window.addEventListener('resize', closeRecentMenu);
   if (!performanceLite) {
     var scrollActive = false;
     var scrollEndAt = 0;
@@ -3965,10 +3958,6 @@ html.is-paused *::after {
     if (qrScanner && qrScanner.classList.contains('open')) {
       event.preventDefault();
       stopQrScanner();
-      return;
-    }
-    if (recentMenu.classList.contains('open')) {
-      closeRecentMenu();
       return;
     }
     if (itemSheet.classList.contains('open')) {
@@ -4496,14 +4485,12 @@ html.is-paused *::after {
     });
   }
   bindLongPressContainer(bookmarksNav);
-  bindLongPressContainer(recentsNav);
   if (topSitesNav) bindLongPressContainer(topSitesNav);
 
   applyPortalStrings();
   refreshUpdateState();
   applyHomeLayout();
   renderBookmarks();
-  refreshRecents();
   renderSuggestions();
   applyBackground();
   applyPopupStyle();
@@ -4574,7 +4561,6 @@ html.is-paused *::after {
   document.addEventListener('visibilitychange', function () {
     syncDocumentPause();
     if (document.hidden) {
-      closeRecentMenu();
       if (qrStream) stopQrScanner();
     }
   });
@@ -4583,7 +4569,6 @@ html.is-paused *::after {
 
   window.addEventListener('pageshow', function () {
     if (loadingPage && !loadingFinished) finishLoadingPage();
-    refreshRecents();
     renderSuggestions();
     applyBackground();
     applyPopupStyle();

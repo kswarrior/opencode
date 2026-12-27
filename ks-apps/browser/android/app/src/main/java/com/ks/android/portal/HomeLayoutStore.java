@@ -15,7 +15,6 @@ final class HomeLayoutStore {
     static final String KEY_TOP_SITES = "home_top_sites";
     static final String KEY_SHOW_TOP = "home_show_top_sites";
     static final String KEY_SHOW_BOOKMARKS = "home_show_bookmarks";
-    static final String KEY_SHOW_RECENTS = "home_show_recents";
 
     static final class Site {
         final String name;
@@ -87,10 +86,6 @@ final class HomeLayoutStore {
 
     static boolean showBookmarks(Context context) {
         return prefs(context).getBoolean(KEY_SHOW_BOOKMARKS, true);
-    }
-
-    static boolean showRecents(Context context) {
-        return prefs(context).getBoolean(KEY_SHOW_RECENTS, true);
     }
 
     static List<Site> topSites(Context context) {

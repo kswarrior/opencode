@@ -54,10 +54,7 @@ public class HomeLayoutActivity extends ToggleSettingsActivity {
                         HomeLayoutStore.KEY_SHOW_TOP, true),
                 new ToggleSetting(R.string.home_show_bookmarks,
                         R.string.home_show_bookmarks_summary,
-                        HomeLayoutStore.KEY_SHOW_BOOKMARKS, true),
-                new ToggleSetting(R.string.home_show_recents,
-                        R.string.home_show_recents_summary,
-                        HomeLayoutStore.KEY_SHOW_RECENTS, true));
+                        HomeLayoutStore.KEY_SHOW_BOOKMARKS, true));
         addAction(R.string.home_layout_section, R.string.home_custom_url,
                 R.string.home_custom_url_summary, new View.OnClickListener() {
                     @Override
