@@ -5587,73 +5587,24 @@ public class MainActivity extends Activity {
         urlBar.clearFocus();
         final String menuUrl = webView == null ? currentUrl : webView.getUrl();
         final boolean home = isHomeUrl(menuUrl);
-        final String desktopHost = hostOf(menuUrl);
-        final boolean desktopSite = SiteSettingsStore.SCREEN_DESKTOP.equals(
-                SiteSettingsStore.getScreenSizeId(this, desktopHost));
-        final boolean bookmarked = BookmarkRepository.contains(this, menuUrl);
-        final boolean canGoBack = webView != null && webView.canGoBack();
-        final boolean canGoForward = webView != null && webView.canGoForward();
 
-        java.util.List<Integer> idList = new java.util.ArrayList<Integer>();
-        java.util.List<KsDialog.MenuAction> actionList =
-                new java.util.ArrayList<KsDialog.MenuAction>();
-        idList.add(Integer.valueOf(1));
-        actionList.add(new KsDialog.MenuAction(R.string.tabs_new_tab,
-                R.drawable.ic_add, true));
-        idList.add(Integer.valueOf(2));
-        actionList.add(new KsDialog.MenuAction(
-                bookmarked ? R.string.bookmark_remove : R.string.bookmark_add,
-                R.drawable.ic_bookmark, true));
-        idList.add(Integer.valueOf(3));
-        actionList.add(new KsDialog.MenuAction(R.string.history_title,
-                R.drawable.ic_history, true));
-        idList.add(Integer.valueOf(4));
-        actionList.add(new KsDialog.MenuAction(R.string.find_in_page,
-                R.drawable.ic_search, true));
-        if (!home) {
-            idList.add(Integer.valueOf(5));
-            actionList.add(new KsDialog.MenuAction(
-                    desktopSite ? R.string.mobile_site : R.string.desktop_site,
-                    R.drawable.ic_screen_size, true));
-        }
-        idList.add(Integer.valueOf(6));
-        actionList.add(new KsDialog.MenuAction(R.string.tools_title,
-                R.drawable.ic_menu_open, true));
-        idList.add(Integer.valueOf(7));
-        actionList.add(new KsDialog.MenuAction(R.string.downloads_action,
-                R.drawable.ic_file_download, true));
-        idList.add(Integer.valueOf(8));
-        actionList.add(new KsDialog.MenuAction(R.string.action_share,
-                R.drawable.ic_menu_share, true));
-        idList.add(Integer.valueOf(9));
-        actionList.add(new KsDialog.MenuAction(R.string.action_copy,
-                R.drawable.ic_menu_copy, true));
-        idList.add(Integer.valueOf(10));
-        actionList.add(new KsDialog.MenuAction(R.string.action_open,
-                R.drawable.ic_menu_open, true));
-        idList.add(Integer.valueOf(11));
-        actionList.add(new KsDialog.MenuAction(R.string.settings_title,
-                R.drawable.ic_settings, true));
-
-        idList.add(Integer.valueOf(12));
-        actionList.add(new KsDialog.MenuAction(R.string.home_description,
-                R.drawable.ic_home, true).iconOnly());
-        idList.add(Integer.valueOf(13));
-        actionList.add(new KsDialog.MenuAction(R.string.back,
-                R.drawable.ic_arrow_back, canGoBack).iconOnly());
-        idList.add(Integer.valueOf(14));
-        actionList.add(new KsDialog.MenuAction(R.string.action_reload,
-                R.drawable.ic_menu_reload, true).iconOnly());
-        idList.add(Integer.valueOf(15));
-        actionList.add(new KsDialog.MenuAction(R.string.forward,
-                R.drawable.ic_chevron_right, canGoForward).iconOnly());
-
-        final int[] ids = new int[idList.size()];
-        for (int i = 0; i < ids.length; i++) {
-            ids[i] = idList.get(i).intValue();
-        }
-        KsDialog.MenuAction[] actions = actionList.toArray(
-                new KsDialog.MenuAction[actionList.size()]);
+        final int[] ids = {1, 2, 3, 4, 5, 6, 7};
+        KsDialog.MenuAction[] actions = {
+                new KsDialog.MenuAction(R.string.tabs_new_tab,
+                        R.drawable.ic_add, true).iconOnly(),
+                new KsDialog.MenuAction(R.string.history_title,
+                        R.drawable.ic_history, true).iconOnly(),
+                new KsDialog.MenuAction(R.string.find_in_page,
+                        R.drawable.ic_search, true).iconOnly(),
+                new KsDialog.MenuAction(R.string.downloads_action,
+                        R.drawable.ic_file_download, true).iconOnly(),
+                new KsDialog.MenuAction(R.string.action_copy,
+                        R.drawable.ic_menu_copy, true).iconOnly(),
+                new KsDialog.MenuAction(R.string.action_share,
+                        R.drawable.ic_menu_share, true).iconOnly(),
+                new KsDialog.MenuAction(R.string.settings_title,
+                        R.drawable.ic_settings, true).iconOnly()
+        };
 
         View header = getLayoutInflater().inflate(R.layout.item_menu_header, null, false);
         OctagonIconView headerIcon = header.findViewById(R.id.menuHeaderIcon);
@@ -5690,57 +5641,22 @@ public class MainActivity extends Activity {
                         tabManager.addTab(newTabUrl(), 0);
                         break;
                     case 2:
-                        toggleBookmark();
-                        break;
-                    case 3:
                         openHistoryPage();
                         break;
-                    case 4:
+                    case 3:
                         showFindBar();
                         break;
-                    case 5:
-                        SiteSettingsStore.setScreenSizeId(MainActivity.this, desktopHost,
-                                desktopSite ? SiteSettingsStore.SCREEN_DEFAULT
-                                        : SiteSettingsStore.SCREEN_DESKTOP);
-                        if (webView != null) {
-                            reloadPage(webView);
-                        }
-                        break;
-                    case 6:
-                        showToolsMenu();
-                        break;
-                    case 7:
+                    case 4:
                         openDownloadsPage();
                         break;
-                    case 8:
-                        shareUrl();
-                        break;
-                    case 9:
+                    case 5:
                         copyUrl();
                         break;
-                    case 10:
-                        openInBrowser();
+                    case 6:
+                        shareUrl();
                         break;
-                    case 11:
+                    case 7:
                         openSettingsPage();
-                        break;
-                    case 12:
-                        goHome();
-                        break;
-                    case 13:
-                        if (webView != null && webView.canGoBack()) {
-                            webView.goBack();
-                        }
-                        break;
-                    case 14:
-                        if (webView != null) {
-                            reloadPage(webView);
-                        }
-                        break;
-                    case 15:
-                        if (webView != null && webView.canGoForward()) {
-                            webView.goForward();
-                        }
                         break;
                     default:
                         break;

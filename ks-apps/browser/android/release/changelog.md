@@ -2,6 +2,21 @@
 
 All notable changes to **KS Portal** are documented in this file. The newest release appears first.
 
+## 1.0.9 — 2026-12-27
+
+### Changed
+
+- **Browser 3-dot menu** — simplified to compact icon-only octagon buttons for **New tab**, **History**, **Find in page**, **Downloads**, **Copy URL**, **Share**, and **Settings**, with the page info header kept at the top.
+
+### Platform
+
+- Version: **1.0.9** (versionCode 14)
+- Package: `com.ks.android.portal`
+- Language: Pure Java using the Android framework only
+- Minimum Android: 5.0 (API 21)
+- Target Android: 15 (API 35)
+- Engine: Android System WebView
+
 ## 1.0.8 — 2026-12-27
 
 ### Changed
