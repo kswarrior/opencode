@@ -47,6 +47,10 @@ final class UpdateManager {
     private static final String PREFS = "ks_update";
     private static final String KEY_CACHED_RELEASE = "cached_release";
     private static final long MAX_JSON_BYTES = 512L * 1024L;
+    private static final long MAX_CHANGELOG_BYTES = 256L * 1024L;
+    private static final int FETCH_CONNECT_TIMEOUT = 15000;
+    private static final int FETCH_READ_TIMEOUT = 20000;
+    private static final int CHANGELOG_READ_TIMEOUT = 12000;
 
     interface Listener {
         void onUpdateStateChanged(String state);
@@ -68,8 +72,9 @@ final class UpdateManager {
         int versionCode;
         String versionName = "";
         String apkUrl = "";
-        String sha256 = "";
+        String changelogUrl = "";
         String changelog = "";
+        String sha256 = "";
         String publishedAt = "";
 
         String toJson() {
@@ -78,8 +83,9 @@ final class UpdateManager {
                 json.put("versionCode", versionCode);
                 json.put("versionName", versionName);
                 json.put("apkUrl", apkUrl);
-                json.put("sha256", sha256);
+                json.put("changelogUrl", changelogUrl);
                 json.put("changelog", changelog);
+                json.put("sha256", sha256);
                 json.put("publishedAt", publishedAt);
             } catch (JSONException ignored) {
             }
@@ -91,8 +97,9 @@ final class UpdateManager {
             info.versionCode = json.optInt("versionCode", 0);
             info.versionName = json.optString("versionName", "").trim();
             info.apkUrl = resolveUrl(json.optString("apkUrl", "").trim());
-            info.sha256 = json.optString("sha256", "").trim();
+            info.changelogUrl = resolveUrl(json.optString("changelogUrl", "").trim());
             info.changelog = json.optString("changelog", "").trim();
+            info.sha256 = json.optString("sha256", "").trim();
             info.publishedAt = json.optString("publishedAt", "").trim();
             if (info.versionCode <= 0 && TextUtils.isEmpty(info.versionName)) {
                 throw new JSONException("Missing version");
@@ -181,7 +188,6 @@ final class UpdateManager {
             if (info != null) {
                 json.put("latestVersion", info.versionName);
                 json.put("latestVersionCode", info.versionCode);
-                json.put("changelog", info.changelog);
             }
         } catch (JSONException ignored) {
         }
@@ -402,36 +408,71 @@ final class UpdateManager {
     }
 
     private ReleaseInfo fetchRelease() throws IOException, JSONException {
+        String manifest = fetchText(UPDATE_URL, MAX_JSON_BYTES, "application/json",
+                FETCH_CONNECT_TIMEOUT, FETCH_READ_TIMEOUT);
+        ReleaseInfo info = ReleaseInfo.fromJson(new JSONObject(manifest));
+        if (!TextUtils.isEmpty(info.changelogUrl)) {
+            try {
+                info.changelog = fetchText(info.changelogUrl, MAX_CHANGELOG_BYTES,
+                        "text/plain", FETCH_CONNECT_TIMEOUT, CHANGELOG_READ_TIMEOUT).trim();
+            } catch (IOException exception) {
+                restoreCachedChangelog(info);
+            } catch (RuntimeException exception) {
+                restoreCachedChangelog(info);
+            }
+        }
+        return info;
+    }
+
+    private void restoreCachedChangelog(ReleaseInfo info) {
+        ReleaseInfo cached = latest;
+        if (cached != null && !TextUtils.isEmpty(cached.changelog)
+                && cached.versionCode == info.versionCode
+                && TextUtils.equals(cached.versionName, info.versionName)) {
+            info.changelog = cached.changelog;
+        }
+    }
+
+    private String fetchText(String address, long maxBytes, String accept,
+                             int connectTimeout, int readTimeout) throws IOException {
         HttpURLConnection connection = null;
+        InputStream stream = null;
         try {
-            URL url = new URL(UPDATE_URL);
+            URL url = new URL(address);
             connection = (HttpURLConnection) url.openConnection();
-            connection.setConnectTimeout(15000);
-            connection.setReadTimeout(20000);
+            connection.setConnectTimeout(connectTimeout);
+            connection.setReadTimeout(readTimeout);
             connection.setInstanceFollowRedirects(true);
             connection.setUseCaches(false);
-            connection.setRequestProperty("Accept", "application/json");
             connection.setRequestProperty("Cache-Control", "no-cache");
             connection.setRequestProperty("User-Agent", "KSPortal/" + currentVersionName);
+            if (!TextUtils.isEmpty(accept)) {
+                connection.setRequestProperty("Accept", accept);
+            }
             int code = connection.getResponseCode();
             if (code != HttpURLConnection.HTTP_OK) {
                 throw new IOException("HTTP " + code);
             }
-            InputStream stream = connection.getInputStream();
+            stream = connection.getInputStream();
             ByteArrayOutputStream buffer = new ByteArrayOutputStream();
             byte[] chunk = new byte[4096];
             long total = 0;
             int read;
             while ((read = stream.read(chunk)) != -1) {
                 total += read;
-                if (total > MAX_JSON_BYTES) {
-                    throw new IOException("Update manifest too large");
+                if (total > maxBytes) {
+                    throw new IOException("Response too large");
                 }
                 buffer.write(chunk, 0, read);
             }
-            stream.close();
-            return ReleaseInfo.fromJson(new JSONObject(buffer.toString("UTF-8")));
+            return buffer.toString("UTF-8");
         } finally {
+            if (stream != null) {
+                try {
+                    stream.close();
+                } catch (IOException ignored) {
+                }
+            }
             if (connection != null) {
                 connection.disconnect();
             }

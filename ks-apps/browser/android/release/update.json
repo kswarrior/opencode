@@ -2,7 +2,7 @@
   "versionCode": 5,
   "versionName": "1.0.0",
   "apkUrl": "https://raw.githubusercontent.com/kswarrior/opencode/refs/heads/main/ks-apps/browser/android/release/ks-portal_1.0.0.apk",
+  "changelogUrl": "https://raw.githubusercontent.com/kswarrior/opencode/refs/heads/main/ks-apps/browser/android/release/changelog.md",
   "sha256": "3110165aa13eefdd01c138e2cfe67cd33277963216fac564d84b9dddbf29b16d",
-  "changelog": "Added the update page with Update, Reinstall and Check for updates actions, automatic update checks when the app opens, and a home screen update indicator (gray while checking, yellow when an update is available, green when on the latest version).",
   "publishedAt": "2026-12-27"
 }
