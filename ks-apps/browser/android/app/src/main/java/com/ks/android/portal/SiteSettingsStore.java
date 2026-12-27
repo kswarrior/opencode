@@ -266,10 +266,26 @@ final class SiteSettingsStore {
                 .apply();
     }
 
+    private static String screenSizeHost(String host) {
+        if (TextUtils.isEmpty(host)) {
+            return "";
+        }
+        String value = host.toLowerCase(Locale.US);
+        if (value.startsWith("www.")) {
+            value = value.substring(4);
+        } else if (value.startsWith("m.")) {
+            value = value.substring(2);
+        } else if (value.startsWith("mobile.")) {
+            value = value.substring(7);
+        }
+        return value;
+    }
+
     static String getScreenSizeId(Context context, String host) {
         SharedPreferences preferences = preferences(context);
-        if (!TextUtils.isEmpty(host)) {
-            String stored = preferences.getString(SCREEN_SIZE + host, null);
+        String normalized = screenSizeHost(host);
+        if (!TextUtils.isEmpty(normalized)) {
+            String stored = preferences.getString(SCREEN_SIZE + normalized, null);
             if (stored != null) {
                 return stored;
             }
@@ -278,10 +294,11 @@ final class SiteSettingsStore {
     }
 
     static void setScreenSizeId(Context context, String host, String id) {
-        if (TextUtils.isEmpty(host)) {
+        String normalized = screenSizeHost(host);
+        if (TextUtils.isEmpty(normalized)) {
             return;
         }
-        preferences(context).edit().putString(SCREEN_SIZE + host, id).apply();
+        preferences(context).edit().putString(SCREEN_SIZE + normalized, id).apply();
     }
 
     static List<ScreenSize> customSizes(Context context) {

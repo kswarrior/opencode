@@ -7,6 +7,7 @@ All notable changes to **KS Portal** are documented in this file. The newest rel
 ### Fixed
 
 - **Toolbar Desktop site / Mobile site toggle** — the selected mode now updates the WebView user agent and screen width before reloading, so sites such as YouTube stay in the chosen desktop or mobile layout instead of loading the mobile page again.
+- **Site layout setting** — desktop/mobile layout is now shared across `www.`, `m.`, and `mobile.` addresses of the same site, so redirects do not reset the selected mode.
 
 ### Platform
 
