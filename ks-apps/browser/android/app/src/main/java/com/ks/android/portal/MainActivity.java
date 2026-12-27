@@ -6717,7 +6717,7 @@ public class MainActivity extends Activity {
             }
             ActivityManager.MemoryInfo info = new ActivityManager.MemoryInfo();
             manager.getMemoryInfo(info);
-            long threshold = 3L * 1024L * 1024L * 1024L;
+            long threshold = 4L * 1024L * 1024L * 1024L;
             return info.totalMem > 0 && info.totalMem <= threshold;
         }
 

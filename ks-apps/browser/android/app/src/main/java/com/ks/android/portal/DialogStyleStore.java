@@ -31,13 +31,13 @@ final class DialogStyleStore {
     static final int MIN_SHEEN = 0;
     static final int MAX_SHEEN = 100;
 
-    static final int DEFAULT_DIM = 62;
-    static final int DEFAULT_BLUR = 12;
-    static final int DEFAULT_SIZE = 100;
-    static final int DEFAULT_SHAPE = 18;
-    static final int DEFAULT_GLASS = 78;
-    static final int DEFAULT_TINT = 14;
-    static final int DEFAULT_SHEEN = 65;
+    static final int DEFAULT_DIM = 5;
+    static final int DEFAULT_BLUR = 8;
+    static final int DEFAULT_SIZE = 95;
+    static final int DEFAULT_SHAPE = 8;
+    static final int DEFAULT_GLASS = 30;
+    static final int DEFAULT_TINT = 0;
+    static final int DEFAULT_SHEEN = 0;
     static final boolean DEFAULT_BORDERS = true;
 
     private DialogStyleStore() {
