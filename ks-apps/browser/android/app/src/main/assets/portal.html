@@ -2274,6 +2274,8 @@ html.performance-lite .tile { scroll-snap-align: none; }
   var bookmarksRenderSignature = null;
   var recentsRenderSignature = null;
   var logoStateCache = {};
+  var logoDeferredQueue = [];
+  var logoLoadingEnabled = true;
   var lastTabsCount = '';
   function isEditableFocused() {
     var el = document.activeElement;
@@ -2331,6 +2333,7 @@ html.performance-lite .tile { scroll-snap-align: none; }
     qrScanInterval = 220;
     qrScanMaxSize = 480;
   }
+  logoLoadingEnabled = !performanceLite;
   var bookmarks = loadBookmarks();
   try {
     if (window.localStorage.getItem(BOOKMARK_KEY) === null) saveBookmarks();
@@ -3530,7 +3533,6 @@ html.performance-lite .tile { scroll-snap-align: none; }
     var cached = logoStateCache[src];
     if (cached && !cached.ok && Date.now() - cached.at < LOGO_FAILURE_TTL) return;
     var brand = brandColorFor(url, host);
-    if (!brand) logo.style.setProperty('--logo-image', 'url("' + src + '")');
     if (cached && cached.ok) {
       logo.classList.add('has-logo');
       if (brand) {
@@ -3569,8 +3571,29 @@ html.performance-lite .tile { scroll-snap-align: none; }
       logo.style.removeProperty('--logo-bg');
       logo.style.removeProperty('--logo-image');
     };
-    image.src = src;
-    logo.appendChild(image);
+    var startLoad = function () {
+      if (!brand) logo.style.setProperty('--logo-image', 'url("' + src + '")');
+      image.src = src;
+      logo.appendChild(image);
+    };
+    if (logoLoadingEnabled) {
+      startLoad();
+      return;
+    }
+    logoDeferredQueue.push(function () {
+      if (logo.__ksLogoRequest !== request) return;
+      if (!document.documentElement.contains(logo)) return;
+      startLoad();
+    });
+  }
+
+  function flushDeferredLogos() {
+    if (!logoDeferredQueue.length) return;
+    var queue = logoDeferredQueue;
+    logoDeferredQueue = [];
+    for (var i = 0; i < queue.length; i++) {
+      try { queue[i](); } catch (error) {}
+    }
   }
 
   function saveBookmarks() {
@@ -4814,6 +4837,8 @@ html.performance-lite .tile { scroll-snap-align: none; }
     document.documentElement.classList.remove('is-loading');
     document.body.classList.remove('is-loading');
     document.body.removeAttribute('aria-busy');
+    logoLoadingEnabled = true;
+    window.setTimeout(flushDeferredLogos, 60);
     window.setTimeout(function () {
       if (loadingPage && loadingPage.parentNode) {
         loadingPage.parentNode.removeChild(loadingPage);
@@ -4827,15 +4852,16 @@ html.performance-lite .tile { scroll-snap-align: none; }
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       loadingMinMs = Math.min(loadingMinMs, 300);
     }
-    if (document.readyState === 'complete') {
-      finishLoadingPage();
-    } else {
-      window.addEventListener('load', finishLoadingPage);
-    }
+    var minDelay = Math.max(0, loadingMinMs - (Date.now() - loadingStartedAt));
+    window.setTimeout(finishLoadingPage, minDelay);
+    window.addEventListener('load', finishLoadingPage);
+    if (document.readyState === 'complete') finishLoadingPage();
     loadingMaxTimer = window.setTimeout(finishLoadingPage, 2600);
   } else {
     document.documentElement.classList.remove('is-loading');
     document.body.classList.remove('is-loading');
+    logoLoadingEnabled = true;
+    flushDeferredLogos();
   }
 
   window.addEventListener('pageshow', function () {
