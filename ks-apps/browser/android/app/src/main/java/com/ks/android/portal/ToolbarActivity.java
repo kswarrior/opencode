@@ -8,9 +8,12 @@ import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.CompoundButton;
 import android.widget.ImageButton;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.SeekBar;
+import android.widget.Switch;
 import android.widget.TextView;
 
 import java.util.ArrayList;
@@ -44,6 +47,26 @@ public class ToolbarActivity extends Activity {
     private TextView previewHint;
     private SeekBar widthBar;
     private SeekBar heightBar;
+    private View topPreview;
+    private ImageView topPreviewLogo;
+    private TextView topPreviewUrl;
+    private TextView topPreviewTabs;
+    private ImageView topPreviewMenu;
+    private TextView topOpacityValue;
+    private TextView topRadiusValue;
+    private TextView topTintValue;
+    private TextView topSheenValue;
+    private TextView topButtonRadiusValue;
+    private SeekBar topOpacityBar;
+    private SeekBar topRadiusBar;
+    private SeekBar topTintBar;
+    private SeekBar topSheenBar;
+    private SeekBar topButtonRadiusBar;
+    private Switch topBordersSwitch;
+    private Switch showSiteLogoSwitch;
+    private Switch showTabsButtonSwitch;
+    private Switch showMenuButtonSwitch;
+    private boolean loadingTop;
     private final List<View> colorViews = new ArrayList<View>();
     private final List<TextView> modeChips = new ArrayList<TextView>();
     private final List<TextView> positionChips = new ArrayList<TextView>();
@@ -124,6 +147,7 @@ public class ToolbarActivity extends Activity {
         buildModes();
         buildPositions();
         buildAddressBar();
+        setupTopToolbar();
         loadFromStore();
 
         findViewById(R.id.toolbarReset).setOnClickListener(new View.OnClickListener() {
