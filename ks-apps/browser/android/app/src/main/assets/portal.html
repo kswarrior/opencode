@@ -561,6 +561,10 @@ body.is-loading .shell {
   .dock-side { font-size: 7.5px; }
   .dock-label { font-size: 9px; letter-spacing: .01em; }
 }
+@media (max-width: 340px) {
+  .bottom-dock { --dock-side-width: 52px; }
+  .dock-label { font-size: 8px; letter-spacing: 0; }
+}
 @media (min-width: 640px) {
   .brand { margin-top: 44px; }
 }
