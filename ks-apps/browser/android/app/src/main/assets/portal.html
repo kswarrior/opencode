@@ -2888,6 +2888,17 @@ html.is-paused *::after {
     qrScanInterval = 260;
     qrScanMaxSize = 384;
     logoLoadingEnabled = false;
+    if (loadingPage && !loadingFinished) {
+      loadingMinMs = Math.min(loadingMinMs, 200);
+      if (loadingTimer) {
+        window.clearTimeout(loadingTimer);
+        loadingTimer = 0;
+      }
+      loadingTimer = window.setTimeout(function () {
+        loadingTimer = 0;
+        finishLoadingPage();
+      }, 120);
+    }
   }
 
   function startAdaptivePerformanceWatch() {
@@ -4991,6 +5002,19 @@ html.is-paused *::after {
     logoLoadingEnabled = true;
     flushDeferredLogos();
   }
+
+  function syncDocumentPause() {
+    document.documentElement.classList.toggle('is-paused', !!document.hidden);
+  }
+  document.addEventListener('visibilitychange', function () {
+    syncDocumentPause();
+    if (document.hidden) {
+      closeRecentMenu();
+      if (qrStream) stopQrScanner();
+    }
+  });
+  syncDocumentPause();
+  startAdaptivePerformanceWatch();
 
   window.addEventListener('pageshow', function () {
     if (loadingPage && !loadingFinished) finishLoadingPage();
