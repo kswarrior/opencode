@@ -35,6 +35,7 @@ final class KsToast {
             return;
         }
         View view = LayoutInflater.from(activity).inflate(R.layout.toast_ks, null);
+        InnerPageStyler.styleStandalone(activity, view);
         TextView text = view.findViewById(R.id.ksToastText);
         text.setText(message);
         Toast toast = new Toast(activity);

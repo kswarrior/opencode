@@ -371,7 +371,10 @@ final class InnerPageStyler {
                 || resId == R.drawable.bg_preview_add
                 || resId == R.drawable.bg_app_icon
                 || resId == R.drawable.bg_toast
-                || resId == R.drawable.bg_media_fab;
+                || resId == R.drawable.bg_media_fab
+                || resId == R.drawable.bg_page_style_input
+                || resId == R.drawable.bg_version_tag
+                || resId == R.drawable.bg_video_badge;
     }
 
     static Drawable buildBackground(Context context, int kind, Style style) {
@@ -472,6 +475,18 @@ final class InnerPageStyler {
             Drawable content = buildGlass(context, style, radiusPx(context, style.controlRadius),
                     COLOR_INSET, COLOR_BORDER, 1f, false, true, false);
             return buildRipple(0x26FFFFFF, content);
+        }
+        if (kind == R.drawable.bg_page_style_input) {
+            return buildGlass(context, style, radiusPx(context, style.smallRadius()),
+                    COLOR_INSET, COLOR_BORDER, 1f, false, false, false);
+        }
+        if (kind == R.drawable.bg_version_tag) {
+            return buildGlass(context, style, radiusPx(context, 999),
+                    COLOR_TAB_COUNT, COLOR_BORDER, 1f, false, false, false);
+        }
+        if (kind == R.drawable.bg_video_badge) {
+            return buildGlass(context, style, radiusPx(context, style.smallRadius()),
+                    COLOR_TAB_COUNT, COLOR_BORDER, 1f, false, false, false);
         }
         if (kind == R.drawable.bg_app_icon) {
             GradientDrawable transparent = new GradientDrawable();

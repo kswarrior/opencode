@@ -8,6 +8,7 @@ import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.view.Gravity;
 import android.view.View;
+import android.view.ViewTreeObserver;
 import android.view.Window;
 import android.view.WindowManager;
 
@@ -62,7 +63,43 @@ final class DialogStyle {
                     DialogStyleStore.getBorders(context)));
             sheet.setClipToOutline(true);
         }
-        InnerPageStyler.styleStandalone(context, window.getDecorView());
+        View decor = window.getDecorView();
+        InnerPageStyler.styleStandalone(context, decor);
+        installLayoutRefresh(context, decor);
+    }
+
+    private static void installLayoutRefresh(final Context context, final View decor) {
+        if (decor == null) {
+            return;
+        }
+        Object existing = decor.getTag(R.id.inner_page_style_layout_listener);
+        if (existing instanceof ViewTreeObserver.OnGlobalLayoutListener) {
+            return;
+        }
+        final ViewTreeObserver.OnGlobalLayoutListener listener =
+                new ViewTreeObserver.OnGlobalLayoutListener() {
+                    @Override
+                    public void onGlobalLayout() {
+                        InnerPageStyler.styleStandalone(context, decor);
+                    }
+                };
+        decor.setTag(R.id.inner_page_style_layout_listener, listener);
+        decor.getViewTreeObserver().addOnGlobalLayoutListener(listener);
+        decor.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override
+            public void onViewAttachedToWindow(View v) {
+            }
+
+            @Override
+            public void onViewDetachedFromWindow(View v) {
+                ViewTreeObserver observer = v.getViewTreeObserver();
+                if (observer != null && observer.isAlive()) {
+                    observer.removeOnGlobalLayoutListener(listener);
+                }
+                v.setTag(R.id.inner_page_style_layout_listener, null);
+                v.removeOnAttachStateChangeListener(this);
+            }
+        });
     }
 
     static Drawable buildSheet(Context context, int shapeDp, int opacity, int tint,
