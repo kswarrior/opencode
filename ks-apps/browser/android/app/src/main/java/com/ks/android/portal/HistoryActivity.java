@@ -543,27 +543,35 @@ public class HistoryActivity extends Activity {
                 R.string.history_delete_filtered, R.string.history_delete_all};
         int[] icons = {R.drawable.ic_file_download, R.drawable.ic_file_download,
                 R.drawable.ic_delete, R.drawable.ic_delete};
-        KsDialog.menu(this, 0, ids, labels, icons, -1, new KsDialog.ChoiceAction() {
-            @Override
-            public void run(int index) {
-                switch (ids[index]) {
-                    case MENU_EXPORT_CSV:
-                        exportHistory(true);
-                        break;
-                    case MENU_EXPORT_JSON:
-                        exportHistory(false);
-                        break;
-                    case MENU_DELETE_FILTERED:
-                        confirmDeleteFiltered();
-                        break;
-                    case MENU_DELETE_HISTORY:
-                        confirmDeleteHistory();
-                        break;
-                    default:
-                        break;
-                }
+        KsDialog.MenuAction[] actions = new KsDialog.MenuAction[labels.length];
+        for (int i = 0; i < labels.length; i++) {
+            actions[i] = new KsDialog.MenuAction(labels[i], icons[i], true);
+            if (ids[i] == MENU_DELETE_FILTERED || ids[i] == MENU_DELETE_HISTORY) {
+                actions[i].destructive();
             }
-        });
+        }
+        KsDialog.menu(this, R.string.history_options, ids, actions,
+                new KsDialog.ChoiceAction() {
+                    @Override
+                    public void run(int index) {
+                        switch (ids[index]) {
+                            case MENU_EXPORT_CSV:
+                                exportHistory(true);
+                                break;
+                            case MENU_EXPORT_JSON:
+                                exportHistory(false);
+                                break;
+                            case MENU_DELETE_FILTERED:
+                                confirmDeleteFiltered();
+                                break;
+                            case MENU_DELETE_HISTORY:
+                                confirmDeleteHistory();
+                                break;
+                            default:
+                                break;
+                        }
+                    }
+                });
     }
 
     private List<HistoryEntry> visibleEntries() {
@@ -697,7 +705,14 @@ public class HistoryActivity extends Activity {
                 R.string.action_share, R.string.history_delete_entry};
         int[] icons = {R.drawable.ic_bookmark, R.drawable.ic_menu_copy,
                 R.drawable.ic_menu_share, R.drawable.ic_delete};
-        KsDialog.menu(this, 0, ids, labels, icons, -1, new KsDialog.ChoiceAction() {
+        KsDialog.MenuAction[] actions = new KsDialog.MenuAction[labels.length];
+        for (int i = 0; i < labels.length; i++) {
+            actions[i] = new KsDialog.MenuAction(labels[i], icons[i], true);
+            if (ids[i] == MENU_REMOVE_ENTRY) {
+                actions[i].destructive();
+            }
+        }
+        KsDialog.menu(this, 0, ids, actions, new KsDialog.ChoiceAction() {
             @Override
             public void run(int index) {
                 if (ids[index] == MENU_ADD_BOOKMARK) {

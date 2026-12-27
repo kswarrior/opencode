@@ -82,7 +82,18 @@ public class PrivacySecurityActivity extends ToggleSettingsActivity {
                 getString(R.string.history_retention_90),
                 getString(R.string.history_retention_365),
                 getString(R.string.history_retention_forever)};
-        KsDialog.choose(this, getString(R.string.history_retention), labels,
+        int[] icons = {R.drawable.ic_calendar, R.drawable.ic_calendar,
+                R.drawable.ic_calendar, R.drawable.ic_history};
+        int current = HistoryRepository.getInstance(PrivacySecurityActivity.this)
+                .getRetentionDays();
+        int checked = -1;
+        for (int i = 0; i < days.length; i++) {
+            if (days[i] == current) {
+                checked = i;
+                break;
+            }
+        }
+        KsDialog.choose(this, getString(R.string.history_retention), labels, icons, checked,
                 new KsDialog.ChoiceAction() {
                     @Override
                     public void run(int index) {
@@ -102,7 +113,7 @@ public class PrivacySecurityActivity extends ToggleSettingsActivity {
         }
         String[] items = hosts.toArray(new String[0]);
         KsDialog.choose(this, getString(R.string.secure_exceptions), items,
-                new KsDialog.ChoiceAction() {
+                R.drawable.ic_globe, -1, new KsDialog.ChoiceAction() {
                     @Override
                     public void run(int index) {
                         String host = hosts.get(index);

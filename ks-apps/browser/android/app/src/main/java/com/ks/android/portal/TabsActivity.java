@@ -531,7 +531,11 @@ public class TabsActivity extends Activity {
         labels.add(R.string.tabs_close);
         icons.add(R.drawable.ic_close);
         final int[] idArray = toIntArray(ids);
-        KsDialog.menu(this, 0, idArray, toIntArray(labels), toIntArray(icons), -1,
+        KsDialog.MenuAction[] actions = new KsDialog.MenuAction[idArray.length];
+        for (int i = 0; i < idArray.length; i++) {
+            actions[i] = new KsDialog.MenuAction(labels.get(i), icons.get(i), true);
+        }
+        KsDialog.menu(this, 0, idArray, actions,
                 new KsDialog.ChoiceAction() {
                     @Override
                     public void run(int index) {
@@ -668,7 +672,14 @@ public class TabsActivity extends Activity {
                 R.string.tabs_group_close, R.string.tabs_group_delete};
         int[] icons = {R.drawable.ic_add, R.drawable.ic_edit, R.drawable.ic_close,
                 R.drawable.ic_delete};
-        KsDialog.menu(this, 0, ids, labels, icons, -1, new KsDialog.ChoiceAction() {
+        KsDialog.MenuAction[] actions = new KsDialog.MenuAction[labels.length];
+        for (int i = 0; i < labels.length; i++) {
+            actions[i] = new KsDialog.MenuAction(labels[i], icons[i], true);
+            if (ids[i] == GROUP_MENU_DELETE) {
+                actions[i].destructive();
+            }
+        }
+        KsDialog.menu(this, 0, ids, actions, new KsDialog.ChoiceAction() {
             @Override
             public void run(int index) {
                 switch (ids[index]) {
@@ -745,7 +756,11 @@ public class TabsActivity extends Activity {
         labels.add(R.string.tabs_close_all);
         icons.add(R.drawable.ic_close);
         final int[] idArray = toIntArray(ids);
-        KsDialog.menu(this, 0, idArray, toIntArray(labels), toIntArray(icons), -1,
+        KsDialog.MenuAction[] actions = new KsDialog.MenuAction[idArray.length];
+        for (int i = 0; i < idArray.length; i++) {
+            actions[i] = new KsDialog.MenuAction(labels.get(i), icons.get(i), true);
+        }
+        KsDialog.menu(this, 0, idArray, actions,
                 new KsDialog.ChoiceAction() {
                     @Override
                     public void run(int index) {
@@ -823,7 +838,7 @@ public class TabsActivity extends Activity {
             labels[i] = label;
         }
         KsDialog.items(this, R.string.tabs_recently_closed, labels,
-                new KsDialog.ChoiceAction() {
+                R.drawable.ic_history, new KsDialog.ChoiceAction() {
                     @Override
                     public void run(int index) {
                         if (tabManager.reopenClosed(index) != null) {
