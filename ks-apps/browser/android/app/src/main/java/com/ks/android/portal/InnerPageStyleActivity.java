@@ -11,16 +11,6 @@ import android.widget.Switch;
 import android.widget.TextView;
 
 public class InnerPageStyleActivity extends Activity {
-    private View previewStage;
-    private View previewHeader;
-    private View previewBack;
-    private View previewSearch;
-    private View previewChipAll;
-    private View previewChipRecent;
-    private View previewCard;
-    private View previewIcon;
-    private View previewSecondary;
-    private View previewPrimary;
     private SeekBar headerRadiusBar;
     private SeekBar cardRadiusBar;
     private SeekBar controlRadiusBar;
@@ -51,19 +41,6 @@ public class InnerPageStyleActivity extends Activity {
                 finish();
             }
         });
-
-        previewStage = findViewById(R.id.innerPageStylePreviewStage);
-        previewHeader = findViewById(R.id.innerPageStylePreviewHeader);
-        previewBack = findViewById(R.id.innerPageStylePreviewBack);
-        previewSearch = findViewById(R.id.innerPageStylePreviewSearch);
-        previewChipAll = findViewById(R.id.innerPageStylePreviewChipAll);
-        previewChipRecent = findViewById(R.id.innerPageStylePreviewChipRecent);
-        previewCard = findViewById(R.id.innerPageStylePreviewCard);
-        previewIcon = findViewById(R.id.innerPageStylePreviewIcon);
-        previewSecondary = findViewById(R.id.innerPageStylePreviewSecondary);
-        previewPrimary = findViewById(R.id.innerPageStylePreviewPrimary);
-        InnerPageStyler.excludeSubtree(previewStage);
-        previewChipAll.setSelected(true);
 
         headerRadiusBar = findViewById(R.id.innerPageStyleHeaderRadius);
         cardRadiusBar = findViewById(R.id.innerPageStyleCardRadius);
@@ -106,7 +83,7 @@ public class InnerPageStyleActivity extends Activity {
                 if (!loading) {
                     saveValues();
                 }
-                updatePreview();
+                updateValues();
             }
 
             @Override
@@ -135,7 +112,7 @@ public class InnerPageStyleActivity extends Activity {
                     return;
                 }
                 saveValues();
-                updatePreview();
+                updateValues();
             }
         });
 
@@ -177,7 +154,7 @@ public class InnerPageStyleActivity extends Activity {
                 InnerPageStyleStore.getGlassSheen(this) - InnerPageStyleStore.MIN_GLASS_SHEEN);
         bordersSwitch.setChecked(InnerPageStyleStore.getBorders(this));
         loading = false;
-        updatePreview();
+        updateValues();
     }
 
     private void saveValues() {
@@ -199,7 +176,7 @@ public class InnerPageStyleActivity extends Activity {
         InnerPageStyler.refresh(this);
     }
 
-    private void updatePreview() {
+    private void updateValues() {
         int headerRadius = headerRadiusBar.getProgress() + InnerPageStyleStore.MIN_RADIUS;
         int cardRadius = cardRadiusBar.getProgress() + InnerPageStyleStore.MIN_RADIUS;
         int controlRadius = controlRadiusBar.getProgress() + InnerPageStyleStore.MIN_RADIUS;
@@ -207,7 +184,6 @@ public class InnerPageStyleActivity extends Activity {
         int glassBlur = glassBlurBar.getProgress() + InnerPageStyleStore.MIN_GLASS_BLUR;
         int glassTint = glassTintBar.getProgress() + InnerPageStyleStore.MIN_GLASS_TINT;
         int glassSheen = glassSheenBar.getProgress() + InnerPageStyleStore.MIN_GLASS_SHEEN;
-        boolean borders = bordersSwitch.isChecked();
 
         headerRadiusValue.setText(getString(R.string.page_style_dp_value, headerRadius));
         cardRadiusValue.setText(getString(R.string.page_style_dp_value, cardRadius));
@@ -216,24 +192,5 @@ public class InnerPageStyleActivity extends Activity {
         glassBlurValue.setText(getString(R.string.page_style_dp_value, glassBlur));
         glassTintValue.setText(getString(R.string.page_style_percent_value, glassTint));
         glassSheenValue.setText(getString(R.string.page_style_percent_value, glassSheen));
-
-        InnerPageStyler.Style style = new InnerPageStyler.Style(
-                headerRadius, cardRadius, controlRadius, opacity, borders,
-                glassBlur, glassTint, glassSheen);
-        setPreviewBackground(previewHeader, R.drawable.bg_header_glass, style);
-        setPreviewBackground(previewBack, R.drawable.bg_toolbar_button, style);
-        setPreviewBackground(previewSearch, R.drawable.bg_url_bar, style);
-        setPreviewBackground(previewChipAll, R.drawable.bg_choice_chip, style);
-        setPreviewBackground(previewChipRecent, R.drawable.bg_choice_chip, style);
-        setPreviewBackground(previewCard, R.drawable.bg_download_item, style);
-        setPreviewBackground(previewIcon, R.drawable.bg_file_icon, style);
-        setPreviewBackground(previewSecondary, R.drawable.bg_secondary_button, style);
-        setPreviewBackground(previewPrimary, R.drawable.bg_primary_button, style);
-        previewChipAll.setSelected(true);
-        previewChipRecent.setSelected(false);
-    }
-
-    private void setPreviewBackground(View view, int kind, InnerPageStyler.Style style) {
-        view.setBackground(InnerPageStyler.buildBackground(this, kind, style));
     }
 }

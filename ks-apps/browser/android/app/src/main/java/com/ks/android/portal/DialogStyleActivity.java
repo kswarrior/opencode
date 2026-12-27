@@ -5,16 +5,12 @@ import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.CompoundButton;
-import android.widget.FrameLayout;
 import android.widget.ImageButton;
 import android.widget.SeekBar;
 import android.widget.Switch;
 import android.widget.TextView;
 
 public class DialogStyleActivity extends Activity {
-    private View previewScrim;
-    private View previewSheet;
-    private FrameLayout previewStage;
     private TextView dimValue;
     private TextView blurValue;
     private TextView sizeValue;
@@ -47,10 +43,6 @@ public class DialogStyleActivity extends Activity {
             }
         });
 
-        previewStage = findViewById(R.id.dialogStylePreviewStage);
-        InnerPageStyler.excludeSubtree(previewStage);
-        previewScrim = findViewById(R.id.dialogStylePreviewScrim);
-        previewSheet = findViewById(R.id.dialogStylePreviewSheet);
         dimValue = findViewById(R.id.dialogStyleDimValue);
         blurValue = findViewById(R.id.dialogStyleBlurValue);
         sizeValue = findViewById(R.id.dialogStyleSizeValue);
@@ -89,7 +81,7 @@ public class DialogStyleActivity extends Activity {
                 if (!loading) {
                     saveValues();
                 }
-                updatePreview();
+                updateValues();
             }
 
             @Override
@@ -118,7 +110,7 @@ public class DialogStyleActivity extends Activity {
                     return;
                 }
                 saveValues();
-                updatePreview();
+                updateValues();
             }
         });
 
@@ -131,13 +123,6 @@ public class DialogStyleActivity extends Activity {
             }
         });
 
-        previewStage.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
-            @Override
-            public void onLayoutChange(View view, int left, int top, int right, int bottom,
-                                       int oldLeft, int oldTop, int oldRight, int oldBottom) {
-                updatePreview();
-            }
-        });
         loadValues();
     }
 
@@ -162,7 +147,7 @@ public class DialogStyleActivity extends Activity {
                 DialogStyleStore.getSheen(this) - DialogStyleStore.MIN_SHEEN);
         bordersSwitch.setChecked(DialogStyleStore.getBorders(this));
         loading = false;
-        updatePreview();
+        updateValues();
     }
 
     private void saveValues() {
@@ -183,15 +168,14 @@ public class DialogStyleActivity extends Activity {
         DialogStyleStore.setBorders(this, bordersSwitch.isChecked());
     }
 
-    private void updatePreview() {
+    private void updateValues() {
         int dim = dimBar.getProgress() + DialogStyleStore.MIN_DIM;
         int blur = blurBar.getProgress() + DialogStyleStore.MIN_BLUR;
-        int size = sizeBar.getProgress() + SIZE_MIN;
+        int size = sizeBar.getProgress() + DialogStyleStore.MIN_SIZE;
         int shape = shapeBar.getProgress() + DialogStyleStore.MIN_SHAPE;
         int glassOpacity = glassOpacityBar.getProgress() + DialogStyleStore.MIN_GLASS;
         int glassTint = glassTintBar.getProgress() + DialogStyleStore.MIN_TINT;
         int glassSheen = glassSheenBar.getProgress() + DialogStyleStore.MIN_SHEEN;
-        boolean borders = bordersSwitch.isChecked();
 
         dimValue.setText(getString(R.string.dialog_style_percent_value, dim));
         blurValue.setText(getString(R.string.dialog_style_dp_value, blur));
@@ -201,25 +185,5 @@ public class DialogStyleActivity extends Activity {
                 getString(R.string.dialog_style_percent_value, glassOpacity));
         glassTintValue.setText(getString(R.string.dialog_style_percent_value, glassTint));
         glassSheenValue.setText(getString(R.string.dialog_style_percent_value, glassSheen));
-        previewScrim.setAlpha(dim / 100f);
-        previewSheet.setBackground(DialogStyle.buildSheet(this, shape, glassOpacity,
-                glassTint, glassSheen, borders));
-        previewSheet.setClipToOutline(true);
-
-        int stageWidth = previewStage.getWidth();
-        if (stageWidth <= 0) {
-            stageWidth = getResources().getDisplayMetrics().widthPixels - dp(28);
-        }
-        int available = Math.max(1, stageWidth - dp(24));
-        FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) previewSheet.getLayoutParams();
-        int newWidth = Math.max(dp(180), Math.round(available * size / 100f));
-        if (params.width != newWidth) {
-            params.width = newWidth;
-            previewSheet.setLayoutParams(params);
-        }
-    }
-
-    private int dp(int value) {
-        return Math.round(value * getResources().getDisplayMetrics().density);
     }
 }
