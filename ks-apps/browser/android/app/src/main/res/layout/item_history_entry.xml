@@ -6,7 +6,7 @@
     android:background="@drawable/bg_settings_row_accent"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:paddingStart="22dp"
+    android:paddingStart="12dp"
     android:paddingTop="5dp"
     android:paddingEnd="12dp"
     android:paddingBottom="5dp">
