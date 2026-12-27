@@ -192,7 +192,6 @@ final class HomeLayoutStore {
             result.put("top", top);
             result.put("showTop", showTopSites(context));
             result.put("showBookmarks", showBookmarks(context));
-            result.put("showRecents", showRecents(context));
             result.put("customHome", hasCustomHome(context));
         } catch (Exception ignored) {
         }

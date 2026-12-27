@@ -667,7 +667,6 @@ public class MainActivity extends Activity {
                             + "window.KSPortalRefreshPageStyle&&window.KSPortalRefreshPageStyle();"
                             + "window.KSPortalRefreshTabs&&window.KSPortalRefreshTabs();"
                             + "window.KSPortalRefreshBookmarks&&window.KSPortalRefreshBookmarks();"
-                            + "window.KSPortalRefreshRecents&&window.KSPortalRefreshRecents();"
                             + "window.KSPortalRefreshUpdate&&window.KSPortalRefreshUpdate();"
                             + "window.KSPortalRefreshHome&&window.KSPortalRefreshHome()",
                     null);
@@ -1272,7 +1271,6 @@ public class MainActivity extends Activity {
                                     + "window.KSPortalRefreshPageStyle&&window.KSPortalRefreshPageStyle();"
                                     + "window.KSPortalRefreshTabs&&window.KSPortalRefreshTabs();"
                                     + "window.KSPortalRefreshBookmarks&&window.KSPortalRefreshBookmarks();"
-                                    + "window.KSPortalRefreshRecents&&window.KSPortalRefreshRecents();"
                                     + "window.KSPortalRefreshUpdate&&window.KSPortalRefreshUpdate();"
                                     + "window.KSPortalRefreshHome&&window.KSPortalRefreshHome()",
                             null);
