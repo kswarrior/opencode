@@ -358,6 +358,7 @@ final class InnerPageStyler {
                 || resId == R.drawable.bg_settings_row
                 || resId == R.drawable.bg_settings_row_accent
                 || resId == R.drawable.bg_toolbar_button
+                || resId == R.drawable.bg_octagon_button
                 || resId == R.drawable.bg_url_bar
                 || resId == R.drawable.bg_file_icon
                 || resId == R.drawable.bg_about_logo
@@ -416,6 +417,9 @@ final class InnerPageStyler {
             Drawable content = buildGlass(context, style, radiusPx(context, style.smallRadius()),
                     COLOR_GLASS, COLOR_BORDER, 1f, false, false, false);
             return buildRipple(0x26FFFFFF, content);
+        }
+        if (kind == R.drawable.bg_octagon_button) {
+            return buildOctagonButton(context, style);
         }
         if (kind == R.drawable.bg_url_bar) {
             return buildUrlBar(context, style);
@@ -526,6 +530,19 @@ final class InnerPageStyler {
                 style.opacity, style.glassTint, style.glassSheen, strokePx,
                 style.borders, bottomOnly, oval, dashed,
                 6f * density, 4f * density, leftEdge ? 3f * density : 0f);
+    }
+
+    private static Drawable buildOctagonButton(Context context, Style style) {
+        float density = context.getResources().getDisplayMetrics().density;
+        // A regular octagon in a square of side s has cut = s * (1 - 1 / sqrt(2)).
+        float cut = 48f * (1f - 1f / (float) Math.sqrt(2.0)) * density;
+        float strokePx = Math.max(1f, density);
+        Drawable content = new GlassDrawable(COLOR_GLASS, COLOR_BORDER, 0f,
+                style.opacity, style.glassTint, style.glassSheen, strokePx,
+                style.borders, false, false, false, 0f, 0f, 0f, 0f, cut, false);
+        Drawable mask = new GlassDrawable(0xFFFFFFFF, 0, 0f, 100, 0, 0, 0f,
+                false, false, false, false, 0f, 0f, 0f, 0f, cut, false);
+        return new RippleDrawable(ColorStateList.valueOf(0x26FFFFFF), content, mask);
     }
 
     private static Drawable buildPrimaryButton(Context context, Style style) {

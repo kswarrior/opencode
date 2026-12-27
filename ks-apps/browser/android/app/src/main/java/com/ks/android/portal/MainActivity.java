@@ -3759,7 +3759,7 @@ public class MainActivity extends Activity {
             }
         }
         renderSuggestions(items);
-        if (!privateTab) {
+        if (!privateTab && !address) {
             requestRemoteSuggestions(value);
         }
     }
