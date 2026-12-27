@@ -160,6 +160,35 @@ final class KsDialog {
         present(sheet, false);
     }
 
+    static void info(Activity activity, int titleRes, CharSequence[] labels,
+                     CharSequence[] values) {
+        if (!canShow(activity)) {
+            return;
+        }
+        final Sheet sheet = createSheet(activity, activity.getString(titleRes), null,
+                0, R.string.dialog_ok, false);
+        if (sheet == null) {
+            return;
+        }
+        LayoutInflater inflater = LayoutInflater.from(activity);
+        int count = Math.min(labels.length, values.length);
+        for (int i = 0; i < count; i++) {
+            View row = inflater.inflate(R.layout.item_ks_info_row, sheet.body, false);
+            TextView label = row.findViewById(R.id.ksInfoLabel);
+            TextView value = row.findViewById(R.id.ksInfoValue);
+            label.setText(labels[i]);
+            value.setText(values[i]);
+            addBody(sheet, row);
+        }
+        sheet.positive.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                sheet.dialog.dismiss();
+            }
+        });
+        present(sheet, false);
+    }
+
     static void input(final Activity activity, int titleRes, CharSequence initial,
                       int hintRes, int positiveRes, int inputType,
                       final TextAction action) {
