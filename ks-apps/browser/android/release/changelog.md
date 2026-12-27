@@ -2,6 +2,21 @@
 
 All notable changes to **KS Portal** are documented in this file. The newest release appears first.
 
+## 1.0.47 — 2026-12-27
+
+### Fixed
+
+- **Customize page checkboxes** — checkboxes now stay visible in their unchecked state and can be toggled back on after being unchecked.
+
+### Platform
+
+- Version: **1.0.47** (versionCode 52)
+- Package: `com.ks.android.portal`
+- Language: Pure Java using the Android framework only
+- Minimum Android: 5.0 (API 21)
+- Target Android: 15 (API 35)
+- Engine: Android System WebView
+
 ## 1.0.46 — 2026-12-27
 
 ### Changed
