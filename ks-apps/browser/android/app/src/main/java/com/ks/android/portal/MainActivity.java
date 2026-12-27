@@ -5737,90 +5737,20 @@ public class MainActivity extends Activity {
         }
         final String siteTitle = title;
 
-        View panel = getLayoutInflater().inflate(R.layout.menu_site, null);
-        InnerPageStyler.setBackgroundResource(this, panel, R.drawable.bg_menu_glass);
-        InnerPageStyler.styleStandalone(this, panel);
-        final PopupWindow popup = new PopupWindow(panel,
-                getResources().getDimensionPixelSize(R.dimen.site_menu_width),
-                ViewGroup.LayoutParams.WRAP_CONTENT, true);
-        popup.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-        popup.setOutsideTouchable(true);
-        popup.setElevation(12f * getResources().getDisplayMetrics().density);
-
-        ImageView icon = panel.findViewById(R.id.siteMenuIcon);
+        final boolean adBlockEnabled = SiteSettingsStore.getBoolean(this, host,
+                SiteSettingsStore.KEY_ADBLOCK, AdBlocker.isEnabled(this));
+        View header = getLayoutInflater().inflate(R.layout.item_site_menu_header, null, false);
+        ImageView icon = header.findViewById(R.id.siteMenuIcon);
         if (siteLogo != null && siteLogo.getDrawable() != null) {
             icon.setImageDrawable(siteLogo.getDrawable());
         }
-        ((TextView) panel.findViewById(R.id.siteMenuTitle)).setText(siteTitle);
-        ((TextView) panel.findViewById(R.id.siteMenuHost)).setText(host);
-        ((TextView) panel.findViewById(R.id.siteMenuUrl)).setText(siteUrl);
-        TextView security = panel.findViewById(R.id.siteMenuSecurity);
+        ((TextView) header.findViewById(R.id.siteMenuTitle)).setText(siteTitle);
+        ((TextView) header.findViewById(R.id.siteMenuHost)).setText(host);
+        ((TextView) header.findViewById(R.id.siteMenuUrl)).setText(siteUrl);
+        TextView security = header.findViewById(R.id.siteMenuSecurity);
         security.setText(siteSecurityLabel(siteUrl));
         security.setTextColor(getResources().getColor(siteSecurityColor(siteUrl)));
-        ((TextView) panel.findViewById(R.id.siteMenuScreenSizeValue))
-                .setText(SiteSettingsStore.screenSizeLabel(this, host));
-        ((TextView) panel.findViewById(R.id.siteMenuCookiesValue))
-                .setText(SiteCookies.summary(this, siteUrl));
-
-        panel.findViewById(R.id.siteMenuInfo).setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                popup.dismiss();
-                showSiteInfoDialog(siteUrl, siteTitle);
-            }
-        });
-        panel.findViewById(R.id.siteMenuSettings).setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                popup.dismiss();
-                Intent intent = new Intent(MainActivity.this, SiteSettingsActivity.class);
-                intent.putExtra(SiteSettingsActivity.EXTRA_SITE_URL, siteUrl);
-                intent.putExtra(SiteSettingsActivity.EXTRA_SITE_TITLE, siteTitle);
-                startActivityForResult(intent, REQUEST_SITE_SETTINGS);
-            }
-        });
-        panel.findViewById(R.id.siteMenuScreenSize).setOnClickListener(
-                new View.OnClickListener() {
-                    @Override
-                    public void onClick(View view) {
-                        popup.dismiss();
-                        ScreenSizeDialog.show(MainActivity.this, siteUrl,
-                                new ScreenSizeDialog.Listener() {
-                                    @Override
-                                    public void onScreenSizeChanged() {
-                                        reloadActiveTabWithSiteSettings();
-                                    }
-                                });
-                    }
-                });
-        panel.findViewById(R.id.siteMenuCookies).setOnClickListener(
-                new View.OnClickListener() {
-                    @Override
-                    public void onClick(View view) {
-                        popup.dismiss();
-                        CookieDialog.show(MainActivity.this, siteUrl);
-                    }
-                });
-        final Switch adBlockSwitch = panel.findViewById(R.id.siteMenuAdBlockSwitch);
-        adBlockSwitch.setChecked(SiteSettingsStore.getBoolean(this, host,
-                SiteSettingsStore.KEY_ADBLOCK, AdBlocker.isEnabled(this)));
-        adBlockSwitch.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
-            @Override
-            public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
-                SiteSettingsStore.setBoolean(MainActivity.this, host,
-                        SiteSettingsStore.KEY_ADBLOCK, isChecked);
-                popup.dismiss();
-                reloadActiveTabWithSiteSettings();
-            }
-        });
-        panel.findViewById(R.id.siteMenuAdBlock).setOnClickListener(
-                new View.OnClickListener() {
-                    @Override
-                    public void onClick(View view) {
-                        adBlockSwitch.toggle();
-                    }
-                });
-        TextView siteBlocked = panel.findViewById(R.id.siteMenuAdBlockCount);
+        TextView siteBlocked = header.findViewById(R.id.siteMenuAdBlockCount);
         int blockedCount = AdBlocker.siteBlocked(host);
         if (blockedCount > 0) {
             siteBlocked.setText(getString(R.string.adblocker_site_blocked, blockedCount));
@@ -5829,7 +5759,57 @@ public class MainActivity extends Activity {
             siteBlocked.setVisibility(View.GONE);
         }
 
-        popup.showAsDropDown(anchor, 0, 0, Gravity.START);
+        final int[] ids = {1, 2, 3, 4, 5};
+        KsDialog.MenuAction[] actions = new KsDialog.MenuAction[]{
+                new KsDialog.MenuAction(R.string.site_menu_information,
+                        R.drawable.ic_info, true),
+                new KsDialog.MenuAction(R.string.site_settings,
+                        R.drawable.ic_settings, true),
+                new KsDialog.MenuAction(getString(R.string.site_menu_screen_size) + " · "
+                        + SiteSettingsStore.screenSizeLabel(this, host),
+                        R.drawable.ic_screen_size, true).submenu(),
+                new KsDialog.MenuAction(getString(R.string.site_menu_cookies) + " · "
+                        + SiteCookies.summary(this, siteUrl),
+                        R.drawable.ic_cookie, true).submenu(),
+                new KsDialog.MenuAction(R.string.adblocking,
+                        R.drawable.ic_adblock, true).checked(adBlockEnabled)
+        };
+        KsDialog.menu(this, 0, ids, actions, new KsDialog.ChoiceAction() {
+            @Override
+            public void run(int index) {
+                switch (ids[index]) {
+                    case 1:
+                        showSiteInfoDialog(siteUrl, siteTitle);
+                        break;
+                    case 2:
+                        Intent intent = new Intent(MainActivity.this,
+                                SiteSettingsActivity.class);
+                        intent.putExtra(SiteSettingsActivity.EXTRA_SITE_URL, siteUrl);
+                        intent.putExtra(SiteSettingsActivity.EXTRA_SITE_TITLE, siteTitle);
+                        startActivityForResult(intent, REQUEST_SITE_SETTINGS);
+                        break;
+                    case 3:
+                        ScreenSizeDialog.show(MainActivity.this, siteUrl,
+                                new ScreenSizeDialog.Listener() {
+                                    @Override
+                                    public void onScreenSizeChanged() {
+                                        reloadActiveTabWithSiteSettings();
+                                    }
+                                });
+                        break;
+                    case 4:
+                        CookieDialog.show(MainActivity.this, siteUrl);
+                        break;
+                    case 5:
+                        SiteSettingsStore.setBoolean(MainActivity.this, host,
+                                SiteSettingsStore.KEY_ADBLOCK, !adBlockEnabled);
+                        reloadActiveTabWithSiteSettings();
+                        break;
+                    default:
+                        break;
+                }
+            }
+        }, false, header, null, null);
     }
 
     private void showSiteInfoDialog(String url, String title) {
