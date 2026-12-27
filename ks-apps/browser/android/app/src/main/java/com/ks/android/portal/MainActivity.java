@@ -325,7 +325,9 @@ public class MainActivity extends Activity {
         urlBar = findViewById(R.id.urlBar);
         urlCopyButton = findViewById(R.id.urlCopyButton);
         urlClearButton = findViewById(R.id.urlClearButton);
-        urlBarContainer.setAddStatesFromChildren(true);
+        if (urlBarContainer instanceof ViewGroup) {
+            ((ViewGroup) urlBarContainer).setAddStatesFromChildren(true);
+        }
         urlBarContainer.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
             @Override
             public void onLayoutChange(View view, int left, int top, int right, int bottom,
@@ -3209,7 +3211,9 @@ public class MainActivity extends Activity {
             urlClearButton.setVisibility(editing ? View.VISIBLE : View.GONE);
         }
         if (urlBarContainer != null) {
-            urlBarContainer.setAddStatesFromChildren(true);
+            if (urlBarContainer instanceof ViewGroup) {
+                ((ViewGroup) urlBarContainer).setAddStatesFromChildren(true);
+            }
             urlBarContainer.refreshDrawableState();
         }
         updateUrlActionState();
