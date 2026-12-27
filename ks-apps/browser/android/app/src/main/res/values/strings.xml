@@ -800,11 +800,21 @@ example.com##.ad-banner</string>
     <string name="tabs_group_close_title">Close group?</string>
     <string name="tabs_group_close_message">Close all tabs in &quot;%1$s&quot;?</string>
     <string name="tabs_other">Other tabs</string>
+    <string name="tabs_section_open">Open tabs</string>
     <string name="tabs_empty">No open tabs</string>
     <string name="tabs_create">Create</string>
     <string name="tabs_save">Save</string>
     <string name="tabs_cancel">Cancel</string>
     <string name="tabs_delete">Delete</string>
+    <string name="tabs_group_options">Group options</string>
+    <string name="tabs_select_all">Select all</string>
+    <string name="tabs_close_selected">Close</string>
+    <string name="tabs_selected_count">%1$d selected</string>
+    <string name="tabs_close_selected_title">Close selected tabs?</string>
+    <plurals name="tabs_close_selected_message">
+        <item quantity="one">Close %1$d selected tab?</item>
+        <item quantity="other">Close %1$d selected tabs?</item>
+    </plurals>
     <plurals name="site_cookies_count">
         <item quantity="one">%1$d cookie</item>
         <item quantity="other">%1$d cookies</item>
@@ -964,6 +974,16 @@ example.com##.ad-banner</string>
 
     <string name="tabs_search_hint">Search tabs</string>
     <string name="tabs_search_empty">No tabs match your search</string>
+    <string name="tabs_filter">Filter tabs</string>
+    <string name="tabs_filter_all">All tabs</string>
+    <string name="tabs_filter_pinned">Pinned tabs</string>
+    <string name="tabs_filter_audio">Audio tabs</string>
+    <string name="tabs_filter_private">Private tabs</string>
+    <string name="tabs_status_active">Active</string>
+    <string name="tabs_status_open">Open</string>
+    <string name="tabs_status_private">Private</string>
+    <string name="tabs_status_pinned">Pinned</string>
+    <string name="tabs_status_discarded">Discarded</string>
     <string name="tabs_mute">Mute tab</string>
     <string name="tabs_open_private">Open in private tab</string>
     <string name="tabs_pin">Pin tab</string>
