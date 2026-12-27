@@ -2676,12 +2676,9 @@ html.is-paused *::after {
     if (topLabel) topLabel.textContent = t('topSites');
     var bookmarksLabel = document.querySelector('.bookmarks-label');
     if (bookmarksLabel) bookmarksLabel.textContent = t('bookmarks');
-    var recentsLabel = document.querySelector('.recents-label span');
-    if (recentsLabel) recentsLabel.textContent = t('recentSites');
     var topNav = document.getElementById('topSites');
     if (topNav) topNav.setAttribute('aria-label', t('topSitesAria'));
     bookmarksNav.setAttribute('aria-label', t('bookmarksAria'));
-    recentsNav.setAttribute('aria-label', t('recentAria'));
     var aboutButton = document.getElementById('btnAbout');
     if (aboutButton) {
       aboutButton.setAttribute('aria-label', t('about'));
@@ -2845,13 +2842,6 @@ html.is-paused *::after {
     }
   }
 
-  function updateRecentsVisibility() {
-    var recentLabel = document.querySelector('.recents-label');
-    var visible = recentsSectionEnabled && recents.length > 0;
-    if (recentLabel) recentLabel.style.display = visible ? '' : 'none';
-    if (recentsNav) recentsNav.style.display = visible ? '' : 'none';
-  }
-
   function applyHomeLayout() {
     var layout = loadHomeLayout(true);
     if (!layout) return;
@@ -2863,11 +2853,8 @@ html.is-paused *::after {
     var bookmarkLabel = document.querySelector('.bookmarks-label');
     var showTop = layout.showTop !== false;
     var showBookmarks = layout.showBookmarks !== false;
-    var showRecents = layout.showRecents !== false;
     if (bookmarkLabel) bookmarkLabel.style.display = showBookmarks ? '' : 'none';
     if (bookmarksNav) bookmarksNav.style.display = showBookmarks ? '' : 'none';
-    recentsSectionEnabled = showRecents;
-    updateRecentsVisibility();
     if (!topLabel || !topNav) return;
     var sites = Array.isArray(layout.top) ? layout.top : [];
     topLabel.style.display = showTop && sites.length ? '' : 'none';
@@ -3003,9 +2990,7 @@ html.is-paused *::after {
       }
     }
     launching = true;
-    closeRecentMenu();
     syncPrivateMode(incognito);
-    if (!nativePortal && !incognito) rememberRecent(url, hostFromUrl(url));
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     document.body.classList.add('launching');
     window.location.href = url;
@@ -3299,244 +3284,6 @@ html.is-paused *::after {
     }
   }
 
-  function sanitizeRecents(raw) {
-    var result = [];
-    if (!Array.isArray(raw)) return result;
-    for (var i = 0; i < raw.length && result.length < RECENTS_STORE; i++) {
-      var item = raw[i];
-      if (!item || typeof item.name !== 'string' || typeof item.url !== 'string') continue;
-      var url = normalizeBookmarkUrl(item.url);
-      if (!url) continue;
-      var duplicate = false;
-      for (var j = 0; j < result.length; j++) {
-        if (result[j].url === url) {
-          duplicate = true;
-          break;
-        }
-      }
-      if (duplicate) continue;
-      var name = item.name.replace(/\s+/g, ' ').trim().slice(0, 80);
-      if (!name) name = hostFromUrl(url);
-      result.push({ name: name, url: url });
-    }
-    return result;
-  }
-
-  function loadRecents() {
-    var parsed = null;
-    if (nativePortal && typeof nativePortal.getRecents === 'function') {
-      try {
-        var nativeRaw = nativePortal.getRecents();
-        if (nativeRaw) parsed = JSON.parse(nativeRaw);
-      } catch (error) {
-        parsed = null;
-      }
-    }
-    if (!Array.isArray(parsed)) {
-      try {
-        var raw = window.localStorage.getItem(RECENTS_KEY);
-        parsed = raw ? JSON.parse(raw) : [];
-      } catch (error) {
-        parsed = [];
-      }
-    }
-    return sanitizeRecents(parsed);
-  }
-
-  function saveFallbackRecents() {
-    try {
-      window.localStorage.setItem(RECENTS_KEY, JSON.stringify(recents.slice(0, RECENTS_STORE)));
-    } catch (error) {}
-  }
-
-  function rememberRecent(url, title) {
-    var clean = normalizeBookmarkUrl(url);
-    if (!clean) return;
-    var name = String(title || '').replace(/\s+/g, ' ').trim().slice(0, 80);
-    if (!name) name = hostFromUrl(clean);
-    var next = [{ name: name, url: clean }];
-    for (var i = 0; i < recents.length && next.length < RECENTS_STORE; i++) {
-      if (recents[i].url !== clean) next.push(recents[i]);
-    }
-    recents = next;
-    saveFallbackRecents();
-    renderRecents();
-  }
-
-  function removeRecent(url) {
-    if (nativePortal && typeof nativePortal.removeRecent === 'function') {
-      try {
-        nativePortal.removeRecent(url);
-      } catch (error) {}
-    }
-    var next = [];
-    for (var i = 0; i < recents.length; i++) {
-      if (recents[i].url !== url) next.push(recents[i]);
-    }
-    recents = next;
-    saveFallbackRecents();
-    renderRecents();
-  }
-
-  function bookmarkIndexFor(url) {
-    for (var i = 0; i < bookmarks.length; i++) {
-      if (bookmarks[i].url === url) return i;
-    }
-    return -1;
-  }
-
-  function toggleRecentBookmark(item) {
-    var index = bookmarkIndexFor(item.url);
-    if (index >= 0) {
-      bookmarks.splice(index, 1);
-    } else {
-      bookmarks.push({ name: item.name.slice(0, 40) || hostFromUrl(item.url), url: item.url });
-    }
-    saveBookmarks();
-    renderBookmarks();
-  }
-
-  function addRecentMenuAction(label, danger, action) {
-    var button = document.createElement('button');
-    button.type = 'button';
-    button.setAttribute('role', 'menuitem');
-    button.textContent = label;
-    if (danger) button.className = 'danger';
-    button.addEventListener('click', function (event) {
-      event.preventDefault();
-      event.stopPropagation();
-      closeRecentMenu();
-      action();
-    });
-    recentMenu.appendChild(button);
-  }
-
-  function openRecentMenu(anchor, item) {
-    closeRecentMenu();
-    menuRecent = item;
-    activeRecentButton = anchor;
-    anchor.setAttribute('aria-expanded', 'true');
-    recentMenu.textContent = '';
-    var isBookmark = bookmarkIndexFor(item.url) >= 0;
-    addRecentMenuAction(isBookmark ? 'Remove from bookmarks' : 'Add to bookmarks', false, function () {
-      toggleRecentBookmark(item);
-    });
-    addRecentMenuAction('Remove from recents', true, function () {
-      removeRecent(item.url);
-    });
-    recentMenu.classList.add('open');
-    window.addEventListener('scroll', closeRecentMenu, true);
-    var rect = anchor.getBoundingClientRect();
-    var width = recentMenu.offsetWidth;
-    var height = recentMenu.offsetHeight;
-    var left = Math.max(8, Math.min(rect.right - width, window.innerWidth - width - 8));
-    var top = rect.bottom + 6;
-    if (top + height > window.innerHeight - 8) {
-      top = Math.max(8, rect.top - height - 6);
-    }
-    recentMenu.style.left = left + 'px';
-    recentMenu.style.top = top + 'px';
-  }
-
-  function closeRecentMenu() {
-    if (!recentMenu.classList.contains('open')) return;
-    window.removeEventListener('scroll', closeRecentMenu, true);
-    recentMenu.classList.remove('open');
-    recentMenu.style.left = '';
-    recentMenu.style.top = '';
-    recentMenu.textContent = '';
-    if (activeRecentButton) {
-      activeRecentButton.setAttribute('aria-expanded', 'false');
-      activeRecentButton = null;
-    }
-    menuRecent = null;
-  }
-
-  function makeRecentRow(item) {
-    var row = document.createElement('div');
-    row.className = 'recent-row';
-
-    var link = document.createElement('a');
-    link.className = 'recent-main';
-    link.href = item.url;
-    link.title = item.name + ' | ' + item.url;
-    var name = document.createElement('span');
-    name.className = 'recent-name';
-    name.textContent = item.name;
-    var separator = document.createElement('span');
-    separator.className = 'recent-sep';
-    separator.textContent = '|';
-    var url = document.createElement('span');
-    url.className = 'recent-url';
-    url.textContent = item.url;
-    link.appendChild(name);
-    link.appendChild(separator);
-    link.appendChild(url);
-    link.addEventListener('click', function (event) {
-      if (Date.now() < suppressUntil) {
-        event.preventDefault();
-        return;
-      }
-      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      event.preventDefault();
-      launch(item.url);
-    });
-    bindItemLongPress(link, function () {
-      var isBookmark = bookmarkIndexFor(item.url) >= 0;
-      openItemSheet(item, [
-        { label: t('open'), action: function () { launch(item.url); } },
-        { label: isBookmark ? t('removeFromBookmarks') : t('addToBookmarks'),
-          action: function () { toggleRecentBookmark(item); } },
-        { label: t('removeFromRecents'), danger: true,
-          action: function () { removeRecent(item.url); } }
-      ]);
-    });
-
-    var menuButton = document.createElement('button');
-    menuButton.type = 'button';
-    menuButton.className = 'recent-menu-btn';
-    menuButton.textContent = '⋮';
-    menuButton.setAttribute('aria-label', 'Options for ' + item.name);
-    menuButton.setAttribute('aria-haspopup', 'menu');
-    menuButton.setAttribute('aria-expanded', 'false');
-    menuButton.addEventListener('click', function (event) {
-      event.preventDefault();
-      event.stopPropagation();
-      if (menuButton.getAttribute('aria-expanded') === 'true') {
-        closeRecentMenu();
-      } else {
-        openRecentMenu(menuButton, item);
-      }
-    });
-
-    row.appendChild(link);
-    row.appendChild(menuButton);
-    return row;
-  }
-
-  function renderRecents() {
-    var signature = JSON.stringify(recents);
-    if (signature === recentsRenderSignature) return;
-    recentsRenderSignature = signature;
-    recentsNav.textContent = '';
-    if (!recents.length) {
-      updateRecentsVisibility();
-      return;
-    }
-    var fragment = document.createDocumentFragment();
-    for (var i = 0; i < recents.length && i < RECENTS_SHOW; i++) {
-      fragment.appendChild(makeRecentRow(recents[i]));
-    }
-    recentsNav.appendChild(fragment);
-    updateRecentsVisibility();
-  }
-
-  function refreshRecents() {
-    recents = loadRecents();
-    renderRecents();
-  }
-  window.KSPortalRefreshRecents = refreshRecents;
-
   function collectSearchItems() {
     var items = [];
     var seen = {};
@@ -3561,9 +3308,6 @@ html.is-paused *::after {
     }
     for (var b = 0; b < bookmarks.length; b++) {
       add(bookmarks[b].name, bookmarks[b].url);
-    }
-    for (var r = 0; r < recents.length; r++) {
-      add(recents[r].name, recents[r].url);
     }
     return items;
   }
