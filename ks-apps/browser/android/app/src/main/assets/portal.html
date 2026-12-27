@@ -167,6 +167,8 @@ body.is-loading .shell {
   --dock-bevel-x: 10px;
   --dock-cap-height: 5px;
   --dock-cap-inset: 7.5px;
+  --dock-gap-left: calc(12.5% + var(--dock-slant) * 0.75);
+  --dock-gap-right: calc(87.5% - var(--dock-slant) * 0.75);
   --dock-edge: 1px;
   position: fixed;
   left: 0;
@@ -213,6 +215,16 @@ body.is-loading .shell {
     0 100%
   );
 }
+.dock-cap::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: var(--dock-cap-inset);
+  right: var(--dock-cap-inset);
+  height: 2px;
+  background: linear-gradient(90deg, #ff1f1f 0%, #b40000 48%, #3d0000 100%);
+  pointer-events: none;
+}
 .dock-edge {
   position: absolute;
   inset: 0;
@@ -225,6 +237,26 @@ body.is-loading .shell {
     calc(100% - var(--dock-bevel)) 100%,
     var(--dock-bevel) 100%,
     calc(var(--dock-bevel) + var(--dock-bevel-x)) calc(100% - var(--dock-bevel))
+  );
+  pointer-events: none;
+}
+.dock-top-edge {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  z-index: 2;
+  background: linear-gradient(90deg, #ff1f1f 0%, #b40000 48%, #3d0000 100%);
+  clip-path: polygon(evenodd,
+    var(--dock-slant) -1px,
+    calc(100% - var(--dock-slant)) -1px,
+    calc(100% - var(--dock-slant)) 3px,
+    var(--dock-slant) 3px,
+    var(--dock-gap-left) -1px,
+    var(--dock-gap-right) -1px,
+    var(--dock-gap-right) 3px,
+    var(--dock-gap-left) 3px
   );
   pointer-events: none;
 }
@@ -2014,6 +2046,7 @@ html.performance-lite .tile { scroll-snap-align: none; }
   <nav class="bottom-dock" aria-label="Quick actions">
     <span class="dock-cap" aria-hidden="true"></span>
     <span class="dock-edge" aria-hidden="true"></span>
+    <span class="dock-top-edge" aria-hidden="true"></span>
     <button class="dock-action" id="btnSettings" type="button" aria-label="Settings" title="Settings">
       <span class="dock-icon" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="currentColor">
