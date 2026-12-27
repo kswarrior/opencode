@@ -352,7 +352,6 @@ final class InnerPageStyler {
                 || resId == R.drawable.bg_toolbar_glass
                 || resId == R.drawable.bg_menu_glass
                 || resId == R.drawable.bg_menu_item
-                || resId == R.drawable.bg_group_picker_row
                 || resId == R.drawable.bg_download_item
                 || resId == R.drawable.bg_settings_row
                 || resId == R.drawable.bg_settings_row_accent
@@ -390,14 +389,6 @@ final class InnerPageStyler {
         }
         if (kind == R.drawable.bg_menu_item) {
             return buildMenuItem(context, style);
-        }
-        if (kind == R.drawable.bg_group_picker_row) {
-            StateListDrawable states = new StateListDrawable();
-            states.addState(new int[]{android.R.attr.state_selected},
-                    buildGlass(context, style, radiusPx(context, style.cardRadius),
-                            COLOR_INSET, COLOR_TEXT, 1f, false, false, false));
-            states.addState(StateSet.WILD_CARD, buildMenuItem(context, style));
-            return states;
         }
         if (kind == R.drawable.bg_download_item || kind == R.drawable.bg_about_logo) {
             return buildGlass(context, style, radiusPx(context,

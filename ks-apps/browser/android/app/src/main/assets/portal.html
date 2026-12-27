@@ -2172,12 +2172,6 @@ html.is-paused *::after {
       stableViewport.appliedOffset = offset;
       root.style.setProperty('--keyboard-offset', offset + 'px');
     }
-    if (searchOpen) syncSearchPanelLayout();
-  }
-  function syncSearchPanelLayout() {
-    var rect = form.getBoundingClientRect();
-    var top = Math.max(0, Math.round(rect.bottom + 10));
-    document.documentElement.style.setProperty('--search-panel-top', top + 'px');
   }
   function schedulePortalViewport() {
     if (viewportFrame) return;
@@ -2196,9 +2190,6 @@ html.is-paused *::after {
   window.addEventListener('orientationchange', function () {
     window.setTimeout(schedulePortalViewport, 60);
   });
-  window.addEventListener('scroll', function () {
-    if (searchOpen) syncSearchPanelLayout();
-  }, { passive: true });
   var performanceLite = detectPerformanceLite();
   if (performanceLite) {
     document.documentElement.classList.add('performance-lite');
@@ -2240,33 +2231,6 @@ html.is-paused *::after {
   var itemSheetUrl = document.getElementById('itemSheetUrl');
   var itemSheetActions = document.getElementById('itemSheetActions');
   var itemSheetLastFocused = null;
-  var searchScrim = document.getElementById('searchScrim');
-  var searchPanel = document.getElementById('searchPanel');
-  var searchFeatures = document.getElementById('searchFeatures');
-  var searchList = document.getElementById('searchList');
-  var omniBack = document.getElementById('omniBack');
-  var searchChipAi = document.getElementById('searchChipAi');
-  var searchChipIncognito = document.getElementById('searchChipIncognito');
-  var searchOpen = false;
-  var searchHistoryPushed = false;
-  var searchIgnorePop = false;
-  var searchTopSites = [];
-  var searchTopSitesSignature = '';
-  var searchMatchIndex = [];
-  var searchDataDirty = false;
-  var searchRenderSignature = null;
-  var searchRenderTimer = 0;
-  var searchRenderDirty = false;
-  var searchEnginesLoaded = false;
-  var searchCachedEngine = 'google';
-  var searchCachedTemplate = '';
-  var searchCachedAiEngine = 'google';
-  var searchCachedEngineLabel = 'Google';
-  var searchCachedAiLabel = 'Google AI';
-  var searchDataRevision = 0;
-  var suggestionIndex = -1;
-  var searchAnimToken = 0;
-  var searchMotion = null;
   var removeIndex = -1;
   var lastFocused = null;
   var suppressUntil = 0;
@@ -2423,21 +2387,6 @@ html.is-paused *::after {
     if (loadingLabel) loadingLabel.setAttribute('aria-label', t('loading'));
     input.placeholder = t('placeholder');
     input.setAttribute('aria-label', t('placeholder'));
-    if (searchPanel) {
-      searchPanel.setAttribute('aria-label', t('searchSuggestions'));
-      searchList.setAttribute('aria-label', t('searchSuggestions'));
-      searchFeatures.setAttribute('aria-label', t('searchFeatures'));
-      omniBack.setAttribute('aria-label', t('closeSearch'));
-      var featureChips = [
-        [searchChipAi, 'aiMode'], [searchChipIncognito, 'incognito']
-      ];
-      for (var c = 0; c < featureChips.length; c++) {
-        var chip = featureChips[c][0];
-        if (!chip) continue;
-        var chipLabel = chip.querySelector('span');
-        if (chipLabel) chipLabel.textContent = t(featureChips[c][1]);
-      }
-    }
     var topLabel = document.querySelector('.top-sites-label');
     if (topLabel) topLabel.textContent = t('topSites');
     var bookmarksLabel = document.querySelector('.bookmarks-label');
@@ -2663,17 +2612,6 @@ html.is-paused *::after {
     } catch (error) {}
   }
 
-  function syncSearchFeatures() {
-    if (searchChipAi) {
-      searchChipAi.classList.toggle('active', aiMode);
-      searchChipAi.setAttribute('aria-pressed', aiMode ? 'true' : 'false');
-    }
-    if (searchChipIncognito) {
-      searchChipIncognito.classList.toggle('active', incognito);
-      searchChipIncognito.setAttribute('aria-pressed', incognito ? 'true' : 'false');
-    }
-  }
-
   function updateModeUi() {
     aiButton.classList.toggle('active', aiMode);
     aiButton.setAttribute('aria-pressed', aiMode ? 'true' : 'false');
@@ -2681,7 +2619,6 @@ html.is-paused *::after {
     incognitoButton.setAttribute('aria-pressed', incognito ? 'true' : 'false');
     input.placeholder = aiMode ? t('askAI')
       : (incognito ? t('privatePlaceholder') : t('placeholder'));
-    syncSearchFeatures();
   }
 
   function restoreModes() {
@@ -2690,22 +2627,6 @@ html.is-paused *::after {
       incognito = !!nativePortal.getPrivateMode();
     } catch (error) {}
   }
-
-  var SEARCH_ENGINE_NAMES = {
-    google: 'Google', duckduckgo: 'DuckDuckGo', bing: 'Bing', brave: 'Brave',
-    yahoo: 'Yahoo', yandex: 'Yandex', ecosia: 'Ecosia',
-    startpage: 'Startpage', qwant: 'Qwant'
-  };
-  var AI_ENGINE_NAMES = {
-    google: 'Google AI', chatgpt: 'ChatGPT', gemini: 'Gemini', claude: 'Claude',
-    perplexity: 'Perplexity', copilot: 'Copilot', grok: 'Grok',
-    deepseek: 'DeepSeek', duckduckgo: 'DuckDuckGo AI'
-  };
-  var SUGGESTION_ICONS = {
-    search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.2-3.2" stroke-linecap="round"/></svg>',
-    ai: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l1.75 5.05L18.8 9.3l-5.05 1.75L12 16.1l-1.75-5.05L5.2 9.3l5.05-1.75L12 2.5z"/><path d="M18.8 14.4l.82 2.38 2.38.82-2.38.82-.82 2.38-.82-2.38-2.38-.82 2.38-.82.82-2.38z" opacity=".55"/><path d="M5.5 15.1l.58 1.67 1.67.58-1.67.58-.58 1.67-.58-1.67-1.67-.58 1.67-.58.58-1.67z" opacity=".4"/></svg>',
-    globe: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.5 4 5.5 4 9s-1.4 6.5-4 9c-2.6-2.5-4-5.5-4-9s1.4-6.5 4-9z"/></svg>'
-  };
 
   function prefersReducedMotion() {
     return !!(window.matchMedia
@@ -2789,500 +2710,13 @@ html.is-paused *::after {
     window.requestAnimationFrame(sample);
   }
 
-  function engineLabelForKey(key, template) {
-    if (SEARCH_ENGINE_NAMES[key]) return SEARCH_ENGINE_NAMES[key];
-    if (template) {
-      var host = hostFromUrl(template.replace('%s', 'x'));
-      if (host && host !== template) return host.replace(/^www\./, '');
-    }
-    return '';
-  }
-
-  function ensureSearchEngines() {
-    if (searchEnginesLoaded) return;
-    searchEnginesLoaded = true;
-    searchCachedEngine = searchEngine();
-    searchCachedTemplate = searchTemplate();
-    searchCachedAiEngine = aiModeEngine();
-    searchCachedEngineLabel = engineLabelForKey(searchCachedEngine, searchCachedTemplate);
-    searchCachedAiLabel = AI_ENGINE_NAMES[searchCachedAiEngine] || '';
-  }
-
-  function loadSearchTopSites() {
-    var layout = loadHomeLayout();
-    if (!layout || layout.showTop === false || !Array.isArray(layout.top)) return [];
-    var items = [];
-    for (var i = 0; i < layout.top.length && i < 12; i++) {
-      var site = layout.top[i];
-      if (!site || typeof site.name !== 'string' || typeof site.url !== 'string') continue;
-      var url = normalizeBookmarkUrl(site.url);
-      if (!url) continue;
-      var name = site.name.replace(/\s+/g, ' ').trim().slice(0, 80);
-      if (!name) name = hostFromUrl(url);
-      items.push({ name: name, url: url });
-    }
-    return items;
-  }
-
-  function computeSearchTopSitesSignature() {
-    if (!searchTopSites.length) return '';
-    var parts = [];
-    for (var i = 0; i < searchTopSites.length; i++) {
-      parts.push(searchTopSites[i].name + '\n' + searchTopSites[i].url);
-    }
-    return parts.join('|');
-  }
-
-  function rebuildSearchMatchIndex() {
-    var index = [];
-    var lists = [bookmarks, recents, searchTopSites];
-    for (var l = 0; l < lists.length; l++) {
-      var list = lists[l] || [];
-      for (var i = 0; i < list.length; i++) {
-        var item = list[i];
-        if (!item || typeof item.name !== 'string' || typeof item.url !== 'string') continue;
-        if (!/^https?:\/\//i.test(item.url)) continue;
-        var name = item.name.replace(/\s+/g, ' ').trim().slice(0, 80) || hostFromUrl(item.url);
-        index.push({
-          name: name,
-          url: item.url,
-          lowerName: name.toLowerCase(),
-          lowerUrl: item.url.toLowerCase(),
-          host: hostFromUrl(item.url).toLowerCase()
-        });
-      }
-    }
-    searchMatchIndex = index;
-  }
-
-  function createSuggestionIcon(kind) {
-    var icon = document.createElement('span');
-    icon.className = 'suggestion-icon';
-    icon.innerHTML = SUGGESTION_ICONS[kind] || SUGGESTION_ICONS.search;
-    return icon;
-  }
-
-  function createSuggestionFavicon(item) {
-    var icon = document.createElement('span');
-    icon.className = 'suggestion-icon';
-    setupSiteLogo(icon, item.url, 'suggestion-fallback', 'suggestion-logo');
-    return icon;
-  }
-
-  function addSuggestionLabel(parent, key) {
-    var label = document.createElement('p');
-    label.className = 'suggestion-label';
-    label.setAttribute('role', 'presentation');
-    label.textContent = t(key);
-    parent.appendChild(label);
-  }
-
-  function addSuggestionRow(parent, options, index) {
-    var row = document.createElement('button');
-    row.type = 'button';
-    row.className = 'suggestion-row';
-    row.id = 'searchOpt' + index;
-    row.setAttribute('role', 'option');
-    row.setAttribute('aria-selected', 'false');
-    row.appendChild(options.icon);
-    var text = document.createElement('span');
-    text.className = 'suggestion-text';
-    var title = document.createElement('span');
-    title.className = 'suggestion-title';
-    title.textContent = options.title;
-    text.appendChild(title);
-    if (options.subtitle) {
-      var subtitle = document.createElement('span');
-      subtitle.className = 'suggestion-sub';
-      subtitle.textContent = options.subtitle;
-      text.appendChild(subtitle);
-    }
-    row.appendChild(text);
-    row._searchAction = options.action;
-    parent.appendChild(row);
-    return row;
-  }
-
-  function looksLikeAddress(value) {
-    var text = String(value || '').trim();
-    if (!text || /\s/.test(text)) return false;
-    if (/^https?:\/\//i.test(text)) return true;
-    return /^[^\s/]+\.[^\s]{2,}(\/.*)?$/.test(text);
-  }
-
-  function collectSearchMatches(query) {
-    var q = String(query || '').toLowerCase();
-    if (!q) return [];
-    var candidates = [];
-    for (var i = 0; i < searchMatchIndex.length; i++) {
-      var item = searchMatchIndex[i];
-      var score = 0;
-      if (item.lowerName.indexOf(q) === 0) score = 3;
-      else if (item.lowerName.indexOf(q) >= 0 || item.host.indexOf(q) >= 0) score = 2;
-      else if (item.lowerUrl.indexOf(q) >= 0) score = 1;
-      if (!score) continue;
-      candidates.push({ name: item.name, url: item.url, score: score });
-    }
-    candidates.sort(function (a, b) {
-      return b.score - a.score || a.name.length - b.name.length;
-    });
-    var result = [];
-    for (var j = 0; j < candidates.length && result.length < 6; j++) {
-      var duplicate = false;
-      for (var k = 0; k < result.length; k++) {
-        if (result[k].url === candidates[j].url) {
-          duplicate = true;
-          break;
-        }
-      }
-      if (!duplicate) result.push(candidates[j]);
-    }
-    return result;
-  }
-
-  function searchRenderSignatureFor(raw) {
-    if (raw) ensureSearchEngines();
-    return [
-      raw,
-      aiMode ? '1' : '0',
-      searchDataRevision,
-      searchTopSitesSignature,
-      raw ? searchCachedEngine : '',
-      raw ? searchCachedTemplate : '',
-      raw ? searchCachedAiEngine : ''
-    ].join('|');
-  }
-
-  function renderSearchSuggestions() {
-    if (!searchList) return;
-    if (searchDataDirty) {
-      searchDataDirty = false;
-      searchTopSites = loadSearchTopSites();
-      searchTopSitesSignature = computeSearchTopSitesSignature();
-      rebuildSearchMatchIndex();
-    }
-    var raw = String(input.value || '').trim();
-    var signature = searchRenderSignatureFor(raw);
-    if (signature === searchRenderSignature) return;
-    var fragment = document.createDocumentFragment();
-    var optionCount = 0;
-    suggestionIndex = -1;
-    input.removeAttribute('aria-activedescendant');
-    if (raw) {
-      if (looksLikeAddress(raw)) {
-        var addressUrl = resolveUrl(raw);
-        addSuggestionRow(fragment, {
-          icon: createSuggestionIcon('globe'),
-          title: formatText('openUrl', raw),
-          subtitle: addressUrl,
-          action: function () { launch(addressUrl); }
-        }, optionCount++);
-      } else if (aiMode) {
-        addSuggestionRow(fragment, {
-          icon: createSuggestionIcon('ai'),
-          title: formatText('askAIFor', raw),
-          subtitle: searchCachedAiLabel,
-          action: function () { launch(resolveUrl(raw)); }
-        }, optionCount++);
-      } else {
-        addSuggestionRow(fragment, {
-          icon: createSuggestionIcon('search'),
-          title: formatText('searchFor', raw),
-          subtitle: searchCachedEngineLabel,
-          action: function () { launch(resolveUrl(raw)); }
-        }, optionCount++);
-      }
-      var matches = collectSearchMatches(raw.toLowerCase());
-      if (matches.length) {
-        addSuggestionLabel(fragment, 'relatedSites');
-        for (var m = 0; m < matches.length; m++) {
-          (function (item) {
-            addSuggestionRow(fragment, {
-              icon: createSuggestionFavicon(item),
-              title: item.name,
-              subtitle: item.url,
-              action: function () { launch(item.url); }
-            }, optionCount++);
-          })(matches[m]);
-        }
-      }
-    } else {
-      var seen = {};
-      function appendGroup(labelKey, items, limit) {
-        var chosen = [];
-        for (var i = 0; i < items.length && chosen.length < limit; i++) {
-          var item = items[i];
-          if (!item || typeof item.name !== 'string' || typeof item.url !== 'string') continue;
-          var url = item.url;
-          if (!url || seen[url]) continue;
-          seen[url] = true;
-          var name = item.name.replace(/\s+/g, ' ').trim().slice(0, 80) || hostFromUrl(url);
-          chosen.push({ name: name, url: url });
-        }
-        if (!chosen.length) return;
-        addSuggestionLabel(fragment, labelKey);
-        for (var j = 0; j < chosen.length; j++) {
-          (function (entry) {
-            addSuggestionRow(fragment, {
-              icon: createSuggestionFavicon(entry),
-              title: entry.name,
-              subtitle: entry.url,
-              action: function () { launch(entry.url); }
-            }, optionCount++);
-          })(chosen[j]);
-        }
-      }
-      appendGroup('recentSites', recents, 4);
-      appendGroup('bookmarks', bookmarks, 4);
-      appendGroup('topSites', searchTopSites, 4);
-      if (!optionCount) {
-        var empty = document.createElement('p');
-        empty.className = 'suggestion-empty';
-        empty.textContent = t('searchPrompt');
-        fragment.appendChild(empty);
-      }
-    }
-    searchList.textContent = '';
-    searchList.appendChild(fragment);
-    searchRenderSignature = signature;
-  }
-
-  function scheduleSearchSuggestions() {
-    searchRenderDirty = true;
-    if (suggestionIndex >= 0) {
-      suggestionIndex = -1;
-      input.removeAttribute('aria-activedescendant');
-      clearSuggestionHighlight();
-    }
-    if (searchRenderTimer) window.clearTimeout(searchRenderTimer);
-    searchRenderTimer = window.setTimeout(function () {
-      searchRenderTimer = 0;
-      if (!searchOpen || !searchRenderDirty) return;
-      searchRenderDirty = false;
-      renderSearchSuggestions();
-    }, performanceLite ? 120 : 70);
-  }
-
-  function flushSearchSuggestions() {
-    if (searchRenderTimer) {
-      window.clearTimeout(searchRenderTimer);
-      searchRenderTimer = 0;
-    }
-    if (!searchRenderDirty || !searchOpen) {
-      searchRenderDirty = false;
-      return;
-    }
-    searchRenderDirty = false;
-    renderSearchSuggestions();
-  }
-
-  function cancelScheduledSearchRender() {
-    if (searchRenderTimer) {
-      window.clearTimeout(searchRenderTimer);
-      searchRenderTimer = 0;
-    }
-    searchRenderDirty = false;
-  }
-
-  function clearSuggestionHighlight() {
-    if (!searchList) return;
-    var active = searchList.querySelectorAll('.suggestion-row.highlighted, .suggestion-row[aria-selected="true"]');
-    for (var i = 0; i < active.length; i++) {
-      active[i].classList.remove('highlighted');
-      active[i].setAttribute('aria-selected', 'false');
-    }
-  }
-
-  function updateSuggestionHighlight(rows) {
-    for (var i = 0; i < rows.length; i++) {
-      var active = i === suggestionIndex;
-      rows[i].classList.toggle('highlighted', active);
-      rows[i].setAttribute('aria-selected', active ? 'true' : 'false');
-    }
-    if (suggestionIndex >= 0 && rows[suggestionIndex]) {
-      input.setAttribute('aria-activedescendant', rows[suggestionIndex].id);
-      try {
-        rows[suggestionIndex].scrollIntoView({ block: 'nearest' });
-      } catch (error) {}
-    } else {
-      input.removeAttribute('aria-activedescendant');
-    }
-  }
-
-  function focusSearchInput() {
-    try {
-      input.focus({ preventScroll: true });
-    } catch (error) {
-      input.focus();
-    }
-  }
-
-  function pushSearchHistory() {
-    if (searchHistoryPushed) return;
-    try {
-      window.history.pushState({ ksSearch: true }, '');
-      searchHistoryPushed = true;
-    } catch (error) {
-      searchHistoryPushed = false;
-    }
-  }
-
-  function popSearchHistory() {
-    if (!searchHistoryPushed) return;
-    searchHistoryPushed = false;
-    searchIgnorePop = true;
-    try {
-      window.history.back();
-    } catch (error) {
-      searchIgnorePop = false;
-      return;
-    }
-    window.setTimeout(function () {
-      if (searchIgnorePop) searchIgnorePop = false;
-    }, 800);
-  }
-
-  function cancelSearchMotion() {
-    if (!searchMotion) return;
-    var motion = searchMotion;
-    searchMotion = null;
-    try { motion.cancel(); } catch (error) {}
-    form.style.zIndex = '';
-    form.style.willChange = '';
-    form.style.transformOrigin = '';
-  }
-
-  function runSearchMotion(fromRect, token, duration, onDone) {
-    var toRect = form.getBoundingClientRect();
-    var dx = fromRect.left - toRect.left;
-    var dy = fromRect.top - toRect.top;
-    if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) {
-      if (onDone) onDone();
-      return;
-    }
-    var opening = searchOpen;
-    var lift = opening ? (performanceLite ? .992 : .965) : 1;
-    var settle = performanceLite ? 1 : (opening ? 1.012 : .988);
-    var start = 'translate3d(' + dx + 'px, ' + dy + 'px, 0)';
-    var keyframes = opening
-      ? [
-          { transform: start + ' scale(' + lift + ')', offset: 0, easing: 'cubic-bezier(.16, 1, .3, 1)' },
-          { transform: 'translate3d(0, 0, 0) scale(' + settle + ')', offset: .72, easing: 'cubic-bezier(.22, .8, .24, 1)' },
-          { transform: 'translate3d(0, 0, 0) scale(1)', offset: 1 }
-        ]
-      : [
-          { transform: start + ' scale(1)', offset: 0, easing: 'cubic-bezier(.16, 1, .3, 1)' },
-          { transform: 'translate3d(0, 0, 0) scale(' + settle + ')', offset: .74, easing: 'cubic-bezier(.22, .8, .24, 1)' },
-          { transform: 'translate3d(0, 0, 0) scale(1)', offset: 1 }
-        ];
-    form.style.willChange = 'transform';
-    form.style.transformOrigin = '50% 50%';
-    var motion = form.animate(keyframes, {
-      duration: duration,
-      easing: 'linear',
-      fill: 'none'
-    });
-    searchMotion = motion;
-    function cleanup() {
-      if (searchMotion !== motion) return;
-      searchMotion = null;
-      form.style.willChange = '';
-      form.style.transformOrigin = '';
-      if (token !== searchAnimToken || launching || searchOpen) return;
-      form.style.zIndex = '';
-      if (onDone) onDone();
-    }
-    motion.onfinish = cleanup;
-    motion.oncancel = cleanup;
-    window.setTimeout(cleanup, duration + 60);
-  }
-
-  function syncSearchState() {
-    var active = searchOpen;
-    document.body.classList.toggle('searching', active);
-    searchPanel.setAttribute('aria-hidden', active ? 'false' : 'true');
-    input.setAttribute('aria-expanded', active ? 'true' : 'false');
-    if (active) syncSearchPanelLayout();
-  }
-
-  function openSearchMode() {
-    if (searchOpen) return;
-    closeRecentMenu();
-    cancelScheduledSearchRender();
-    document.body.classList.remove('search-instant');
-    var animate = !prefersReducedMotion() && !!form.animate;
-    var firstRect = animate ? form.getBoundingClientRect() : null;
-    cancelSearchMotion();
-    searchOpen = true;
-    form.style.zIndex = '';
-    syncSearchState();
-    syncSearchFeatures();
-    var token = ++searchAnimToken;
-    if (animate) {
-      runSearchMotion(firstRect, token, performanceLite ? 220 : 380);
-    }
-    pushSearchHistory();
-    searchEnginesLoaded = false;
-    searchDataDirty = true;
-    scheduleSearchSuggestions();
-    flushSearchSuggestions();
-  }
-
-  function closeSearchMode(fromHistory, instant) {
-    if (!searchOpen) return;
-    searchOpen = false;
-    cancelScheduledSearchRender();
-    var animToken = ++searchAnimToken;
-    var animate = !instant && !prefersReducedMotion() && !!form.animate;
-    var fixedRect = animate ? form.getBoundingClientRect() : null;
-    cancelSearchMotion();
-    input.blur();
-    searchPanel.setAttribute('aria-hidden', 'true');
-    input.setAttribute('aria-expanded', 'false');
-    input.removeAttribute('aria-activedescendant');
-    suggestionIndex = -1;
-    clearSuggestionHighlight();
-    if (instant) {
-      document.body.classList.add('search-instant');
-      window.setTimeout(function () {
-        if (!searchOpen) document.body.classList.remove('search-instant');
-      }, 80);
-    }
-    document.body.classList.remove('searching');
-    if (fromHistory) {
-      searchHistoryPushed = false;
-    } else {
-      popSearchHistory();
-    }
-    if (!animate) {
-      form.style.zIndex = '';
-      form.style.willChange = '';
-      return;
-    }
-    form.style.zIndex = '22';
-    runSearchMotion(fixedRect, animToken, performanceLite ? 220 : 320, function () {
-      form.style.zIndex = '';
-    });
-  }
-
   function launch(url) {
     if (launching || !url) return;
     launching = true;
-    searchAnimToken++;
-    cancelSearchMotion();
-    cancelScheduledSearchRender();
     closeRecentMenu();
-    var replaceHistory = searchOpen && searchHistoryPushed;
-    if (replaceHistory) searchHistoryPushed = false;
     syncPrivateMode(incognito);
     if (!nativePortal && !incognito) rememberRecent(url, hostFromUrl(url));
     function navigate() {
-      if (replaceHistory) {
-        try {
-          window.location.replace(url);
-          return;
-        } catch (error) {}
-      }
       window.location.href = url;
     }
     if (performanceLite || prefersReducedMotion()) {
@@ -3833,7 +3267,6 @@ html.is-paused *::after {
     var signature = JSON.stringify(recents);
     if (signature === recentsRenderSignature) return;
     recentsRenderSignature = signature;
-    searchDataRevision++;
     recentsNav.textContent = '';
     if (!recents.length) {
       updateRecentsVisibility();
@@ -4146,7 +3579,6 @@ html.is-paused *::after {
     var signature = JSON.stringify(bookmarks);
     if (signature === bookmarksRenderSignature) return;
     bookmarksRenderSignature = signature;
-    searchDataRevision++;
     var fragment = document.createDocumentFragment();
     for (var i = 0; i < bookmarks.length; i++) {
       fragment.appendChild(makeBookmarkTile(bookmarks[i], i));
@@ -4410,11 +3842,6 @@ html.is-paused *::after {
       stopQrScanner();
       return;
     }
-    if (searchOpen) {
-      event.preventDefault();
-      closeSearchMode(false);
-      return;
-    }
     if (recentMenu.classList.contains('open')) {
       closeRecentMenu();
       return;
@@ -4562,7 +3989,6 @@ html.is-paused *::after {
 
   function openQrScanner() {
     if (!qrScanner) return;
-    if (searchOpen) closeSearchMode(false);
     stopQrScanner();
     var session = qrSession;
     qrScanner.classList.add('open');
@@ -4615,108 +4041,6 @@ html.is-paused *::after {
     syncPrivateMode(incognito);
     updateModeUi();
     input.focus();
-  });
-
-  function bindSearchChip(button, handler) {
-    if (!button) return;
-    button.addEventListener('mousedown', function (event) {
-      event.preventDefault();
-    });
-    button.addEventListener('click', function (event) {
-      event.preventDefault();
-      handler();
-    });
-  }
-
-  input.addEventListener('focus', function () {
-    if (!searchOpen) openSearchMode();
-  });
-
-  form.addEventListener('click', function (event) {
-    var target = event.target;
-    var node = target;
-    while (node && node !== form) {
-      if (node.tagName === 'BUTTON') return;
-      node = node.parentNode;
-    }
-    if (searchOpen) {
-      if (target !== input) {
-        event.preventDefault();
-        focusSearchInput();
-      }
-      return;
-    }
-    openSearchMode();
-    focusSearchInput();
-  });
-
-  input.addEventListener('input', function () {
-    if (!searchOpen) return;
-    syncSearchState();
-    scheduleSearchSuggestions();
-  });
-
-  searchList.addEventListener('click', function (event) {
-    var row = event.target;
-    while (row && row !== searchList && typeof row._searchAction !== 'function') {
-      row = row.parentNode;
-    }
-    if (!row || row === searchList) return;
-    event.preventDefault();
-    row._searchAction();
-  });
-
-  input.addEventListener('keydown', function (event) {
-    if (!searchOpen || event.isComposing) return;
-    if (searchRenderDirty) flushSearchSuggestions();
-    var rows = searchList.querySelectorAll('.suggestion-row');
-    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-      if (!rows.length) return;
-      event.preventDefault();
-      if (event.key === 'ArrowDown') {
-        suggestionIndex = suggestionIndex + 1 >= rows.length ? 0 : suggestionIndex + 1;
-      } else {
-        suggestionIndex = suggestionIndex - 1 < 0 ? rows.length - 1 : suggestionIndex - 1;
-      }
-      updateSuggestionHighlight(rows);
-    } else if (event.key === 'Enter') {
-      if (suggestionIndex >= 0 && rows[suggestionIndex]) {
-        event.preventDefault();
-        rows[suggestionIndex].click();
-      }
-    }
-  });
-
-  omniBack.addEventListener('click', function (event) {
-    event.preventDefault();
-    event.stopPropagation();
-    closeSearchMode(false);
-  });
-
-  searchScrim.addEventListener('click', function () {
-    closeSearchMode(false);
-  });
-
-  bindSearchChip(searchChipAi, function () {
-    aiMode = !aiMode;
-    updateModeUi();
-    renderSearchSuggestions();
-    focusSearchInput();
-  });
-
-  bindSearchChip(searchChipIncognito, function () {
-    incognito = !incognito;
-    syncPrivateMode(incognito);
-    updateModeUi();
-    focusSearchInput();
-  });
-
-  window.addEventListener('popstate', function () {
-    if (searchIgnorePop) {
-      searchIgnorePop = false;
-      return;
-    }
-    if (searchOpen) closeSearchMode(true);
   });
 
   function invokeNative(action) {
@@ -4790,12 +4114,6 @@ html.is-paused *::after {
       launch(tile.href);
     });
   }
-
-  try {
-    if (window.history.state && window.history.state.ksSearch) {
-      window.history.replaceState(null, '');
-    }
-  } catch (error) {}
 
   if (bookmarksNav) {
     bookmarksNav.addEventListener('click', function (event) {
@@ -4899,7 +4217,6 @@ html.is-paused *::after {
 
   window.addEventListener('pageshow', function () {
     if (loadingPage && !loadingFinished) finishLoadingPage();
-    if (searchOpen) closeSearchMode(false, true);
     refreshRecents();
     applyBackground();
     applyPopupStyle();
