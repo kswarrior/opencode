@@ -41,11 +41,10 @@
             android:textSize="11sp" />
     </LinearLayout>
 
-    <ImageView
+    <com.ks.android.portal.OctagonBoxView
         android:id="@+id/adBlockerCheck"
         android:layout_width="26dp"
         android:layout_height="26dp"
         android:layout_marginStart="12dp"
-        android:contentDescription="@null"
-        android:src="@drawable/bg_engine_check" />
+        android:visibility="gone" />
 </LinearLayout>

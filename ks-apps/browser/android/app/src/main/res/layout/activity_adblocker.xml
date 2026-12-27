@@ -97,12 +97,11 @@
                         android:textSize="12sp" />
                 </LinearLayout>
 
-                <ImageView
+                <com.ks.android.portal.OctagonBoxView
                     android:id="@+id/adBlockerProtectionCheck"
                     android:layout_width="26dp"
                     android:layout_height="26dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/bg_engine_check" />
+                    android:visibility="gone" />
             </LinearLayout>
 
             <LinearLayout
@@ -152,12 +151,11 @@
                         android:textSize="12sp" />
                 </LinearLayout>
 
-                <ImageView
+                <com.ks.android.portal.OctagonBoxView
                     android:id="@+id/adBlockerCosmeticCheck"
                     android:layout_width="26dp"
                     android:layout_height="26dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/bg_engine_check" />
+                    android:visibility="gone" />
             </LinearLayout>
 
             <LinearLayout
@@ -207,12 +205,11 @@
                         android:textSize="12sp" />
                 </LinearLayout>
 
-                <ImageView
+                <com.ks.android.portal.OctagonBoxView
                     android:id="@+id/adBlockerStripTrackingCheck"
                     android:layout_width="26dp"
                     android:layout_height="26dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/bg_engine_check" />
+                    android:visibility="gone" />
             </LinearLayout>
 
             <TextView

@@ -10,7 +10,6 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.Button;
 import android.widget.ImageButton;
-import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -20,9 +19,9 @@ import java.util.Locale;
 
 public class AdBlockerActivity extends Activity {
     private LinearLayout list;
-    private ImageView protectionCheck;
-    private ImageView cosmeticCheck;
-    private ImageView stripTrackingCheck;
+    private View protectionCheck;
+    private View cosmeticCheck;
+    private View stripTrackingCheck;
     private TextView total;
     private TextView session;
     private TextView builtinStatus;
@@ -207,9 +206,12 @@ public class AdBlockerActivity extends Activity {
     }
 
     private void refresh() {
-        protectionCheck.setSelected(AdBlocker.isEnabled(this));
-        cosmeticCheck.setSelected(AdBlocker.isCosmeticEnabled(this));
-        stripTrackingCheck.setSelected(AdBlocker.isTrackingStripEnabled(this));
+        protectionCheck.setVisibility(AdBlocker.isEnabled(this)
+                ? View.VISIBLE : View.GONE);
+        cosmeticCheck.setVisibility(AdBlocker.isCosmeticEnabled(this)
+                ? View.VISIBLE : View.GONE);
+        stripTrackingCheck.setVisibility(AdBlocker.isTrackingStripEnabled(this)
+                ? View.VISIBLE : View.GONE);
         total.setText(NumberFormat.getIntegerInstance(Locale.getDefault())
                 .format(AdBlocker.totalBlockedLong()));
         session.setText(NumberFormat.getIntegerInstance(Locale.getDefault())
@@ -241,9 +243,9 @@ public class AdBlockerActivity extends Activity {
             AdBlockListStore.FilterList filterList =
                     (AdBlockListStore.FilterList) row.getTag();
             boolean enabled = AdBlockListStore.isEnabled(this, filterList);
-            ImageView check = row.findViewById(R.id.adBlockerCheck);
+            View check = row.findViewById(R.id.adBlockerCheck);
             TextView status = row.findViewById(R.id.adBlockerStatus);
-            check.setSelected(enabled);
+            check.setVisibility(enabled ? View.VISIBLE : View.GONE);
             boolean cached = AdBlockListStore.hasCache(this, filterList);
             if (cached) {
                 long updated = AdBlockListStore.updatedAt(this, filterList);
