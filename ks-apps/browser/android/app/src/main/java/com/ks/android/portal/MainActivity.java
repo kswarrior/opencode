@@ -3832,7 +3832,7 @@ public class MainActivity extends Activity {
                         ImageView icon = new ImageView(MainActivity.this);
                         LinearLayout.LayoutParams iconParams = new LinearLayout.LayoutParams(
                                 dp(20), dp(20));
-                        iconParams.rightMargin = dp(12);
+                        iconParams.setMarginEnd(dp(12));
                         icon.setLayoutParams(iconParams);
                         icon.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
                         icon.setColorFilter(0xFFA1A1AA);
