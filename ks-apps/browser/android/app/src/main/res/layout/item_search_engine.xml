@@ -6,25 +6,27 @@
     android:clickable="true"
     android:focusable="true"
     android:gravity="center_vertical"
-    android:minHeight="56dp"
-    android:orientation="horizontal"
+    android:minHeight="62dp"
+    android:orientation="vertical"
     android:padding="16dp">
-
-    <ImageView
-        android:id="@+id/engineCheck"
-        android:layout_width="24dp"
-        android:layout_height="24dp"
-        android:contentDescription="@null"
-        android:importantForAccessibility="no"
-        android:src="@drawable/bg_engine_check" />
 
     <TextView
         android:id="@+id/engineName"
-        android:layout_width="0dp"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginStart="14dp"
-        android:layout_weight="1"
+        android:ellipsize="end"
+        android:singleLine="true"
         android:textColor="@color/ks_text"
-        android:textSize="15sp"
+        android:textSize="14sp"
         android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/engineUrl"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:ellipsize="end"
+        android:singleLine="true"
+        android:textColor="@color/ks_muted"
+        android:textSize="12sp" />
 </LinearLayout>

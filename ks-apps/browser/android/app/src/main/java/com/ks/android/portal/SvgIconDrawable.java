@@ -31,7 +31,6 @@ final class SvgIconDrawable extends Drawable {
 
     private final List<Shape> shapes;
     private final RectF viewBox;
-    private ColorFilter colorFilter;
 
     private SvgIconDrawable(List<Shape> shapes, RectF viewBox) {
         this.shapes = shapes;
@@ -103,15 +102,10 @@ final class SvgIconDrawable extends Drawable {
 
     @Override
     public void setColorFilter(ColorFilter colorFilter) {
-        this.colorFilter = colorFilter;
         for (int i = 0; i < shapes.size(); i++) {
             shapes.get(i).setColorFilter(colorFilter);
         }
         invalidateSelf();
-    }
-
-    ColorFilter getColorFilter() {
-        return colorFilter;
     }
 
     @Override

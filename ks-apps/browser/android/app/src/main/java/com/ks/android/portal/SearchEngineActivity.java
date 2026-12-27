@@ -6,7 +6,6 @@ import android.text.InputType;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.ImageButton;
-import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -46,19 +45,20 @@ public class SearchEngineActivity extends Activity {
         String[] keys = SearchEngine.keys();
         for (int i = 0; i < keys.length; i++) {
             final String key = keys[i];
-            addEngineRow(key, SearchEngine.label(this, key), key.equals(current), null);
+            addEngineRow(key, SearchEngine.label(this, key),
+                    SearchEngine.templateForKey(this, key), key.equals(current), null);
         }
         List<SearchEngine.Engine> custom = SearchEngine.getCustomEngines(this);
         for (int i = 0; i < custom.size(); i++) {
             final SearchEngine.Engine engine = custom.get(i);
             String key = "custom:" + engine.id;
-            addEngineRow(key, engine.name, key.equals(current), engine);
+            addEngineRow(key, engine.name, engine.template, key.equals(current), engine);
         }
         View add = inflater.inflate(R.layout.item_search_engine, list, false);
         TextView name = add.findViewById(R.id.engineName);
-        ImageView check = add.findViewById(R.id.engineCheck);
+        TextView url = add.findViewById(R.id.engineUrl);
         name.setText(R.string.search_engine_add);
-        check.setVisibility(View.GONE);
+        url.setVisibility(View.GONE);
         add.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
@@ -72,13 +72,15 @@ public class SearchEngineActivity extends Activity {
         list.addView(add, addParams);
     }
 
-    private void addEngineRow(final String key, String name, boolean selected,
+    private void addEngineRow(final String key, String name, String url, boolean selected,
                               final SearchEngine.Engine custom) {
         View row = inflater.inflate(R.layout.item_search_engine, list, false);
         TextView label = row.findViewById(R.id.engineName);
-        ImageView check = row.findViewById(R.id.engineCheck);
+        TextView urlView = row.findViewById(R.id.engineUrl);
         label.setText(name);
-        check.setSelected(selected);
+        urlView.setText(url);
+        InnerPageStyler.setBackgroundResource(this, row,
+                selected ? R.drawable.bg_settings_row_accent : R.drawable.bg_settings_row);
         row.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {

@@ -112,6 +112,15 @@ final class SearchEngine {
         return custom == null ? "" : custom.template;
     }
 
+    static String templateForKey(Context context, String key) {
+        Engine custom = findCustom(context, key);
+        if (custom != null) {
+            return custom.template;
+        }
+        int index = builtinIndex(key);
+        return BASES[index >= 0 ? index : 0];
+    }
+
     static String keywordUrl(Context context, String input) {
         if (input == null) {
             return null;

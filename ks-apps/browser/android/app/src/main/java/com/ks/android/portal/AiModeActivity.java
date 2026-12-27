@@ -31,7 +31,7 @@ public class AiModeActivity extends Activity {
         String[] keys = AiModeEngine.keys();
         for (int i = 0; i < keys.length; i++) {
             final String key = keys[i];
-            View row = inflater.inflate(R.layout.item_search_engine, list, false);
+            View row = inflater.inflate(R.layout.item_ai_mode_engine, list, false);
             TextView name = row.findViewById(R.id.engineName);
             ImageView check = row.findViewById(R.id.engineCheck);
             name.setText(AiModeEngine.labelRes(key));
