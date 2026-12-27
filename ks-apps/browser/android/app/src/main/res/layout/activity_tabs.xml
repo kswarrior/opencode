@@ -96,18 +96,6 @@
         </LinearLayout>
 
         <ImageButton
-            android:id="@+id/tabsFilterButton"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:layout_marginStart="2dp"
-            android:background="@drawable/bg_octagon_button"
-            android:contentDescription="@string/tabs_filter"
-            android:padding="10dp"
-            android:scaleType="centerInside"
-            android:src="@drawable/ic_filter"
-            android:tint="@color/ks_text" />
-
-        <ImageButton
             android:id="@+id/tabsNew"
             android:layout_width="48dp"
             android:layout_height="48dp"
@@ -132,64 +120,6 @@
             android:tint="@color/ks_text" />
     </LinearLayout>
 
-    <LinearLayout
-        android:id="@+id/tabsSelectionBar"
-        android:layout_width="match_parent"
-        android:layout_height="48dp"
-        android:background="@drawable/bg_header_glass"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingStart="16dp"
-        android:paddingEnd="6dp"
-        android:visibility="gone">
-
-        <TextView
-            android:id="@+id/tabsSelectionCount"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:textColor="@color/ks_text"
-            android:textSize="14sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/tabsSelectAll"
-            android:layout_width="wrap_content"
-            android:layout_height="48dp"
-            android:background="@drawable/bg_toolbar_button"
-            android:gravity="center"
-            android:paddingStart="10dp"
-            android:paddingEnd="10dp"
-            android:text="@string/tabs_select_all"
-            android:textColor="@color/ks_text"
-            android:textSize="12sp" />
-
-        <TextView
-            android:id="@+id/tabsCloseSelected"
-            android:layout_width="wrap_content"
-            android:layout_height="48dp"
-            android:layout_marginStart="6dp"
-            android:background="@drawable/bg_danger_button"
-            android:gravity="center"
-            android:paddingStart="10dp"
-            android:paddingEnd="10dp"
-            android:text="@string/tabs_close_selected"
-            android:textColor="@color/ks_on_danger"
-            android:textSize="12sp" />
-
-        <ImageButton
-            android:id="@+id/tabsSelectionClose"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:layout_marginStart="4dp"
-            android:background="@drawable/bg_toolbar_button"
-            android:contentDescription="@string/dialog_cancel"
-            android:padding="10dp"
-            android:scaleType="centerInside"
-            android:src="@drawable/ic_close"
-            android:tint="@color/ks_text" />
-    </LinearLayout>
-
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
@@ -203,24 +133,19 @@
             android:divider="@android:color/transparent"
             android:dividerHeight="6dp"
             android:paddingStart="8dp"
-            android:paddingTop="4dp"
+            android:paddingTop="6dp"
             android:paddingEnd="8dp"
             android:paddingBottom="14dp"
             android:scrollbars="vertical" />
 
-        <LinearLayout
+        <TextView
             android:id="@+id/tabsEmpty"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:gravity="center"
-            android:orientation="vertical"
-            android:padding="28dp">
-
-            <ImageView
-                android:layout_width="170dp"
-                android:layout_height="170dp"
-                android:contentDescription="@string/tabs_empty"
-                android:src="@drawable/ic_empty_tabs" />
-        </LinearLayout>
+            android:padding="28dp"
+            android:text="@string/tabs_empty"
+            android:textColor="@color/ks_muted"
+            android:textSize="14sp" />
     </FrameLayout>
 </LinearLayout>
