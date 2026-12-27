@@ -167,6 +167,7 @@ body.is-loading .shell {
   --dock-bevel-x: 10px;
   --dock-cap-height: 5px;
   --dock-cap-inset: 7.5px;
+  --dock-cap-border: 2px;
   --dock-gap-left: calc(12.5% + var(--dock-slant) * 0.75);
   --dock-gap-right: calc(87.5% - var(--dock-slant) * 0.75);
   --dock-edge: 1px;
@@ -218,11 +219,18 @@ body.is-loading .shell {
 .dock-cap::after {
   content: "";
   position: absolute;
-  top: 0;
-  left: var(--dock-cap-inset);
-  right: var(--dock-cap-inset);
-  height: 2px;
+  inset: 0;
   background: linear-gradient(90deg, #ff1f1f 0%, #b40000 48%, #3d0000 100%);
+  clip-path: polygon(evenodd,
+    var(--dock-cap-inset) 0,
+    calc(100% - var(--dock-cap-inset)) 0,
+    100% 100%,
+    0 100%,
+    calc(var(--dock-cap-inset) * 0.6 + var(--dock-cap-border)) var(--dock-cap-border),
+    calc(100% - var(--dock-cap-inset) * 0.6 - var(--dock-cap-border)) var(--dock-cap-border),
+    calc(100% - var(--dock-cap-border)) 100%,
+    var(--dock-cap-border) 100%
+  );
   pointer-events: none;
 }
 .dock-edge {
