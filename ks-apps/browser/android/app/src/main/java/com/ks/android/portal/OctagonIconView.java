@@ -11,8 +11,9 @@ import android.util.AttributeSet;
 import android.widget.ImageView;
 
 /**
- * ImageView that clips its artwork into a regular octagon (eight equal sides)
- * framed by a red border.
+ * ImageView that clips its artwork into an octagon framed by a red border.
+ * Regular octagons have eight equal sides; elongated octagons have horizontal
+ * top and bottom sides three times as long as each of the other six sides.
  */
 public class OctagonIconView extends ImageView {
     private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -22,6 +23,7 @@ public class OctagonIconView extends ImageView {
     private final Path borderPath = new Path();
     private final RectF bounds = new RectF();
     private final RectF borderBounds = new RectF();
+    private boolean longHorizontalSides;
 
     public OctagonIconView(Context context) {
         super(context);
@@ -48,6 +50,17 @@ public class OctagonIconView extends ImageView {
         setClipToOutline(false);
     }
 
+    public void setLongHorizontalSides(boolean longHorizontalSides) {
+        if (this.longHorizontalSides == longHorizontalSides) {
+            return;
+        }
+        this.longHorizontalSides = longHorizontalSides;
+        if (getWidth() > 0 && getHeight() > 0) {
+            rebuildGeometry(getWidth(), getHeight());
+        }
+        invalidate();
+    }
+
     @Override
     protected void drawableStateChanged() {
         super.drawableStateChanged();
@@ -67,7 +80,7 @@ public class OctagonIconView extends ImageView {
             return;
         }
         bounds.set(0f, 0f, width, height);
-        buildEqualOctagon(clipPath, bounds);
+        buildOctagon(clipPath, bounds);
         fillPaint.setShader(new LinearGradient(bounds.left, bounds.top,
                 bounds.right, bounds.bottom,
                 new int[]{0xCC2A2E37, 0xBD1A1D24, 0xBD101216},
@@ -78,10 +91,48 @@ public class OctagonIconView extends ImageView {
         borderBounds.set(bounds.left + inset, bounds.top + inset,
                 bounds.right - inset, bounds.bottom - inset);
         if (borderBounds.width() > 0f && borderBounds.height() > 0f) {
-            buildEqualOctagon(borderPath, borderBounds);
+            buildOctagon(borderPath, borderBounds);
         } else {
             borderPath.reset();
         }
+    }
+
+    private void buildOctagon(Path path, RectF rect) {
+        if (longHorizontalSides) {
+            buildElongatedOctagon(path, rect);
+        } else {
+            buildEqualOctagon(path, rect);
+        }
+    }
+
+    private static void buildElongatedOctagon(Path path, RectF rect) {
+        float width = rect.width();
+        float height = rect.height();
+        if (width <= 0f || height <= 0f) {
+            path.reset();
+            return;
+        }
+        float root2 = (float) Math.sqrt(2.0);
+        // Top and bottom are 3s; the other six sides (left, right and four
+        // diagonals) are s. Width = s * (3 + sqrt(2)), height = s * (1 + sqrt(2)).
+        float side = Math.min(width / (3f + root2), height / (1f + root2));
+        float shapeWidth = side * (3f + root2);
+        float shapeHeight = side * (1f + root2);
+        float left = rect.left + (width - shapeWidth) / 2f;
+        float right = left + shapeWidth;
+        float top = rect.top + (height - shapeHeight) / 2f;
+        float bottom = top + shapeHeight;
+        float cut = side / root2;
+        path.reset();
+        path.moveTo(left + cut, top);
+        path.lineTo(right - cut, top);
+        path.lineTo(right, top + cut);
+        path.lineTo(right, bottom - cut);
+        path.lineTo(right - cut, bottom);
+        path.lineTo(left + cut, bottom);
+        path.lineTo(left, bottom - cut);
+        path.lineTo(left, top + cut);
+        path.close();
     }
 
     private static void buildEqualOctagon(Path path, RectF rect) {

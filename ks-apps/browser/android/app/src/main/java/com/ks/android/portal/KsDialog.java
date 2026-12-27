@@ -66,10 +66,12 @@ final class KsDialog {
         final LinearLayout body;
         final Button negative;
         final Button positive;
+        final LinearLayout upperActionBar;
         final LinearLayout actionBar;
 
         Sheet(Dialog dialog, TextView title, TextView message, ScrollView scroll,
-              LinearLayout body, Button negative, Button positive, LinearLayout actionBar) {
+              LinearLayout body, Button negative, Button positive,
+              LinearLayout upperActionBar, LinearLayout actionBar) {
             this.dialog = dialog;
             this.title = title;
             this.message = message;
@@ -77,6 +79,7 @@ final class KsDialog {
             this.body = body;
             this.negative = negative;
             this.positive = positive;
+            this.upperActionBar = upperActionBar;
             this.actionBar = actionBar;
         }
     }
@@ -568,12 +571,13 @@ final class KsDialog {
                      int[] labelRes, int[] iconRes, int checkedIndex,
                      final ChoiceAction action) {
         menu(activity, titleRes, ids, labelRes, iconRes, checkedIndex, action,
-                true, null, null);
+                true, null, null, null, null);
     }
 
     static void menu(final Activity activity, int titleRes, final int[] ids,
                      int[] labelRes, int[] iconRes, int checkedIndex,
                      final ChoiceAction action, boolean showClose,
+                     final MenuAction[] upperActions, final ChoiceAction upperAction,
                      final MenuAction[] bottomActions,
                      final ChoiceAction bottomAction) {
         if (!canShow(activity) || ids == null || labelRes == null
@@ -621,40 +625,50 @@ final class KsDialog {
                 }
             });
         }
-        if (bottomActions != null && bottomActions.length > 0
-                && sheet.actionBar != null) {
-            sheet.actionBar.setVisibility(View.VISIBLE);
-            for (int i = 0; i < bottomActions.length; i++) {
-                final int index = i;
-                MenuAction item = bottomActions[i];
-                OctagonIconView button = new OctagonIconView(activity);
-                LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                        0, dp(activity, 44), 1f);
-                button.setLayoutParams(params);
-                int inset = dp(activity, 10);
-                button.setPadding(inset, inset, inset, inset);
-                button.setScaleType(ImageView.ScaleType.FIT_CENTER);
-                button.setImageResource(item.iconRes);
-                button.setContentDescription(activity.getString(item.labelRes));
-                button.setEnabled(item.enabled);
-                button.setAlpha(item.enabled ? 1f : 0.35f);
-                if (item.enabled) {
-                    button.setClickable(true);
-                    button.setFocusable(true);
-                    button.setOnClickListener(new View.OnClickListener() {
-                        @Override
-                        public void onClick(View view) {
-                            sheet.dialog.dismiss();
-                            if (bottomAction != null) {
-                                bottomAction.run(index);
-                            }
-                        }
-                    });
-                }
-                sheet.actionBar.addView(button);
-            }
-        }
+        addActionRow(activity, sheet, sheet.upperActionBar, upperActions, upperAction, true);
+        addActionRow(activity, sheet, sheet.actionBar, bottomActions, bottomAction, false);
         present(sheet, false);
+    }
+
+    private static void addActionRow(final Activity activity, final Sheet sheet,
+                                     LinearLayout bar, MenuAction[] actions,
+                                     final ChoiceAction action, boolean elongated) {
+        if (bar == null || actions == null || actions.length == 0) {
+            return;
+        }
+        bar.setVisibility(View.VISIBLE);
+        for (int i = 0; i < actions.length; i++) {
+            final int index = i;
+            MenuAction item = actions[i];
+            OctagonIconView button = new OctagonIconView(activity);
+            if (elongated) {
+                button.setLongHorizontalSides(true);
+            }
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                    0, dp(activity, elongated ? 48 : 44), 1f);
+            button.setLayoutParams(params);
+            int inset = dp(activity, 10);
+            button.setPadding(inset, inset, inset, inset);
+            button.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            button.setImageResource(item.iconRes);
+            button.setContentDescription(activity.getString(item.labelRes));
+            button.setEnabled(item.enabled);
+            button.setAlpha(item.enabled ? 1f : 0.35f);
+            if (item.enabled) {
+                button.setClickable(true);
+                button.setFocusable(true);
+                button.setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View view) {
+                        sheet.dialog.dismiss();
+                        if (action != null) {
+                            action.run(index);
+                        }
+                    }
+                });
+            }
+            bar.addView(button);
+        }
     }
 
     private static Sheet createSheet(Activity activity, CharSequence title, CharSequence message,
@@ -671,6 +685,7 @@ final class KsDialog {
         TextView messageView = dialog.findViewById(R.id.ksDialogMessage);
         ScrollView scroll = dialog.findViewById(R.id.ksDialogScroll);
         LinearLayout body = dialog.findViewById(R.id.ksDialogBody);
+        LinearLayout upperActionBar = dialog.findViewById(R.id.ksDialogUpperActionBar);
         LinearLayout actionBar = dialog.findViewById(R.id.ksDialogActionBar);
         View actions = dialog.findViewById(R.id.ksDialogActions);
         Button negative = dialog.findViewById(R.id.ksDialogNegative);
@@ -700,7 +715,7 @@ final class KsDialog {
             positive.setTextColor(activity.getResources().getColor(R.color.ks_on_danger));
         }
         return new Sheet(dialog, titleView, messageView, scroll, body, negative, positive,
-                actionBar);
+                upperActionBar, actionBar);
     }
 
     private static EditText addInput(Activity activity, Sheet sheet, int hintRes, int inputType) {

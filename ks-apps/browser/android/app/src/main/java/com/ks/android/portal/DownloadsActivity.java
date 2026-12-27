@@ -818,54 +818,46 @@ public class DownloadsActivity extends Activity {
                 int infoLabel = ApkInfoLoader.isMinecraftPack(item.fileName)
                         ? R.string.download_pack_info_action
                         : R.string.download_app_info_action;
-                ids = new int[]{MENU_OPEN_WITH, MENU_FOLDER,
-                        MENU_COPY_URL, MENU_APP_INFO, MENU_REDOWNLOAD};
-                labels = new int[]{R.string.download_open_with,
-                        R.string.download_folder,
-                        R.string.download_copy_url, infoLabel,
-                        R.string.download_redownload};
-                icons = new int[]{R.drawable.ic_menu_open,
-                        R.drawable.ic_folder,
-                        R.drawable.ic_menu_copy, R.drawable.ic_info,
-                        R.drawable.ic_menu_reload};
+                ids = new int[]{MENU_FOLDER, MENU_APP_INFO};
+                labels = new int[]{R.string.download_folder, infoLabel};
+                icons = new int[]{R.drawable.ic_folder, R.drawable.ic_info};
             } else {
-                ids = new int[]{MENU_OPEN_WITH, MENU_FOLDER,
-                        MENU_COPY_URL, MENU_REDOWNLOAD};
-                labels = new int[]{R.string.download_open_with,
-                        R.string.download_folder,
-                        R.string.download_copy_url, R.string.download_redownload};
-                icons = new int[]{R.drawable.ic_menu_open,
-                        R.drawable.ic_folder,
-                        R.drawable.ic_menu_copy, R.drawable.ic_menu_reload};
+                ids = new int[]{MENU_FOLDER};
+                labels = new int[]{R.string.download_folder};
+                icons = new int[]{R.drawable.ic_folder};
             }
         } else if (DownloadRepository.ERROR_WAITING_WIFI.equals(item.error)) {
-            ids = new int[]{MENU_START_NOW, MENU_COPY_URL};
-            labels = new int[]{R.string.download_start_now, R.string.download_copy_url};
-            icons = new int[]{R.drawable.ic_play, R.drawable.ic_menu_copy};
+            ids = new int[]{MENU_START_NOW};
+            labels = new int[]{R.string.download_start_now};
+            icons = new int[]{R.drawable.ic_play};
         } else if (item.status == DownloadItem.STATUS_PENDING
                 || item.status == DownloadItem.STATUS_DOWNLOADING) {
-            ids = new int[]{MENU_PAUSE, MENU_CANCEL, MENU_COPY_URL};
-            labels = new int[]{R.string.download_pause, R.string.download_cancel,
-                    R.string.download_copy_url};
-            icons = new int[]{R.drawable.ic_pause, R.drawable.ic_close,
-                    R.drawable.ic_menu_copy};
+            ids = new int[]{MENU_PAUSE, MENU_CANCEL};
+            labels = new int[]{R.string.download_pause, R.string.download_cancel};
+            icons = new int[]{R.drawable.ic_pause, R.drawable.ic_close};
         } else if (item.status == DownloadItem.STATUS_PAUSED) {
-            ids = new int[]{MENU_RESUME, MENU_CANCEL, MENU_COPY_URL};
-            labels = new int[]{R.string.download_resume, R.string.download_cancel,
-                    R.string.download_copy_url};
-            icons = new int[]{R.drawable.ic_play, R.drawable.ic_close,
-                    R.drawable.ic_menu_copy};
+            ids = new int[]{MENU_RESUME, MENU_CANCEL};
+            labels = new int[]{R.string.download_resume, R.string.download_cancel};
+            icons = new int[]{R.drawable.ic_play, R.drawable.ic_close};
         } else if (DownloadRepository.ERROR_AUTH_REQUIRED.equals(item.error)) {
-            ids = new int[]{MENU_SIGN_IN, MENU_RETRY, MENU_COPY_URL};
-            labels = new int[]{R.string.download_sign_in, R.string.download_retry,
-                    R.string.download_copy_url};
-            icons = new int[]{R.drawable.ic_menu_open, R.drawable.ic_menu_reload,
-                    R.drawable.ic_menu_copy};
+            ids = new int[]{MENU_SIGN_IN, MENU_RETRY};
+            labels = new int[]{R.string.download_sign_in, R.string.download_retry};
+            icons = new int[]{R.drawable.ic_menu_open, R.drawable.ic_menu_reload};
         } else {
-            ids = new int[]{MENU_RETRY, MENU_COPY_URL};
-            labels = new int[]{R.string.download_retry, R.string.download_copy_url};
-            icons = new int[]{R.drawable.ic_menu_reload, R.drawable.ic_menu_copy};
+            ids = new int[]{MENU_RETRY};
+            labels = new int[]{R.string.download_retry};
+            icons = new int[]{R.drawable.ic_menu_reload};
         }
+        final boolean hasUrl = !TextUtils.isEmpty(item.url) && !item.url.trim().isEmpty();
+        final int[] upperIds = new int[]{MENU_OPEN_WITH, MENU_COPY_URL, MENU_REDOWNLOAD};
+        KsDialog.MenuAction[] upperActions = new KsDialog.MenuAction[]{
+                new KsDialog.MenuAction(R.string.download_open_with,
+                        R.drawable.ic_menu_open, completed),
+                new KsDialog.MenuAction(R.string.download_copy_url,
+                        R.drawable.ic_menu_copy, hasUrl),
+                new KsDialog.MenuAction(R.string.download_redownload,
+                        R.drawable.ic_menu_reload, completed)
+        };
         final int[] quickIds = new int[]{MENU_FILE_INFO, MENU_RENAME, MENU_SHARE,
                 MENU_OPEN, MENU_DELETE};
         KsDialog.MenuAction[] quickActions = new KsDialog.MenuAction[]{
@@ -886,7 +878,12 @@ public class DownloadsActivity extends Activity {
                     public void run(int index) {
                         handleItemAction(item, ids[index]);
                     }
-                }, false, quickActions, new KsDialog.ChoiceAction() {
+                }, false, upperActions, new KsDialog.ChoiceAction() {
+                    @Override
+                    public void run(int index) {
+                        handleItemAction(item, upperIds[index]);
+                    }
+                }, quickActions, new KsDialog.ChoiceAction() {
                     @Override
                     public void run(int index) {
                         handleItemAction(item, quickIds[index]);
