@@ -519,7 +519,14 @@ public class HistoryActivity extends Activity {
         final int[] ids = {FILTER_ALL, FILTER_TODAY, FILTER_7_DAYS, FILTER_30_DAYS};
         int[] labels = {R.string.history_filter_all, R.string.history_filter_today,
                 R.string.history_filter_7_days, R.string.history_filter_30_days};
-        KsDialog.menu(this, R.string.history_filter, ids, labels, null, filter - 1,
+        int[] icons = {R.drawable.ic_history, R.drawable.ic_calendar,
+                R.drawable.ic_calendar, R.drawable.ic_calendar};
+        KsDialog.MenuAction[] actions = new KsDialog.MenuAction[labels.length];
+        for (int i = 0; i < labels.length; i++) {
+            actions[i] = new KsDialog.MenuAction(labels[i], icons[i], true)
+                    .checked(i == filter - 1);
+        }
+        KsDialog.menu(this, R.string.history_filter, ids, actions,
                 new KsDialog.ChoiceAction() {
                     @Override
                     public void run(int index) {
