@@ -620,7 +620,7 @@ final class KsDialog {
 
     static void menu(final Activity activity, int titleRes, final int[] ids,
                      final MenuAction[] actions, final ChoiceAction action) {
-        menu(activity, titleRes, ids, actions, action, true, null, null);
+        menu(activity, titleRes, ids, actions, action, false, null, null);
     }
 
     static void menu(final Activity activity, int titleRes, final int[] ids,
@@ -685,7 +685,7 @@ final class KsDialog {
             return;
         }
         final Sheet sheet = createSheet(activity, title, null,
-                R.string.dialog_close, 0, false);
+                0, 0, false);
         if (sheet == null) {
             return;
         }
@@ -696,12 +696,6 @@ final class KsDialog {
                 if (action != null) {
                     action.run(index);
                 }
-            }
-        });
-        sheet.negative.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                sheet.dialog.dismiss();
             }
         });
         present(sheet, false);

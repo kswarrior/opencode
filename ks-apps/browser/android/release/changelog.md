@@ -2,6 +2,21 @@
 
 All notable changes to **KS Portal** are documented in this file. The newest release appears first.
 
+## 1.0.33 — 2026-12-27
+
+### Changed
+
+- **Menus** — removed the bottom Close button from all menu sheets so every toolbar menu uses the same style as the Screen size and Cookies menus; tap outside or choose an option to dismiss.
+
+### Platform
+
+- Version: **1.0.33** (versionCode 38)
+- Package: `com.ks.android.portal`
+- Language: Pure Java using the Android framework only
+- Minimum Android: 5.0 (API 21)
+- Target Android: 15 (API 35)
+- Engine: Android System WebView
+
 ## 1.0.32 — 2026-12-27
 
 ### Changed
