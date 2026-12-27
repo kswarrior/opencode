@@ -30,6 +30,7 @@ import android.webkit.WebSettings;
 import java.io.File;
 import java.text.DateFormat;
 import java.util.ArrayList;
+import java.util.Calendar;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.Date;
@@ -51,6 +52,8 @@ public class DownloadsActivity extends Activity {
     private static final int MENU_CHECKSUM = 12;
     private static final int MENU_START_NOW = 13;
     private static final int MENU_APP_INFO = 14;
+    private static final int ROW_SECTION = 0;
+    private static final int ROW_DOWNLOAD = 1;
 
     private DownloadRepository repository;
     private ApkInfoLoader apkInfoLoader;
@@ -61,6 +64,8 @@ public class DownloadsActivity extends Activity {
     private TextView pathLabel;
     private EditText search;
     private DownloadAdapter adapter;
+    private DateFormat sectionDateFormat;
+    private final List<Row> rows = new ArrayList<Row>();
     private final List<DownloadItem> visible = new ArrayList<DownloadItem>();
     private String query = "";
     private int sortMode;
@@ -85,6 +90,7 @@ public class DownloadsActivity extends Activity {
         repository = DownloadRepository.getInstance(this);
         apkInfoLoader = new ApkInfoLoader(this);
         thumbnailLoader = new MediaThumbnailLoader(this);
+        sectionDateFormat = DateFormat.getDateInstance(DateFormat.MEDIUM);
         iconPadding = Math.round(9 * getResources().getDisplayMetrics().density);
         listView = findViewById(R.id.downloadsList);
         emptyView = findViewById(R.id.downloadsEmpty);
@@ -150,7 +156,14 @@ public class DownloadsActivity extends Activity {
         listView.setOnItemClickListener(new AdapterView.OnItemClickListener() {
             @Override
             public void onItemClick(AdapterView<?> parent, View view, int position, long id) {
-                DownloadItem item = visible.get(position);
+                if (position < 0 || position >= rows.size()) {
+                    return;
+                }
+                Row row = rows.get(position);
+                if (row.type != ROW_DOWNLOAD) {
+                    return;
+                }
+                DownloadItem item = row.item;
                 if (selectionMode) {
                     toggleSelection(item);
                     return;
@@ -168,11 +181,18 @@ public class DownloadsActivity extends Activity {
             @Override
             public boolean onItemLongClick(AdapterView<?> parent, View view, int position,
                                            long id) {
+                if (position < 0 || position >= rows.size()) {
+                    return false;
+                }
+                Row row = rows.get(position);
+                if (row.type != ROW_DOWNLOAD) {
+                    return false;
+                }
                 if (!selectionMode) {
                     selectionMode = true;
                     selectionBar.setVisibility(View.VISIBLE);
                 }
-                toggleSelection(visible.get(position));
+                toggleSelection(row.item);
                 return true;
             }
         });
@@ -502,6 +522,21 @@ public class DownloadsActivity extends Activity {
                 selectionMode = false;
             }
         }
+        rows.clear();
+        boolean groupByDate = sortMode == 0 || sortMode == 1;
+        long todayStart = startOfDay(System.currentTimeMillis());
+        long yesterdayStart = shiftDay(todayStart, -1);
+        long previousBucket = Long.MIN_VALUE;
+        for (DownloadItem item : visible) {
+            if (groupByDate) {
+                long bucket = startOfDay(item.createdAt);
+                if (bucket != previousBucket) {
+                    rows.add(Row.section(sectionLabelFor(bucket, todayStart, yesterdayStart)));
+                    previousBucket = bucket;
+                }
+            }
+            rows.add(Row.download(item));
+        }
         if (adapter != null) {
             adapter.notifyDataSetChanged();
         }
@@ -524,6 +559,33 @@ public class DownloadsActivity extends Activity {
 
     private static boolean contains(String value, String needle) {
         return value != null && value.toLowerCase(Locale.US).contains(needle);
+    }
+
+    private String sectionLabelFor(long bucket, long todayStart, long yesterdayStart) {
+        if (bucket == todayStart) {
+            return getString(R.string.download_today);
+        }
+        if (bucket == yesterdayStart) {
+            return getString(R.string.download_yesterday);
+        }
+        return sectionDateFormat.format(new Date(bucket));
+    }
+
+    private static long startOfDay(long time) {
+        Calendar calendar = Calendar.getInstance();
+        calendar.setTimeInMillis(time);
+        calendar.set(Calendar.HOUR_OF_DAY, 0);
+        calendar.set(Calendar.MINUTE, 0);
+        calendar.set(Calendar.SECOND, 0);
+        calendar.set(Calendar.MILLISECOND, 0);
+        return calendar.getTimeInMillis();
+    }
+
+    private static long shiftDay(long time, int days) {
+        Calendar calendar = Calendar.getInstance();
+        calendar.setTimeInMillis(time);
+        calendar.add(Calendar.DAY_OF_YEAR, days);
+        return calendar.getTimeInMillis();
     }
 
     private String statusLabel(DownloadItem item) {
@@ -1134,21 +1196,54 @@ public class DownloadsActivity extends Activity {
     private class DownloadAdapter extends BaseAdapter {
         @Override
         public int getCount() {
-            return visible.size();
+            return rows.size();
         }
 
         @Override
         public DownloadItem getItem(int position) {
-            return visible.get(position);
+            Row row = rows.get(position);
+            return row.type == ROW_DOWNLOAD ? row.item : null;
         }
 
         @Override
         public long getItemId(int position) {
-            return visible.get(position).id;
+            Row row = rows.get(position);
+            return row.type == ROW_DOWNLOAD ? row.item.id : -1L;
+        }
+
+        @Override
+        public int getViewTypeCount() {
+            return 2;
+        }
+
+        @Override
+        public int getItemViewType(int position) {
+            return rows.get(position).type;
+        }
+
+        @Override
+        public boolean isEnabled(int position) {
+            return rows.get(position).type == ROW_DOWNLOAD;
         }
 
         @Override
         public View getView(int position, View convertView, ViewGroup parent) {
+            Row row = rows.get(position);
+            if (row.type == ROW_SECTION) {
+                SectionHolder sectionHolder;
+                if (convertView == null) {
+                    convertView = LayoutInflater.from(DownloadsActivity.this)
+                            .inflate(R.layout.item_download_section, parent, false);
+                    sectionHolder = new SectionHolder();
+                    sectionHolder.label = convertView.findViewById(R.id.downloadSectionLabel);
+                    convertView.setTag(sectionHolder);
+                } else {
+                    sectionHolder = (SectionHolder) convertView.getTag();
+                }
+                sectionHolder.label.setText(row.label);
+                return convertView;
+            }
+
             ViewHolder holder;
             if (convertView == null) {
                 convertView = LayoutInflater.from(DownloadsActivity.this)
@@ -1166,7 +1261,7 @@ public class DownloadsActivity extends Activity {
                 holder = (ViewHolder) convertView.getTag();
             }
 
-            final DownloadItem item = getItem(position);
+            final DownloadItem item = row.item;
             InnerPageStyler.setBackgroundResource(DownloadsActivity.this, convertView,
                     selectionMode && selected.contains(Long.valueOf(item.id))
                             ? R.drawable.bg_choice_card_selected
@@ -1231,5 +1326,29 @@ public class DownloadsActivity extends Activity {
         TextView sizeTag;
         ProgressBar progress;
         ImageButton more;
+    }
+
+    private static class SectionHolder {
+        TextView label;
+    }
+
+    private static class Row {
+        final int type;
+        final String label;
+        final DownloadItem item;
+
+        private Row(int type, String label, DownloadItem item) {
+            this.type = type;
+            this.label = label;
+            this.item = item;
+        }
+
+        static Row section(String label) {
+            return new Row(ROW_SECTION, label, null);
+        }
+
+        static Row download(DownloadItem item) {
+            return new Row(ROW_DOWNLOAD, null, item);
+        }
     }
 }

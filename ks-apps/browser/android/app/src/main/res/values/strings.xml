@@ -63,6 +63,8 @@
     <string name="create_missing_folder_long">Create folder if it doesn\'t exist</string>
     <string name="no_downloads">No downloads yet</string>
     <string name="no_matching_downloads">No matching downloads</string>
+    <string name="download_today">Today</string>
+    <string name="download_yesterday">Yesterday</string>
     <string name="no_subfolders">No subfolders</string>
     <string name="folder_missing">Folder does not exist</string>
     <string name="folder_will_create">Folder will be created when you apply</string>
