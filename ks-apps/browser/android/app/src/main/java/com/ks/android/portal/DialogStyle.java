@@ -13,9 +13,6 @@ import android.view.Window;
 import android.view.WindowManager;
 
 final class DialogStyle {
-    private static final int SHEET_BASE = 0xFF15171C;
-    private static final int SHEET_BORDER = 0x33FFFFFF;
-
     private DialogStyle() {
     }
 
@@ -56,11 +53,13 @@ final class DialogStyle {
 
         View sheet = dialog.findViewById(R.id.dialogSheet);
         if (sheet != null) {
+            int baseColor = BackgroundManager.glassColor(context);
             sheet.setBackground(buildSheet(context, DialogStyleStore.getShape(context),
                     DialogStyleStore.getGlassOpacity(context),
                     DialogStyleStore.getTint(context),
                     DialogStyleStore.getSheen(context),
-                    DialogStyleStore.getBorders(context)));
+                    DialogStyleStore.getBorders(context),
+                    baseColor, BackgroundManager.glassBorderColor(baseColor)));
             sheet.setClipToOutline(true);
         }
         View decor = window.getDecorView();
@@ -104,7 +103,14 @@ final class DialogStyle {
 
     static Drawable buildSheet(Context context, int shapeDp, int opacity, int tint,
                                int sheen, boolean borders) {
-        return new GlassDrawable(SHEET_BASE, SHEET_BORDER, dp(context, shapeDp),
+        int baseColor = BackgroundManager.glassColor(context);
+        return buildSheet(context, shapeDp, opacity, tint, sheen, borders, baseColor,
+                BackgroundManager.glassBorderColor(baseColor));
+    }
+
+    static Drawable buildSheet(Context context, int shapeDp, int opacity, int tint,
+                               int sheen, boolean borders, int baseColor, int borderColor) {
+        return new GlassDrawable(baseColor, borderColor, dp(context, shapeDp),
                 opacity, tint, sheen, Math.max(1f, dp(context, 1)), borders);
     }
 

@@ -35,7 +35,6 @@ final class InnerPageStyler {
     private static final int COLOR_ADD = 0x0AFFFFFF;
     private static final int COLOR_TAB_COUNT = 0x1FFFFFFF;
     private static final int COLOR_TOAST = 0xFF191B20;
-    private static final int COLOR_MENU = 0xFF17191E;
 
     private InnerPageStyler() {
     }
@@ -384,8 +383,10 @@ final class InnerPageStyler {
             return buildHeader(context, style);
         }
         if (kind == R.drawable.bg_menu_glass) {
+            int baseColor = BackgroundManager.glassColor(context);
             return buildGlass(context, style, radiusPx(context, style.cardRadius),
-                    COLOR_MENU, COLOR_BORDER, 1f, false, false, false);
+                    baseColor, BackgroundManager.glassBorderColor(baseColor), 1f,
+                    false, false, false);
         }
         if (kind == R.drawable.bg_menu_item) {
             return buildMenuItem(context, style);
