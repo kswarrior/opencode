@@ -346,6 +346,10 @@ public class TabsActivity extends Activity {
             closeSearch();
             return;
         }
+        if (selectionMode) {
+            endSelection();
+            return;
+        }
         super.onBackPressed();
     }
 
@@ -396,6 +400,7 @@ public class TabsActivity extends Activity {
         boolean filtering = !needle.isEmpty() || filter != FILTER_ALL;
         rows.clear();
         Set<Integer> available = new HashSet<Integer>();
+        int matchingCount = 0;
 
         for (int i = 0; i < groups.size(); i++) {
             TabGroup group = groups.get(i);
@@ -404,13 +409,18 @@ public class TabsActivity extends Activity {
                 BrowserTab tab = tabs.get(j);
                 if (tab.groupId == group.id && matchesTab(tab, needle)) {
                     groupTabs.add(tab);
-                    available.add(Integer.valueOf(tab.id));
                 }
             }
+            matchingCount += groupTabs.size();
+            boolean collapsed = group.collapsed && !filtering;
             if (!filtering || !groupTabs.isEmpty()) {
-                rows.add(Row.groupSection(group, groupTabs.size()));
-                for (int j = 0; j < groupTabs.size(); j++) {
-                    rows.add(Row.tab(groupTabs.get(j)));
+                rows.add(Row.groupSection(group, groupTabs.size(), collapsed));
+                if (!collapsed) {
+                    for (int j = 0; j < groupTabs.size(); j++) {
+                        BrowserTab tab = groupTabs.get(j);
+                        rows.add(Row.tab(tab));
+                        available.add(Integer.valueOf(tab.id));
+                    }
                 }
             }
         }
@@ -423,14 +433,16 @@ public class TabsActivity extends Activity {
             }
             if (matchesTab(tab, needle)) {
                 ungrouped.add(tab);
-                available.add(Integer.valueOf(tab.id));
             }
         }
+        matchingCount += ungrouped.size();
         if (!ungrouped.isEmpty()) {
             rows.add(Row.section(getString(groups.isEmpty()
                     ? R.string.tabs_section_open : R.string.tabs_other)));
             for (int i = 0; i < ungrouped.size(); i++) {
-                rows.add(Row.tab(ungrouped.get(i)));
+                BrowserTab tab = ungrouped.get(i);
+                rows.add(Row.tab(tab));
+                available.add(Integer.valueOf(tab.id));
             }
         }
 
@@ -443,7 +455,7 @@ public class TabsActivity extends Activity {
         adapter.notifyDataSetChanged();
         updateSelectionBar();
         subtitle.setText(getResources().getQuantityString(R.plurals.tabs_count,
-                available.size(), available.size()));
+                matchingCount, matchingCount));
     }
 
     private boolean matchesTab(BrowserTab tab, String needle) {
@@ -529,13 +541,11 @@ public class TabsActivity extends Activity {
     }
 
     private List<BrowserTab> visibleTabs() {
-        String needle = query.toLowerCase(Locale.US);
         List<BrowserTab> result = new ArrayList<BrowserTab>();
-        List<BrowserTab> tabs = tabManager.getTabs();
-        for (int i = 0; i < tabs.size(); i++) {
-            BrowserTab tab = tabs.get(i);
-            if (matchesTab(tab, needle)) {
-                result.add(tab);
+        for (int i = 0; i < rows.size(); i++) {
+            Row row = rows.get(i);
+            if (row.type == TYPE_TAB) {
+                result.add(row.tab);
             }
         }
         return result;
@@ -1157,15 +1167,23 @@ public class TabsActivity extends Activity {
                     convertView = LayoutInflater.from(TabsActivity.this)
                             .inflate(R.layout.item_tab_section, parent, false);
                     holder = new SectionHolder();
+                    holder.icon = convertView.findViewById(R.id.tabSectionIcon);
                     holder.label = convertView.findViewById(R.id.tabSectionLabel);
+                    holder.chevron = convertView.findViewById(R.id.tabSectionChevron);
                     holder.more = convertView.findViewById(R.id.tabSectionMore);
                     convertView.setTag(holder);
                 } else {
                     holder = (SectionHolder) convertView.getTag();
                 }
                 if (row.group != null) {
+                    holder.icon.setVisibility(View.VISIBLE);
+                    holder.icon.setImageResource(GroupStyle.iconRes(row.group.icon));
+                    holder.icon.setColorFilter(row.group.color);
                     holder.label.setText(row.group.name + " "
                             + getString(R.string.tabs_group_count, row.groupCount));
+                    holder.chevron.setVisibility(View.VISIBLE);
+                    holder.chevron.setImageResource(row.collapsed
+                            ? R.drawable.ic_chevron_right : R.drawable.ic_chevron_down);
                     holder.more.setVisibility(View.VISIBLE);
                     final int groupId = row.group.id;
                     holder.more.setOnClickListener(new View.OnClickListener() {
@@ -1177,10 +1195,27 @@ public class TabsActivity extends Activity {
                             }
                         }
                     });
+                    convertView.setOnClickListener(new View.OnClickListener() {
+                        @Override
+                        public void onClick(View view) {
+                            TabGroup current = tabManager.findGroup(groupId);
+                            if (current != null) {
+                                tabManager.setGroupCollapsed(current.id, !current.collapsed);
+                            }
+                        }
+                    });
+                    convertView.setClickable(true);
+                    convertView.setFocusable(true);
                 } else {
+                    holder.icon.setVisibility(View.GONE);
+                    holder.icon.setColorFilter(null);
                     holder.label.setText(row.label);
+                    holder.chevron.setVisibility(View.GONE);
                     holder.more.setVisibility(View.GONE);
                     holder.more.setOnClickListener(null);
+                    convertView.setOnClickListener(null);
+                    convertView.setClickable(false);
+                    convertView.setFocusable(false);
                 }
                 return convertView;
             }
@@ -1258,31 +1293,36 @@ public class TabsActivity extends Activity {
         final String label;
         final TabGroup group;
         final int groupCount;
+        final boolean collapsed;
         final BrowserTab tab;
 
-        private Row(int type, String label, TabGroup group, int groupCount, BrowserTab tab) {
+        private Row(int type, String label, TabGroup group, int groupCount, boolean collapsed,
+                    BrowserTab tab) {
             this.type = type;
             this.label = label;
             this.group = group;
             this.groupCount = groupCount;
+            this.collapsed = collapsed;
             this.tab = tab;
         }
 
         static Row section(String label) {
-            return new Row(TYPE_SECTION, label, null, 0, null);
+            return new Row(TYPE_SECTION, label, null, 0, false, null);
         }
 
-        static Row groupSection(TabGroup group, int count) {
-            return new Row(TYPE_SECTION, null, group, count, null);
+        static Row groupSection(TabGroup group, int count, boolean collapsed) {
+            return new Row(TYPE_SECTION, null, group, count, collapsed, null);
         }
 
         static Row tab(BrowserTab tab) {
-            return new Row(TYPE_TAB, null, null, 0, tab);
+            return new Row(TYPE_TAB, null, null, 0, false, tab);
         }
     }
 
     private static final class SectionHolder {
+        ImageView icon;
         TextView label;
+        ImageView chevron;
         ImageButton more;
     }
 
