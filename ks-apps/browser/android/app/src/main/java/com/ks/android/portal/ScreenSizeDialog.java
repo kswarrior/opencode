@@ -48,8 +48,8 @@ final class ScreenSizeDialog {
             String width = size.width <= 0
                     ? activity.getString(R.string.screen_size_automatic)
                     : activity.getString(R.string.screen_size_value, size.width);
-            CharSequence label = SiteSettingsStore.sizeName(activity, size)
-                    + " \u00b7 " + width;
+            CharSequence label = activity.getString(R.string.label_with_value,
+                    SiteSettingsStore.sizeName(activity, size), width);
             actionList.add(new KsDialog.MenuAction(label, R.drawable.ic_screen_size, true)
                     .checked(size.id.equals(selectedId)));
         }

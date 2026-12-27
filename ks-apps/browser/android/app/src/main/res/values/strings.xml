@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">KS Portal</string>
+    <string name="label_with_value">%1$s · %2$s</string>
     <string name="url_hint">Enter URL or search</string>
     <string name="url_clear">Clear address</string>
     <string name="search_suggestion_with">Search with %1$s</string>

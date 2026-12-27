@@ -5765,11 +5765,13 @@ public class MainActivity extends Activity {
                         R.drawable.ic_info, true),
                 new KsDialog.MenuAction(R.string.site_settings,
                         R.drawable.ic_settings, true),
-                new KsDialog.MenuAction(getString(R.string.site_menu_screen_size) + " · "
-                        + SiteSettingsStore.screenSizeLabel(this, host),
+                new KsDialog.MenuAction(getString(R.string.label_with_value,
+                        getString(R.string.site_menu_screen_size),
+                        SiteSettingsStore.screenSizeLabel(this, host)),
                         R.drawable.ic_screen_size, true).submenu(),
-                new KsDialog.MenuAction(getString(R.string.site_menu_cookies) + " · "
-                        + SiteCookies.summary(this, siteUrl),
+                new KsDialog.MenuAction(getString(R.string.label_with_value,
+                        getString(R.string.site_menu_cookies),
+                        SiteCookies.summary(this, siteUrl)),
                         R.drawable.ic_cookie, true).submenu(),
                 new KsDialog.MenuAction(R.string.adblocking,
                         R.drawable.ic_adblock, true).checked(adBlockEnabled)
