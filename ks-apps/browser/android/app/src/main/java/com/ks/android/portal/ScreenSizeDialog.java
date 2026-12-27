@@ -100,7 +100,7 @@ final class ScreenSizeDialog {
                             showAddDialog(activity, host, listener);
                         }
                     }
-                });
+                }, false, null, null);
     }
 
     private static void showAddDialog(final Activity activity, final String host,
