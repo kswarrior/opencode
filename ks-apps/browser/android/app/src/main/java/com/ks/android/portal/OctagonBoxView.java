@@ -40,6 +40,15 @@ public class OctagonBoxView extends View {
         borderPaint.setStrokeWidth(2f * getResources().getDisplayMetrics().density);
     }
 
+    public void setChecked(boolean checked) {
+        setSelected(checked);
+        setVisibility(checked ? VISIBLE : GONE);
+    }
+
+    public boolean isChecked() {
+        return isSelected();
+    }
+
     @Override
     protected void onSizeChanged(int width, int height, int oldWidth, int oldHeight) {
         super.onSizeChanged(width, height, oldWidth, oldHeight);

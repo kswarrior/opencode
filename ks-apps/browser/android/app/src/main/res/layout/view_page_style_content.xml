@@ -38,12 +38,14 @@
                 android:textSize="14sp"
                 android:textStyle="bold" />
 
-            <Switch
-                android:id="@+id/pageStyleShowHeader"
-                android:layout_width="wrap_content"
-                android:layout_height="48dp"
-                android:thumbTint="@color/ks_switch_thumb"
-                android:trackTint="@color/ks_switch_track" />
+            <com.ks.android.portal.OctagonBoxView
+                        android:id="@+id/pageStyleShowHeader"
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:padding="9dp"
+                        android:visibility="gone" />
         </LinearLayout>
 
         <LinearLayout
@@ -62,12 +64,14 @@
                 android:textSize="14sp"
                 android:textStyle="bold" />
 
-            <Switch
-                android:id="@+id/pageStyleShowLogo"
-                android:layout_width="wrap_content"
-                android:layout_height="48dp"
-                android:thumbTint="@color/ks_switch_thumb"
-                android:trackTint="@color/ks_switch_track" />
+            <com.ks.android.portal.OctagonBoxView
+                        android:id="@+id/pageStyleShowLogo"
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:padding="9dp"
+                        android:visibility="gone" />
         </LinearLayout>
 
         <LinearLayout
@@ -86,12 +90,14 @@
                 android:textSize="14sp"
                 android:textStyle="bold" />
 
-            <Switch
-                android:id="@+id/pageStyleShowWordmark"
-                android:layout_width="wrap_content"
-                android:layout_height="48dp"
-                android:thumbTint="@color/ks_switch_thumb"
-                android:trackTint="@color/ks_switch_track" />
+            <com.ks.android.portal.OctagonBoxView
+                        android:id="@+id/pageStyleShowWordmark"
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:padding="9dp"
+                        android:visibility="gone" />
         </LinearLayout>
 
         <TextView
@@ -441,12 +447,14 @@
                 android:textSize="14sp"
                 android:textStyle="bold" />
 
-            <Switch
-                android:id="@+id/pageStyleGlow"
-                android:layout_width="wrap_content"
-                android:layout_height="48dp"
-                android:thumbTint="@color/ks_switch_thumb"
-                android:trackTint="@color/ks_switch_track" />
+            <com.ks.android.portal.OctagonBoxView
+                        android:id="@+id/pageStyleGlow"
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:padding="9dp"
+                        android:visibility="gone" />
         </LinearLayout>
 
         <LinearLayout
@@ -465,12 +473,14 @@
                 android:textSize="14sp"
                 android:textStyle="bold" />
 
-            <Switch
-                android:id="@+id/pageStyleOrbs"
-                android:layout_width="wrap_content"
-                android:layout_height="48dp"
-                android:thumbTint="@color/ks_switch_thumb"
-                android:trackTint="@color/ks_switch_track" />
+            <com.ks.android.portal.OctagonBoxView
+                        android:id="@+id/pageStyleOrbs"
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:padding="9dp"
+                        android:visibility="gone" />
         </LinearLayout>
 
         <LinearLayout
@@ -489,12 +499,14 @@
                 android:textSize="14sp"
                 android:textStyle="bold" />
 
-            <Switch
-                android:id="@+id/pageStyleBeam"
-                android:layout_width="wrap_content"
-                android:layout_height="48dp"
-                android:thumbTint="@color/ks_switch_thumb"
-                android:trackTint="@color/ks_switch_track" />
+            <com.ks.android.portal.OctagonBoxView
+                        android:id="@+id/pageStyleBeam"
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:padding="9dp"
+                        android:visibility="gone" />
         </LinearLayout>
 
         <LinearLayout
@@ -513,12 +525,14 @@
                 android:textSize="14sp"
                 android:textStyle="bold" />
 
-            <Switch
-                android:id="@+id/pageStyleHalo"
-                android:layout_width="wrap_content"
-                android:layout_height="48dp"
-                android:thumbTint="@color/ks_switch_thumb"
-                android:trackTint="@color/ks_switch_track" />
+            <com.ks.android.portal.OctagonBoxView
+                        android:id="@+id/pageStyleHalo"
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:padding="9dp"
+                        android:visibility="gone" />
         </LinearLayout>
     </LinearLayout>
 

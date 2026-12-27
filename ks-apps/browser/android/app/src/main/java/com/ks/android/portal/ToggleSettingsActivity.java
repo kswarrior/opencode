@@ -8,10 +8,8 @@ import android.os.Build;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
-import android.widget.CompoundButton;
 import android.widget.ImageButton;
 import android.widget.LinearLayout;
-import android.widget.Switch;
 import android.widget.TextView;
 
 abstract class ToggleSettingsActivity extends Activity {
@@ -126,18 +124,19 @@ abstract class ToggleSettingsActivity extends Activity {
             View row = inflater.inflate(R.layout.item_toggle_setting, card, false);
             TextView title = row.findViewById(R.id.toggleSettingTitle);
             TextView summary = row.findViewById(R.id.toggleSettingSummary);
-            final Switch toggle = row.findViewById(R.id.toggleSettingSwitch);
+            final OctagonBoxView toggle = row.findViewById(R.id.toggleSettingSwitch);
 
             title.setText(setting.titleRes);
             if (setting.summaryRes != 0) {
                 summary.setText(setting.summaryRes);
                 summary.setVisibility(View.VISIBLE);
             }
-            toggle.setContentDescription(getString(setting.titleRes));
             toggle.setChecked(preferences.getBoolean(setting.key, setting.defaultValue));
-            toggle.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+            row.setOnClickListener(new View.OnClickListener() {
                 @Override
-                public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
+                public void onClick(View view) {
+                    boolean isChecked = !toggle.isChecked();
+                    toggle.setChecked(isChecked);
                     preferences.edit().putBoolean(setting.key, isChecked).apply();
                     if (!isChecked) {
                         return;
@@ -152,12 +151,6 @@ abstract class ToggleSettingsActivity extends Activity {
                     if (NotificationHelper.KEY_TIPS.equals(setting.key)) {
                         NotificationHelper.showTip(ToggleSettingsActivity.this);
                     }
-                }
-            });
-            row.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View view) {
-                    toggle.toggle();
                 }
             });
 

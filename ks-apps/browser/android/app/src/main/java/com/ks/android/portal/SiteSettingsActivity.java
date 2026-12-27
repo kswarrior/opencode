@@ -4,10 +4,8 @@ import android.app.Activity;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.view.View;
-import android.widget.CompoundButton;
 import android.widget.ImageButton;
 import android.widget.LinearLayout;
-import android.widget.Switch;
 import android.widget.TextView;
 
 public class SiteSettingsActivity extends Activity {
@@ -293,28 +291,23 @@ public class SiteSettingsActivity extends Activity {
             View row = getLayoutInflater().inflate(R.layout.item_toggle_setting, card, false);
             TextView title = row.findViewById(R.id.toggleSettingTitle);
             TextView summary = row.findViewById(R.id.toggleSettingSummary);
-            final Switch toggle = row.findViewById(R.id.toggleSettingSwitch);
+            final OctagonBoxView toggle = row.findViewById(R.id.toggleSettingSwitch);
 
             title.setText(setting.titleRes);
             if (setting.summaryRes != 0) {
                 summary.setText(setting.summaryRes);
                 summary.setVisibility(View.VISIBLE);
             }
-            toggle.setContentDescription(getString(setting.titleRes));
             toggle.setChecked(SiteSettingsStore.getBoolean(this, permissionHost,
                     setting.key, setting.defaultValue));
-            toggle.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
-                @Override
-                public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
-                    SiteSettingsStore.setBoolean(SiteSettingsActivity.this, permissionHost,
-                            setting.key, isChecked);
-                    markChanged();
-                }
-            });
             row.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View view) {
-                    toggle.toggle();
+                    boolean isChecked = !toggle.isChecked();
+                    toggle.setChecked(isChecked);
+                    SiteSettingsStore.setBoolean(SiteSettingsActivity.this, permissionHost,
+                            setting.key, isChecked);
+                    markChanged();
                 }
             });
             card.addView(row);

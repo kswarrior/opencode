@@ -10,13 +10,11 @@
     android:orientation="horizontal"
     android:padding="16dp">
 
-    <ImageView
+    <com.ks.android.portal.OctagonBoxView
         android:id="@+id/adBlockerCheck"
-        android:layout_width="24dp"
-        android:layout_height="24dp"
-        android:contentDescription="@null"
-        android:importantForAccessibility="no"
-        android:src="@drawable/bg_engine_check" />
+        android:layout_width="26dp"
+        android:layout_height="26dp"
+        android:visibility="gone" />
 
     <TextView
         android:id="@+id/adBlockerName"

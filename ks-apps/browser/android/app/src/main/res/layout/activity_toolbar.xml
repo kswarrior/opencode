@@ -215,12 +215,14 @@
                         android:textSize="14sp"
                         android:textStyle="bold" />
 
-                    <Switch
+                    <com.ks.android.portal.OctagonBoxView
                         android:id="@+id/toolbarTopBorders"
-                        android:layout_width="wrap_content"
-                        android:layout_height="48dp"
-                        android:thumbTint="@color/ks_switch_thumb"
-                        android:trackTint="@color/ks_switch_track" />
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:padding="9dp"
+                        android:visibility="gone" />
                 </LinearLayout>
 
                 <LinearLayout
@@ -239,12 +241,14 @@
                         android:textSize="14sp"
                         android:textStyle="bold" />
 
-                    <Switch
+                    <com.ks.android.portal.OctagonBoxView
                         android:id="@+id/toolbarTopBottomAccent"
-                        android:layout_width="wrap_content"
-                        android:layout_height="48dp"
-                        android:thumbTint="@color/ks_switch_thumb"
-                        android:trackTint="@color/ks_switch_track" />
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:padding="9dp"
+                        android:visibility="gone" />
                 </LinearLayout>
             </LinearLayout>
 
@@ -282,12 +286,14 @@
                         android:textSize="14sp"
                         android:textStyle="bold" />
 
-                    <Switch
+                    <com.ks.android.portal.OctagonBoxView
                         android:id="@+id/toolbarShowSiteLogo"
-                        android:layout_width="wrap_content"
-                        android:layout_height="48dp"
-                        android:thumbTint="@color/ks_switch_thumb"
-                        android:trackTint="@color/ks_switch_track" />
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:padding="9dp"
+                        android:visibility="gone" />
                 </LinearLayout>
 
                 <LinearLayout
@@ -306,12 +312,14 @@
                         android:textSize="14sp"
                         android:textStyle="bold" />
 
-                    <Switch
+                    <com.ks.android.portal.OctagonBoxView
                         android:id="@+id/toolbarShowTabsButton"
-                        android:layout_width="wrap_content"
-                        android:layout_height="48dp"
-                        android:thumbTint="@color/ks_switch_thumb"
-                        android:trackTint="@color/ks_switch_track" />
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:padding="9dp"
+                        android:visibility="gone" />
                 </LinearLayout>
 
                 <LinearLayout
@@ -330,12 +338,14 @@
                         android:textSize="14sp"
                         android:textStyle="bold" />
 
-                    <Switch
+                    <com.ks.android.portal.OctagonBoxView
                         android:id="@+id/toolbarShowMenuButton"
-                        android:layout_width="wrap_content"
-                        android:layout_height="48dp"
-                        android:thumbTint="@color/ks_switch_thumb"
-                        android:trackTint="@color/ks_switch_track" />
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:padding="9dp"
+                        android:visibility="gone" />
                 </LinearLayout>
 
                 <LinearLayout
