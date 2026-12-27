@@ -872,6 +872,10 @@ public class TabsActivity extends Activity {
                 boolean groupChanged = holder.groupId != group.id;
                 Integer savedScroll = null;
                 if (groupChanged) {
+                    if (holder.groupId != 0) {
+                        groupScrollPositions.put(Integer.valueOf(holder.groupId),
+                                Integer.valueOf(holder.scroll.getScrollX()));
+                    }
                     savedScroll = groupScrollPositions.get(Integer.valueOf(group.id));
                     holder.groupId = 0;
                     holder.list.removeAllViews();
