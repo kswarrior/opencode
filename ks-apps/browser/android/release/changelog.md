@@ -2,6 +2,21 @@
 
 All notable changes to **KS Portal** are documented in this file. The newest release appears first.
 
+## 1.0.25 — 2026-12-27
+
+### Changed
+
+- **Toolbar site menu** — Site information, Site settings, Adblocking, Screen size, and Cookies now use the same standard big-button grid layout as the other menus.
+
+### Platform
+
+- Version: **1.0.25** (versionCode 30)
+- Package: `com.ks.android.portal`
+- Language: Pure Java using the Android framework only
+- Minimum Android: 5.0 (API 21)
+- Target Android: 15 (API 35)
+- Engine: Android System WebView
+
 ## 1.0.24 — 2026-12-27
 
 ### Changed
