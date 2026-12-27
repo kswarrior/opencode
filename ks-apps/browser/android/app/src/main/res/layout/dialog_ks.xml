@@ -53,6 +53,15 @@
         </ScrollView>
 
         <LinearLayout
+            android:id="@+id/ksDialogActionBar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:visibility="gone" />
+
+        <LinearLayout
             android:id="@+id/ksDialogActions"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

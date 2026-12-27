@@ -46,6 +46,18 @@ final class KsDialog {
         void run(String username, String password);
     }
 
+    static final class MenuAction {
+        final int labelRes;
+        final int iconRes;
+        final boolean enabled;
+
+        MenuAction(int labelRes, int iconRes, boolean enabled) {
+            this.labelRes = labelRes;
+            this.iconRes = iconRes;
+            this.enabled = enabled;
+        }
+    }
+
     private static final class Sheet {
         final Dialog dialog;
         final TextView title;
@@ -54,9 +66,10 @@ final class KsDialog {
         final LinearLayout body;
         final Button negative;
         final Button positive;
+        final LinearLayout actionBar;
 
         Sheet(Dialog dialog, TextView title, TextView message, ScrollView scroll,
-              LinearLayout body, Button negative, Button positive) {
+              LinearLayout body, Button negative, Button positive, LinearLayout actionBar) {
             this.dialog = dialog;
             this.title = title;
             this.message = message;
@@ -64,6 +77,7 @@ final class KsDialog {
             this.body = body;
             this.negative = negative;
             this.positive = positive;
+            this.actionBar = actionBar;
         }
     }
 
@@ -553,12 +567,22 @@ final class KsDialog {
     static void menu(final Activity activity, int titleRes, final int[] ids,
                      int[] labelRes, int[] iconRes, int checkedIndex,
                      final ChoiceAction action) {
+        menu(activity, titleRes, ids, labelRes, iconRes, checkedIndex, action,
+                true, null, null);
+    }
+
+    static void menu(final Activity activity, int titleRes, final int[] ids,
+                     int[] labelRes, int[] iconRes, int checkedIndex,
+                     final ChoiceAction action, boolean showClose,
+                     final MenuAction[] bottomActions,
+                     final ChoiceAction bottomAction) {
         if (!canShow(activity) || ids == null || labelRes == null
                 || ids.length == 0 || ids.length != labelRes.length) {
             return;
         }
         CharSequence title = titleRes == 0 ? null : activity.getString(titleRes);
-        final Sheet sheet = createSheet(activity, title, null, R.string.dialog_close, 0, false);
+        final Sheet sheet = createSheet(activity, title, null,
+                showClose ? R.string.dialog_close : 0, 0, false);
         if (sheet == null) {
             return;
         }
@@ -589,12 +613,47 @@ final class KsDialog {
             });
             addBody(sheet, row);
         }
-        sheet.negative.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                sheet.dialog.dismiss();
+        if (showClose) {
+            sheet.negative.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    sheet.dialog.dismiss();
+                }
+            });
+        }
+        if (bottomActions != null && bottomActions.length > 0
+                && sheet.actionBar != null) {
+            sheet.actionBar.setVisibility(View.VISIBLE);
+            for (int i = 0; i < bottomActions.length; i++) {
+                final int index = i;
+                MenuAction item = bottomActions[i];
+                OctagonIconView button = new OctagonIconView(activity);
+                LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                        0, dp(activity, 44), 1f);
+                button.setLayoutParams(params);
+                int inset = dp(activity, 10);
+                button.setPadding(inset, inset, inset, inset);
+                button.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                button.setImageResource(item.iconRes);
+                button.setContentDescription(activity.getString(item.labelRes));
+                button.setEnabled(item.enabled);
+                button.setAlpha(item.enabled ? 1f : 0.35f);
+                if (item.enabled) {
+                    button.setClickable(true);
+                    button.setFocusable(true);
+                    button.setOnClickListener(new View.OnClickListener() {
+                        @Override
+                        public void onClick(View view) {
+                            sheet.dialog.dismiss();
+                            if (bottomAction != null) {
+                                bottomAction.run(index);
+                            }
+                        }
+                    });
+                }
+                sheet.actionBar.addView(button);
             }
-        });
+        }
         present(sheet, false);
     }
 
@@ -612,6 +671,8 @@ final class KsDialog {
         TextView messageView = dialog.findViewById(R.id.ksDialogMessage);
         ScrollView scroll = dialog.findViewById(R.id.ksDialogScroll);
         LinearLayout body = dialog.findViewById(R.id.ksDialogBody);
+        LinearLayout actionBar = dialog.findViewById(R.id.ksDialogActionBar);
+        View actions = dialog.findViewById(R.id.ksDialogActions);
         Button negative = dialog.findViewById(R.id.ksDialogNegative);
         Button positive = dialog.findViewById(R.id.ksDialogPositive);
 
@@ -630,12 +691,16 @@ final class KsDialog {
         } else {
             positive.setText(positiveRes);
         }
+        if (negativeRes == 0 && positiveRes == 0 && actions != null) {
+            actions.setVisibility(View.GONE);
+        }
         if (danger) {
             InnerPageStyler.setBackgroundResource(activity, positive,
                     R.drawable.bg_danger_button);
             positive.setTextColor(activity.getResources().getColor(R.color.ks_on_danger));
         }
-        return new Sheet(dialog, titleView, messageView, scroll, body, negative, positive);
+        return new Sheet(dialog, titleView, messageView, scroll, body, negative, positive,
+                actionBar);
     }
 
     private static EditText addInput(Activity activity, Sheet sheet, int hintRes, int inputType) {
