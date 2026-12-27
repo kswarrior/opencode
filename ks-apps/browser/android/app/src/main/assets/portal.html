@@ -2236,6 +2236,9 @@ html.performance-lite .tile { scroll-snap-align: none; }
   var qrClose = document.getElementById('qrClose');
   var qrStream = null;
   var qrScanTimer = 0;
+  var qrSession = 0;
+  var qrScanInterval = 140;
+  var qrScanMaxSize = 720;
   var qrLibraryLoading = false;
   var qrLibraryWaiting = [];
   var qrCanvas = null;
@@ -2323,7 +2326,11 @@ html.performance-lite .tile { scroll-snap-align: none; }
     window.setTimeout(schedulePortalViewport, 60);
   });
   var performanceLite = detectPerformanceLite();
-  if (performanceLite) document.documentElement.classList.add('performance-lite');
+  if (performanceLite) {
+    document.documentElement.classList.add('performance-lite');
+    qrScanInterval = 220;
+    qrScanMaxSize = 480;
+  }
   var bookmarks = loadBookmarks();
   try {
     if (window.localStorage.getItem(BOOKMARK_KEY) === null) saveBookmarks();
@@ -4349,15 +4356,18 @@ html.performance-lite .tile { scroll-snap-align: none; }
   window.addEventListener('resize', closeRecentMenu);
   if (!performanceLite) {
     var scrollIdleTimer = 0;
+    var scrollActive = false;
+    var scrollRoot = document.documentElement;
     var handlePageScroll = function () {
-      var root = document.documentElement;
-      if (!root.classList.contains('is-scrolling')) {
-        root.classList.add('is-scrolling');
+      if (!scrollActive) {
+        scrollActive = true;
+        scrollRoot.classList.add('is-scrolling');
       }
       if (scrollIdleTimer) window.clearTimeout(scrollIdleTimer);
       scrollIdleTimer = window.setTimeout(function () {
         scrollIdleTimer = 0;
-        root.classList.remove('is-scrolling');
+        scrollActive = false;
+        scrollRoot.classList.remove('is-scrolling');
       }, 140);
     };
     window.addEventListener('scroll', handlePageScroll, { passive: true });
@@ -4402,12 +4412,46 @@ html.performance-lite .tile { scroll-snap-align: none; }
     });
   }
 
-  function stopQrScanner() {
-    if (qrFrameRequest) {
-      cancelAnimationFrame(qrFrameRequest);
-      qrFrameRequest = 0;
+  function ensureQrLibrary(callback) {
+    if (window.jsQR) {
+      callback(true);
+      return;
     }
-    qrLastScan = 0;
+    qrLibraryWaiting.push(callback);
+    if (qrLibraryLoading) return;
+    qrLibraryLoading = true;
+    var script = document.createElement('script');
+    script.src = 'jsQR.min.js';
+    script.async = true;
+    var finish = function (ok) {
+      script.onload = null;
+      script.onerror = null;
+      if (!ok && script.parentNode) script.parentNode.removeChild(script);
+      qrLibraryLoading = false;
+      var waiting = qrLibraryWaiting;
+      qrLibraryWaiting = [];
+      var ready = !!window.jsQR;
+      for (var i = 0; i < waiting.length; i++) {
+        try { waiting[i](ready && ok); } catch (error) {}
+      }
+    };
+    script.onload = function () { finish(true); };
+    script.onerror = function () { finish(false); };
+    (document.head || document.documentElement).appendChild(script);
+  }
+
+  function ensureQrCanvas() {
+    if (qrCanvas) return;
+    qrCanvas = document.createElement('canvas');
+    qrContext = qrCanvas.getContext('2d', { willReadFrequently: true });
+  }
+
+  function stopQrScanner() {
+    qrSession++;
+    if (qrScanTimer) {
+      window.clearTimeout(qrScanTimer);
+      qrScanTimer = 0;
+    }
     if (qrStream) {
       var tracks = qrStream.getTracks();
       for (var i = 0; i < tracks.length; i++) tracks[i].stop();
@@ -4422,16 +4466,23 @@ html.performance-lite .tile { scroll-snap-align: none; }
     document.body.style.overflow = '';
   }
 
-  function scanQrFrame(now) {
-    qrFrameRequest = 0;
+  function scheduleQrScan(delay, session) {
+    if (session !== qrSession || !qrStream || qrScanTimer) return;
+    qrScanTimer = window.setTimeout(function () {
+      qrScanTimer = 0;
+      if (session !== qrSession || !qrStream) return;
+      scanQrFrame(session);
+    }, delay);
+  }
+
+  function scanQrFrame(session) {
     if (!qrStream) return;
-    if (now - qrLastScan >= 140 && qrVideo.readyState >= 2
-        && qrVideo.videoWidth > 0 && qrVideo.videoHeight > 0) {
-      qrLastScan = now;
-      if (window.jsQR && qrContext) {
+    if (qrVideo.readyState >= 2 && qrVideo.videoWidth > 0
+        && qrVideo.videoHeight > 0 && window.jsQR && qrContext) {
+      try {
         var width = qrVideo.videoWidth;
         var height = qrVideo.videoHeight;
-        var scale = Math.min(1, 720 / Math.max(width, height));
+        var scale = Math.min(1, qrScanMaxSize / Math.max(width, height));
         var cw = Math.max(1, Math.round(width * scale));
         var ch = Math.max(1, Math.round(height * scale));
         if (qrCanvas.width !== cw) qrCanvas.width = cw;
@@ -4445,33 +4496,24 @@ html.performance-lite .tile { scroll-snap-align: none; }
           if (text) launch(resolveUrl(text));
           return;
         }
-      }
+      } catch (error) {}
     }
-    qrFrameRequest = requestAnimationFrame(scanQrFrame);
+    scheduleQrScan(qrScanInterval, session);
   }
 
-  function openQrScanner() {
-    if (!qrScanner) return;
-    if (searchOpen) closeSearchMode(false);
-    stopQrScanner();
-    qrScanner.classList.add('open');
-    qrScanner.setAttribute('aria-hidden', 'false');
-    document.body.style.overflow = 'hidden';
-    qrStatus.textContent = t('qrStarting');
+  function startQrCamera(session) {
+    if (session !== qrSession) return;
     if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
       qrStatus.textContent = t('qrUnavailable');
       return;
     }
-    if (!window.jsQR) {
-      qrStatus.textContent = t('qrUnavailable');
-      return;
-    }
+    ensureQrCanvas();
     var constraints = {
       audio: false,
       video: { facingMode: { ideal: 'environment' } }
     };
     navigator.mediaDevices.getUserMedia(constraints).then(function (stream) {
-      if (!qrScanner.classList.contains('open')) {
+      if (session !== qrSession || !qrScanner.classList.contains('open')) {
         var stale = stream.getTracks();
         for (var i = 0; i < stale.length; i++) stale[i].stop();
         return;
@@ -4481,10 +4523,33 @@ html.performance-lite .tile { scroll-snap-align: none; }
       qrVideo.srcObject = stream;
       var playing = qrVideo.play();
       if (playing && playing.catch) playing.catch(function () {});
-      qrLastScan = 0;
-      qrFrameRequest = requestAnimationFrame(scanQrFrame);
+      scheduleQrScan(60, session);
     }).catch(function () {
+      if (session !== qrSession) return;
       qrStatus.textContent = t('qrFailed');
+    });
+  }
+
+  function openQrScanner() {
+    if (!qrScanner) return;
+    if (searchOpen) closeSearchMode(false);
+    stopQrScanner();
+    var session = qrSession;
+    qrScanner.classList.add('open');
+    qrScanner.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+    qrStatus.textContent = t('qrStarting');
+    if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
+      qrStatus.textContent = t('qrUnavailable');
+      return;
+    }
+    ensureQrLibrary(function (ok) {
+      if (session !== qrSession || !qrScanner.classList.contains('open')) return;
+      if (!ok || !window.jsQR) {
+        qrStatus.textContent = t('qrUnavailable');
+        return;
+      }
+      startQrCamera(session);
     });
   }
 
