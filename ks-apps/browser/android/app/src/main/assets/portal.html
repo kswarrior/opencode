@@ -1451,9 +1451,13 @@ body.is-searching #recents {
   color: #1b0505;
 }
 .modal-btn:active { transform: scale(.98); }
+.qr-scrim {
+  align-items: center;
+  padding: 16px calc(16px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
+}
 .qr-card {
-  width: min(360px, 100%);
-  padding: 16px;
+  width: min(400px, 100%);
+  padding: 14px;
 }
 .qr-head {
   display: flex;
@@ -1462,52 +1466,219 @@ body.is-searching #recents {
   gap: 12px;
   margin-bottom: 12px;
 }
-.qr-head h2 { margin: 0; }
+.qr-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.qr-badge {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  border: var(--popup-border-width) solid var(--popup-border-color);
+  border-radius: calc(var(--popup-radius, 12px) * .72);
+  background: var(--popup-control-bg);
+  color: var(--text);
+}
+.qr-badge svg { display: block; width: 19px; height: 19px; }
+.qr-head h2 {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 16px;
+}
 .qr-close {
   display: grid;
   place-items: center;
+  flex: 0 0 auto;
   width: 34px;
   height: 34px;
   padding: 0;
   border: var(--popup-border-width) solid var(--popup-border-color);
-  border-radius: 0;
+  border-radius: 50%;
   background: var(--popup-control-bg);
   color: var(--text);
-  font-size: 16px;
-  line-height: 1;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background .18s ease, transform .12s ease;
+}
+.qr-close svg { display: block; width: 16px; height: 16px; }
+.qr-close:active {
+  transform: scale(.94);
+  background: var(--popup-control-active-bg);
 }
 .qr-view {
   position: relative;
+  width: min(100%, 62vh);
+  margin: 0 auto;
   overflow: hidden;
   aspect-ratio: 1 / 1;
+  border-radius: calc(var(--popup-radius, 12px) * .82);
   background: #000;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .06);
+  isolation: isolate;
 }
 .qr-view video {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
+  background: #000;
 }
 .qr-frame {
   position: absolute;
-  inset: 16%;
-  border: 2px solid rgba(255, 255, 255, .82);
-  box-shadow: 0 0 0 999px rgba(0, 0, 0, .26);
+  inset: 14%;
+  border-radius: calc(var(--popup-radius, 12px) * .45);
+  box-shadow: 0 0 0 200vmax rgba(0, 0, 0, .44);
   pointer-events: none;
 }
-.qr-status {
+.qr-corner {
   position: absolute;
-  left: 12px;
-  right: 12px;
-  bottom: 12px;
+  width: 26px;
+  height: 26px;
+  border: 0 solid rgba(255, 255, 255, .94);
+  filter: drop-shadow(0 0 6px rgba(255, 255, 255, .3));
+}
+.qr-corner-tl {
+  top: 0;
+  left: 0;
+  border-top-width: 3px;
+  border-left-width: 3px;
+  border-top-left-radius: calc(var(--popup-radius, 12px) * .45);
+}
+.qr-corner-tr {
+  top: 0;
+  right: 0;
+  border-top-width: 3px;
+  border-right-width: 3px;
+  border-top-right-radius: calc(var(--popup-radius, 12px) * .45);
+}
+.qr-corner-bl {
+  bottom: 0;
+  left: 0;
+  border-bottom-width: 3px;
+  border-left-width: 3px;
+  border-bottom-left-radius: calc(var(--popup-radius, 12px) * .45);
+}
+.qr-corner-br {
+  bottom: 0;
+  right: 0;
+  border-bottom-width: 3px;
+  border-right-width: 3px;
+  border-bottom-right-radius: calc(var(--popup-radius, 12px) * .45);
+}
+.qr-laser {
+  position: absolute;
+  left: 7%;
+  right: 7%;
+  top: 2%;
+  height: 2px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, rgba(255, 96, 96, .95), transparent);
+  box-shadow: 0 0 10px rgba(255, 80, 80, .68);
+  opacity: .35;
+  animation: qrSweep 2.6s ease-in-out infinite alternate;
+  will-change: top, opacity;
+}
+@keyframes qrSweep {
+  0% { top: 2%; opacity: .25; }
+  50% { opacity: .95; }
+  100% { top: 98%; opacity: .25; }
+}
+.qr-loading {
+  position: absolute;
+  inset: 0;
+  display: none;
+  place-items: center;
+  background: rgba(0, 0, 0, .22);
+  pointer-events: none;
+}
+.qr-loading::before {
+  content: "";
+  width: 30px;
+  height: 30px;
+  border: 2px solid rgba(255, 255, 255, .18);
+  border-top-color: rgba(255, 255, 255, .92);
+  border-radius: 50%;
+  animation: qrSpin .8s linear infinite;
+}
+.qr-card.is-starting .qr-loading { display: grid; }
+@keyframes qrSpin { to { transform: rotate(360deg); } }
+.qr-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 12px;
+  min-height: 34px;
+}
+.qr-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
   margin: 0;
-  padding: 8px 10px;
-  background: var(--popup-status-bg);
-  color: #fff;
-  font-size: 12px;
+  padding: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 12.5px;
   line-height: 1.35;
-  text-align: center;
+  text-align: left;
+}
+.qr-status::before {
+  content: "";
+  flex: 0 0 auto;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--dim);
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, .06);
+  transition: background .18s ease, box-shadow .18s ease;
+}
+.qr-card.is-live .qr-status::before {
+  background: var(--update-latest);
+  box-shadow: 0 0 0 3px rgba(34, 197, 94, .16);
+  animation: qrPulse 1.7s ease-in-out infinite;
+}
+.qr-card.is-error .qr-status { color: #ffb4b4; }
+.qr-card.is-error .qr-status::before {
+  background: #ff8080;
+  box-shadow: 0 0 0 3px rgba(255, 128, 128, .16);
+}
+@keyframes qrPulse {
+  0%, 100% { box-shadow: 0 0 0 2px rgba(34, 197, 94, .14); }
+  50% { box-shadow: 0 0 0 5px rgba(34, 197, 94, .04); }
+}
+.qr-torch {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  height: 34px;
+  padding: 0 12px;
+  border: var(--popup-border-width) solid var(--popup-border-color);
+  border-radius: 999px;
+  background: var(--popup-control-bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background .18s ease, border-color .18s ease, color .18s ease, transform .12s ease;
+}
+.qr-torch[hidden] { display: none; }
+.qr-torch svg { display: block; width: 14px; height: 14px; }
+.qr-torch:active { transform: scale(.96); }
+.qr-torch.active {
+  border-color: rgba(255, 100, 100, .45);
+  background: rgba(255, 78, 78, .2);
+  color: #ffd9d9;
 }
 .item-sheet-head {
   display: flex;
@@ -1895,8 +2066,12 @@ html.performance-lite .recents,
 html.performance-lite .suggestions,
 html.performance-lite .bottom-dock,
 html.performance-lite .loader .text span,
-html.performance-lite .loader .line::after {
+html.performance-lite .loader .line::after,
+html.performance-lite .qr-status::before {
   animation: none !important;
+}
+html.performance-lite .qr-laser {
+  display: none;
 }
 html.performance-lite .loading-page,
 html.performance-lite .omni,
@@ -1919,6 +2094,8 @@ html.performance-lite .recent-menu button,
 html.performance-lite .recent-main,
 html.performance-lite .item-sheet-action,
 html.performance-lite .qr-close,
+html.performance-lite .qr-torch,
+html.performance-lite .qr-status::before,
 html.performance-lite .tile,
 html.performance-lite .tile-logo,
 html.performance-lite .tile-logo::before,
@@ -2170,16 +2347,49 @@ html.is-paused *::after {
   </div>
 </div>
 
-<div class="modal-scrim" id="qrScanner" aria-hidden="true">
+<div class="modal-scrim qr-scrim" id="qrScanner" aria-hidden="true">
   <div class="modal-card qr-card" role="dialog" aria-modal="true" aria-labelledby="qrTitle">
     <div class="qr-head">
-      <h2 id="qrTitle">Scan QR code</h2>
-      <button class="qr-close" id="qrClose" type="button" aria-label="Close QR scanner">✕</button>
+      <div class="qr-heading">
+        <span class="qr-badge" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3.5" y="3.5" width="6" height="6" rx="1"/>
+            <rect x="14.5" y="3.5" width="6" height="6" rx="1"/>
+            <rect x="3.5" y="14.5" width="6" height="6" rx="1"/>
+            <path d="M14.5 14.5h2.5v2.5h-2.5z"/>
+            <path d="M20.5 14.5v1"/>
+            <path d="M20.5 18.5v2h-2"/>
+            <path d="M14.5 20.5h1"/>
+          </svg>
+        </span>
+        <h2 id="qrTitle">Scan QR code</h2>
+      </div>
+      <button class="qr-close" id="qrClose" type="button" aria-label="Close QR scanner">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true">
+          <path d="M6 6l12 12"/>
+          <path d="M18 6L6 18"/>
+        </svg>
+      </button>
     </div>
     <div class="qr-view">
       <video id="qrVideo" playsinline muted></video>
-      <div class="qr-frame" aria-hidden="true"></div>
-      <p class="qr-status" id="qrStatus">Point your camera at a QR code</p>
+      <div class="qr-loading" aria-hidden="true"></div>
+      <div class="qr-frame" aria-hidden="true">
+        <span class="qr-corner qr-corner-tl"></span>
+        <span class="qr-corner qr-corner-tr"></span>
+        <span class="qr-corner qr-corner-bl"></span>
+        <span class="qr-corner qr-corner-br"></span>
+        <span class="qr-laser"></span>
+      </div>
+    </div>
+    <div class="qr-foot">
+      <p class="qr-status" id="qrStatus" role="status" aria-live="polite">Point your camera at a QR code</p>
+      <button class="qr-torch" id="qrTorch" type="button" aria-label="Flash" aria-pressed="false" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M13 2L4.5 13.5H11L10 22l8.5-11.5H12L13 2z"/>
+        </svg>
+        <span>Flash</span>
+      </button>
     </div>
   </div>
 </div>
@@ -2195,11 +2405,15 @@ html.is-paused *::after {
   var qrVideo = document.getElementById('qrVideo');
   var qrStatus = document.getElementById('qrStatus');
   var qrClose = document.getElementById('qrClose');
+  var qrCard = qrScanner ? qrScanner.querySelector('.qr-card') : null;
+  var qrTorch = document.getElementById('qrTorch');
   var qrStream = null;
+  var qrTorchOn = false;
+  var qrTorchSupported = false;
   var qrScanTimer = 0;
   var qrSession = 0;
   var qrScanInterval = 140;
-  var qrScanMaxSize = 720;
+  var qrScanMaxSize = 560;
   var qrLibraryLoading = false;
   var qrLibraryWaiting = [];
   var qrCanvas = null;
@@ -2292,7 +2506,7 @@ html.is-paused *::after {
   if (performanceLite) {
     document.documentElement.classList.add('performance-lite');
     qrScanInterval = 260;
-    qrScanMaxSize = 384;
+    qrScanMaxSize = 320;
   }
   logoLoadingEnabled = !performanceLite;
   var bookmarks = loadBookmarks();
@@ -2359,6 +2573,9 @@ html.is-paused *::after {
       qrPoint: 'Point your camera at a QR code',
       qrUnavailable: 'Camera or QR scanner is not available',
       qrFailed: 'Could not open the camera',
+      qrPermission: 'Allow camera access to scan QR codes',
+      qrNoCamera: 'No camera found on this device',
+      qrFlash: 'Flash',
       checkingUpdate: 'Checking for updates…',
       updateAvailable: 'Update available: %s',
       upToDate: 'You are on the latest version',
@@ -2571,6 +2788,12 @@ html.is-paused *::after {
     if (qrTitleLabel) qrTitleLabel.textContent = t('qrTitle');
     var qrCloseLabel = document.getElementById('qrClose');
     if (qrCloseLabel) qrCloseLabel.setAttribute('aria-label', t('qrClose'));
+    if (qrTorch) {
+      var qrTorchText = qrTorch.querySelector('span');
+      if (qrTorchText) qrTorchText.textContent = t('qrFlash');
+      qrTorch.setAttribute('aria-label', t('qrFlash'));
+      qrTorch.setAttribute('title', t('qrFlash'));
+    }
     if (qrStatus && !qrStream) qrStatus.textContent = t('qrPoint');
     bookmarkTitle.textContent = t('addBookmark');
     bookmarkSave.textContent = t('add');
@@ -2778,7 +3001,7 @@ html.is-paused *::after {
     performanceLite = true;
     document.documentElement.classList.add('performance-lite');
     qrScanInterval = 260;
-    qrScanMaxSize = 384;
+    qrScanMaxSize = 320;
     logoLoadingEnabled = false;
     if (loadingPage && !loadingFinished) {
       loadingMinMs = Math.min(loadingMinMs, 200);
@@ -4117,6 +4340,63 @@ html.is-paused *::after {
     qrContext = qrCanvas.getContext('2d', { willReadFrequently: true });
   }
 
+  function setQrCardState(state) {
+    if (!qrCard) return;
+    qrCard.classList.toggle('is-starting', state === 'starting');
+    qrCard.classList.toggle('is-live', state === 'live');
+    qrCard.classList.toggle('is-error', state === 'error');
+  }
+
+  function resetQrTorch() {
+    qrTorchSupported = false;
+    qrTorchOn = false;
+    if (!qrTorch) return;
+    qrTorch.hidden = true;
+    qrTorch.classList.remove('active');
+    qrTorch.setAttribute('aria-pressed', 'false');
+  }
+
+  function updateQrTorchUi() {
+    if (!qrTorch) return;
+    qrTorch.classList.toggle('active', qrTorchOn);
+    qrTorch.setAttribute('aria-pressed', qrTorchOn ? 'true' : 'false');
+  }
+
+  function setupQrTorch(stream) {
+    resetQrTorch();
+    if (!stream || !qrTorch) return;
+    var tracks = stream.getVideoTracks ? stream.getVideoTracks() : [];
+    var track = tracks && tracks.length ? tracks[0] : null;
+    if (!track || typeof track.getCapabilities !== 'function') return;
+    try {
+      var capabilities = track.getCapabilities();
+      if (capabilities && capabilities.torch) {
+        qrTorchSupported = true;
+        qrTorch.hidden = false;
+      }
+    } catch (error) {}
+  }
+
+  function toggleQrTorch() {
+    if (!qrStream || !qrTorchSupported) return;
+    var tracks = qrStream.getVideoTracks ? qrStream.getVideoTracks() : [];
+    var track = tracks && tracks.length ? tracks[0] : null;
+    if (!track || typeof track.applyConstraints !== 'function') return;
+    var next = !qrTorchOn;
+    var apply = function () {
+      qrTorchOn = next;
+      updateQrTorchUi();
+    };
+    try {
+      var result = track.applyConstraints({ advanced: [{ torch: next }] });
+      if (result && typeof result.then === 'function') {
+        result.then(apply).catch(function () {});
+      } else {
+        apply();
+      }
+    } catch (error) {}
+  }
+
   function stopQrScanner() {
     qrSession++;
     if (qrScanTimer) {
@@ -4130,6 +4410,8 @@ html.is-paused *::after {
     }
     try { qrVideo.pause(); } catch (error) {}
     qrVideo.srcObject = null;
+    resetQrTorch();
+    setQrCardState('');
     if (qrScanner) {
       qrScanner.classList.remove('open');
       qrScanner.setAttribute('aria-hidden', 'true');
@@ -4153,12 +4435,16 @@ html.is-paused *::after {
       try {
         var width = qrVideo.videoWidth;
         var height = qrVideo.videoHeight;
-        var scale = Math.min(1, qrScanMaxSize / Math.max(width, height));
-        var cw = Math.max(1, Math.round(width * scale));
-        var ch = Math.max(1, Math.round(height * scale));
+        var side = Math.min(width, height);
+        var cropSide = Math.max(1, Math.round(side * .86));
+        var sx = Math.max(0, Math.round((width - cropSide) / 2));
+        var sy = Math.max(0, Math.round((height - cropSide) / 2));
+        var scale = Math.min(1, qrScanMaxSize / cropSide);
+        var cw = Math.max(1, Math.round(cropSide * scale));
+        var ch = cw;
         if (qrCanvas.width !== cw) qrCanvas.width = cw;
         if (qrCanvas.height !== ch) qrCanvas.height = ch;
-        qrContext.drawImage(qrVideo, 0, 0, cw, ch);
+        qrContext.drawImage(qrVideo, sx, sy, cropSide, cropSide, 0, 0, cw, ch);
         var image = qrContext.getImageData(0, 0, cw, ch);
         var code = window.jsQR(image.data, cw, ch, { inversionAttempts: 'dontInvert' });
         if (code && code.data) {
@@ -4175,6 +4461,7 @@ html.is-paused *::after {
   function startQrCamera(session) {
     if (session !== qrSession) return;
     if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
+      setQrCardState('error');
       qrStatus.textContent = t('qrUnavailable');
       return;
     }
@@ -4194,28 +4481,45 @@ html.is-paused *::after {
       qrVideo.srcObject = stream;
       var playing = qrVideo.play();
       if (playing && playing.catch) playing.catch(function () {});
+      setupQrTorch(stream);
+      setQrCardState('live');
       scheduleQrScan(60, session);
-    }).catch(function () {
+    }).catch(function (error) {
       if (session !== qrSession) return;
-      qrStatus.textContent = t('qrFailed');
+      setQrCardState('error');
+      var name = error && error.name ? String(error.name) : '';
+      if (name === 'NotAllowedError' || name === 'SecurityError') {
+        qrStatus.textContent = t('qrPermission');
+      } else if (name === 'NotFoundError' || name === 'DevicesNotFoundError'
+          || name === 'OverconstrainedError') {
+        qrStatus.textContent = t('qrNoCamera');
+      } else {
+        qrStatus.textContent = t('qrFailed');
+      }
     });
   }
 
   function openQrScanner() {
     if (!qrScanner) return;
+    try {
+      if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    } catch (error) {}
     stopQrScanner();
     var session = qrSession;
     qrScanner.classList.add('open');
     qrScanner.setAttribute('aria-hidden', 'false');
     document.body.style.overflow = 'hidden';
+    setQrCardState('starting');
     qrStatus.textContent = t('qrStarting');
     if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
+      setQrCardState('error');
       qrStatus.textContent = t('qrUnavailable');
       return;
     }
     ensureQrLibrary(function (ok) {
       if (session !== qrSession || !qrScanner.classList.contains('open')) return;
       if (!ok || !window.jsQR) {
+        setQrCardState('error');
         qrStatus.textContent = t('qrUnavailable');
         return;
       }
@@ -4234,6 +4538,13 @@ html.is-paused *::after {
     qrClose.addEventListener('click', function (event) {
       event.preventDefault();
       stopQrScanner();
+    });
+  }
+  if (qrTorch) {
+    qrTorch.addEventListener('click', function (event) {
+      event.preventDefault();
+      event.stopPropagation();
+      toggleQrTorch();
     });
   }
   if (qrScanner) {
