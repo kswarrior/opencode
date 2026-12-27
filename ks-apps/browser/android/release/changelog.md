@@ -2,6 +2,21 @@
 
 All notable changes to **KS Portal** are documented in this file. The newest release appears first.
 
+## 1.0.7 — 2026-12-27
+
+### Changed
+
+- **History item menu** — all actions now use compact icon-only equal-sided octagon buttons, the extra Close button is removed, and the top of the menu shows the entry favicon, title, URL, and visited date and time.
+
+### Platform
+
+- Version: **1.0.7** (versionCode 12)
+- Package: `com.ks.android.portal`
+- Language: Pure Java using the Android framework only
+- Minimum Android: 5.0 (API 21)
+- Target Android: 15 (API 35)
+- Engine: Android System WebView
+
 ## 1.0.6 — 2026-12-27
 
 ### Changed

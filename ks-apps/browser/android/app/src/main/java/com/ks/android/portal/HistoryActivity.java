@@ -707,7 +707,7 @@ public class HistoryActivity extends Activity {
                 R.drawable.ic_menu_share, R.drawable.ic_delete};
         KsDialog.MenuAction[] actions = new KsDialog.MenuAction[labels.length];
         for (int i = 0; i < labels.length; i++) {
-            actions[i] = new KsDialog.MenuAction(labels[i], icons[i], true);
+            actions[i] = new KsDialog.MenuAction(labels[i], icons[i], true).iconOnly();
             if (ids[i] == MENU_REMOVE_ENTRY) {
                 actions[i].destructive();
             }
@@ -726,7 +726,32 @@ public class HistoryActivity extends Activity {
                     refreshList();
                 }
             }
-        });
+        }, false, buildEntryMenuHeader(entry), null);
+    }
+
+    private View buildEntryMenuHeader(HistoryEntry entry) {
+        View header = LayoutInflater.from(this)
+                .inflate(R.layout.item_menu_header, null, false);
+        OctagonIconView icon = header.findViewById(R.id.menuHeaderIcon);
+        Bitmap favicon = faviconLoader.get(groupHost(entry.url));
+        if (favicon != null) {
+            icon.setArtwork(true);
+            icon.setImageBitmap(favicon);
+        } else {
+            icon.setArtwork(false);
+            icon.setImageResource(R.drawable.ic_globe);
+        }
+        TextView title = header.findViewById(R.id.menuHeaderTitle);
+        TextView subtitle = header.findViewById(R.id.menuHeaderSubtitle);
+        TextView detail = header.findViewById(R.id.menuHeaderDetail);
+        title.setText(entry.name);
+        subtitle.setText(entry.url);
+        subtitle.setVisibility(View.VISIBLE);
+        Date visited = new Date(entry.visitedAt);
+        detail.setText(getString(R.string.history_visited_at,
+                dateFormat.format(visited) + " " + timeFormat.format(visited)));
+        detail.setVisibility(View.VISIBLE);
+        return header;
     }
 
     private void copyEntryUrl(HistoryEntry entry) {
