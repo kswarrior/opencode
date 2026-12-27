@@ -191,81 +191,6 @@ body.is-loading .shell {
     var(--dock-edge) calc(100% - var(--dock-edge))
   );
 }
-.bottom-side-add {
-  position: fixed;
-  left: 12px;
-  bottom: calc(14px + env(safe-area-inset-bottom) + 84px);
-  z-index: 16;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  width: 62px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  animation: rise .55s .2s var(--ease) both;
-  transition: transform .18s ease;
-}
-.bottom-side-add.right { left: auto; right: 12px; }
-.bottom-side-add:hover, .bottom-side-add:focus-visible { transform: translateY(-2px); }
-.bottom-side-add:active { transform: scale(.96); }
-.bottom-side-add .tile-logo {
-  --tile-cut: 10px;
-  --tile-border: 1px;
-  width: 56px;
-  height: 56px;
-  border: 0;
-  border-radius: 0;
-  clip-path: polygon(
-    var(--tile-cut) 0,
-    100% 0,
-    100% calc(100% - var(--tile-cut)),
-    calc(100% - var(--tile-cut)) 100%,
-    0 100%,
-    0 var(--tile-cut)
-  );
-  background: rgba(255, 255, 255, .015);
-  box-shadow: none;
-}
-.bottom-side-add .tile-logo::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  pointer-events: none;
-  background: rgba(255, 255, 255, .12);
-  clip-path: polygon(evenodd,
-    var(--tile-cut) 0,
-    100% 0,
-    100% calc(100% - var(--tile-cut)),
-    calc(100% - var(--tile-cut)) 100%,
-    0 100%,
-    0 var(--tile-cut),
-    calc(var(--tile-cut) + var(--tile-border) * 0.4142) var(--tile-border),
-    calc(100% - var(--tile-border)) var(--tile-border),
-    calc(100% - var(--tile-border)) calc(100% - var(--tile-cut) - var(--tile-border) * 0.4142),
-    calc(100% - var(--tile-cut) - var(--tile-border) * 0.4142) calc(100% - var(--tile-border)),
-    var(--tile-border) calc(100% - var(--tile-border)),
-    var(--tile-border) calc(var(--tile-cut) + var(--tile-border) * 0.4142)
-  );
-}
-.bottom-side-add:hover .tile-logo::after,
-.bottom-side-add:focus-visible .tile-logo::after {
-  background: rgba(255, 255, 255, .26);
-}
-.bottom-side-add .tile-name {
-  color: var(--text);
-  font-size: 11px;
-  font-weight: 650;
-}
-@media (min-width: 680px) {
-  .bottom-side-add { bottom: calc(14px + env(safe-area-inset-bottom)); }
-}
 .dock-action {
   --dock-cut: 9px;
   position: relative;
@@ -1219,7 +1144,6 @@ body.is-loading .shell {
 }
 .tile:hover .tile-name, .tile:focus-visible .tile-name { color: #ffffff; }
 body.launching .bottom-dock,
-body.launching .bottom-side-add,
 body.launching .wordmark,
 body.launching .brand,
 body.launching .mode-row,
@@ -1744,7 +1668,6 @@ body.searching .omni > .omni-back { display: grid; }
   text-align: center;
 }
 body.searching .bottom-dock,
-body.searching .bottom-side-add,
 body.searching .wordmark,
 body.searching .brand,
 body.searching .mode-row,
@@ -1963,14 +1886,6 @@ body.launching .search-panel {
       <span class="dock-label">Customize</span>
     </button>
   </nav>
-  <button class="bottom-side-add left" id="btnAddTopSite" type="button" aria-label="Add top site" title="Add top site">
-    <span class="tile-logo"><span class="add-plus" aria-hidden="true">+</span></span>
-    <span class="tile-name">Top site</span>
-  </button>
-  <button class="bottom-side-add right" id="btnAddBookmark" type="button" aria-label="Add bookmark" title="Add bookmark">
-    <span class="tile-logo"><span class="add-plus" aria-hidden="true">+</span></span>
-    <span class="tile-name">Bookmark</span>
-  </button>
 </main>
 
 <div class="modal-scrim" id="bookmarkModal" aria-hidden="true">
@@ -2145,7 +2060,6 @@ body.launching .search-panel {
       settings: 'Settings', history: 'History', go: 'Go',
       searchOptions: 'Search options', aiMode: 'AI Mode',
       incognito: 'Incognito', addTile: 'Add bookmark', topSitesAria: 'Top sites',
-      topSite: 'Top site', bookmark: 'Bookmark', addTopSite: 'Add top site',
       bookmarksAria: 'Bookmarks', recentAria: 'Recent sites',
       optionsFor: 'Options for ', open: 'Open', editTopSites: 'Edit top sites',
       addToBookmarks: 'Add to bookmarks', removeFromBookmarks: 'Remove from bookmarks',
@@ -2175,7 +2089,6 @@ body.launching .search-panel {
       settings: 'Ajustes', history: 'Historial', go: 'Ir',
       searchOptions: 'Opciones de búsqueda', aiMode: 'Modo IA',
       incognito: 'Incógnito', addTile: 'Añadir marcador', topSitesAria: 'Sitios principales',
-      topSite: 'Sitio principal', bookmark: 'Marcador', addTopSite: 'Añadir sitio principal',
       bookmarksAria: 'Marcadores', recentAria: 'Sitios recientes',
       optionsFor: 'Opciones de ', loading: 'Cargando',
       searchSuggestions: 'Sugerencias de búsqueda', searchFeatures: 'Funciones de búsqueda',
@@ -2197,7 +2110,6 @@ body.launching .search-panel {
       settings: 'Paramètres', history: 'Historique', go: 'Aller',
       searchOptions: 'Options de recherche', aiMode: 'Mode IA',
       incognito: 'Navigation privée', addTile: 'Ajouter un favori', topSitesAria: 'Sites principaux',
-      topSite: 'Site principal', bookmark: 'Favori', addTopSite: 'Ajouter un site principal',
       bookmarksAria: 'Favoris', recentAria: 'Sites récents',
       optionsFor: 'Options pour ', loading: 'Chargement',
       searchSuggestions: 'Suggestions de recherche', searchFeatures: 'Fonctions de recherche',
@@ -2219,7 +2131,6 @@ body.launching .search-panel {
       settings: 'Einstellungen', history: 'Verlauf', go: 'Los',
       searchOptions: 'Suchoptionen', aiMode: 'KI-Modus',
       incognito: 'Inkognito', addTile: 'Lesezeichen hinzufügen', topSitesAria: 'Top-Seiten',
-      topSite: 'Top-Seite', bookmark: 'Lesezeichen', addTopSite: 'Top-Seite hinzufügen',
       bookmarksAria: 'Lesezeichen', recentAria: 'Letzte Seiten',
       optionsFor: 'Optionen für ', loading: 'Laden',
       searchSuggestions: 'Suchvorschläge', searchFeatures: 'Suchfunktionen',
@@ -2241,7 +2152,6 @@ body.launching .search-panel {
       settings: 'Definições', history: 'Histórico', go: 'Ir',
       searchOptions: 'Opções de pesquisa', aiMode: 'Modo IA',
       incognito: 'Privado', addTile: 'Adicionar favorito', topSitesAria: 'Sites principais',
-      topSite: 'Site principal', bookmark: 'Favorito', addTopSite: 'Adicionar site principal',
       bookmarksAria: 'Favoritos', recentAria: 'Sites recentes',
       optionsFor: 'Opções de ', loading: 'Carregando',
       searchSuggestions: 'Sugestões de pesquisa', searchFeatures: 'Funcionalidades de pesquisa',
@@ -2263,7 +2173,6 @@ body.launching .search-panel {
       settings: 'सेटिंग्स', history: 'इतिहास', go: 'जाएं',
       searchOptions: 'खोज विकल्प', aiMode: 'AI मोड',
       incognito: 'गुप्त', addTile: 'बुकमार्क जोड़ें', topSitesAria: 'मुख्य साइटें',
-      topSite: 'मुख्य साइट', bookmark: 'बुकमार्क', addTopSite: 'मुख्य साइट जोड़ें',
       bookmarksAria: 'बुकमार्क', recentAria: 'हाल की साइटें',
       optionsFor: 'विकल्प: ', loading: 'लोड हो रहा है',
       searchSuggestions: 'खोज सुझाव', searchFeatures: 'खोज सुविधाएं',
