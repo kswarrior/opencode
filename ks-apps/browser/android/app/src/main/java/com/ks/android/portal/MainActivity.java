@@ -5558,154 +5558,166 @@ public class MainActivity extends Activity {
     private void showMenu(View anchor) {
         hideKeyboard();
         urlBar.clearFocus();
-        View panel = getLayoutInflater().inflate(R.layout.menu_browser, null);
-        InnerPageStyler.setBackgroundResource(this, panel, R.drawable.bg_menu_glass);
-        InnerPageStyler.styleStandalone(this, panel);
-        int menuWidth = getResources().getDimensionPixelSize(R.dimen.browser_menu_width);
-        final PopupWindow popup = new PopupWindow(panel, menuWidth,
-                ViewGroup.LayoutParams.WRAP_CONTENT, true);
-        popup.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-        popup.setOutsideTouchable(true);
-        popup.setElevation(12f * getResources().getDisplayMetrics().density);
-
-        ImageButton back = panel.findViewById(R.id.menuBack);
-        ImageButton forward = panel.findViewById(R.id.menuForward);
-        boolean canGoBack = webView != null && webView.canGoBack();
-        boolean canGoForward = webView != null && webView.canGoForward();
-        back.setEnabled(canGoBack);
-        back.setAlpha(canGoBack ? 1f : 0.3f);
-        forward.setEnabled(canGoForward);
-        forward.setAlpha(canGoForward ? 1f : 0.3f);
-
-        panel.findViewById(R.id.menuNewTab).setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                popup.dismiss();
-                tabManager.addTab(newTabUrl(), 0);
-            }
-        });
-        panel.findViewById(R.id.menuHome).setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                popup.dismiss();
-                goHome();
-            }
-        });
-        TextView bookmarkLabel = panel.findViewById(R.id.menuBookmarkLabel);
         final String menuUrl = webView == null ? currentUrl : webView.getUrl();
-        bookmarkLabel.setText(BookmarkRepository.contains(MainActivity.this, menuUrl)
-                ? R.string.bookmark_remove : R.string.bookmark_add);
-        panel.findViewById(R.id.menuBookmark).setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                popup.dismiss();
-                toggleBookmark();
-            }
-        });
-        panel.findViewById(R.id.menuHistory).setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                popup.dismiss();
-                openHistoryPage();
-            }
-        });
-        panel.findViewById(R.id.menuFind).setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                popup.dismiss();
-                showFindBar();
-            }
-        });
-        panel.findViewById(R.id.menuTools).setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                popup.dismiss();
-                showToolsMenu();
-            }
-        });
-        View desktopRow = panel.findViewById(R.id.menuDesktop);
-        TextView desktopLabel = panel.findViewById(R.id.menuDesktopLabel);
+        final boolean home = isHomeUrl(menuUrl);
         final String desktopHost = hostOf(menuUrl);
         final boolean desktopSite = SiteSettingsStore.SCREEN_DESKTOP.equals(
                 SiteSettingsStore.getScreenSizeId(this, desktopHost));
-        desktopLabel.setText(desktopSite ? R.string.mobile_site : R.string.desktop_site);
-        desktopRow.setVisibility(isHomeUrl(menuUrl) ? View.GONE : View.VISIBLE);
-        desktopRow.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                popup.dismiss();
-                SiteSettingsStore.setScreenSizeId(MainActivity.this, desktopHost,
-                        desktopSite ? SiteSettingsStore.SCREEN_DEFAULT
-                                : SiteSettingsStore.SCREEN_DESKTOP);
-                if (webView != null) {
-                    reloadPage(webView);
-                }
-            }
-        });
-        back.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                popup.dismiss();
-                if (webView != null && webView.canGoBack()) {
-                    webView.goBack();
-                }
-            }
-        });
-        panel.findViewById(R.id.menuReload).setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                popup.dismiss();
-                if (webView != null) {
-                    reloadPage(webView);
-                }
-            }
-        });
-        forward.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                popup.dismiss();
-                if (webView != null && webView.canGoForward()) {
-                    webView.goForward();
-                }
-            }
-        });
-        panel.findViewById(R.id.menuDownloads).setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                popup.dismiss();
-                openDownloadsPage();
-            }
-        });
-        panel.findViewById(R.id.menuShare).setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                popup.dismiss();
-                shareUrl();
-            }
-        });
-        panel.findViewById(R.id.menuCopy).setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                popup.dismiss();
-                copyUrl();
-            }
-        });
-        panel.findViewById(R.id.menuOpen).setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                popup.dismiss();
-                openInBrowser();
-            }
-        });
-        panel.findViewById(R.id.menuSettings).setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                popup.dismiss();
-                openSettingsPage();
-            }
-        });
+        final boolean bookmarked = BookmarkRepository.contains(this, menuUrl);
+        final boolean canGoBack = webView != null && webView.canGoBack();
+        final boolean canGoForward = webView != null && webView.canGoForward();
 
-        popup.showAsDropDown(anchor, 0, 0, Gravity.END);
+        java.util.List<Integer> idList = new java.util.ArrayList<Integer>();
+        java.util.List<KsDialog.MenuAction> actionList =
+                new java.util.ArrayList<KsDialog.MenuAction>();
+        idList.add(Integer.valueOf(1));
+        actionList.add(new KsDialog.MenuAction(R.string.tabs_new_tab,
+                R.drawable.ic_add, true));
+        idList.add(Integer.valueOf(2));
+        actionList.add(new KsDialog.MenuAction(
+                bookmarked ? R.string.bookmark_remove : R.string.bookmark_add,
+                R.drawable.ic_bookmark, true));
+        idList.add(Integer.valueOf(3));
+        actionList.add(new KsDialog.MenuAction(R.string.history_title,
+                R.drawable.ic_history, true));
+        idList.add(Integer.valueOf(4));
+        actionList.add(new KsDialog.MenuAction(R.string.find_in_page,
+                R.drawable.ic_search, true));
+        if (!home) {
+            idList.add(Integer.valueOf(5));
+            actionList.add(new KsDialog.MenuAction(
+                    desktopSite ? R.string.mobile_site : R.string.desktop_site,
+                    R.drawable.ic_screen_size, true));
+        }
+        idList.add(Integer.valueOf(6));
+        actionList.add(new KsDialog.MenuAction(R.string.tools_title,
+                R.drawable.ic_menu_open, true));
+        idList.add(Integer.valueOf(7));
+        actionList.add(new KsDialog.MenuAction(R.string.downloads_action,
+                R.drawable.ic_file_download, true));
+        idList.add(Integer.valueOf(8));
+        actionList.add(new KsDialog.MenuAction(R.string.action_share,
+                R.drawable.ic_menu_share, true));
+        idList.add(Integer.valueOf(9));
+        actionList.add(new KsDialog.MenuAction(R.string.action_copy,
+                R.drawable.ic_menu_copy, true));
+        idList.add(Integer.valueOf(10));
+        actionList.add(new KsDialog.MenuAction(R.string.action_open,
+                R.drawable.ic_menu_open, true));
+        idList.add(Integer.valueOf(11));
+        actionList.add(new KsDialog.MenuAction(R.string.settings_title,
+                R.drawable.ic_settings, true));
+
+        idList.add(Integer.valueOf(12));
+        actionList.add(new KsDialog.MenuAction(R.string.home_description,
+                R.drawable.ic_home, true).iconOnly());
+        idList.add(Integer.valueOf(13));
+        actionList.add(new KsDialog.MenuAction(R.string.back,
+                R.drawable.ic_arrow_back, canGoBack).iconOnly());
+        idList.add(Integer.valueOf(14));
+        actionList.add(new KsDialog.MenuAction(R.string.action_reload,
+                R.drawable.ic_menu_reload, true).iconOnly());
+        idList.add(Integer.valueOf(15));
+        actionList.add(new KsDialog.MenuAction(R.string.forward,
+                R.drawable.ic_chevron_right, canGoForward).iconOnly());
+
+        final int[] ids = new int[idList.size()];
+        for (int i = 0; i < ids.length; i++) {
+            ids[i] = idList.get(i).intValue();
+        }
+        KsDialog.MenuAction[] actions = actionList.toArray(
+                new KsDialog.MenuAction[actionList.size()]);
+
+        View header = getLayoutInflater().inflate(R.layout.item_menu_header, null, false);
+        OctagonIconView headerIcon = header.findViewById(R.id.menuHeaderIcon);
+        android.graphics.drawable.Drawable logo = siteLogo == null ? null
+                : siteLogo.getDrawable();
+        if (logo != null) {
+            headerIcon.setImageDrawable(logo);
+        } else {
+            headerIcon.setImageResource(R.drawable.ic_globe);
+        }
+        TextView headerTitle = header.findViewById(R.id.menuHeaderTitle);
+        TextView headerSubtitle = header.findViewById(R.id.menuHeaderSubtitle);
+        String pageTitle = webView == null ? null : webView.getTitle();
+        if (TextUtils.isEmpty(pageTitle)) {
+            pageTitle = home || TextUtils.isEmpty(menuUrl)
+                    ? getString(R.string.app_name) : hostOf(menuUrl);
+        }
+        if (TextUtils.isEmpty(pageTitle)) {
+            pageTitle = getString(R.string.app_name);
+        }
+        headerTitle.setText(pageTitle);
+        if (!home && !TextUtils.isEmpty(menuUrl)) {
+            headerSubtitle.setText(menuUrl);
+            headerSubtitle.setVisibility(View.VISIBLE);
+        }
+
+        KsDialog.menu(this, 0, ids, actions, new KsDialog.ChoiceAction() {
+            @Override
+            public void run(int index) {
+                switch (ids[index]) {
+                    case 1:
+                        tabManager.addTab(newTabUrl(), 0);
+                        break;
+                    case 2:
+                        toggleBookmark();
+                        break;
+                    case 3:
+                        openHistoryPage();
+                        break;
+                    case 4:
+                        showFindBar();
+                        break;
+                    case 5:
+                        SiteSettingsStore.setScreenSizeId(MainActivity.this, desktopHost,
+                                desktopSite ? SiteSettingsStore.SCREEN_DEFAULT
+                                        : SiteSettingsStore.SCREEN_DESKTOP);
+                        if (webView != null) {
+                            reloadPage(webView);
+                        }
+                        break;
+                    case 6:
+                        showToolsMenu();
+                        break;
+                    case 7:
+                        openDownloadsPage();
+                        break;
+                    case 8:
+                        shareUrl();
+                        break;
+                    case 9:
+                        copyUrl();
+                        break;
+                    case 10:
+                        openInBrowser();
+                        break;
+                    case 11:
+                        openSettingsPage();
+                        break;
+                    case 12:
+                        goHome();
+                        break;
+                    case 13:
+                        if (webView != null && webView.canGoBack()) {
+                            webView.goBack();
+                        }
+                        break;
+                    case 14:
+                        if (webView != null) {
+                            reloadPage(webView);
+                        }
+                        break;
+                    case 15:
+                        if (webView != null && webView.canGoForward()) {
+                            webView.goForward();
+                        }
+                        break;
+                    default:
+                        break;
+                }
+            }
+        }, false, header, null, null);
     }
 
     private void showSiteMenu(View anchor) {
