@@ -11,32 +11,44 @@ All notable changes to **KS Portal** are documented in this file. The newest rel
 - **Dedicated update page** — see your installed version, the current update status, download progress, and the complete release notes in one place.
 - **Update, Reinstall and Check for updates** — install a newer release, reinstall the current release, or run a fresh update check at any time.
 - **Verified update downloads** — update APKs are downloaded with progress reporting and checked against the SHA-256 hash published in the release manifest before the installer opens.
+- **Complete changelog** — release notes are served from `release/changelog.md` and rendered as formatted Markdown inside the update page.
 
 ### Browsing
 
-- Fast home portal with a combined search and address bar, top sites, bookmarks, and recent pages.
+- Fast home portal with a combined search and address bar, editable top sites, bookmarks, and recent pages.
 - Native tabs with tab groups, private tabs, and session restore.
-- Reading and productivity tools including find in page, QR scanning, and AI mode.
-- Per-site settings, custom page styles, and an optional ad blocker with filter lists.
-- Downloads screen with search, open, share, rename, delete, and retry actions.
+- Find in page, QR scanning, AI Mode with multiple assistants, and per-site settings.
+- Downloads screen with search, open, share, rename, delete, retry, pause, resume, and custom download folders.
+- Video downloader with page detection, stream quality selection, and direct or HLS downloads.
+
+### Reading and tools
+
+- Read aloud with system text-to-speech, voice and speed controls.
+- Reader typography, auto-scroll, night dimming, and focus mode.
+- Page notes and highlights, unit conversion, clean share links, tab sharing, screenshots, and copied page text.
+- Optional developer tools for page source, console logs, custom CSS, JavaScript, and User-Agent controls.
 
 ### Privacy and security
 
-- Private tabs that stay out of bookmarks suggestions, recents, and history.
-- App lock, screen security options, and site permission controls.
-- Safe Browsing support on supported Android versions.
+- Private tabs that stay out of history and recents, with downloads and notes restricted for privacy.
+- App lock and private tab lock using the device screen lock.
+- Do Not Track, Safe Browsing, secure connections, unsafe download warnings, and clear browsing data.
+- Ad blocker with built-in protection, downloadable filter lists, custom rules, site exceptions, and statistics.
+- Tracking parameter removal and clean link sharing.
 
 ### Personalization
 
 - Custom home, downloads, settings, and inner-page backgrounds.
-- Home layout controls and page style options.
+- Home layout controls, page styles, dialog styles, toolbar options, and navigation gestures.
 - Dark glass interface built for comfortable everyday browsing.
 
 ### Platform
 
 - Version: **1.0.0** (versionCode 5)
 - Package: `com.ks.android.portal`
+- Language: Pure Java using the Android framework only
 - Minimum Android: 5.0 (API 21)
+- Target Android: 15 (API 35)
 - Engine: Android System WebView
 
 ---
