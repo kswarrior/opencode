@@ -17,6 +17,7 @@ import android.widget.ImageView;
 public class OctagonIconView extends ImageView {
     private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint borderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint pressPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path clipPath = new Path();
     private final Path borderPath = new Path();
     private final RectF bounds = new RectF();
@@ -43,7 +44,14 @@ public class OctagonIconView extends ImageView {
         borderPaint.setStrokeJoin(Paint.Join.MITER);
         borderPaint.setColor(getResources().getColor(R.color.ks_red));
         borderPaint.setStrokeWidth(2f * getResources().getDisplayMetrics().density);
+        pressPaint.setColor(0x33FFFFFF);
         setClipToOutline(false);
+    }
+
+    @Override
+    protected void drawableStateChanged() {
+        super.drawableStateChanged();
+        invalidate();
     }
 
     @Override
@@ -108,6 +116,9 @@ public class OctagonIconView extends ImageView {
         canvas.clipPath(clipPath);
         canvas.drawRect(bounds, fillPaint);
         super.onDraw(canvas);
+        if (isPressed()) {
+            canvas.drawRect(bounds, pressPaint);
+        }
         canvas.restore();
         if (!borderPath.isEmpty()) {
             canvas.drawPath(borderPath, borderPaint);
