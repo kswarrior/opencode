@@ -3292,8 +3292,7 @@ html.performance-lite .tile { scroll-snap-align: none; }
       }
       window.location.href = url;
     }
-    var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduceMotion) {
+    if (performanceLite || prefersReducedMotion()) {
       navigate();
       return;
     }
@@ -3466,16 +3465,19 @@ html.performance-lite .tile { scroll-snap-align: none; }
     'hotstar.com': '#1f80e0'
   };
 
-  function faviconUrl(url) {
+  var LOGO_FAILURE_TTL = 60000;
+  function faviconUrl(url, host) {
     try {
-      return 'https://www.google.com/s2/favicons?domain=' + encodeURIComponent(new URL(url).hostname) + '&sz=64';
+      if (!host) host = new URL(url).hostname;
+      return 'https://www.google.com/s2/favicons?domain=' + encodeURIComponent(host) + '&sz=64';
     } catch (error) {
       return '';
     }
   }
 
-  function brandColorFor(url) {
-    var host = hostFromUrl(url || '').toLowerCase();
+  function brandColorFor(url, host) {
+    if (!host) host = hostFromUrl(url || '');
+    host = String(host || '').toLowerCase();
     if (!host) return '';
     var parts = host.split('.');
     for (var i = 0; i < parts.length - 1; i++) {
@@ -3501,15 +3503,31 @@ html.performance-lite .tile { scroll-snap-align: none; }
     defaultIcon.src = 'site-default.svg';
     defaultIcon.alt = '';
     defaultIcon.draggable = false;
+    defaultIcon.decoding = 'async';
     fallback.appendChild(defaultIcon);
     logo.appendChild(fallback);
     var shine = document.createElement('span');
     shine.className = 'logo-shine';
     logo.appendChild(shine);
-    var src = faviconUrl(url);
+    var host = '';
+    try {
+      host = new URL(url).hostname;
+    } catch (error) {
+      host = '';
+    }
+    var src = faviconUrl(url, host);
     if (!src) return;
-    var brand = brandColorFor(url);
+    var cached = logoStateCache[src];
+    if (cached && !cached.ok && Date.now() - cached.at < LOGO_FAILURE_TTL) return;
+    var brand = brandColorFor(url, host);
     if (!brand) logo.style.setProperty('--logo-image', 'url("' + src + '")');
+    if (cached && cached.ok) {
+      logo.classList.add('has-logo');
+      if (brand) {
+        logo.style.setProperty('--logo-bg', brand);
+        logo.classList.add('has-brand-color');
+      }
+    }
     var image = document.createElement('img');
     image.className = imageClass || 'site-favicon';
     image.alt = '';
@@ -3519,12 +3537,14 @@ html.performance-lite .tile { scroll-snap-align: none; }
     image.onload = function () {
       if (logo.__ksLogoRequest !== request) return;
       if (image.naturalWidth <= 16 && image.naturalHeight <= 16) {
+        logoStateCache[src] = { ok: false, at: Date.now() };
         image.remove();
         logo.classList.remove('has-logo', 'has-brand-color');
         logo.style.removeProperty('--logo-bg');
         logo.style.removeProperty('--logo-image');
         return;
       }
+      logoStateCache[src] = { ok: true, at: 0 };
       logo.classList.add('has-logo');
       if (brand) {
         logo.style.setProperty('--logo-bg', brand);
@@ -3533,6 +3553,7 @@ html.performance-lite .tile { scroll-snap-align: none; }
     };
     image.onerror = function () {
       if (logo.__ksLogoRequest !== request) return;
+      logoStateCache[src] = { ok: false, at: Date.now() };
       image.remove();
       logo.classList.remove('has-logo', 'has-brand-color');
       logo.style.removeProperty('--logo-bg');
@@ -3777,15 +3798,20 @@ html.performance-lite .tile { scroll-snap-align: none; }
   }
 
   function renderRecents() {
+    var signature = JSON.stringify(recents);
+    if (signature === recentsRenderSignature) return;
+    recentsRenderSignature = signature;
     searchDataRevision++;
     recentsNav.textContent = '';
     if (!recents.length) {
       updateRecentsVisibility();
       return;
     }
+    var fragment = document.createDocumentFragment();
     for (var i = 0; i < recents.length && i < RECENTS_SHOW; i++) {
-      recentsNav.appendChild(makeRecentRow(recents[i]));
+      fragment.appendChild(makeRecentRow(recents[i]));
     }
+    recentsNav.appendChild(fragment);
     updateRecentsVisibility();
   }
 
@@ -3825,12 +3851,11 @@ html.performance-lite .tile { scroll-snap-align: none; }
     } else if (dim > 0) {
       css = overlay;
     }
+    var key = css + '|' + (custom ? '1' : '0');
+    if (key === backgroundKey) return;
+    backgroundKey = key;
     bgElement.style.background = css;
-    if (custom) {
-      document.body.classList.add('has-background');
-    } else {
-      document.body.classList.remove('has-background');
-    }
+    document.body.classList.toggle('has-background', custom);
   }
 
   window.KSPortalRefreshBackground = applyBackground;
@@ -3859,6 +3884,9 @@ html.performance-lite .tile { scroll-snap-align: none; }
     glass = Math.max(30, Math.min(100, glass));
     tint = Math.max(0, Math.min(50, tint));
     sheen = Math.max(0, Math.min(100, sheen));
+    var key = [dim, blur, width, radius, glass, tint, sheen, borders ? 1 : 0].join('|');
+    if (key === popupStyleKey) return;
+    popupStyleKey = key;
     var glassF = glass / 100;
     var tintF = tint / 100;
     var sheenF = sheen / 100;
@@ -3951,6 +3979,15 @@ html.performance-lite .tile { scroll-snap-align: none; }
     tint = Math.max(0, Math.min(50, tint));
     sheen = Math.max(0, Math.min(100, sheen));
     blur = Math.max(0, Math.min(30, blur));
+    var title = typeof info.title === 'string' ? info.title.trim() : '';
+    var tagline = typeof info.tagline === 'string' ? info.tagline.trim() : '';
+    var finalTitle = title || 'KS Portal';
+    var finalTagline = tagline || 'KS Warrior';
+    var key = [showHeader ? 1 : 0, showLogo ? 1 : 0, showWordmark ? 1 : 0,
+      glow ? 1 : 0, orbs ? 1 : 0, beam ? 1 : 0, halo ? 1 : 0, radius,
+      tileSize, logoScale, glass, tint, sheen, blur, finalTitle, finalTagline].join('|');
+    if (key === pageStyleKey) return;
+    pageStyleKey = key;
     var glassF = glass / 100;
     var tintF = tint / 100;
     var sheenF = sheen / 100;
@@ -4009,10 +4046,6 @@ html.performance-lite .tile { scroll-snap-align: none; }
       body.classList.toggle('hide-beam', !beam);
       body.classList.toggle('hide-halo', !halo);
     }
-    var title = typeof info.title === 'string' ? info.title.trim() : '';
-    var tagline = typeof info.tagline === 'string' ? info.tagline.trim() : '';
-    var finalTitle = title || 'KS Portal';
-    var finalTagline = tagline || 'KS Warrior';
     var titleEl = document.querySelector('.wordmark-title');
     var taglineEl = document.querySelector('.wordmark-sub');
     if (titleEl) titleEl.textContent = finalTitle;
@@ -4112,12 +4145,17 @@ html.performance-lite .tile { scroll-snap-align: none; }
   }
 
   function renderBookmarks() {
+    var signature = JSON.stringify(bookmarks);
+    if (signature === bookmarksRenderSignature) return;
+    bookmarksRenderSignature = signature;
     searchDataRevision++;
-    bookmarksNav.textContent = '';
+    var fragment = document.createDocumentFragment();
     for (var i = 0; i < bookmarks.length; i++) {
-      bookmarksNav.appendChild(makeBookmarkTile(bookmarks[i], i));
+      fragment.appendChild(makeBookmarkTile(bookmarks[i], i));
     }
-    bookmarksNav.appendChild(makeAddTile());
+    fragment.appendChild(makeAddTile());
+    bookmarksNav.textContent = '';
+    bookmarksNav.appendChild(fragment);
   }
 
   function refreshBookmarks() {
@@ -4612,7 +4650,11 @@ html.performance-lite .tile { scroll-snap-align: none; }
     try {
       var count = nativePortal.getTabCount();
       if (typeof count === 'number' && count > 0) {
-        badge.textContent = count > 99 ? '99+' : String(count);
+        var label = count > 99 ? '99+' : String(count);
+        if (label !== lastTabsCount) {
+          lastTabsCount = label;
+          badge.textContent = label;
+        }
       }
     } catch (error) {}
   }
