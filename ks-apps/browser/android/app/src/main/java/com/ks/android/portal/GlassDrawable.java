@@ -181,7 +181,6 @@ final class GlassDrawable extends Drawable {
     }
 
     private void buildGeometry(float w, float h) {
-        rect.set(0f, 0f, w, h);
         clipPath.reset();
         if (oval) {
             clipPath.addOval(rect, Path.Direction.CW);
@@ -230,11 +229,11 @@ final class GlassDrawable extends Drawable {
 
     @Override
     public void setAlpha(int alpha) {
-        alpha = Math.max(0, Math.min(255, alpha));
-        if (this.alpha == alpha) {
+        int clamped = Math.max(0, Math.min(255, alpha));
+        if (this.alpha == clamped) {
             return;
         }
-        this.alpha = alpha;
+        this.alpha = clamped;
         shadersReady = false;
         invalidateSelf();
     }
