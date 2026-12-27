@@ -4206,47 +4206,13 @@ html.is-paused *::after {
     tile.appendChild(logo);
     tile.appendChild(name);
 
-    tile.addEventListener('click', function (event) {
-      if (Date.now() < suppressUntil) {
-        event.preventDefault();
-        return;
-      }
-      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      event.preventDefault();
-      launch(bookmark.url);
-    });
+    tile.__ksBookmark = bookmark;
     bindBookmarkLongPress(tile, bookmark, index);
     return tile;
   }
 
   function bindBookmarkLongPress(tile, bookmark, index) {
-    var timer = 0;
-    function cancel() {
-      if (timer) {
-        window.clearTimeout(timer);
-        timer = 0;
-      }
-    }
-    function start(event) {
-      if (event.type === 'mousedown' && event.button !== 0) return;
-      cancel();
-      timer = window.setTimeout(function () {
-        timer = 0;
-        suppressUntil = Date.now() + 800;
-        openBookmarkSheet(bookmark, index);
-      }, 520);
-    }
-    tile.addEventListener('touchstart', start, { passive: true });
-    tile.addEventListener('touchend', cancel);
-    tile.addEventListener('touchcancel', cancel);
-    tile.addEventListener('touchmove', cancel, { passive: true });
-    tile.addEventListener('mousedown', start);
-    tile.addEventListener('mouseup', cancel);
-    tile.addEventListener('mouseleave', cancel);
-    tile.addEventListener('contextmenu', function (event) {
-      event.preventDefault();
-      cancel();
-      suppressUntil = Date.now() + 800;
+    bindItemLongPress(tile, function () {
       openBookmarkSheet(bookmark, index);
     });
   }
@@ -4359,6 +4325,12 @@ html.is-paused *::after {
   }
 
   function bindItemLongPress(element, open) {
+    element.__ksLongPress = open;
+  }
+
+  function bindLongPressContainer(container) {
+    if (!container || container.__ksLongPressBound) return;
+    container.__ksLongPressBound = true;
     var timer = 0;
     function cancel() {
       if (timer) {
@@ -4366,28 +4338,54 @@ html.is-paused *::after {
         timer = 0;
       }
     }
+    function targetFor(node) {
+      while (node && node !== container) {
+        if (node.__ksLongPress) return node;
+        node = node.parentNode;
+      }
+      return null;
+    }
+    function fire(target) {
+      suppressUntil = Date.now() + 800;
+      target.__ksLongPress();
+    }
     function start(event) {
       if (event.type === 'mousedown' && event.button !== 0) return;
+      var target = targetFor(event.target);
+      if (!target) return;
       cancel();
       timer = window.setTimeout(function () {
         timer = 0;
-        suppressUntil = Date.now() + 800;
-        open();
+        fire(target);
       }, 520);
     }
-    element.addEventListener('touchstart', start, { passive: true });
-    element.addEventListener('touchend', cancel);
-    element.addEventListener('touchcancel', cancel);
-    element.addEventListener('touchmove', cancel, { passive: true });
-    element.addEventListener('mousedown', start);
-    element.addEventListener('mouseup', cancel);
-    element.addEventListener('mouseleave', cancel);
-    element.addEventListener('contextmenu', function (event) {
+    container.addEventListener('touchstart', start, { passive: true });
+    container.addEventListener('touchend', cancel, { passive: true });
+    container.addEventListener('touchcancel', cancel, { passive: true });
+    container.addEventListener('touchmove', cancel, { passive: true });
+    container.addEventListener('mousedown', start);
+    container.addEventListener('mouseup', cancel);
+    container.addEventListener('mouseleave', cancel);
+    container.addEventListener('contextmenu', function (event) {
+      var target = targetFor(event.target);
+      if (!target) return;
       event.preventDefault();
       cancel();
-      suppressUntil = Date.now() + 800;
-      open();
+      fire(target);
     });
+  }
+
+  function watchLogoVisibility() {
+    var logo = document.querySelector('.logo');
+    if (!logo || !window.IntersectionObserver) return;
+    try {
+      var observer = new IntersectionObserver(function (entries) {
+        for (var i = 0; i < entries.length; i++) {
+          logo.classList.toggle('is-offscreen', !entries[i].isIntersecting);
+        }
+      }, { threshold: 0 });
+      observer.observe(logo);
+    } catch (error) {}
   }
 
   function openAddModal() {
@@ -4483,20 +4481,27 @@ html.is-paused *::after {
   });
   window.addEventListener('resize', closeRecentMenu);
   if (!performanceLite) {
-    var scrollIdleTimer = 0;
     var scrollActive = false;
+    var scrollEndAt = 0;
+    var scrollIdleTimer = 0;
     var scrollRoot = document.documentElement;
     var handlePageScroll = function () {
-      if (!scrollActive) {
-        scrollActive = true;
-        scrollRoot.classList.add('is-scrolling');
-      }
-      if (scrollIdleTimer) window.clearTimeout(scrollIdleTimer);
-      scrollIdleTimer = window.setTimeout(function () {
+      if (performanceLite) return;
+      scrollEndAt = Date.now() + 140;
+      if (scrollActive) return;
+      scrollActive = true;
+      scrollRoot.classList.add('is-scrolling');
+      var settle = function () {
+        var remaining = scrollEndAt - Date.now();
+        if (remaining > 0) {
+          scrollIdleTimer = window.setTimeout(settle, remaining);
+          return;
+        }
         scrollIdleTimer = 0;
         scrollActive = false;
         scrollRoot.classList.remove('is-scrolling');
-      }, 140);
+      };
+      scrollIdleTimer = window.setTimeout(settle, 140);
     };
     window.addEventListener('scroll', handlePageScroll, { passive: true });
     window.addEventListener('touchmove', handlePageScroll, { passive: true });
@@ -4900,6 +4905,26 @@ html.is-paused *::after {
     }
   } catch (error) {}
 
+  if (bookmarksNav) {
+    bookmarksNav.addEventListener('click', function (event) {
+      var tile = event.target;
+      while (tile && tile !== bookmarksNav && !tile.__ksBookmark) {
+        tile = tile.parentNode;
+      }
+      if (!tile || tile === bookmarksNav) return;
+      if (Date.now() < suppressUntil) {
+        event.preventDefault();
+        return;
+      }
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      launch(tile.__ksBookmark.url);
+    });
+  }
+  bindLongPressContainer(bookmarksNav);
+  bindLongPressContainer(recentsNav);
+  if (topSitesNav) bindLongPressContainer(topSitesNav);
+
   applyPortalStrings();
   applyHomeLayout();
   renderBookmarks();
@@ -4909,11 +4934,12 @@ html.is-paused *::after {
   applyPageStyle();
   restoreModes();
   updateModeUi();
+  watchLogoVisibility();
 
   var loadingPage = document.getElementById('loadingPage');
   var loadingStartedAt = Date.now();
   var loadingFinished = false;
-  var loadingMinMs = performanceLite ? 300 : 1400;
+  var loadingMinMs = performanceLite ? 200 : 1400;
   var loadingTimer = 0;
   var loadingMaxTimer = 0;
 
@@ -4946,7 +4972,7 @@ html.is-paused *::after {
         loadingPage.parentNode.removeChild(loadingPage);
       }
       loadingPage = null;
-    }, 500);
+    }, performanceLite ? 120 : 500);
   }
 
   if (loadingPage) {
