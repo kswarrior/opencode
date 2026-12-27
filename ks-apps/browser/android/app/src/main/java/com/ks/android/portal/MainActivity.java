@@ -5746,7 +5746,7 @@ public class MainActivity extends Activity {
                         break;
                 }
             }
-        }, false, header, null, null);
+        }, false, header, null);
     }
 
     private void showSiteMenu(View anchor) {
@@ -5843,7 +5843,7 @@ public class MainActivity extends Activity {
                         break;
                 }
             }
-        }, false, header, null, null);
+        }, false, header, null);
     }
 
     private void showSiteInfoDialog(String url, String title) {
