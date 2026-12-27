@@ -40,18 +40,18 @@
   --popup-inset-bg: rgba(255, 255, 255, .031);
   --popup-status-bg: rgba(6, 8, 11, .408);
   --popup-scrim-bg: radial-gradient(110% 70% at 50% 0%, rgba(38, 38, 38, .305), transparent 62%), rgba(6, 6, 6, .299);
-  --page-blur: 12px;
-  --page-soft-blur: 7px;
-  --page-sheen-layer: linear-gradient(180deg, rgba(255, 255, 255, .195), rgba(255, 255, 255, 0) 52%);
-  --page-tint-layer: linear-gradient(150deg, rgba(255, 255, 255, .191), rgba(255, 255, 255, .048) 52%, rgba(255, 255, 255, .020) 100%);
-  --page-glass-base: linear-gradient(160deg, rgba(30, 33, 40, .78), rgba(17, 19, 24, .78));
+  --page-blur: 15px;
+  --page-soft-blur: 9px;
+  --page-sheen-layer: linear-gradient(180deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0) 52%);
+  --page-tint-layer: linear-gradient(150deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0) 52%, rgba(255, 255, 255, 0) 100%);
+  --page-glass-base: linear-gradient(160deg, rgba(30, 33, 40, .5), rgba(17, 19, 24, .5));
   --page-glass-bg: var(--page-sheen-layer), var(--page-tint-layer), var(--page-glass-base);
-  --page-surface-color: rgba(30, 33, 40, .78);
-  --page-border-color: rgba(255, 255, 255, .30);
-  --page-ring: inset 0 1px 0 rgba(255, 255, 255, .25);
-  --page-control-bg: linear-gradient(160deg, rgba(255, 255, 255, .172), rgba(255, 255, 255, .094));
-  --page-control-hover-bg: linear-gradient(160deg, rgba(255, 255, 255, .232), rgba(255, 255, 255, .128));
-  --page-control-active-bg: linear-gradient(160deg, rgba(255, 255, 255, .282), rgba(255, 255, 255, .155));
+  --page-surface-color: rgba(30, 33, 40, .5);
+  --page-border-color: rgba(255, 255, 255, .14);
+  --page-ring: inset 0 1px 0 rgba(255, 255, 255, .12);
+  --page-control-bg: linear-gradient(160deg, rgba(255, 255, 255, .051), rgba(255, 255, 255, .028));
+  --page-control-hover-bg: linear-gradient(160deg, rgba(255, 255, 255, .111), rgba(255, 255, 255, .061));
+  --page-control-active-bg: linear-gradient(160deg, rgba(255, 255, 255, .161), rgba(255, 255, 255, .088));
 }
 * { box-sizing: border-box; }
 html, body { min-height: 100%; }
@@ -3694,10 +3694,10 @@ html.performance-lite .tile { scroll-snap-align: none; }
     var radius = typeof info.radius === 'number' ? info.radius : 15;
     var tileSize = typeof info.tileSize === 'number' ? info.tileSize : 100;
     var logoScale = typeof info.logoScale === 'number' ? info.logoScale : 100;
-    var glass = typeof info.glass === 'number' ? info.glass : 78;
-    var tint = typeof info.tint === 'number' ? info.tint : 14;
-    var sheen = typeof info.sheen === 'number' ? info.sheen : 65;
-    var blur = typeof info.blur === 'number' ? info.blur : 12;
+    var glass = typeof info.glass === 'number' ? info.glass : 50;
+    var tint = typeof info.tint === 'number' ? info.tint : 0;
+    var sheen = typeof info.sheen === 'number' ? info.sheen : 0;
+    var blur = typeof info.blur === 'number' ? info.blur : 15;
     radius = Math.max(0, Math.min(32, radius));
     tileSize = Math.max(80, Math.min(140, tileSize));
     logoScale = Math.max(70, Math.min(140, logoScale));

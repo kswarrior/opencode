@@ -35,16 +35,16 @@ final class PageStyleStore {
     static final int DEFAULT_TILE_SIZE = 100;
     static final int MIN_GLASS = 30;
     static final int MAX_GLASS = 100;
-    static final int DEFAULT_GLASS = 78;
+    static final int DEFAULT_GLASS = 50;
     static final int MIN_TINT = 0;
     static final int MAX_TINT = 50;
-    static final int DEFAULT_TINT = 14;
+    static final int DEFAULT_TINT = 0;
     static final int MIN_SHEEN = 0;
     static final int MAX_SHEEN = 100;
-    static final int DEFAULT_SHEEN = 65;
+    static final int DEFAULT_SHEEN = 0;
     static final int MIN_BLUR = 0;
     static final int MAX_BLUR = 30;
-    static final int DEFAULT_BLUR = 12;
+    static final int DEFAULT_BLUR = 15;
     private static final int MAX_TITLE_LENGTH = 32;
     private static final int MAX_TAGLINE_LENGTH = 48;
 
