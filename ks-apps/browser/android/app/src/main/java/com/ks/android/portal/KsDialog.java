@@ -58,6 +58,7 @@ final class KsDialog {
         boolean checked;
         boolean destructive;
         boolean submenu;
+        int rowColumns;
 
         MenuAction(int labelRes, int iconRes, boolean enabled) {
             this(labelRes, null, iconRes, enabled);
@@ -91,6 +92,11 @@ final class KsDialog {
 
         MenuAction submenu() {
             this.submenu = true;
+            return this;
+        }
+
+        MenuAction rowColumns(int columns) {
+            this.rowColumns = columns;
             return this;
         }
 
@@ -718,47 +724,64 @@ final class KsDialog {
     private static void renderPrimaryGrid(final Activity activity, LinearLayout bar,
                                           List<Integer> indices, final MenuAction[] actions,
                                           final ActionClick clickListener) {
-        int maxLength = 0;
-        for (Integer index : indices) {
-            String text = actions[index.intValue()].resolveLabel(activity).toString();
-            maxLength = Math.max(maxLength, text.length());
-        }
-        int columns = maxLength <= 11 ? 3 : 2;
-        int rowHeight = columns == 3 ? 54 : 70;
-        for (int start = 0; start < indices.size(); start += columns) {
-            int end = Math.min(start + columns, indices.size());
-            int count = end - start;
-            LinearLayout row = new LinearLayout(activity);
-            row.setOrientation(LinearLayout.HORIZONTAL);
-            row.setGravity(Gravity.CENTER_VERTICAL);
-            LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT);
-            if (start > 0) {
-                rowParams.topMargin = dp(activity, 6);
+        int cursor = 0;
+        while (cursor < indices.size()) {
+            int explicitColumns = actions[indices.get(cursor).intValue()].rowColumns;
+            int groupEnd = cursor + 1;
+            while (groupEnd < indices.size()
+                    && actions[indices.get(groupEnd).intValue()].rowColumns
+                    == explicitColumns) {
+                groupEnd++;
             }
-            row.setLayoutParams(rowParams);
-            float spacerWeight = (columns - count) / 2f;
-            if (spacerWeight > 0f) {
-                addSpacer(row, spacerWeight);
-            }
-            for (int j = start; j < end; j++) {
-                final int actionIndex = indices.get(j).intValue();
-                MenuAction item = actions[actionIndex];
-                OctagonIconView button = createActionButton(activity, item, true,
-                        createClickListener(actionIndex, clickListener));
-                LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                        0, dp(activity, rowHeight), 1f);
-                if (j > start) {
-                    params.setMarginStart(dp(activity, 4));
+            int columns;
+            if (explicitColumns > 0) {
+                columns = explicitColumns;
+            } else {
+                int maxLength = 0;
+                for (int k = cursor; k < groupEnd; k++) {
+                    String text = actions[indices.get(k).intValue()]
+                            .resolveLabel(activity).toString();
+                    maxLength = Math.max(maxLength, text.length());
                 }
-                button.setLayoutParams(params);
-                row.addView(button);
+                columns = maxLength <= 11 ? 3 : 2;
             }
-            if (spacerWeight > 0f) {
-                addSpacer(row, spacerWeight);
+            int rowHeight = columns == 3 ? 54 : 70;
+            for (int start = cursor; start < groupEnd; start += columns) {
+                int end = Math.min(start + columns, groupEnd);
+                int count = end - start;
+                LinearLayout row = new LinearLayout(activity);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                row.setGravity(Gravity.CENTER_VERTICAL);
+                LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT);
+                if (start > 0) {
+                    rowParams.topMargin = dp(activity, 6);
+                }
+                row.setLayoutParams(rowParams);
+                float spacerWeight = (columns - count) / 2f;
+                if (spacerWeight > 0f) {
+                    addSpacer(row, spacerWeight);
+                }
+                for (int j = start; j < end; j++) {
+                    final int actionIndex = indices.get(j).intValue();
+                    MenuAction item = actions[actionIndex];
+                    OctagonIconView button = createActionButton(activity, item, true,
+                            createClickListener(actionIndex, clickListener));
+                    LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                            0, dp(activity, rowHeight), 1f);
+                    if (j > start) {
+                        params.setMarginStart(dp(activity, 4));
+                    }
+                    button.setLayoutParams(params);
+                    row.addView(button);
+                }
+                if (spacerWeight > 0f) {
+                    addSpacer(row, spacerWeight);
+                }
+                bar.addView(row);
             }
-            bar.addView(row);
+            cursor = groupEnd;
         }
     }
 
