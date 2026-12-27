@@ -777,6 +777,7 @@ body.is-loading .shell {
   animation: fadeUp .3s .24s ease backwards;
 }
 .recent-row {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 4px;
@@ -789,6 +790,17 @@ body.is-loading .shell {
   -webkit-backdrop-filter: blur(var(--page-soft-blur, 7px));
   backdrop-filter: blur(var(--page-soft-blur, 7px));
   transition: background .18s ease, border-color .18s ease, transform .18s ease;
+}
+.recent-row::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  bottom: -1px;
+  left: -1px;
+  width: 2px;
+  border-radius: calc(var(--page-radius, 7px) * .67) 0 0 calc(var(--page-radius, 7px) * .67);
+  background: var(--edge-line);
+  pointer-events: none;
 }
 .recent-row:hover, .recent-row:focus-within {
   background:
