@@ -652,9 +652,9 @@ public class DownloadsActivity extends Activity {
                 return builder.toString();
             }
             case DownloadItem.STATUS_COMPLETED:
-                return formatDate(item.createdAt);
+                return "";
             case DownloadItem.STATUS_CANCELLED:
-                return getString(R.string.download_cancelled) + separator + formatDate(item.createdAt);
+                return getString(R.string.download_cancelled);
             case DownloadItem.STATUS_FAILED:
             default:
                 return getString(R.string.download_failed)
