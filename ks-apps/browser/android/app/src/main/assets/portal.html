@@ -165,6 +165,8 @@ body.is-loading .shell {
   --dock-slant: 86px;
   --dock-bevel: 18px;
   --dock-bevel-x: 10px;
+  --dock-cap-height: 5px;
+  --dock-cap-inset: 10px;
   --dock-edge: 1px;
   position: fixed;
   left: 0;
@@ -179,6 +181,35 @@ body.is-loading .shell {
   padding: 8px calc(var(--dock-slant) - 6px);
   filter: drop-shadow(0 20px 28px rgba(0, 0, 0, .58)) drop-shadow(0 6px 12px rgba(0, 0, 0, .36));
   animation: rise .55s .16s var(--ease) backwards;
+}
+.dock-cap {
+  position: absolute;
+  top: calc(var(--dock-cap-height) * -1);
+  left: var(--dock-slant);
+  right: var(--dock-slant);
+  height: var(--dock-cap-height);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .28), rgba(255, 255, 255, .14));
+  clip-path: polygon(
+    var(--dock-cap-inset) 0,
+    calc(100% - var(--dock-cap-inset)) 0,
+    100% 100%,
+    0 100%
+  );
+  pointer-events: none;
+}
+.dock-cap::before {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .12), transparent 70%),
+    var(--page-glass-bg);
+  clip-path: polygon(
+    var(--dock-cap-inset) 0,
+    calc(100% - var(--dock-cap-inset)) 0,
+    100% 100%,
+    0 100%
+  );
 }
 .bottom-dock::before,
 .bottom-dock::after {
@@ -1964,6 +1995,7 @@ html.performance-lite .tile { scroll-snap-align: none; }
   <nav class="recents" id="recents" aria-label="Recent sites"></nav>
 
   <nav class="bottom-dock" aria-label="Quick actions">
+    <span class="dock-cap" aria-hidden="true"></span>
     <button class="dock-action" id="btnSettings" type="button" aria-label="Settings" title="Settings">
       <span class="dock-icon" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="currentColor">
