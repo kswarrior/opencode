@@ -2,6 +2,21 @@
 
 All notable changes to **KS Portal** are documented in this file. The newest release appears first.
 
+## 1.0.24 — 2026-12-27
+
+### Changed
+
+- **All menus** — large labeled buttons now use the same half-height, full-width style as the Download, History, and Tabs page menus.
+
+### Platform
+
+- Version: **1.0.24** (versionCode 29)
+- Package: `com.ks.android.portal`
+- Language: Pure Java using the Android framework only
+- Minimum Android: 5.0 (API 21)
+- Target Android: 15 (API 35)
+- Engine: Android System WebView
+
 ## 1.0.23 — 2026-12-27
 
 ### Fixed

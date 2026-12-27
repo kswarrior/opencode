@@ -59,8 +59,8 @@ final class KsDialog {
         boolean destructive;
         boolean submenu;
         int rowColumns;
-        int customRowHeight;
-        boolean fillWidth;
+        int customRowHeight = 35;
+        boolean fillWidth = true;
         boolean connected;
 
         MenuAction(int labelRes, int iconRes, boolean enabled) {
@@ -791,7 +791,7 @@ final class KsDialog {
             }
             int rowHeight = actions[indices.get(cursor).intValue()].customRowHeight;
             if (rowHeight <= 0) {
-                rowHeight = columns == 3 ? 54 : 70;
+                rowHeight = 35;
             }
             for (int start = cursor; start < groupEnd; start += columns) {
                 int end = Math.min(start + columns, groupEnd);
