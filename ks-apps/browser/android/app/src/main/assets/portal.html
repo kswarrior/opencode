@@ -291,51 +291,7 @@ body.is-loading .shell {
 }
 .bottom-dock::before {
   z-index: -2;
-  background: linear-gradient(180deg, rgba(255, 255, 255, .22), rgba(255, 255, 255, .1));
-  clip-path: polygon(
-    evenodd,
-    var(--dock-slant) 0,
-    calc(100% - var(--dock-slant)) 0,
-    calc(100% - var(--dock-bevel) - var(--dock-bevel-x)) calc(100% - var(--dock-bevel)),
-    calc(100% - var(--dock-bevel)) 100%,
-    var(--dock-bevel) 100%,
-    calc(var(--dock-bevel) + var(--dock-bevel-x)) calc(100% - var(--dock-bevel)),
-    calc(var(--dock-slant) + var(--dock-edge)) var(--dock-edge),
-    calc(100% - var(--dock-slant) - var(--dock-edge)) var(--dock-edge),
-    calc(100% - var(--dock-bevel) - var(--dock-bevel-x) - var(--dock-edge)) calc(100% - var(--dock-bevel) + var(--dock-edge)),
-    calc(100% - var(--dock-bevel) - var(--dock-edge)) calc(100% - var(--dock-edge)),
-    calc(var(--dock-bevel) + var(--dock-edge)) calc(100% - var(--dock-edge)),
-    calc(var(--dock-bevel) + var(--dock-bevel-x) + var(--dock-edge)) calc(100% - var(--dock-bevel) + var(--dock-edge))
-  );
-}
-.bottom-dock::after {
-  z-index: -1;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, .1), transparent 52%),
-    var(--page-glass-bg);
-  clip-path: polygon(
-    calc(var(--dock-slant) + var(--dock-edge)) var(--dock-edge),
-    calc(100% - var(--dock-slant) - var(--dock-edge)) var(--dock-edge),
-    calc(100% - var(--dock-bevel) - var(--dock-bevel-x) - var(--dock-edge)) calc(100% - var(--dock-bevel) + var(--dock-edge)),
-    calc(100% - var(--dock-bevel) - var(--dock-edge)) calc(100% - var(--dock-edge)),
-    calc(var(--dock-bevel) + var(--dock-edge)) calc(100% - var(--dock-edge)),
-    calc(var(--dock-bevel) + var(--dock-bevel-x) + var(--dock-edge)) calc(100% - var(--dock-bevel) + var(--dock-edge))
-  );
-}
-.dock-action {
-  --dock-cut: 9px;
-  position: relative;
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  min-height: 50px;
-  padding: 6px 4px 5px;
-  border: 0;
-  border-radius: 0;
+  background: var(--edge-line);
   clip-path: polygon(
     var(--dock-cut) 0,
     calc(100% - var(--dock-cut)) 0,
@@ -346,35 +302,24 @@ body.is-loading .shell {
     0 calc(100% - var(--dock-cut)),
     0 var(--dock-cut)
   );
+}
+.bottom-dock::after {
+  z-index: -1;
   background:
     linear-gradient(180deg, rgba(255, 255, 255, .1), transparent 52%),
     var(--page-glass-bg);
+  clip-path: polygon(
+    var(--dock-inner-cut) var(--dock-edge),
+    calc(100% - var(--dock-inner-cut)) var(--dock-edge),
+    calc(100% - var(--dock-edge)) var(--dock-inner-cut),
+    calc(100% - var(--dock-edge)) calc(100% - var(--dock-inner-cut)),
+    calc(100% - var(--dock-inner-cut)) calc(100% - var(--dock-edge)),
+    var(--dock-inner-cut) calc(100% - var(--dock-edge)),
+    var(--dock-edge) calc(100% - var(--dock-inner-cut)),
+    var(--dock-edge) var(--dock-inner-cut)
+  );
   -webkit-backdrop-filter: blur(var(--page-soft-blur, 7px));
   backdrop-filter: blur(var(--page-soft-blur, 7px));
-  color: var(--muted);
-  font: inherit;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: .04em;
-  cursor: pointer;
-  overflow: hidden;
-  isolation: isolate;
-  -webkit-tap-highlight-color: transparent;
-  transition: transform .2s var(--ease), background .2s ease, color .2s ease;
-}
-.dock-action:hover, .dock-action:focus-visible {
-  color: var(--text);
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, .16), transparent 55%),
-    var(--page-glass-bg);
-}
-.dock-action:active { transform: scale(.96); }
-.dock-action:focus-visible {
-  outline: 0;
-  color: #ffffff;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, .22), transparent 55%),
-    var(--page-glass-bg);
 }
 .dock-icon {
   position: relative;
@@ -597,7 +542,14 @@ body.is-loading .shell {
 .logo.is-offscreen { animation-play-state: paused; }
 .logo img { display: block; width: 100%; height: 100%; object-fit: contain; }
 @media (max-width: 380px) {
+  .bottom-dock {
+    --dock-side-width: 56px;
+    gap: 4px;
+    padding-left: 10px;
+    padding-right: 10px;
+  }
   .dock-action { padding-left: 2px; padding-right: 2px; }
+  .dock-side { font-size: 7.5px; }
   .dock-label { font-size: 9px; letter-spacing: .01em; }
 }
 @media (min-width: 640px) {
@@ -1957,8 +1909,9 @@ html.is-paused *::after {
     border-color: rgba(255, 255, 255, .82) !important;
     box-shadow: 0 0 0 1px rgba(0, 0, 0, .9) !important;
   }
-  .mode-chip::before, .mode-chip::after, .top-card::before, .top-card::after {
-    background-image: linear-gradient(180deg, #ffffff, #ffffff) !important;
+  .mode-chip::before, .mode-chip::after, .top-card::before, .top-card::after,
+  .bottom-dock::before {
+    background: #ffffff !important;
   }
   .section-label, .tile-name {
     opacity: 1 !important;
@@ -2081,10 +2034,7 @@ html.is-paused *::after {
   <nav class="sites bookmarks-sites" id="bookmarks" aria-label="Bookmarks"></nav>
 
   <nav class="bottom-dock" aria-label="Quick actions">
-    <span class="dock-cap" aria-hidden="true"></span>
-    <span class="dock-edge" aria-hidden="true"></span>
-    <span class="dock-top-edge" aria-hidden="true"></span>
-    <button class="dock-side dock-side-left" id="btnSettings" type="button" aria-label="Settings" title="Settings">
+    <button class="dock-side" id="btnSettings" type="button" aria-label="Settings" title="Settings">
       <span class="dock-side-icon" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="currentColor">
           <path d="M19.14,12.94c0.04,-0.3 0.06,-0.61 0.06,-0.94c0,-0.32 -0.02,-0.64 -0.07,-0.94l2.03,-1.58c0.18,-0.14 0.23,-0.41 0.12,-0.61l-1.92,-3.32c-0.12,-0.22 -0.37,-0.29 -0.59,-0.22l-2.39,0.96c-0.5,-0.38 -1.03,-0.7 -1.62,-0.94L14.4,2.81c-0.04,-0.24 -0.24,-0.41 -0.48,-0.41h-3.84c-0.24,0 -0.43,0.17 -0.47,0.41L9.25,5.35C8.66,5.59 8.12,5.92 7.63,6.29L5.24,5.33c-0.22,-0.08 -0.47,0 -0.59,0.22L2.74,8.87C2.62,9.08 2.66,9.34 2.86,9.48l2.03,1.58C4.84,11.36 4.8,11.69 4.8,12s0.02,0.64 0.07,0.94l-2.03,1.58c-0.18,0.14 -0.23,0.41 -0.12,0.61l1.92,3.32c0.12,0.22 0.37,0.29 0.59,0.22l2.39,-0.96c0.5,0.38 1.03,0.7 1.62,0.94l0.36,2.54c0.05,0.24 0.24,0.41 0.48,0.41h3.84c0.24,0 0.44,-0.17 0.47,-0.41l0.36,-2.54c0.59,-0.24 1.13,-0.56 1.62,-0.94l2.39,0.96c0.22,0.08 0.47,0 0.59,-0.22l1.92,-3.32c0.12,-0.22 0.07,-0.47 -0.12,-0.61L19.14,12.94zM12,15.6c-1.98,0 -3.6,-1.62 -3.6,-3.6s1.62,-3.6 3.6,-3.6s3.6,1.62 3.6,3.6S13.98,15.6 12,15.6z"/>
@@ -2118,7 +2068,7 @@ html.is-paused *::after {
       </span>
       <span class="dock-label">Downloads</span>
     </button>
-    <button class="dock-side dock-side-right" id="btnCustomize" type="button" aria-label="Customize" title="Customize">
+    <button class="dock-side" id="btnCustomize" type="button" aria-label="Customize" title="Customize">
       <span class="dock-side-icon" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="currentColor">
           <path d="M3,17v2h6v-2L3,17zM3,5v2h10L13,5L3,5zM13,21v-2h8v-2h-8v-2h-2v6h2zM7,9v2L3,11v2h4v2h2L9,9L7,9zM21,13v-2L11,11v2h10zM15,9h2L17,7h4L21,5h-4L17,3h-2v6z"/>
