@@ -3,6 +3,7 @@ package com.ks.android.portal;
 import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.app.ActivityManager;
 import android.app.Dialog;
 import android.app.Notification;
 import android.app.NotificationChannel;
@@ -6699,6 +6700,25 @@ public class MainActivity extends Activity {
                 return "{}";
             }
             return PageStyleStore.json(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public boolean isLowEndDevice() {
+            if (!allowed()) {
+                return false;
+            }
+            ActivityManager manager = (ActivityManager)
+                    getSystemService(ACTIVITY_SERVICE);
+            if (manager == null) {
+                return false;
+            }
+            if (manager.isLowRamDevice()) {
+                return true;
+            }
+            ActivityManager.MemoryInfo info = new ActivityManager.MemoryInfo();
+            manager.getMemoryInfo(info);
+            long threshold = 3L * 1024L * 1024L * 1024L;
+            return info.totalMem > 0 && info.totalMem <= threshold;
         }
 
         @JavascriptInterface
