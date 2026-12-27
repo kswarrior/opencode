@@ -18,6 +18,8 @@ public class OctagonBoxView extends View {
     private final Paint borderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path boxPath = new Path();
     private final RectF boxBounds = new RectF();
+    private Shader checkedShader;
+    private int uncheckedColor;
 
     public OctagonBoxView(Context context) {
         super(context);
@@ -38,11 +40,15 @@ public class OctagonBoxView extends View {
         borderPaint.setStyle(Paint.Style.STROKE);
         borderPaint.setStrokeJoin(Paint.Join.MITER);
         borderPaint.setStrokeWidth(2f * getResources().getDisplayMetrics().density);
+        uncheckedColor = getResources().getColor(R.color.ks_dim);
     }
 
     public void setChecked(boolean checked) {
         setSelected(checked);
-        setVisibility(checked ? VISIBLE : GONE);
+        if (getVisibility() != VISIBLE) {
+            setVisibility(VISIBLE);
+        }
+        invalidate();
     }
 
     public boolean isChecked() {
@@ -88,15 +94,21 @@ public class OctagonBoxView extends View {
         boxPath.lineTo(x0, y0 + cut);
         boxPath.close();
         boxBounds.set(x0, y0, x1, y1);
-        borderPaint.setShader(new LinearGradient(0f, y0, 0f, y1,
+        checkedShader = new LinearGradient(0f, y0, 0f, y1,
                 new int[]{0xFFFF1F1F, 0xFFB40000, 0xFF3D0000},
-                new float[]{0f, 0.48f, 1f}, Shader.TileMode.CLAMP));
+                new float[]{0f, 0.48f, 1f}, Shader.TileMode.CLAMP);
     }
 
     @Override
     protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
         if (!boxPath.isEmpty()) {
+            if (isSelected()) {
+                borderPaint.setShader(checkedShader);
+            } else {
+                borderPaint.setShader(null);
+                borderPaint.setColor(uncheckedColor);
+            }
             canvas.drawPath(boxPath, borderPaint);
         }
     }
