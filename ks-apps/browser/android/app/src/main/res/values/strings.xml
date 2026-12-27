@@ -295,7 +295,6 @@
     <string name="adblock_list_peter_lowe_summary">A lightweight list of ad and tracking servers.</string>
     <string name="adblocker_site_protection">Protection for this site</string>
     <string name="adblocker_site_protection_summary">Allow ads on this site without turning off protection everywhere.</string>
-    <string name="adblocker_site_blocked">%1$d blocked on this site</string>
     <string name="adblocker_site_none">Nothing blocked on this site yet</string>
     <string name="adblocker_allow_site">Allow ads on this site</string>
     <string name="adblocker_allow_site_summary">Cosmetic hiding and network filters are paused for this site.</string>
@@ -408,10 +407,7 @@ example.com##.ad-banner</string>
     <string name="site_permission_unsupported">Not supported by Android WebView</string>
     <string name="site_menu_screen_size">Screen size</string>
     <string name="site_menu_cookies">Cookies</string>
-    <string name="site_info_security">Security</string>
     <string name="site_info_cookies">Cookies</string>
-    <string name="site_info_blocked">Blocked</string>
-    <string name="site_info_blocked_none">None on this site</string>
     <string name="site_cookies_title">Cookies</string>
     <string name="site_cookies_none">No cookies</string>
     <string name="site_cookies_empty">No cookies are stored for this site.</string>

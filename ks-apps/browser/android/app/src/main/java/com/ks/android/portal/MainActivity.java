@@ -5757,8 +5757,7 @@ public class MainActivity extends Activity {
         ((TextView) header.findViewById(R.id.siteMenuHost)).setText(host);
         ((TextView) header.findViewById(R.id.siteMenuUrl)).setText(siteUrl);
 
-        int blockedCount = AdBlocker.siteBlocked(host);
-        View body = buildSiteMenuBody(siteUrl, host, blockedCount);
+        View body = buildSiteMenuBody(siteUrl);
 
         final int[] ids = {1, 2, 3, 4};
         KsDialog.MenuAction[] actions = new KsDialog.MenuAction[]{
@@ -5810,15 +5809,9 @@ public class MainActivity extends Activity {
         }, false, header, body);
     }
 
-    private View buildSiteMenuBody(String siteUrl, String host, int blockedCount) {
+    private View buildSiteMenuBody(String siteUrl) {
         LinearLayout container = new LinearLayout(this);
         container.setOrientation(LinearLayout.VERTICAL);
-        addSiteInfoRow(container, R.string.site_info_security,
-                siteSecurityLabel(siteUrl), siteSecurityColor(siteUrl));
-        addSiteInfoRow(container, R.string.site_info_blocked,
-                blockedCount > 0
-                        ? getString(R.string.adblocker_site_blocked, blockedCount)
-                        : getString(R.string.site_info_blocked_none), 0);
         addSiteInfoRow(container, R.string.site_info_cookies,
                 SiteCookies.summary(this, siteUrl), 0);
         return container;
@@ -5835,26 +5828,6 @@ public class MainActivity extends Activity {
             valueView.setTextColor(getResources().getColor(colorRes));
         }
         container.addView(row);
-    }
-
-    private String siteSecurityLabel(String url) {
-        if (url != null && url.startsWith("https://")) {
-            return getString(R.string.site_secure);
-        }
-        if (url != null && url.startsWith("http://")) {
-            return getString(R.string.site_not_secure);
-        }
-        return getString(R.string.site_local_page);
-    }
-
-    private int siteSecurityColor(String url) {
-        if (url != null && url.startsWith("https://")) {
-            return R.color.ks_accent;
-        }
-        if (url != null && url.startsWith("http://")) {
-            return R.color.ks_danger;
-        }
-        return R.color.ks_muted;
     }
 
     private void reloadActiveTabWithSiteSettings() {
