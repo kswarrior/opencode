@@ -115,6 +115,10 @@ import java.util.WeakHashMap;
 
 public class MainActivity extends Activity {
     public static final String EXTRA_OPEN_URL = "com.ks.android.portal.extra.OPEN_URL";
+    public static final String EXTRA_OPEN_NEW_TAB =
+            "com.ks.android.portal.extra.OPEN_NEW_TAB";
+    public static final String EXTRA_OPEN_PRIVATE =
+            "com.ks.android.portal.extra.OPEN_PRIVATE";
     static final String HOME_URL = "file:///android_asset/portal.html";
     private static final String ACTION_NEW_TAB = "com.ks.android.portal.NEW_TAB";
     private static final String ACTION_NEW_PRIVATE_TAB = "com.ks.android.portal.NEW_PRIVATE_TAB";
@@ -519,10 +523,7 @@ public class MainActivity extends Activity {
         });
 
         if (!handleShortcutIntent(getIntent())) {
-            String openUrl = urlFromIntent(getIntent());
-            if (openUrl != null) {
-                openUrlInActiveTab(openUrl);
-            } else {
+            if (!openUrlFromIntent(getIntent())) {
                 syncActiveTab();
             }
         }
@@ -967,14 +968,26 @@ public class MainActivity extends Activity {
         if (handleShortcutIntent(intent)) {
             return;
         }
+        openUrlFromIntent(intent);
+    }
+
+    private boolean openUrlFromIntent(Intent intent) {
         String url = urlFromIntent(intent);
         if (url == null) {
-            return;
+            return false;
         }
         toolbarCollapsed = false;
         hideKeyboard();
         urlBar.clearFocus();
-        openUrlInActiveTab(url);
+        if (intent.getBooleanExtra(EXTRA_OPEN_PRIVATE, false)) {
+            openUrlInPrivateTab(url, 0);
+        } else if (intent.getBooleanExtra(EXTRA_OPEN_NEW_TAB, false)) {
+            tabManager.addTab(url, 0);
+            syncActiveTab();
+        } else {
+            openUrlInActiveTab(url);
+        }
+        return true;
     }
 
     private boolean handleShortcutIntent(Intent intent) {
@@ -4165,7 +4178,7 @@ public class MainActivity extends Activity {
                                 break;
                         }
                     }
-                });
+                }, false, null, null);
     }
 
     private void openExtras() {

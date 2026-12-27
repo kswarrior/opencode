@@ -49,6 +49,8 @@ public class HistoryActivity extends Activity {
     private static final int MENU_DELETE_FILTERED = 106;
     private static final int MENU_COPY_URL = 107;
     private static final int MENU_SHARE_ENTRY = 108;
+    private static final int MENU_OPEN_TAB = 109;
+    private static final int MENU_OPEN_PRIVATE_TAB = 110;
 
     private static final int REQUEST_EXPORT_CSV = 4201;
     private static final int REQUEST_EXPORT_JSON = 4202;
@@ -701,23 +703,34 @@ public class HistoryActivity extends Activity {
     }
 
     private void showEntryMenu(View anchor, final HistoryEntry entry) {
-        final int[] ids = {MENU_ADD_BOOKMARK, MENU_COPY_URL, MENU_SHARE_ENTRY,
-                MENU_REMOVE_ENTRY};
-        int[] labels = {R.string.history_add_bookmark, R.string.action_copy,
+        final int[] ids = {MENU_OPEN_TAB, MENU_OPEN_PRIVATE_TAB, MENU_ADD_BOOKMARK,
+                MENU_COPY_URL, MENU_SHARE_ENTRY, MENU_REMOVE_ENTRY};
+        int[] labels = {R.string.history_open_tab, R.string.context_open_private,
+                R.string.history_add_bookmark, R.string.action_copy,
                 R.string.action_share, R.string.history_delete_entry};
-        int[] icons = {R.drawable.ic_bookmark, R.drawable.ic_menu_copy,
+        int[] icons = {R.drawable.ic_menu_open, R.drawable.ic_shield,
+                R.drawable.ic_bookmark, R.drawable.ic_menu_copy,
                 R.drawable.ic_menu_share, R.drawable.ic_delete};
         KsDialog.MenuAction[] actions = new KsDialog.MenuAction[labels.length];
         for (int i = 0; i < labels.length; i++) {
-            actions[i] = new KsDialog.MenuAction(labels[i], icons[i], true).iconOnly();
-            if (ids[i] == MENU_REMOVE_ENTRY) {
-                actions[i].destructive();
+            if (ids[i] == MENU_OPEN_TAB || ids[i] == MENU_OPEN_PRIVATE_TAB) {
+                actions[i] = new KsDialog.MenuAction(labels[i], icons[i], true)
+                        .rowHeight(35).fillWidth();
+            } else {
+                actions[i] = new KsDialog.MenuAction(labels[i], icons[i], true).iconOnly();
+                if (ids[i] == MENU_REMOVE_ENTRY) {
+                    actions[i].destructive();
+                }
             }
         }
         KsDialog.menu(this, 0, ids, actions, new KsDialog.ChoiceAction() {
             @Override
             public void run(int index) {
-                if (ids[index] == MENU_ADD_BOOKMARK) {
+                if (ids[index] == MENU_OPEN_TAB) {
+                    openEntry(entry, true, false);
+                } else if (ids[index] == MENU_OPEN_PRIVATE_TAB) {
+                    openEntry(entry, false, true);
+                } else if (ids[index] == MENU_ADD_BOOKMARK) {
                     addBookmark(entry.name, entry.url);
                 } else if (ids[index] == MENU_COPY_URL) {
                     copyEntryUrl(entry);
@@ -790,8 +803,17 @@ public class HistoryActivity extends Activity {
     }
 
     private void openEntry(HistoryEntry entry) {
+        openEntry(entry, false, false);
+    }
+
+    private void openEntry(HistoryEntry entry, boolean newTab, boolean privateTab) {
         Intent intent = new Intent(this, MainActivity.class);
         intent.putExtra(MainActivity.EXTRA_OPEN_URL, entry.url);
+        if (privateTab) {
+            intent.putExtra(MainActivity.EXTRA_OPEN_PRIVATE, true);
+        } else if (newTab) {
+            intent.putExtra(MainActivity.EXTRA_OPEN_NEW_TAB, true);
+        }
         intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         startActivity(intent);
         finish();

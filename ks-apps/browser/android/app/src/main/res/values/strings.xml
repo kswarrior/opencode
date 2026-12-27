@@ -57,6 +57,7 @@
     <string name="no_matching_history">No matching history</string>
     <string name="history_options">History options</string>
     <string name="history_entry_options">History entry options</string>
+    <string name="history_open_tab">Open in tab</string>
     <string name="history_category_options">Category options</string>
     <string name="history_delete_all">Delete history</string>
     <string name="history_delete_all_title">Delete history?</string>

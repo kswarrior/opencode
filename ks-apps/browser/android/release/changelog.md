@@ -2,6 +2,22 @@
 
 All notable changes to **KS Portal** are documented in this file. The newest release appears first.
 
+## 1.0.21 — 2026-12-27
+
+### Changed
+
+- **Tools menu** — removed the Close button.
+- **History entry 3-dot menu** — added large labeled buttons **Open in tab** and **Open in private tab** above the compact icon actions.
+
+### Platform
+
+- Version: **1.0.21** (versionCode 26)
+- Package: `com.ks.android.portal`
+- Language: Pure Java using the Android framework only
+- Minimum Android: 5.0 (API 21)
+- Target Android: 15 (API 35)
+- Engine: Android System WebView
+
 ## 1.0.20 — 2026-12-27
 
 ### Changed
