@@ -267,6 +267,110 @@ public class DownloadsActivity extends Activity {
         refreshList();
     }
 
+    private void openSearch() {
+        if (searchOpen) {
+            return;
+        }
+        searchOpen = true;
+        applySearchLayout();
+        search.requestFocus();
+        search.post(new Runnable() {
+            @Override
+            public void run() {
+                InputMethodManager imm = (InputMethodManager) getSystemService(
+                        INPUT_METHOD_SERVICE);
+                if (imm != null && searchOpen) {
+                    imm.showSoftInput(search, InputMethodManager.SHOW_IMPLICIT);
+                }
+            }
+        });
+    }
+
+    private void closeSearch() {
+        if (!searchOpen) {
+            return;
+        }
+        search.clearFocus();
+        InputMethodManager imm = (InputMethodManager) getSystemService(
+                INPUT_METHOD_SERVICE);
+        if (imm != null) {
+            imm.hideSoftInputFromWindow(search.getWindowToken(), 0);
+        }
+        searchOpen = false;
+        applySearchLayout();
+        if (search.length() > 0) {
+            search.setText("");
+        }
+        query = "";
+        refreshList();
+    }
+
+    private void applySearchLayout() {
+        boolean shortScreen = isShortScreen();
+        if (searchOpen) {
+            searchButton.setVisibility(View.GONE);
+            search.setVisibility(View.VISIBLE);
+            titleView.setVisibility(shortScreen ? View.GONE : View.VISIBLE);
+            LinearLayout.LayoutParams titleParams =
+                    (LinearLayout.LayoutParams) titleView.getLayoutParams();
+            titleParams.width = shortScreen
+                    ? 0 : LinearLayout.LayoutParams.WRAP_CONTENT;
+            titleParams.weight = 0f;
+            titleView.setLayoutParams(titleParams);
+            LinearLayout.LayoutParams boxParams =
+                    (LinearLayout.LayoutParams) searchBox.getLayoutParams();
+            boxParams.width = 0;
+            boxParams.weight = 1f;
+            searchBox.setLayoutParams(boxParams);
+        } else {
+            searchButton.setVisibility(View.VISIBLE);
+            search.setVisibility(View.GONE);
+            titleView.setVisibility(View.VISIBLE);
+            LinearLayout.LayoutParams titleParams =
+                    (LinearLayout.LayoutParams) titleView.getLayoutParams();
+            titleParams.width = 0;
+            titleParams.weight = 1f;
+            titleView.setLayoutParams(titleParams);
+            LinearLayout.LayoutParams boxParams =
+                    (LinearLayout.LayoutParams) searchBox.getLayoutParams();
+            boxParams.width = LinearLayout.LayoutParams.WRAP_CONTENT;
+            boxParams.weight = 0f;
+            searchBox.setLayoutParams(boxParams);
+        }
+    }
+
+    private boolean isShortScreen() {
+        Configuration configuration = getResources().getConfiguration();
+        int widthDp = configuration.screenWidthDp;
+        if (widthDp <= 0) {
+            float density = getResources().getDisplayMetrics().density;
+            widthDp = Math.round(getResources().getDisplayMetrics().widthPixels
+                    / density);
+        }
+        return widthDp < 480;
+    }
+
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (searchOpen) {
+            closeSearch();
+            return;
+        }
+        super.onBackPressed();
+    }
+
+    @Override
+    public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        if (searchOpen) {
+            applySearchLayout();
+        }
+    }
+
     @Override
     protected void onStart() {
         super.onStart();
