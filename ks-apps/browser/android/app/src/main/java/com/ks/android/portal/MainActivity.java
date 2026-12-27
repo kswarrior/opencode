@@ -330,7 +330,7 @@ public class MainActivity extends Activity {
         toolbarContainer = findViewById(R.id.toolbarContainer);
         toolbarBar = findViewById(R.id.toolbar);
         InnerPageStyler.excludeSubtree(toolbarContainer);
-        toolbarHeight = Math.round(56 * getResources().getDisplayMetrics().density);
+        toolbarHeight = Math.round(44 * getResources().getDisplayMetrics().density);
         urlBarContainer = findViewById(R.id.urlBarContainer);
         urlBar = findViewById(R.id.urlBar);
         urlCopyButton = findViewById(R.id.urlCopyButton);

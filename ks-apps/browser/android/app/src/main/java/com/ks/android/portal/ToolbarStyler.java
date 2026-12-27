@@ -19,15 +19,14 @@ final class ToolbarStyler {
     private static final int COLOR_TABS = 0xFF4A4F59;
     private static final int COLOR_BORDER = 0x40FFFFFF;
     private static final int COLOR_RIPPLE = 0x33FFFFFF;
-    private static final float BUTTON_CUT_DP = 12f;
+    private static final float BUTTON_CUT_DP = 9f;
+    private static final float ACCENT_EDGE_DP = 3f;
 
     private ToolbarStyler() {
     }
 
     static Drawable toolbarBackground(Context context) {
         float density = context.getResources().getDisplayMetrics().density;
-        float bottomEdge = ToolbarSettingsStore.getTopBottomAccent(context)
-                ? 3f * density : 0f;
         return new GlassDrawable(
                 COLOR_TOOLBAR,
                 COLOR_BORDER,
@@ -37,7 +36,7 @@ final class ToolbarStyler {
                 ToolbarSettingsStore.getTopSheen(context),
                 Math.max(1f, density),
                 ToolbarSettingsStore.getTopBorders(context),
-                true, false, false, 0f, 0f, 0f, bottomEdge);
+                true, false, false, 0f, 0f, 0f, 0f);
     }
 
     static Drawable buttonBackground(Context context) {
@@ -66,15 +65,16 @@ final class ToolbarStyler {
                 Math.round(ToolbarSettingsStore.getTopOpacity(context) * 0.95f));
         int tint = ToolbarSettingsStore.getTopTint(context);
         int sheen = ToolbarSettingsStore.getTopSheen(context);
-        float stroke = Math.max(1f, density);
-        boolean borders = ToolbarSettingsStore.getTopBorders(context);
+        float bottomEdge = ACCENT_EDGE_DP * density;
         StateListDrawable states = new StateListDrawable();
         states.addState(new int[]{android.R.attr.state_focused},
-                new GlassDrawable(COLOR_URL_FOCUSED, COLOR_BORDER, radius, opacity,
-                        tint, sheen, stroke, borders));
+                new GlassDrawable(COLOR_URL_FOCUSED, 0, radius, opacity,
+                        tint, sheen, 0f, false,
+                        false, false, false, 0f, 0f, 0f, bottomEdge));
         states.addState(StateSet.WILD_CARD,
-                new GlassDrawable(COLOR_URL, COLOR_BORDER, radius, opacity,
-                        tint, sheen, stroke, borders));
+                new GlassDrawable(COLOR_URL, 0, radius, opacity,
+                        tint, sheen, 0f, false,
+                        false, false, false, 0f, 0f, 0f, bottomEdge));
         return states;
     }
 
