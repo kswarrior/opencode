@@ -52,9 +52,9 @@ final class ToolbarStyler {
                 opacity,
                 ToolbarSettingsStore.getTopTint(context),
                 ToolbarSettingsStore.getTopSheen(context),
-                Math.max(1f, density),
+                2f * density,
                 ToolbarSettingsStore.getTopBorders(context),
-                false, false, false, 0f, 0f, 0f, 0f, cut);
+                false, false, false, 0f, 0f, 0f, 0f, cut, true);
         return new RippleDrawable(ColorStateList.valueOf(COLOR_RIPPLE), content,
                 octagonMask(cut));
     }
@@ -90,9 +90,9 @@ final class ToolbarStyler {
                 opacity,
                 ToolbarSettingsStore.getTopTint(context),
                 ToolbarSettingsStore.getTopSheen(context),
-                Math.max(1f, density),
+                2f * density,
                 ToolbarSettingsStore.getTopBorders(context),
-                false, false, false, 0f, 0f, 0f, 0f, cut);
+                false, false, false, 0f, 0f, 0f, 0f, cut, true);
         return new RippleDrawable(ColorStateList.valueOf(COLOR_RIPPLE), content,
                 octagonMask(cut));
     }

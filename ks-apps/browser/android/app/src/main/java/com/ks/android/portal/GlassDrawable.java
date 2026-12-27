@@ -48,6 +48,7 @@ final class GlassDrawable extends Drawable {
     private final float leftEdgeWidthPx;
     private final float bottomEdgeWidthPx;
     private final float cutCornerPx;
+    private final boolean accentBorder;
 
     private int alpha = 255;
     private boolean shadersReady;
@@ -82,7 +83,7 @@ final class GlassDrawable extends Drawable {
                   float bottomEdgeWidthPx) {
         this(baseColor, strokeColor, radiusPx, opacityPercent, tintPercent, sheenPercent,
                 strokeWidthPx, borders, bottomCornersOnly, oval, dashed, dashPx, gapPx,
-                leftEdgeWidthPx, bottomEdgeWidthPx, 0f);
+                leftEdgeWidthPx, bottomEdgeWidthPx, 0f, false);
     }
 
     GlassDrawable(int baseColor, int strokeColor, float radiusPx, int opacityPercent,
@@ -90,6 +91,16 @@ final class GlassDrawable extends Drawable {
                   boolean bottomCornersOnly, boolean oval, boolean dashed,
                   float dashPx, float gapPx, float leftEdgeWidthPx,
                   float bottomEdgeWidthPx, float cutCornerPx) {
+        this(baseColor, strokeColor, radiusPx, opacityPercent, tintPercent, sheenPercent,
+                strokeWidthPx, borders, bottomCornersOnly, oval, dashed, dashPx, gapPx,
+                leftEdgeWidthPx, bottomEdgeWidthPx, cutCornerPx, false);
+    }
+
+    GlassDrawable(int baseColor, int strokeColor, float radiusPx, int opacityPercent,
+                  int tintPercent, int sheenPercent, float strokeWidthPx, boolean borders,
+                  boolean bottomCornersOnly, boolean oval, boolean dashed,
+                  float dashPx, float gapPx, float leftEdgeWidthPx,
+                  float bottomEdgeWidthPx, float cutCornerPx, boolean accentBorder) {
         this.baseColor = baseColor;
         this.strokeColor = strokeColor;
         this.radiusPx = Math.max(0f, radiusPx);
@@ -106,6 +117,7 @@ final class GlassDrawable extends Drawable {
         this.leftEdgeWidthPx = Math.max(0f, leftEdgeWidthPx);
         this.bottomEdgeWidthPx = Math.max(0f, bottomEdgeWidthPx);
         this.cutCornerPx = Math.max(0f, cutCornerPx);
+        this.accentBorder = accentBorder;
         fillPaint.setStyle(Paint.Style.FILL);
         tintPaint.setStyle(Paint.Style.FILL);
         sheenPaint.setStyle(Paint.Style.FILL);
@@ -210,17 +222,26 @@ final class GlassDrawable extends Drawable {
         }
 
         if (borders && strokeColor != 0 && strokeWidthPx > 0f) {
-            float baseStrokeAlpha = Color.alpha(strokeColor) / 255f;
-            float topStrokeAlpha = Math.min(1f, baseStrokeAlpha * (1.05f + sheen * 1.15f))
-                    * alphaFactor;
-            float bottomStrokeAlpha = Math.min(1f, baseStrokeAlpha * (0.68f + sheen * 0.32f))
-                    * alphaFactor;
-            int topStroke = blend(withAlpha(strokeColor, topStrokeAlpha),
-                    withAlpha(0xFFFFFFFF, topStrokeAlpha), 0.22f * sheen);
-            int bottomStroke = withAlpha(strokeColor, bottomStrokeAlpha);
-            borderPaint.setShader(new LinearGradient(rect.left, rect.top,
-                    rect.right, rect.bottom, new int[]{topStroke, bottomStroke},
-                    null, Shader.TileMode.CLAMP));
+            if (accentBorder) {
+                borderPaint.setShader(new LinearGradient(0f, rect.top, 0f, rect.bottom,
+                        new int[]{
+                                withAlpha(0xFFFF1F1F, alphaFactor),
+                                withAlpha(0xFFB40000, alphaFactor),
+                                withAlpha(0xFF3D0000, alphaFactor)},
+                        new float[]{0f, 0.48f, 1f}, Shader.TileMode.CLAMP));
+            } else {
+                float baseStrokeAlpha = Color.alpha(strokeColor) / 255f;
+                float topStrokeAlpha = Math.min(1f,
+                        baseStrokeAlpha * (1.05f + sheen * 1.15f)) * alphaFactor;
+                float bottomStrokeAlpha = Math.min(1f,
+                        baseStrokeAlpha * (0.68f + sheen * 0.32f)) * alphaFactor;
+                int topStroke = blend(withAlpha(strokeColor, topStrokeAlpha),
+                        withAlpha(0xFFFFFFFF, topStrokeAlpha), 0.22f * sheen);
+                int bottomStroke = withAlpha(strokeColor, bottomStrokeAlpha);
+                borderPaint.setShader(new LinearGradient(rect.left, rect.top,
+                        rect.right, rect.bottom, new int[]{topStroke, bottomStroke},
+                        null, Shader.TileMode.CLAMP));
+            }
             if (dashed) {
                 borderPaint.setPathEffect(new DashPathEffect(
                         new float[]{dashPx, gapPx}, 0f));
