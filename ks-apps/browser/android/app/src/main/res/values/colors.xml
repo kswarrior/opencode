@@ -15,6 +15,9 @@
     <color name="ks_accent">#F5F5F5</color>
     <color name="ks_red">#E53935</color>
     <color name="ks_red_soft">#FF6B6B</color>
+    <color name="ks_red_mid">#B40000</color>
+    <color name="ks_red_dark">#3D0000</color>
+    <color name="ks_red_pressed">#5A0808</color>
     <color name="ks_update_checking">#9CA3AF</color>
     <color name="ks_update_available">#FACC15</color>
     <color name="ks_update_latest">#22C55E</color>

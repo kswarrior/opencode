@@ -93,13 +93,11 @@
                         android:textSize="12sp" />
                 </LinearLayout>
 
-                <SeekBar
+                <com.ks.android.portal.KsSeekBar
                     android:id="@+id/dialogStyleDim"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:progressTint="@color/ks_text"
-                    android:thumbTint="@color/ks_text" />
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -125,13 +123,11 @@
                         android:textSize="12sp" />
                 </LinearLayout>
 
-                <SeekBar
+                <com.ks.android.portal.KsSeekBar
                     android:id="@+id/dialogStyleBlur"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:progressTint="@color/ks_text"
-                    android:thumbTint="@color/ks_text" />
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -157,13 +153,11 @@
                         android:textSize="12sp" />
                 </LinearLayout>
 
-                <SeekBar
+                <com.ks.android.portal.KsSeekBar
                     android:id="@+id/dialogStyleSize"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:progressTint="@color/ks_text"
-                    android:thumbTint="@color/ks_text" />
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -189,13 +183,11 @@
                         android:textSize="12sp" />
                 </LinearLayout>
 
-                <SeekBar
+                <com.ks.android.portal.KsSeekBar
                     android:id="@+id/dialogStyleShape"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:progressTint="@color/ks_text"
-                    android:thumbTint="@color/ks_text" />
             </LinearLayout>
 
             <TextView
@@ -239,13 +231,11 @@
                         android:textSize="12sp" />
                 </LinearLayout>
 
-                <SeekBar
+                <com.ks.android.portal.KsSeekBar
                     android:id="@+id/dialogStyleGlassOpacity"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:progressTint="@color/ks_text"
-                    android:thumbTint="@color/ks_text" />
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -271,13 +261,11 @@
                         android:textSize="12sp" />
                 </LinearLayout>
 
-                <SeekBar
+                <com.ks.android.portal.KsSeekBar
                     android:id="@+id/dialogStyleGlassTint"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:progressTint="@color/ks_text"
-                    android:thumbTint="@color/ks_text" />
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -303,13 +291,11 @@
                         android:textSize="12sp" />
                 </LinearLayout>
 
-                <SeekBar
+                <com.ks.android.portal.KsSeekBar
                     android:id="@+id/dialogStyleGlassSheen"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:progressTint="@color/ks_text"
-                    android:thumbTint="@color/ks_text" />
 
                 <LinearLayout
                     android:layout_width="match_parent"
