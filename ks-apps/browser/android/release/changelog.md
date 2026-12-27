@@ -2,6 +2,21 @@
 
 All notable changes to **KS Portal** are documented in this file. The newest release appears first.
 
+## 1.0.43 — 2026-12-27
+
+### Changed
+
+- **Group editor inputs** — the custom SVG code field is now a single-line horizontally scrolling input, matching the height and one-line style of the custom hex color field.
+
+### Platform
+
+- Version: **1.0.43** (versionCode 48)
+- Package: `com.ks.android.portal`
+- Language: Pure Java using the Android framework only
+- Minimum Android: 5.0 (API 21)
+- Target Android: 15 (API 35)
+- Engine: Android System WebView
+
 ## 1.0.42 — 2026-12-27
 
 ### Changed

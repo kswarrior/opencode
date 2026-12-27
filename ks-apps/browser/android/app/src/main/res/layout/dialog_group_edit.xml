@@ -90,31 +90,37 @@
 
                     <ImageView
                         android:id="@+id/groupEditCustomIconPreview"
-                        android:layout_width="48dp"
-                        android:layout_height="48dp"
+                        android:layout_width="46dp"
+                        android:layout_height="46dp"
                         android:background="@drawable/bg_choice_chip"
                         android:contentDescription="@string/tabs_group_svg_desc"
-                        android:padding="11dp"
+                        android:padding="10dp"
                         android:scaleType="centerInside"
                         android:src="@drawable/ic_page_style" />
 
                     <EditText
                         android:id="@+id/groupEditCustomSvg"
                         android:layout_width="0dp"
-                        android:layout_height="84dp"
+                        android:layout_height="46dp"
                         android:layout_marginStart="8dp"
                         android:layout_weight="1"
                         android:background="@drawable/bg_url_bar"
                         android:fontFamily="monospace"
-                        android:gravity="top|start"
+                        android:gravity="center_vertical|start"
                         android:hint="@string/tabs_group_svg_hint"
+                        android:imeOptions="actionDone"
                         android:importantForAutofill="no"
-                        android:inputType="textMultiLine|textNoSuggestions"
-                        android:padding="10dp"
-                        android:scrollbars="vertical"
+                        android:inputType="textNoSuggestions"
+                        android:maxLines="1"
+                        android:paddingStart="12dp"
+                        android:paddingEnd="12dp"
+                        android:scrollHorizontally="true"
+                        android:scrollbars="horizontal"
+                        android:selectAllOnFocus="false"
+                        android:singleLine="true"
                         android:textColor="@color/ks_text"
                         android:textColorHint="@color/ks_muted"
-                        android:textSize="11sp" />
+                        android:textSize="12sp" />
                 </LinearLayout>
 
                 <TextView
@@ -170,6 +176,8 @@
                         android:maxLength="9"
                         android:paddingStart="12dp"
                         android:paddingEnd="12dp"
+                        android:scrollHorizontally="true"
+                        android:scrollbars="horizontal"
                         android:singleLine="true"
                         android:textColor="@color/ks_text"
                         android:textColorHint="@color/ks_muted"
