@@ -706,6 +706,9 @@ final class KsDialog {
         }
         boolean hasBody = sheet.body.getChildCount() > 0;
         boolean hasPrimary = !primary.isEmpty() && sheet.upperActionBar != null;
+        if (hasPrimary || !secondary.isEmpty()) {
+            sheet.scroll.setVisibility(View.VISIBLE);
+        }
         if (hasPrimary) {
             renderPrimaryGrid(activity, sheet.upperActionBar, primary, actions, clickListener);
             LinearLayout.LayoutParams params = (LinearLayout.LayoutParams)
