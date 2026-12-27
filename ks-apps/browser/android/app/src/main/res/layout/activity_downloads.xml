@@ -13,7 +13,7 @@
         android:background="@drawable/bg_header_glass"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:padding="7dp">
+        android:padding="4dp">
 
         <ImageButton
             android:id="@+id/downloadsBack"
@@ -30,7 +30,7 @@
             android:id="@+id/downloadsTitle"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="7dp"
+            android:layout_marginStart="4dp"
             android:layout_weight="1"
             android:ellipsize="end"
             android:singleLine="true"
@@ -39,52 +39,51 @@
             android:textSize="18sp"
             android:textStyle="bold" />
 
-        <ImageButton
-            android:id="@+id/downloadAddLink"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:background="@drawable/bg_toolbar_button"
-            android:contentDescription="@string/download_add_link"
-            android:padding="11dp"
-            android:scaleType="centerInside"
-            android:src="@drawable/ic_add"
-            android:tint="@color/ks_text" />
-    </LinearLayout>
+        <LinearLayout
+            android:id="@+id/downloadSearchBox"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingStart="16dp"
-        android:paddingTop="8dp"
-        android:paddingEnd="16dp">
+            <ImageButton
+                android:id="@+id/downloadSearchButton"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="@drawable/bg_toolbar_button"
+                android:contentDescription="@string/shortcut_search"
+                android:padding="10dp"
+                android:scaleType="centerInside"
+                android:src="@drawable/ic_search"
+                android:tint="@color/ks_text" />
 
-        <EditText
-            android:id="@+id/downloadSearch"
-            android:layout_width="0dp"
-            android:layout_height="48dp"
-            android:layout_weight="1"
-            android:background="@drawable/bg_url_bar"
-            android:drawableStart="@drawable/ic_search"
-            android:drawablePadding="8dp"
-            android:hint="@string/downloads_search_hint"
-            android:imeOptions="actionSearch"
-            android:importantForAutofill="no"
-            android:inputType="text"
-            android:maxLines="1"
-            android:paddingStart="12dp"
-            android:paddingEnd="12dp"
-            android:singleLine="true"
-            android:textColor="@color/ks_text"
-            android:textColorHint="@color/ks_muted"
-            android:textSize="13sp" />
+            <EditText
+                android:id="@+id/downloadSearch"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:background="@drawable/bg_url_bar"
+                android:drawableStart="@drawable/ic_search"
+                android:drawableEnd="@drawable/ic_close"
+                android:drawablePadding="6dp"
+                android:hint="@string/downloads_search_hint"
+                android:imeOptions="actionSearch"
+                android:importantForAutofill="no"
+                android:inputType="text"
+                android:maxLines="1"
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
+                android:singleLine="true"
+                android:textColor="@color/ks_text"
+                android:textColorHint="@color/ks_muted"
+                android:textSize="13sp"
+                android:visibility="gone" />
+        </LinearLayout>
 
         <ImageButton
             android:id="@+id/downloadFilterButton"
             android:layout_width="48dp"
             android:layout_height="48dp"
-            android:layout_marginStart="7dp"
+            android:layout_marginStart="2dp"
             android:background="@drawable/bg_toolbar_button"
             android:contentDescription="@string/downloads_filter"
             android:padding="10dp"
@@ -96,12 +95,24 @@
             android:id="@+id/downloadPathButton"
             android:layout_width="48dp"
             android:layout_height="48dp"
-            android:layout_marginStart="7dp"
+            android:layout_marginStart="2dp"
             android:background="@drawable/bg_toolbar_button"
             android:contentDescription="@string/download_button"
             android:padding="10dp"
             android:scaleType="centerInside"
             android:src="@drawable/ic_folder"
+            android:tint="@color/ks_text" />
+
+        <ImageButton
+            android:id="@+id/downloadAddLink"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_marginStart="2dp"
+            android:background="@drawable/bg_toolbar_button"
+            android:contentDescription="@string/download_add_link"
+            android:padding="11dp"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_add"
             android:tint="@color/ks_text" />
     </LinearLayout>
 

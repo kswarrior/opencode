@@ -6,9 +6,11 @@ import android.content.ClipboardManager;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
+import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Color;
+import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.text.Editable;
@@ -16,13 +18,16 @@ import android.text.InputType;
 import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.view.LayoutInflater;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.AdapterView;
 import android.widget.BaseAdapter;
 import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.ProgressBar;
 import android.widget.TextView;
@@ -67,7 +72,11 @@ public class DownloadsActivity extends Activity {
     private ListView listView;
     private TextView emptyView;
     private TextView pathLabel;
+    private TextView titleView;
+    private View searchBox;
+    private ImageButton searchButton;
     private EditText search;
+    private boolean searchOpen;
     private DownloadAdapter adapter;
     private DateFormat sectionDateFormat;
     private final List<Row> rows = new ArrayList<Row>();
@@ -100,6 +109,9 @@ public class DownloadsActivity extends Activity {
         listView = findViewById(R.id.downloadsList);
         emptyView = findViewById(R.id.downloadsEmpty);
         pathLabel = findViewById(R.id.downloadPathLabel);
+        titleView = findViewById(R.id.downloadsTitle);
+        searchBox = findViewById(R.id.downloadSearchBox);
+        searchButton = findViewById(R.id.downloadSearchButton);
         search = findViewById(R.id.downloadSearch);
         ImageButton back = findViewById(R.id.downloadsBack);
         ImageButton pathButton = findViewById(R.id.downloadPathButton);
@@ -141,6 +153,29 @@ public class DownloadsActivity extends Activity {
             @Override
             public void onClick(View view) {
                 promptDownloadLink();
+            }
+        });
+        searchButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                openSearch();
+            }
+        });
+        search.setOnTouchListener(new View.OnTouchListener() {
+            @Override
+            public boolean onTouch(View view, MotionEvent event) {
+                if (event.getAction() == MotionEvent.ACTION_UP) {
+                    Drawable end = search.getCompoundDrawablesRelative()[2];
+                    if (end != null) {
+                        int closeLeft = search.getWidth() - search.getPaddingEnd()
+                                - end.getBounds().width() - dp(10);
+                        if (event.getX() >= closeLeft) {
+                            closeSearch();
+                            return true;
+                        }
+                    }
+                }
+                return false;
             }
         });
         search.addTextChangedListener(new TextWatcher() {
