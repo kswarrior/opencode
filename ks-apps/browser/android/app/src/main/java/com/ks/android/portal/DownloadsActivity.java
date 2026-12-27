@@ -56,7 +56,6 @@ public class DownloadsActivity extends Activity {
     private static final int MENU_RESUME = 8;
     private static final int MENU_SIGN_IN = 9;
     private static final int MENU_OPEN_WITH = 10;
-    private static final int MENU_FOLDER = 11;
     private static final int MENU_START_NOW = 13;
     private static final int MENU_APP_INFO = 14;
     private static final int MENU_FILE_INFO = 15;
@@ -813,18 +812,17 @@ public class DownloadsActivity extends Activity {
         int[] labels;
         int[] icons;
         boolean completed = item.status == DownloadItem.STATUS_COMPLETED;
+        KsDialog.MenuAction headerAction = null;
         if (completed) {
+            ids = new int[0];
+            labels = new int[0];
+            icons = new int[0];
             if (ApkInfoLoader.isPackageFile(item.fileName)) {
                 int infoLabel = ApkInfoLoader.isMinecraftPack(item.fileName)
                         ? R.string.download_pack_info_action
                         : R.string.download_app_info_action;
-                ids = new int[]{MENU_FOLDER, MENU_APP_INFO};
-                labels = new int[]{R.string.download_folder, infoLabel};
-                icons = new int[]{R.drawable.ic_folder, R.drawable.ic_info};
-            } else {
-                ids = new int[]{MENU_FOLDER};
-                labels = new int[]{R.string.download_folder};
-                icons = new int[]{R.drawable.ic_folder};
+                headerAction = new KsDialog.MenuAction(infoLabel,
+                        R.drawable.ic_info, true);
             }
         } else if (DownloadRepository.ERROR_WAITING_WIFI.equals(item.error)) {
             ids = new int[]{MENU_START_NOW};
@@ -879,6 +877,12 @@ public class DownloadsActivity extends Activity {
                         handleItemAction(item, ids[index]);
                     }
                 }, false, buildItemMenuHeader(item),
+                headerAction, new KsDialog.Action() {
+                    @Override
+                    public void run() {
+                        showAppInfo(item);
+                    }
+                },
                 upperActions, new KsDialog.ChoiceAction() {
                     @Override
                     public void run(int index) {
@@ -914,9 +918,6 @@ public class DownloadsActivity extends Activity {
                 break;
             case MENU_OPEN_WITH:
                 openWith(item);
-                break;
-            case MENU_FOLDER:
-                openFolder(item);
                 break;
             case MENU_RENAME:
                 renameItem(item);
@@ -1318,22 +1319,6 @@ public class DownloadsActivity extends Activity {
             toast(getString(R.string.download_open_with_unsupported, name));
         } catch (Exception exception) {
             toast(getString(R.string.download_no_app));
-        }
-    }
-
-    private void openFolder(DownloadItem item) {
-        File file = TextUtils.isEmpty(item.filePath) ? null : new File(item.filePath);
-        File folder = file == null ? null : file.getParentFile();
-        if (folder == null || !folder.isDirectory()) {
-            toast(getString(R.string.download_folder_unavailable));
-            return;
-        }
-        Intent intent = new Intent(Intent.ACTION_VIEW);
-        intent.setDataAndType(Uri.fromFile(folder), "resource/folder");
-        try {
-            startActivity(intent);
-        } catch (Exception exception) {
-            toast(getString(R.string.download_folder_unavailable));
         }
     }
 

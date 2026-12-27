@@ -573,17 +573,18 @@ final class KsDialog {
                      int[] labelRes, int[] iconRes, int checkedIndex,
                      final ChoiceAction action) {
         menu(activity, titleRes, ids, labelRes, iconRes, checkedIndex, action,
-                true, null, null, null, null, null);
+                true, null, null, null, null, null, null, null);
     }
 
     static void menu(final Activity activity, int titleRes, final int[] ids,
                      int[] labelRes, int[] iconRes, int checkedIndex,
                      final ChoiceAction action, boolean showClose, final View header,
+                     final MenuAction headerAction, final Action headerActionHandler,
                      final MenuAction[] upperActions, final ChoiceAction upperAction,
                      final MenuAction[] bottomActions,
                      final ChoiceAction bottomAction) {
         if (!canShow(activity) || ids == null || labelRes == null
-                || ids.length == 0 || ids.length != labelRes.length) {
+                || ids.length != labelRes.length) {
             return;
         }
         CharSequence title = titleRes == 0 ? null : activity.getString(titleRes);
@@ -598,6 +599,23 @@ final class KsDialog {
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT));
             sheet.header.setVisibility(View.VISIBLE);
+            if (headerAction != null && header instanceof ViewGroup) {
+                OctagonIconView button = createActionButton(activity, headerAction, true,
+                        new View.OnClickListener() {
+                            @Override
+                            public void onClick(View view) {
+                                sheet.dialog.dismiss();
+                                if (headerActionHandler != null) {
+                                    headerActionHandler.run();
+                                }
+                            }
+                        });
+                LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                        dp(activity, 88), dp(activity, 54));
+                params.setMarginStart(dp(activity, 8));
+                button.setLayoutParams(params);
+                ((ViewGroup) header).addView(button);
+            }
         }
         LayoutInflater inflater = LayoutInflater.from(activity);
         for (int i = 0; i < ids.length; i++) {
@@ -649,41 +667,51 @@ final class KsDialog {
         for (int i = 0; i < actions.length; i++) {
             final int index = i;
             MenuAction item = actions[i];
-            OctagonIconView button = new OctagonIconView(activity);
-            if (elongated) {
-                button.setLongHorizontalSides(true);
-                button.setLabel(activity.getString(item.labelRes));
-            }
+            OctagonIconView button = createActionButton(activity, item, elongated,
+                    new View.OnClickListener() {
+                        @Override
+                        public void onClick(View view) {
+                            sheet.dialog.dismiss();
+                            if (action != null) {
+                                action.run(index);
+                            }
+                        }
+                    });
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                     0, dp(activity, elongated ? 54 : 44), 1f);
             if (elongated && i > 0) {
                 params.setMarginStart(dp(activity, 4));
             }
             button.setLayoutParams(params);
-            if (!elongated) {
-                int inset = dp(activity, 10);
-                button.setPadding(inset, inset, inset, inset);
-            }
-            button.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            button.setImageResource(item.iconRes);
-            button.setContentDescription(activity.getString(item.labelRes));
-            button.setEnabled(item.enabled);
-            button.setAlpha(item.enabled ? 1f : 0.35f);
-            if (item.enabled) {
-                button.setClickable(true);
-                button.setFocusable(true);
-                button.setOnClickListener(new View.OnClickListener() {
-                    @Override
-                    public void onClick(View view) {
-                        sheet.dialog.dismiss();
-                        if (action != null) {
-                            action.run(index);
-                        }
-                    }
-                });
-            }
             bar.addView(button);
         }
+    }
+
+    private static OctagonIconView createActionButton(Activity activity,
+                                                     MenuAction item,
+                                                     boolean elongated,
+                                                     View.OnClickListener listener) {
+        OctagonIconView button = new OctagonIconView(activity);
+        if (elongated) {
+            button.setLongHorizontalSides(true);
+            button.setLabel(activity.getString(item.labelRes));
+        } else {
+            int inset = dp(activity, 10);
+            button.setPadding(inset, inset, inset, inset);
+        }
+        button.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        button.setImageResource(item.iconRes);
+        button.setContentDescription(activity.getString(item.labelRes));
+        button.setEnabled(item.enabled);
+        button.setAlpha(item.enabled ? 1f : 0.35f);
+        if (item.enabled) {
+            button.setClickable(true);
+            button.setFocusable(true);
+            if (listener != null) {
+                button.setOnClickListener(listener);
+            }
+        }
+        return button;
     }
 
     private static Sheet createSheet(Activity activity, CharSequence title, CharSequence message,
