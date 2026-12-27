@@ -2,6 +2,24 @@
 
 All notable changes to **KS Portal** are documented in this file. The newest release appears first.
 
+## 1.0.3 — 2026-12-27
+
+### Fixed
+
+- **Downloaded APK logos** — downloaded APK rows and the download action sheet now show the real app icon instead of a blank white silhouette.
+- **Thumbnails and favicons** — downloaded image/video previews and header favicons keep their original colors instead of being tinted solid white inside octagon frames.
+- **Completed download rows** — file size tags stay aligned on the right for completed non-APK downloads that have no app info line.
+- **Menu action icons** — dialog action buttons keep their themed icon tinting while artwork stays untinted.
+
+### Platform
+
+- Version: **1.0.3** (versionCode 8)
+- Package: `com.ks.android.portal`
+- Language: Pure Java using the Android framework only
+- Minimum Android: 5.0 (API 21)
+- Target Android: 15 (API 35)
+- Engine: Android System WebView
+
 ## 1.0.2 — 2026-12-27
 
 ### Fixed
