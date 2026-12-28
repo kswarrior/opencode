@@ -2,6 +2,7 @@
 
 import { Theme, Type } from "../themes/theme.slint";
 import { CodeLine } from "../models.slint";
+import { ScrollView, ListView } from "std-widgets.slint";
 
 export component ActionButton inherits Rectangle {
     in property <string> label;
@@ -30,14 +31,14 @@ export component ActionButton inherits Rectangle {
     }
 
     Text {
+        width: parent.width;
+        height: parent.height;
         text: root.label;
         color: root.accent ? #ffffff : root.danger ? Theme.danger : Theme.text;
         font-size: root.compact ? 11px : 12px;
         font-weight: 600;
         horizontal-alignment: center;
         vertical-alignment: center;
-        padding-left: 12px;
-        padding-right: 12px;
     }
 }
 
@@ -93,6 +94,9 @@ export component TextField inherits Rectangle {
     in property <length> field-height: 34px;
     in property <string> font-family: "sans-serif";
 
+    callback edited(string);
+    callback accepted(string);
+
     height: field-height;
     min-width: 64px;
     horizontal-stretch: 1;
@@ -119,6 +123,8 @@ export component TextField inherits Rectangle {
         read-only: root.read-only;
         enabled: root.enabled;
         vertical-alignment: center;
+        edited => { root.edited(self.text); }
+        accepted => { root.accepted(self.text); }
     }
 
     if root.text == "" && !input.has-focus : Text {
@@ -168,14 +174,16 @@ export component LogBox inherits Rectangle {
     ScrollView {
         width: 100%;
         height: 100%;
-        Text {
-            width: root.width - 24px;
-            text: root.text;
-            color: root.error ? #ffb3bd : Theme.text-muted;
-            font-family: "monospace";
-            font-size: 11px;
-            wrap: word-wrap;
+        VerticalLayout {
             padding: 10px;
+            spacing: 0px;
+            Text {
+                text: root.text;
+                color: root.error ? #ffb3bd : Theme.text-muted;
+                font-family: "monospace";
+                font-size: 11px;
+                wrap: word-wrap;
+            }
         }
     }
 }

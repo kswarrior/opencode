@@ -23,14 +23,14 @@ export component FilesScreen inherits Rectangle {
     in-out property <[string]> roots;
     in-out property <int> roots-index: 0;
 
-    callback go(bool right);
-    callback up(bool right);
+    callback go(bool);
+    callback up(bool);
     callback refresh();
-    callback row-click(bool right, int idx);
-    callback row-open(bool right, int idx);
-    callback row-toggle(bool right, int idx);
-    callback select-all(bool right);
-    callback clear-selection(bool right);
+    callback row-click(bool, int);
+    callback row-open(bool, int);
+    callback row-toggle(bool, int);
+    callback select-all(bool);
+    callback clear-selection(bool);
     callback hidden-toggle();
     callback apply-filter();
     callback search();
@@ -38,14 +38,14 @@ export component FilesScreen inherits Rectangle {
     callback new-file();
     callback rename();
     callback delete-selected();
-    callback copy(int direction);
-    callback move-items(int direction);
+    callback copy(int);
+    callback move-items(int);
     callback compress();
     callback extract();
     callback properties();
     callback chmod();
-    callback open-root(bool right);
-    callback path-edited(bool right, string value);
+    callback open-root(bool);
+    callback path-edited(bool, string);
 
     background: transparent;
 
@@ -298,7 +298,7 @@ export component FilesScreen inherits Rectangle {
                             height: 100%;
                             for row[idx] in root.right-rows : Rectangle {
                                 height: 34px;
-                                background: row.selected ? Theme.accent-soft : (row-hover.has-hover ? Theme.surface-2 : transparent);
+                                background: row.selected ? Theme.accent-soft : (row-hover-r.has-hover ? Theme.surface-2 : transparent);
 
                                 Rectangle {
                                     x: 0px;
@@ -308,7 +308,7 @@ export component FilesScreen inherits Rectangle {
                                     background: row.selected ? Theme.accent : transparent;
                                 }
 
-                                row-hover := TouchArea {
+                                row-hover-r := TouchArea {
                                     clicked => { root.row-click(true, idx); }
                                     double-clicked => { root.row-open(true, idx); }
                                     mouse-cursor: pointer;

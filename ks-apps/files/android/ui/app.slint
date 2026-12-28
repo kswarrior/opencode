@@ -19,8 +19,6 @@ export component AppWindow inherits Window {
     title: "KS Files — File Manager & APK Toolkit";
     width: 1420px;
     height: 900px;
-    min-width: 1080px;
-    min-height: 680px;
     background: Theme.bg;
     default-font-family: "sans-serif";
 
@@ -180,7 +178,7 @@ export component AppWindow inherits Window {
     callback files-chmod <=> files.chmod;
     callback files-open-root <=> files.open-root;
     callback files-path-edited <=> files.path-edited;
-    callback apk-open <=> apk.open;
+    callback apk-open-request <=> apk.open;
     callback apk-close <=> apk.close;
     callback apk-file-selected <=> apk.file-selected;
     callback apk-save-file <=> apk.save-file;
@@ -201,10 +199,10 @@ export component AppWindow inherits Window {
     callback smali-assemble-project <=> smali.assemble-project;
     callback smali-replace-all <=> smali.replace-all;
     callback smali-refresh-highlight <=> smali.refresh-highlight;
-    callback hex-open <=> hex.open;
+    callback hex-open-request <=> hex.open;
     callback hex-prev-page <=> hex.prev-page;
     callback hex-next-page <=> hex.next-page;
-    callback hex-goto-offset <=> hex.goto-offset;
+    callback hex-goto-offset-request <=> hex.goto-offset;
     callback hex-overwrite <=> hex.overwrite;
     callback hex-insert <=> hex.insert;
     callback hex-delete-bytes <=> hex.delete-bytes;
@@ -240,7 +238,7 @@ export component AppWindow inherits Window {
     callback devtools-text-to-ts <=> devtools.text-to-ts;
     callback editor-open <=> editor.open;
     callback editor-save <=> editor.save;
-    callback editor-save-as <=> editor.save-as;
+    callback editor-save-as-request <=> editor.save-as;
     callback editor-new-file <=> editor.new-file;
     callback editor-refresh-highlight <=> editor.refresh-highlight;
 
