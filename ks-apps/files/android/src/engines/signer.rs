@@ -716,12 +716,14 @@ pub fn sign_apk_v2(aligned_apk: &[u8], entry: &KeyEntry) -> Result<Vec<u8>> {
     // digests sequence
     let mut digest_item = Vec::new();
     put_u32(&mut digest_item, ALG_RSA_PKCS1_SHA256);
-    digest_item.extend_from_slice(&digest);
+    digest_item.extend_from_slice(&lp(&digest));
     let digests_seq = lp(&lp(&digest_item));
     let certs_seq = lp(&lp(&cert_der));
     let mut signed_data_content = Vec::new();
     signed_data_content.extend_from_slice(&digests_seq);
     signed_data_content.extend_from_slice(&certs_seq);
+    // Additional attributes: empty length-prefixed sequence.
+    put_u32(&mut signed_data_content, 0);
 
     let data_digest = Sha256::digest(&signed_data_content);
     let signature = private
@@ -729,7 +731,7 @@ pub fn sign_apk_v2(aligned_apk: &[u8], entry: &KeyEntry) -> Result<Vec<u8>> {
         .map_err(|e| KsError::new(format!("APK signing failed: {e}")))?;
     let mut sig_item = Vec::new();
     put_u32(&mut sig_item, ALG_RSA_PKCS1_SHA256);
-    sig_item.extend_from_slice(&signature);
+    sig_item.extend_from_slice(&lp(&signature));
     let signatures_seq = lp(&lp(&sig_item));
 
     let mut signer = Vec::new();
@@ -932,8 +934,11 @@ fn verify_signer(signer: &[u8], computed_digest: &[u8; 32]) -> Result<SignerVeri
             continue;
         }
         let alg = u32::from_le_bytes([item[0], item[1], item[2], item[3]]);
-        if alg == ALG_RSA_PKCS1_SHA256 && item.len() == 4 + 32 && &item[4..] == computed_digest {
-            digest_ok = true;
+        let mut ip = 4;
+        if let Ok(digest_bytes) = read_lp(item, &mut ip) {
+            if alg == ALG_RSA_PKCS1_SHA256 && digest_bytes == computed_digest {
+                digest_ok = true;
+            }
         }
     }
     // parse certificates
@@ -960,13 +965,15 @@ fn verify_signer(signer: &[u8], computed_digest: &[u8; 32]) -> Result<SignerVeri
         let alg = u32::from_le_bytes([item[0], item[1], item[2], item[3]]);
         algorithms.push(alg_label(alg).to_string());
         if alg == ALG_RSA_PKCS1_SHA256 {
-            let signature = &item[4..];
-            let digest = Sha256::digest(signed_data);
-            if cert_pub
-                .verify(Pkcs1v15Sign::new::<Sha256>(), &digest, signature)
-                .is_ok()
-            {
-                sig_ok = true;
+            let mut ip = 4;
+            if let Ok(signature) = read_lp(item, &mut ip) {
+                let digest = Sha256::digest(signed_data);
+                if cert_pub
+                    .verify(Pkcs1v15Sign::new::<Sha256>(), &digest, signature)
+                    .is_ok()
+                {
+                    sig_ok = true;
+                }
             }
         }
     }
