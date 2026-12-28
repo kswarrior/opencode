@@ -462,19 +462,30 @@ public class FloatingToolbarToggle extends View {
 
         if (!borderPath.isEmpty()) {
             strokePaint.setStrokeWidth(borderWidth);
-            int topBorder = GlassDrawable.blend(accentColor, Color.WHITE,
-                    active ? 0.62f : 0.46f);
-            int midBorder = GlassDrawable.blend(accentColor, Color.WHITE, 0.10f);
-            int bottomBorder = GlassDrawable.blend(accentColor, Color.BLACK,
-                    dragging ? 0.10f : 0.24f);
-            strokePaint.setShader(new LinearGradient(
-                    visualRect.left, visualRect.top, visualRect.right, visualRect.bottom,
-                    new int[]{
-                            GlassDrawable.withAlpha(topBorder, 0.98f),
-                            GlassDrawable.withAlpha(midBorder, active ? 0.94f : 0.86f),
-                            GlassDrawable.withAlpha(bottomBorder, 0.76f)
-                    },
-                    new float[]{0f, 0.48f, 1f}, Shader.TileMode.CLAMP));
+            if (accentColor == getResources().getColor(R.color.ks_red)) {
+                strokePaint.setShader(new LinearGradient(
+                        visualRect.left, visualRect.top, visualRect.left, visualRect.bottom,
+                        new int[]{
+                                GlassDrawable.withAlpha(0xFFFF1F1F, 0.98f),
+                                GlassDrawable.withAlpha(0xFFB40000, active ? 0.94f : 0.86f),
+                                GlassDrawable.withAlpha(0xFF3D0000, 0.76f)
+                        },
+                        new float[]{0f, 0.48f, 1f}, Shader.TileMode.CLAMP));
+            } else {
+                int topBorder = GlassDrawable.blend(accentColor, Color.WHITE,
+                        active ? 0.62f : 0.46f);
+                int midBorder = GlassDrawable.blend(accentColor, Color.WHITE, 0.10f);
+                int bottomBorder = GlassDrawable.blend(accentColor, Color.BLACK,
+                        dragging ? 0.10f : 0.24f);
+                strokePaint.setShader(new LinearGradient(
+                        visualRect.left, visualRect.top, visualRect.right, visualRect.bottom,
+                        new int[]{
+                                GlassDrawable.withAlpha(topBorder, 0.98f),
+                                GlassDrawable.withAlpha(midBorder, active ? 0.94f : 0.86f),
+                                GlassDrawable.withAlpha(bottomBorder, 0.76f)
+                        },
+                        new float[]{0f, 0.48f, 1f}, Shader.TileMode.CLAMP));
+            }
             canvas.drawPath(borderPath, strokePaint);
         }
 

@@ -26,6 +26,10 @@ import java.util.List;
  * top and bottom sides three times as long as each of the other six sides.
  */
 public class OctagonIconView extends ImageView {
+    private static final int EDGE_TOP = 0xFFFF1F1F;
+    private static final int EDGE_MID = 0xFFB40000;
+    private static final int EDGE_BOTTOM = 0xFF3D0000;
+
     private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint borderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint pressPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -281,6 +285,13 @@ public class OctagonIconView extends ImageView {
             contentColor = customContentColor;
         }
         borderPaint.setColor(borderColor);
+        if ((destructive || !checked) && bounds.width() > 0f && bounds.height() > 0f) {
+            borderPaint.setShader(new LinearGradient(0f, bounds.top, 0f, bounds.bottom,
+                    new int[]{EDGE_TOP, EDGE_MID, EDGE_BOTTOM},
+                    new float[]{0f, 0.48f, 1f}, Shader.TileMode.CLAMP));
+        } else {
+            borderPaint.setShader(null);
+        }
         borderPaint.setStrokeWidth(borderWidth);
         labelPaint.setColor(contentColor);
         chevronPaint.setColor(contentColor);

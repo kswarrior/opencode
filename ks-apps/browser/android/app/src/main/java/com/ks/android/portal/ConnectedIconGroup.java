@@ -14,6 +14,10 @@ import android.widget.LinearLayout;
  * border and dividers, matching the About/Update card on the home portal.
  */
 final class ConnectedIconGroup extends LinearLayout {
+    private static final int EDGE_TOP = 0xFFFF1F1F;
+    private static final int EDGE_MID = 0xFFB40000;
+    private static final int EDGE_BOTTOM = 0xFF3D0000;
+
     private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint borderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint dividerPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -54,6 +58,11 @@ final class ConnectedIconGroup extends LinearLayout {
                 bounds.right, bounds.bottom,
                 new int[]{0xCC2A2E37, 0xBD1A1D24, 0xBD101216},
                 null, Shader.TileMode.CLAMP));
+        Shader edgeShader = new LinearGradient(0f, bounds.top, 0f, bounds.bottom,
+                new int[]{EDGE_TOP, EDGE_MID, EDGE_BOTTOM},
+                new float[]{0f, 0.48f, 1f}, Shader.TileMode.CLAMP);
+        borderPaint.setShader(edgeShader);
+        dividerPaint.setShader(edgeShader);
         float stroke = borderPaint.getStrokeWidth();
         float inset = stroke / 2f + 0.5f;
         borderBounds.set(inset, inset, width - inset, height - inset);
