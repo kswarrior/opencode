@@ -279,7 +279,7 @@ class _ApkBuildTabState extends State<ApkBuildTab> {
                     label: const Text('Build unsigned APK'),
                   ),
                   FilledButton.icon(
-                    onPressed: _busy || effectiveAlias == null ? null : () => _signAndExport(effectiveAlias!),
+                    onPressed: _busy || effectiveAlias == null ? null : () => _signAndExport(effectiveAlias),
                     icon: _busy
                         ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
                         : const Icon(Icons.verified_rounded, size: 17),
@@ -301,11 +301,11 @@ class _ApkBuildTabState extends State<ApkBuildTab> {
             onSaveAs: () async {
               try {
                 final outcome = await saveBytesInteractive(_last!.bytes, _last!.fileName);
-                if (outcome.savedToDevice && mounted) {
+                if (outcome.savedToDevice && context.mounted) {
                   showKsSnack(context, 'Saved ${_last!.fileName} to ${outcome.location}');
                 }
               } catch (e) {
-                if (mounted) showKsSnack(context, 'Save failed: $e', error: true);
+                if (context.mounted) showKsSnack(context, 'Save failed: $e', error: true);
               }
             },
             onOpenFiles: () => widget.state.openInFiles(p.dirname(_last!.workspacePath)),
@@ -419,7 +419,7 @@ class _BuiltResultCard extends StatelessWidget {
       subtitle: result.fileName,
       icon: ok ? Icons.verified_rounded : (unsigned ? Icons.inventory_2_outlined : Icons.warning_amber_rounded),
       actions: [
-        Pill('${formatBytes(result.bytes.length)}', color: scheme.primary),
+        Pill(formatBytes(result.bytes.length), color: scheme.primary),
       ],
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -488,8 +488,8 @@ class _VerifySummary extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         for (final s in result.v1Signers) _signerLine(context, 'v1', s.verified, s.signerName.isEmpty ? 'JAR signer' : s.signerName, s.digestAlgorithm, s.certificate, s.errors, extra: '${s.verifiedEntries}/${s.totalEntries} entries'),
-        for (final s in result.v2Signers) _signerLine(context, 'v2', s.verified, s.algorithmIds.map(ApkSigAlgorithm.name).join(', '), 'SDK ${s.minSdk ?? '?'}–${s.maxSdk ?? '?'}', s.certificate, [...s.errors, ...s.warnings]),
-        for (final s in result.v3Signers) _signerLine(context, 'v3', s.verified, s.algorithmIds.map(ApkSigAlgorithm.name).join(', '), 'SDK ${s.minSdk ?? '?'}–${s.maxSdk ?? '?'}', s.certificate, [...s.errors, ...s.warnings]),
+        for (final s in result.v2Signers) _signerLine(context, 'v2', s.verified, s.algorithmIds.map(ApkSigAlgorithm.name).join(', '), 'SDK ${s.minSdk ?? '?'}–${s.maxSdk ?? '?'}', s.certificate, s.errors),
+        for (final s in result.v3Signers) _signerLine(context, 'v3', s.verified, s.algorithmIds.map(ApkSigAlgorithm.name).join(', '), 'SDK ${s.minSdk ?? '?'}–${s.maxSdk ?? '?'}', s.certificate, s.errors),
         for (final w in result.warnings) Padding(padding: const EdgeInsets.only(top: 4), child: Text('⚠ $w', style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant))),
         for (final e in result.errors) Padding(padding: const EdgeInsets.only(top: 4), child: Text('✕ $e', style: TextStyle(fontSize: 12, color: scheme.error))),
       ],
@@ -521,7 +521,7 @@ class _VerifySummary extends StatelessWidget {
           Text(detail, style: TextStyle(fontSize: 11.5, color: s.onSurfaceVariant)),
           if (cert != null) ...[
             const SizedBox(height: 4),
-            Text('${cert.subject}', style: KsTheme.mono.copyWith(fontSize: 11, color: s.onSurface)),
+            Text(cert.subject, style: KsTheme.mono.copyWith(fontSize: 11, color: s.onSurface)),
             Text('SHA-256 ${cert.fingerprintSha256}', style: KsTheme.mono.copyWith(fontSize: 10.5, color: s.onSurfaceVariant)),
           ],
           for (final e in errors) Padding(padding: const EdgeInsets.only(top: 3), child: Text('✕ $e', style: TextStyle(fontSize: 11.5, color: s.error))),

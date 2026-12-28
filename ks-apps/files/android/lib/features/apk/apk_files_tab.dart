@@ -1,4 +1,4 @@
-import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
@@ -44,6 +44,7 @@ class _ApkFilesTabState extends State<ApkFilesTab> {
     final text = tryDecodeText(entry.data, maxBytes: 2 * 1024 * 1024);
     final isImage = RegExp(r'\.(png|jpg|jpeg|gif|webp|bmp)$', caseSensitive: false).hasMatch(entry.name);
     final Uint8List bytes = entry.data;
+    final preview = entry.data.length > 4096 ? entry.data.sublist(0, 4096) : entry.data;
     await showDialog<void>(
       context: context,
       builder: (ctx) {
@@ -64,7 +65,6 @@ class _ApkFilesTabState extends State<ApkFilesTab> {
             ),
           );
         } else {
-          final preview = entry.data.length > 4096 ? entry.data.sublist(0, 4096) : entry.data;
           final lines = <String>[];
           for (var off = 0; off < preview.length; off += 16) {
             final end = off + 16 > preview.length ? preview.length : off + 16;
@@ -120,9 +120,9 @@ class _ApkFilesTabState extends State<ApkFilesTab> {
                 final target = p.join(out, p.basename(entry.name));
                 try {
                   await File(target).writeAsBytes(entry.data, flush: true);
-                  if (context.mounted) showKsSnack(context, 'Saved ${p.basename(entry.name)}');
+                  if (mounted) showKsSnack(context, 'Saved ${p.basename(entry.name)}');
                 } catch (e) {
-                  if (context.mounted) showKsSnack(context, '$e', error: true);
+                  if (mounted) showKsSnack(context, '$e', error: true);
                 }
               },
               icon: const Icon(Icons.download_rounded, size: 17),
@@ -228,6 +228,7 @@ class _ApkFilesTabState extends State<ApkFilesTab> {
         },
       );
       if (entryName == null) continue;
+      if (!mounted) return;
       final normalized = entryName.trim().replaceAll('\\', '/');
       if (widget.project.findEntry(normalized) != null) {
         final ok = await showConfirmDialog(context, title: 'Entry exists', message: '$normalized already exists. Replace it?', confirmLabel: 'Replace', destructive: true);

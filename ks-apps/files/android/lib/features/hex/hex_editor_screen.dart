@@ -6,7 +6,6 @@ import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_state.dart';
-import '../../core/files/file_service.dart';
 import '../../core/hex/hex_document.dart';
 import '../../ui/file_actions.dart';
 import '../../ui/theme.dart';
@@ -21,13 +20,12 @@ class HexEditorScreen extends StatefulWidget {
 }
 
 class _HexEditorScreenState extends State<HexEditorScreen> {
-  static const int _rowHeight = 22.0;
+  static const double _rowHeight = 22.0;
   static const int _maxOpenBytes = 64 * 1024 * 1024;
 
   HexDocument? _doc;
   void Function(Uint8List bytes)? _apply;
   AppTab? _returnTab;
-  bool _dirtyTracked = false;
 
   int? _selectedOffset;
   int _bpr = 16;
@@ -68,7 +66,7 @@ class _HexEditorScreenState extends State<HexEditorScreen> {
     final payload = widget.state.hexRequest.value;
     if (payload == null) return;
     widget.state.hexRequest.value = null;
-    _requestLoad(payload.bytes, payload.name, payload.path, apply: payload.apply, returnTab: payload.returnTab, initialOffset: payload.initialOffset);
+    _requestLoad(payload.bytes, payload.name, path: payload.path, apply: payload.apply, returnTab: payload.returnTab, initialOffset: payload.initialOffset);
   }
 
   Future<void> _requestLoad(
@@ -113,7 +111,6 @@ class _HexEditorScreenState extends State<HexEditorScreen> {
       _showFind = false;
       _gotoCtrl.clear();
       _byteCtrl.clear();
-      _dirtyTracked = false;
     });
     if (initialOffset > 0) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -178,7 +175,7 @@ class _HexEditorScreenState extends State<HexEditorScreen> {
       if (!mounted || !_scroll.hasClients) return;
       final row = offset ~/ _bpr;
       final maxExtent = _scroll.position.maxScrollExtent;
-      final target = (row * _rowHeight - 3 * _rowHeight).clamp(0.0, maxExtent);
+      final target = (row * _rowHeight - 3 * _rowHeight).clamp(0.0, maxExtent).toDouble();
       _scroll.jumpTo(target);
     });
   }
@@ -249,7 +246,6 @@ class _HexEditorScreenState extends State<HexEditorScreen> {
       await tmp.writeAsBytes(doc.bytes, flush: true);
       await tmp.rename(path);
       doc.markSaved();
-      _dirtyTracked = false;
       widget.state.recordRecent(path);
       if (mounted) {
         setState(() {});
@@ -380,8 +376,6 @@ class _HexEditorScreenState extends State<HexEditorScreen> {
     showKsSnack(context, 'Deleted $count byte(s)');
   }
 
-  void _parsePattern(String input) {}
-
   List<int>? _findPattern() {
     if (_findHex) {
       return HexDocument.parseHexPattern(_findCtrl.text);
@@ -486,7 +480,6 @@ class _HexEditorScreenState extends State<HexEditorScreen> {
   @override
   Widget build(BuildContext context) {
     final doc = _doc;
-    final scheme = Theme.of(context).colorScheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -600,7 +593,7 @@ class _HexEditorScreenState extends State<HexEditorScreen> {
             IconButton(
               tooltip: _findCase ? 'Match case: on' : 'Match case: off',
               onPressed: () => setState(() => _findCase = !_findCase),
-              icon: Icon(Icons.match_case_rounded, size: 19, color: _findCase ? scheme.primary : null),
+              icon: Icon(Icons.text_format_rounded, size: 19, color: _findCase ? scheme.primary : null),
             ),
           SizedBox(
             width: 190,
@@ -663,7 +656,7 @@ class _HexEditorScreenState extends State<HexEditorScreen> {
             Expanded(child: hexPane),
             if (_showInspector) ...[
               Divider(height: 1, color: Theme.of(context).colorScheme.outlineVariant),
-              SizedBox(height: math.min(360, constraints.maxHeight * 0.46), child: inspector),
+              SizedBox(height: math.min(360.0, constraints.maxHeight * 0.46), child: inspector),
             ],
           ],
         );
@@ -678,9 +671,7 @@ class _HexEditorScreenState extends State<HexEditorScreen> {
     final hasSelection = off != null && off < doc.length;
     final byte = hasSelection ? doc.bytes[off] : null;
     String? u16;
-    String? i16;
     String? u32;
-    String? i32;
     if (hasSelection) {
       final data = doc.bytes;
       if (off + 2 <= data.length) {
@@ -723,7 +714,7 @@ class _HexEditorScreenState extends State<HexEditorScreen> {
                   Text('Tap any byte in the hex or ASCII column to inspect and edit it. Document length: ${formatBytes(doc.length)} (${doc.length} bytes).', style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant, height: 1.4))
                 else ...[
                   InfoRow('Offset', '${HexDocument.formatHexNumber(off)}  ·  ${off}d', mono: true, copyable: true),
-                  InfoRow('Byte', '0x${byte!.toRadixString(16).padLeft(2, '0').toUpperCase()}  ·  u8 ${byte}  ·  i8 ${byte.toSigned(8)}', mono: true),
+                  InfoRow('Byte', '0x${byte!.toRadixString(16).padLeft(2, '0').toUpperCase()}  ·  u8 $byte  ·  i8 ${byte.toSigned(8)}', mono: true),
                   if (u16 != null) InfoRow('u16 LE', u16, mono: true),
                   if (u32 != null) InfoRow('u32 LE', u32, mono: true),
                   InfoRow('ASCII', byte >= 32 && byte < 127 ? String.fromCharCode(byte) : '· (non-printable)', mono: true),

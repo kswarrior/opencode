@@ -1,16 +1,14 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
 import '../../app/app_state.dart';
-import '../../core/archive/archive_service.dart';
 import '../../core/files/file_service.dart';
 import '../../core/platform/platform_bridge.dart';
-import '../../ui/file_actions.dart';
 import '../../ui/theme.dart';
 import '../../ui/widgets.dart';
 
@@ -373,10 +371,6 @@ class _FilesScreenState extends State<FilesScreen> {
     });
   }
 
-  Future<void> _buildUi() async {
-    // Keeps the wide/narrow layout selection state.
-  }
-
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
@@ -619,7 +613,7 @@ class _FilePanelViewState extends State<_FilePanelView> {
       await showMessageDialog(
         context,
         title: 'Delete finished with issues',
-        message: '${report.errors.join('\n')}',
+        message: report.errors.join('\n'),
         error: true,
       );
     } else {
@@ -1058,10 +1052,13 @@ class _FilePanelViewState extends State<_FilePanelView> {
                   tooltip: c.searchCaseSensitive ? 'Match case: on' : 'Match case: off',
                   onPressed: () {
                     c.searchCaseSensitive = !c.searchCaseSensitive;
-                    if (c.showingSearch) c.runSearch(_searchController.text, caseSensitive: c.searchCaseSensitive);
-                    else setState(() {});
+                    if (c.showingSearch) {
+                      c.runSearch(_searchController.text, caseSensitive: c.searchCaseSensitive);
+                    } else {
+                      setState(() {});
+                    }
                   },
-                  icon: Icon(c.searchCaseSensitive ? Icons.match_case_rounded : Icons.text_fields_rounded, size: 19, color: c.searchCaseSensitive ? scheme.primary : null),
+                  icon: Icon(c.searchCaseSensitive ? Icons.text_format_rounded : Icons.text_fields_rounded, size: 19, color: c.searchCaseSensitive ? scheme.primary : null),
                 ),
                 FilledButton(
                   onPressed: () => c.runSearch(_searchController.text, caseSensitive: c.searchCaseSensitive),

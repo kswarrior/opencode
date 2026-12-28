@@ -22,7 +22,6 @@ class ApkOverviewTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     final signature = info.signature;
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -386,7 +385,7 @@ class _CertSummary extends StatelessWidget {
             children: [
               Icon(Icons.workspace_premium_outlined, size: 16, color: scheme.primary),
               const SizedBox(width: 6),
-              Expanded(child: Text(cert.commonName.isEmpty ? cert.subject : cert.commonName, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13))),
+              Expanded(child: Text(cert.subject, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13))),
               Pill(cert.signatureAlgorithm, color: scheme.primary),
             ],
           ),
@@ -394,7 +393,7 @@ class _CertSummary extends StatelessWidget {
           InfoRow('Subject', cert.subject, mono: true),
           InfoRow('Issuer', cert.issuer, mono: true),
           InfoRow('Serial', cert.serialHex, mono: true),
-          InfoRow('Validity', '${formatDateOnly(cert.notBefore)} → ${formatDateOnly(cert.notAfter)}'),
+          InfoRow('Validity', '${cert.notBefore == null ? '—' : formatDateOnly(cert.notBefore!)} → ${cert.notAfter == null ? '—' : formatDateOnly(cert.notAfter!)}'),
           InfoRow('SHA-256', cert.fingerprintSha256, mono: true, copyable: true),
         ],
       ),

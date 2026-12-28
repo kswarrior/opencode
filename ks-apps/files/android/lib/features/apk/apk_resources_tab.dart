@@ -87,9 +87,9 @@ class _ApkResourcesTabState extends State<ApkResourcesTab> {
     if (table == null) {
       final err = widget.project.parseErrorFor('resources.arsc');
       return EmptyState(
-        icon: Icons.layer_off_rounded,
+        icon: Icons.layers_clear_rounded,
         title: 'No readable resources.arsc',
-        message: err ?? 'This APK does not contain a resources.arsc table.',
+        message: err == null ? 'This APK does not contain a resources.arsc table.' : '$err',
       );
     }
     final query = _query.trim().toLowerCase();

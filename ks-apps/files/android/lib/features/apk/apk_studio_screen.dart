@@ -438,7 +438,7 @@ class _ApkStudioScreenState extends State<ApkStudioScreen> {
                           final bytes = await File(f).readAsBytes();
                           if (mounted) await _requestOpen(bytes, p.basename(f), f);
                         } catch (e) {
-                          if (mounted) showKsSnack(context, '$e', error: true);
+                          if (context.mounted) showKsSnack(context, '$e', error: true);
                         }
                       },
                     ),

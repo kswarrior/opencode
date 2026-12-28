@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -194,10 +193,10 @@ class SectionCard extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(title!, style: t.titleSmall),
-                        if (subtitle != null)
+                        if (subtitle case final sub?)
                           Padding(
                             padding: const EdgeInsets.only(top: 2),
-                            child: Text(subtitle!, style: t.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
+                            child: Text(sub, style: t.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
                           ),
                       ],
                     ),
@@ -207,7 +206,7 @@ class SectionCard extends StatelessWidget {
               ),
               if (child != null) const SizedBox(height: 14),
             ],
-            if (child != null) child!,
+            ?child,
           ],
         ),
       ),

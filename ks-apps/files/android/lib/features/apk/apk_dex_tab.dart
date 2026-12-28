@@ -286,87 +286,7 @@ class _ApkDexTabState extends State<ApkDexTab> {
       );
     }
 
-    Widget classDetails() {
-      if (dex == null || cls == null) {
-        return const EmptyState(
-          icon: Icons.touch_app_rounded,
-          title: 'Select a class',
-          message: 'Choose a class from the list to inspect its Smali and edit method bodies.',
-        );
-      }
-      final methods = cls.allMethods.toList();
-      final className = dex.typeName(cls.classIdx);
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Container(
-            padding: const EdgeInsets.fromLTRB(12, 8, 10, 8),
-            decoration: BoxDecoration(
-              color: scheme.surfaceContainerLow,
-              border: Border(bottom: BorderSide(color: scheme.outlineVariant)),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    if (!wide)
-                      IconButton(
-                        tooltip: 'All classes',
-                        onPressed: () => setState(() {
-                          _classIndex = null;
-                          _editingMethodIdx = null;
-                          _reloadBodyFromSelection();
-                        }),
-                        icon: const Icon(Icons.arrow_back_rounded, size: 19),
-                      ),
-                    Expanded(
-                      child: SelectableText(
-                        className,
-                        maxLines: 2,
-                        style: KsTheme.mono.copyWith(fontSize: 12.5, fontWeight: FontWeight.w700, color: scheme.onSurface),
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    SegmentedButton<String>(
-                      showSelectedIcon: false,
-                      segments: const [
-                        ButtonSegment(value: 'methods', label: Text('Methods')),
-                        ButtonSegment(value: 'class', label: Text('Class Smali')),
-                      ],
-                      selected: {_view},
-                      onSelectionChanged: (s) => setState(() => _view = s.first),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 5),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 4,
-                  children: [
-                    Pill(dexClassAccessFlags(cls.accessFlags), color: scheme.primary),
-                    if (cls.superclassIdx != dexNoIndex) Pill('extends ${dex.typeName(cls.superclassIdx)}', color: const Color(0xFF4C6FBF)),
-                    Pill('${methods.length} methods', color: const Color(0xFF6B7C8F)),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          Expanded(
-            child: _view == 'class'
-                ? Padding(
-                    padding: const EdgeInsets.all(10),
-                    child: CopyableCode(disassembleSmaliClass(dex, cls)),
-                  )
-                : editingMethod != null
-                    ? _buildMethodEditor(context, dex, editingMethod)
-                    : _buildMethodList(context, dex, methods),
-          ),
-        ],
-      );
-    }
-
-    Widget _buildMethodList(BuildContext context, DexFile dex, List<DexEncodedMethod> methods) {
+    Widget buildMethodList(BuildContext context, DexFile dex, List<DexEncodedMethod> methods) {
       if (methods.isEmpty) {
         return const EmptyState(compact: true, icon: Icons.functions_rounded, title: 'No methods', message: 'This class declares no methods.');
       }
@@ -418,7 +338,7 @@ class _ApkDexTabState extends State<ApkDexTab> {
       );
     }
 
-    Widget _buildMethodEditor(BuildContext context, DexFile dex, DexEncodedMethod method) {
+    Widget buildMethodEditor(BuildContext context, DexFile dex, DexEncodedMethod method) {
       final hasCode = method.code != null;
       final dirty = hasCode && _body.text != _bodyBaseline;
       return Column(
@@ -535,6 +455,86 @@ class _ApkDexTabState extends State<ApkDexTab> {
         ],
       );
     }
+    Widget classDetails() {
+      if (dex == null || cls == null) {
+        return const EmptyState(
+          icon: Icons.touch_app_rounded,
+          title: 'Select a class',
+          message: 'Choose a class from the list to inspect its Smali and edit method bodies.',
+        );
+      }
+      final methods = cls.allMethods.toList();
+      final className = dex.typeName(cls.classIdx);
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            padding: const EdgeInsets.fromLTRB(12, 8, 10, 8),
+            decoration: BoxDecoration(
+              color: scheme.surfaceContainerLow,
+              border: Border(bottom: BorderSide(color: scheme.outlineVariant)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    if (!wide)
+                      IconButton(
+                        tooltip: 'All classes',
+                        onPressed: () => setState(() {
+                          _classIndex = null;
+                          _editingMethodIdx = null;
+                          _reloadBodyFromSelection();
+                        }),
+                        icon: const Icon(Icons.arrow_back_rounded, size: 19),
+                      ),
+                    Expanded(
+                      child: SelectableText(
+                        className,
+                        maxLines: 2,
+                        style: KsTheme.mono.copyWith(fontSize: 12.5, fontWeight: FontWeight.w700, color: scheme.onSurface),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    SegmentedButton<String>(
+                      showSelectedIcon: false,
+                      segments: const [
+                        ButtonSegment(value: 'methods', label: Text('Methods')),
+                        ButtonSegment(value: 'class', label: Text('Class Smali')),
+                      ],
+                      selected: {_view},
+                      onSelectionChanged: (s) => setState(() => _view = s.first),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 5),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  children: [
+                    Pill(dexClassAccessFlags(cls.accessFlags), color: scheme.primary),
+                    if (cls.superclassIdx != dexNoIndex) Pill('extends ${dex.typeName(cls.superclassIdx)}', color: const Color(0xFF4C6FBF)),
+                    Pill('${methods.length} methods', color: const Color(0xFF6B7C8F)),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: _view == 'class'
+                ? Padding(
+                    padding: const EdgeInsets.all(10),
+                    child: CopyableCode(disassembleSmaliClass(dex, cls)),
+                  )
+                : editingMethod != null
+                    ? buildMethodEditor(context, dex, editingMethod)
+                    : buildMethodList(context, dex, methods),
+          ),
+        ],
+      );
+    }
+
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -588,7 +588,7 @@ class _ApkDexTabState extends State<ApkDexTab> {
               ? EmptyState(
                   icon: Icons.error_outline_rounded,
                   title: 'Unable to parse $_dexName',
-                  message: parseError ?? 'Unsupported or corrupted DEX file.',
+                  message: parseError?.toString() ?? 'Unsupported or corrupted DEX file.',
                 )
               : Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
