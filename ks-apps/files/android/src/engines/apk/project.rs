@@ -292,7 +292,9 @@ impl ApkProject {
                 e.align = 4;
                 e
             } else {
-                ZipWriteEntry::file(name, data)
+                // Even automatically-stored entries (incompressible data) must
+                // satisfy zipalign's 4-byte rule.
+                ZipWriteEntry::file(name, data).with_align(4)
             };
             let _ = &mut entry;
             zentries.push(entry);
