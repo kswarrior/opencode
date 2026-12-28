@@ -66,19 +66,9 @@ final class GroupEditDialog {
         title.setText(titleRes);
         String cancelLabel = activity.getString(R.string.tabs_cancel);
         String positiveLabel = activity.getString(positiveRes);
-        cancel.setCornerScale(0.5f);
-        cancel.setLongHorizontalSides(true);
-        cancel.setFillWidth(true);
-        cancel.setLabel(cancelLabel);
-        cancel.setImageResource(R.drawable.ic_close);
-        cancel.setContentDescription(cancelLabel);
-        save.setCornerScale(0.5f);
-        save.setLongHorizontalSides(true);
-        save.setFillWidth(true);
-        save.setLabel(positiveLabel);
-        save.setImageResource(positiveRes == R.string.tabs_create
+        OctagonButtons.apply(cancel, cancelLabel, R.drawable.ic_close);
+        OctagonButtons.apply(save, positiveLabel, positiveRes == R.string.tabs_create
                 ? R.drawable.ic_add : R.drawable.ic_check_dark);
-        save.setContentDescription(positiveLabel);
         nameView.setText(initialName == null ? "" : initialName);
         nameView.setSelection(nameView.getText().length());
 

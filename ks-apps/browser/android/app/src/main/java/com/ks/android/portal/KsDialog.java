@@ -13,7 +13,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.view.inputmethod.EditorInfo;
-import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -154,14 +153,15 @@ final class KsDialog {
         final ScrollView scroll;
         final LinearLayout body;
         final LinearLayout header;
-        final Button negative;
-        final Button positive;
+        final OctagonIconView negative;
+        final OctagonIconView positive;
         final LinearLayout upperActionBar;
         final LinearLayout actionBar;
 
         Sheet(Dialog dialog, TextView title, TextView message, ScrollView scroll,
-              LinearLayout body, LinearLayout header, Button negative, Button positive,
-              LinearLayout upperActionBar, LinearLayout actionBar) {
+              LinearLayout body, LinearLayout header, OctagonIconView negative,
+              OctagonIconView positive, LinearLayout upperActionBar,
+              LinearLayout actionBar) {
             this.dialog = dialog;
             this.title = title;
             this.message = message;
@@ -1009,8 +1009,8 @@ final class KsDialog {
         LinearLayout upperActionBar = dialog.findViewById(R.id.ksDialogUpperActionBar);
         LinearLayout actionBar = dialog.findViewById(R.id.ksDialogActionBar);
         View actions = dialog.findViewById(R.id.ksDialogActions);
-        Button negative = dialog.findViewById(R.id.ksDialogNegative);
-        Button positive = dialog.findViewById(R.id.ksDialogPositive);
+        OctagonIconView negative = dialog.findViewById(R.id.ksDialogNegative);
+        OctagonIconView positive = dialog.findViewById(R.id.ksDialogPositive);
 
         titleView.setText(title);
         titleView.setVisibility(TextUtils.isEmpty(title) ? View.GONE : View.VISIBLE);
@@ -1020,23 +1020,42 @@ final class KsDialog {
         if (negativeRes == 0) {
             negative.setVisibility(View.GONE);
         } else {
-            negative.setText(negativeRes);
+            OctagonButtons.apply(negative, activity.getString(negativeRes),
+                    R.drawable.ic_close);
         }
         if (positiveRes == 0) {
             positive.setVisibility(View.GONE);
         } else {
-            positive.setText(positiveRes);
+            OctagonButtons.apply(positive, activity.getString(positiveRes),
+                    positiveIcon(positiveRes, danger), danger);
+            if (negativeRes == 0) {
+                ViewGroup.LayoutParams params = positive.getLayoutParams();
+                if (params instanceof LinearLayout.LayoutParams) {
+                    ((LinearLayout.LayoutParams) params).setMarginStart(0);
+                    positive.setLayoutParams(params);
+                }
+            }
         }
         if (negativeRes == 0 && positiveRes == 0 && actions != null) {
             actions.setVisibility(View.GONE);
         }
-        if (danger) {
-            InnerPageStyler.setBackgroundResource(activity, positive,
-                    R.drawable.bg_danger_button);
-            positive.setTextColor(activity.getResources().getColor(R.color.ks_on_danger));
-        }
         return new Sheet(dialog, titleView, messageView, scroll, body, header, negative,
                 positive, upperActionBar, actionBar);
+    }
+
+    private static int positiveIcon(int labelRes, boolean danger) {
+        if (labelRes == R.string.dialog_add || labelRes == R.string.tabs_create
+                || labelRes == R.string.bookmarks_create) {
+            return R.drawable.ic_add;
+        }
+        if (danger && labelRes != R.string.ssl_continue
+                && labelRes != R.string.dev_enable
+                && labelRes != R.string.dev_js_accept
+                && labelRes != R.string.dev_import
+                && labelRes != R.string.storage_backup_restore_action) {
+            return R.drawable.ic_delete;
+        }
+        return R.drawable.ic_check_dark;
     }
 
     private static EditText addInput(Activity activity, Sheet sheet, int hintRes, int inputType) {
