@@ -161,6 +161,7 @@ public class MainActivity extends Activity {
     private TextView findCount;
     private WebView findTarget;
     private volatile String currentUrl = HOME_URL;
+    private volatile boolean launchLoaderPending = true;
     private int lastActiveTabId = -1;
     private int toolbarHeight;
     private boolean toolbarTargetVisible;
@@ -1179,6 +1180,9 @@ public class MainActivity extends Activity {
                 }
                 pageUrl = url;
                 pageHost = SiteSettingsStore.hostOf(url);
+                if (launchLoaderPending && !isHomeUrl(url)) {
+                    launchLoaderPending = false;
+                }
                 tab.loading = true;
                 tab.progress = 0;
                 applySiteSettings(current, url);
@@ -1203,6 +1207,7 @@ public class MainActivity extends Activity {
 
             @Override
             public void onPageFinished(WebView current, String url) {
+                launchLoaderPending = false;
                 if (pendingPopups.containsKey(tab.id)) {
                     PendingPopup pending = pendingPopups.get(tab.id);
                     if (pending != null) {
@@ -7316,6 +7321,16 @@ public class MainActivity extends Activity {
 
         private boolean allowed() {
             return isBridgeAllowed(tabId);
+        }
+
+        @JavascriptInterface
+        public boolean consumeLaunchLoader() {
+            if (!allowed()) {
+                return false;
+            }
+            boolean show = launchLoaderPending;
+            launchLoaderPending = false;
+            return show;
         }
 
         @JavascriptInterface

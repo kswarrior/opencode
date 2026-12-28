@@ -7,9 +7,18 @@
 <meta name="color-scheme" content="dark">
 <script>
 (function () {
+  var showLaunchLoader = true;
+  var native = null;
+  try {
+    native = window.KSPortalNative;
+    if (native && typeof native.consumeLaunchLoader === 'function') {
+      showLaunchLoader = native.consumeLaunchLoader() === true;
+    }
+  } catch (error) {}
+  window.__ksShowLaunchLoader = showLaunchLoader;
+  if (!showLaunchLoader) document.documentElement.classList.remove('is-loading');
   var lite = false;
   try {
-    var native = window.KSPortalNative;
     if (native && typeof native.isLowEndDevice === 'function' && native.isLowEndDevice()) lite = true;
   } catch (error) {}
   if (!lite) {
@@ -2247,6 +2256,16 @@ html.is-paused *::after {
     <div class="text"><span>KS Portal</span></div>
   </div>
 </div>
+<script>
+if (!window.__ksShowLaunchLoader) {
+  var launchLoaderEl = document.getElementById('loadingPage');
+  if (launchLoaderEl && launchLoaderEl.parentNode) {
+    launchLoaderEl.parentNode.removeChild(launchLoaderEl);
+  }
+  document.documentElement.classList.remove('is-loading');
+  document.body.classList.remove('is-loading');
+}
+</script>
 <div class="bg" aria-hidden="true"><span class="orb orb-a"></span><span class="orb orb-b"></span><span class="orb orb-c"></span><span class="beam"></span></div>
 <main class="shell">
   <div class="wordmark" aria-label="KS Portal, KS Warrior">
