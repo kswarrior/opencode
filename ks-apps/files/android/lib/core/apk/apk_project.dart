@@ -243,6 +243,14 @@ class ApkProject {
     _parseErrors.remove(name);
   }
 
+  /// Drops the cached parsed DEX and re-parses the committed entry bytes.
+  /// Useful to discard unsaved in-memory mutations after a failed edit.
+  DexFile? reloadDex(String name) {
+    _dexCache.remove(name);
+    _parseErrors.remove(name);
+    return dex(name);
+  }
+
   /// Edits one string in the global resource string pool (same-index replace).
   void editResourceString(int globalStringIndex, String newValue) {
     final table = resources;
