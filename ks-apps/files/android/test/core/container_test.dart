@@ -87,7 +87,7 @@ void main() {
     ]);
     final infoMulti = ContainerService.inspect(multiXapk, fileName: 'multi.xapk');
     expect(infoMulti.apks.length, 3);
-    expect(infoMulti.apks.first.splitName, isNull);
+    expect(infoMulti.apks.first.splitName, isEmpty);
     expect(infoMulti.apks.map((e) => e.splitName), containsAll(['config.arm64_v8a', 'config.xxhdpi']));
 
     final apkm = ContainerService.convert(multiXapk, target: ContainerFormat.apkm, fileName: 'multi.xapk');
@@ -145,4 +145,24 @@ void main() {
     final evil = ZipWriter.build([ZipWriteEntry.text('../escape.txt', 'bad')]);
     await expectLater(ContainerService.extractAll(evil, Directory('${dir.path}/out')), throwsA(isA<ContainerException>()));
   });
+
+  test('generated APKS toc.pb is accepted by Google bundletool when available', () async {
+    final jar = Platform.environment['KS_BUNDLETOOL_JAR'] ?? '/tmp/opencode/ks-files/bundletool.jar';
+    if (!File(jar).existsSync()) {
+      markTestSkipped('bundletool jar not available');
+      return;
+    }
+    final xapk = ZipWriter.build([
+      ZipWriteEntry(name: 'base.apk', data: base, compression: ZipCompression.store),
+      ZipWriteEntry(name: 'config.arm64_v8a.apk', data: split, compression: ZipCompression.store),
+    ]);
+    final apks = ContainerService.convert(xapk, target: ContainerFormat.apks, fileName: 'set.xapk');
+    final dir = Directory.systemTemp.createTempSync('ks_apks_');
+    final file = File('${dir.path}/set.apks')..writeAsBytesSync(apks);
+    final result = await Process.run('java', ['-jar', jar, 'dump', 'toc', '--bundle=${file.path}']);
+    expect(result.exitCode, 0, reason: '${result.stdout}\n${result.stderr}');
+    expect('${result.stdout}', contains('com.example.demo'));
+    expect('${result.stdout}', contains('splits/base.apk'));
+  }, timeout: const Timeout(Duration(minutes: 2)));
 }
+

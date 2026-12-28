@@ -419,46 +419,63 @@ class ContainerService {
       throw ContainerException('Creating an AAB requires Android App Bundle compilation (protobuf manifests, resource tables and signing). KS Files does not fabricate AABs.');
     }
     if (sourceFormat == ContainerFormat.unknown) throw ContainerException('Unrecognized input container.');
-    final archive = ZipArchive.read(bytes);
-    final apkEntries = archive.entries.where((e) => !e.isDirectory && e.name.toLowerCase().endsWith('.apk')).toList();
-    if (apkEntries.isEmpty) throw ContainerException('Input contains no APK files to repackage.');
-
-    // Collect extra files worth preserving (OBBs, icons) but drop old metadata.
+    final rawIsApk = sourceFormat == ContainerFormat.apk;
+    ZipArchive? archive;
+    List<ZipEntry> apkEntries = const [];
     final extras = <ZipWriteEntry>[];
-    for (final e in archive.entries) {
-      if (e.isDirectory) continue;
-      final lower = e.name.toLowerCase();
-      if (lower.endsWith('.apk') || lower.endsWith('.apks') || lower == 'manifest.json' || lower == 'info.json' || lower == 'toc.pb' || lower.startsWith('meta.sai')) continue;
-      extras.add(ZipWriteEntry(name: e.name, data: archive.readEntry(e, verifyCrc: true), compression: ZipCompression.store));
+    final rawApkList = <(String, Uint8List)>[];
+    if (rawIsApk) {
+      rawApkList.add((fileName != null && fileName.toLowerCase().endsWith('.apk') ? p.basename(fileName) : 'base.apk', bytes));
+    } else {
+      archive = ZipArchive.read(bytes);
+      apkEntries = archive.entries.where((e) => !e.isDirectory && e.name.toLowerCase().endsWith('.apk')).toList();
+      if (apkEntries.isEmpty) throw ContainerException('Input contains no APK files to repackage.');
+      // Collect extra files worth preserving (OBBs, icons) but drop old metadata.
+      for (final e in archive.entries) {
+        if (e.isDirectory) continue;
+        final lower = e.name.toLowerCase();
+        if (lower.endsWith('.apk') || lower.endsWith('.apks') || lower == 'manifest.json' || lower == 'info.json' || lower == 'toc.pb' || lower.startsWith('meta.sai')) continue;
+        extras.add(ZipWriteEntry(name: e.name, data: archive.readEntry(e, verifyCrc: true), compression: ZipCompression.store));
+      }
     }
 
     if (target == ContainerFormat.apk) {
+      if (rawIsApk) return Uint8List.fromList(bytes);
       if (apkEntries.length != 1) {
         throw ContainerException('Cannot merge ${apkEntries.length} split APKs into one APK. Merging split APKs requires resource-table and manifest merging; install/extract the splits or repackage them as XAPK, APKS or APKM.');
       }
-      return archive.readEntry(apkEntries.first, verifyCrc: true);
+      return archive!.readEntry(apkEntries.first, verifyCrc: true);
     }
     if (target == ContainerFormat.zip) {
-      // Generic ZIP of the original APK(s) without old signature metadata.
       final out = <ZipWriteEntry>[
-        for (final e in apkEntries) ZipWriteEntry(name: e.name, data: archive.readEntry(e, verifyCrc: true), compression: ZipCompression.store),
+        if (rawIsApk) ZipWriteEntry(name: rawApkList.first.$1, data: rawApkList.first.$2, compression: ZipCompression.store),
+        if (!rawIsApk) for (final e in apkEntries) ZipWriteEntry(name: e.name, data: archive!.readEntry(e, verifyCrc: true), compression: ZipCompression.store),
         ...extras,
       ];
       return ZipWriter.build(out, defaultAlignment: 4);
     }
-    if (target == ContainerFormat.apk || target == ContainerFormat.unknown) {
+    if (target == ContainerFormat.unknown) {
       throw ContainerException('Unsupported target format ${target.label}');
     }
 
     // Inspect APKs for metadata (needed for manifests/toc.pb).
     final apkData = <(String, Uint8List, ApkInfo?)>[];
-    for (final e in apkEntries) {
-      final data = archive.readEntry(e, verifyCrc: true);
+    if (rawIsApk) {
+      final data = bytes;
       ApkInfo? info;
       try {
         info = ApkInspector.inspect(data);
       } catch (_) {}
-      apkData.add((p.basename(e.name), data, info));
+      apkData.add((rawApkList.first.$1, data, info));
+    } else {
+      for (final e in apkEntries) {
+        final data = archive!.readEntry(e, verifyCrc: true);
+        ApkInfo? info;
+        try {
+          info = ApkInspector.inspect(data);
+        } catch (_) {}
+        apkData.add((p.basename(e.name), data, info));
+      }
     }
     // Base first.
     apkData.sort((a, b) {
