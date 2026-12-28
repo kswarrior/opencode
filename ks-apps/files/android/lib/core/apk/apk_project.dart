@@ -307,6 +307,7 @@ class ApkComponent {
 class ApkInfo {
   ApkInfo();
   String packageName = '';
+  String? splitName;
   String versionName = '';
   int? versionCode;
   int? minSdk;
@@ -419,6 +420,7 @@ class ApkInspector {
         final root = doc.document.root;
         info.manifestAttributes = {for (final a in root.attributes) a.name: a.displayValue(resolveReference: resolve)};
         info.packageName = info.manifestAttributes['package'] ?? '';
+        info.splitName = info.manifestAttributes['split'];
         info.versionName = info.manifestAttributes['versionName'] ?? '';
         info.versionCode = int.tryParse(info.manifestAttributes['versionCode'] ?? '');
         info.compileSdk = int.tryParse(info.manifestAttributes['compileSdkVersion'] ?? '');
