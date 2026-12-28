@@ -20,13 +20,16 @@ void main() {
     expect(doc.isDirty, isTrue);
     expect(doc.undo(), isTrue);
     expect(doc.copyBytes(), [0x00, 0x11, 0x22, 0x33]);
-    expect(doc.isDirty, isFalse);
+    expect(doc.isDirty, isTrue); // differs from the saved state
     expect(doc.redo(), isTrue);
     expect(doc.bytes[1], 0xAA);
+    expect(doc.redo(), isTrue);
+    expect(doc.copyBytes(), [0x00, 0xAA, 0xBB, 0xCC]);
+    expect(doc.isDirty, isFalse);
     // A new edit truncates redo history.
     doc.setByte(0, 0xFF);
     expect(doc.canRedo, isFalse);
-    expect(doc.copyBytes(), [0xFF, 0xAA, 0x22, 0x33]);
+    expect(doc.copyBytes(), [0xFF, 0xAA, 0xBB, 0xCC]);
   });
 
   test('insert, delete and read-only enforcement', () {
@@ -57,13 +60,14 @@ void main() {
     expect(doc.indexOfText('dead', ignoreCase: true), -1); // DE AD contains 0xDE 0xAD not ASCII
     final ascii = HexDocument('Hello KS Files, hello'.codeUnits);
     expect(ascii.indexOfText('hello', ignoreCase: true), 0);
-    expect(ascii.indexOfText('hello', ignoreCase: true, from: 1), 15);
+    expect(ascii.indexOfText('hello', ignoreCase: true, from: 1), 16);
     final replaced = doc.replaceAll([0xDE, 0xAD], [0xCA, 0xFE], insertMode: false);
     expect(replaced, 2);
     expect(doc.copyBytes(), [0xCA, 0xFE, 0xBE, 0xEF, 0x00, 0xCA, 0xFE, 0xBE, 0xEF]);
     expect(HexDocument.parseHexPattern('DE AD be ef'), [0xDE, 0xAD, 0xBE, 0xEF]);
     expect(HexDocument.parseHexPattern('0xDE,0xAD,0xBE,0xEF'), [0xDE, 0xAD, 0xBE, 0xEF]);
-    expect(HexDocument.parseHexPattern('0x1 2'), isNull);
+    expect(HexDocument.parseHexPattern('ABC'), isNull);
+    expect(HexDocument.parseHexPattern('0xGG'), isNull);
     expect(HexDocument.parseHexPattern('XYZ'), isNull);
     expect(HexDocument.parseOffset('0x10'), 16);
     expect(HexDocument.parseOffset('1F'), 31);
