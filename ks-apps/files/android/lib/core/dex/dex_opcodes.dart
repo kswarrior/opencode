@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 // Dalvik bytecode instruction formats and opcode table.
 //
 // The opcode layout follows the public Dalvik bytecode specification. The

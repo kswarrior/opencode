@@ -1013,12 +1013,10 @@ class DexFile {
     }
 
     void remapAnnotation(DexEncodedAnnotation a) {
-      for (final e in a.elements) {
-        final (nameIdx, value) = e;
-        // Replace tuple with remapped name index.
-        final pos = a.elements.indexOf(e);
-        a.elements[pos] = (m(nameIdx), value);
+      for (var i = 0; i < a.elements.length; i++) {
+        final (nameIdx, value) = a.elements[i];
         remapValue(value);
+        a.elements[i] = (m(nameIdx), value);
       }
     }
 
@@ -1256,8 +1254,10 @@ class DexFile {
     pos += 8 * methodCount;
     final classDefsOff = pos;
     pos += 32 * classCount;
-    final callSiteIdsOff = callSites.isNotEmpty ? pos : 0;
-    pos += 4 * callSites.length;
+    final dataStart = align4(pos);
+    final callSiteIdsOff = callSites.isNotEmpty ? dataStart : 0;
+    pos = dataStart + 4 * callSites.length;
+    pos = align4(pos);
     final methodHandlesOff = methodHandles.isNotEmpty ? pos : 0;
     pos += 8 * methodHandles.length;
 
@@ -1270,7 +1270,6 @@ class DexFile {
 
     // Iterative layout for class_data sizes (which depend on code offsets).
     var classDataSizes = List<int>.filled(classCount, 0);
-    List<Uint8List> classDataBytes = List.generate(classCount, (_) => Uint8List(0));
 
     int align4(int v) => (v + 3) & ~3;
 
@@ -1369,43 +1368,10 @@ class DexFile {
           break;
         }
       }
-      classDataBytes = newClassData;
       classDataSizes = newSizes;
-      // Recompute map size with current layout data (sizes do not affect offsets here).
-      final mapEntryCount = _mapEntryCount(
-        strCount: strCount,
-        typeCount: typeCount,
-        protoCount: protoCount,
-        fieldCount: fieldCount,
-        methodCount: methodCount,
-        classCount: classCount,
-        callSiteCount: callSites.length,
-        methodHandleCount: methodHandles.length,
-        typeListCount: typeListBytes.length,
-        refListCount: refListSets.length,
-        annotSetCount: annotSetItems.length,
-        classDataCount: classDataBytes.where((b) => b.isNotEmpty).length,
-        codeCount: codeList.length,
-        debugCount: debugList.length,
-        annotItemCount: annotItemBytes.length,
-        encodedArrayCount: encodedArrayBytes.length,
-        dirCount: dirRecords.length,
-        hasHiddenApi: hiddenApiRaw != null,
-        hasLink: linkRaw != null,
-      );
-      if (same && iter > 0) {
-        // Offsets from this pass are final once class data sizes are stable.
-        // Still need to break after a stable pass.
-        final fileSize = mapOff + 4 + mapEntryCount * 12;
-        if (iter > 0) break;
-      }
-      // Loop again if sizes changed.
+      if (same) break;
       if (iter == 11) {
         throw StateError('DEX layout did not converge');
-      }
-      if (same) {
-        // We already computed final layout for this pass; break.
-        break;
       }
     }
 
@@ -1435,7 +1401,6 @@ class DexFile {
       encodedArrayCount: encodedArrayBytes.length,
       dirCount: dirRecords.length,
       hasHiddenApi: hiddenApiRaw != null,
-      hasLink: linkRaw != null,
     );
 
     final fileSize = mapOff + 4 + mapEntryCount * 12;
@@ -1466,7 +1431,6 @@ class DexFile {
     w.u32(methodCount > 0 ? methodIdsOff : 0);
     w.u32(classCount);
     w.u32(classCount > 0 ? classDefsOff : 0);
-    final dataStart = align4(pos);
     w.u32(fileSize - dataStart);
     w.u32(dataStart);
     assert(w.length == 0x70);
@@ -1476,8 +1440,13 @@ class DexFile {
       w.u32(stringOffsets[i]);
     }
     // type_ids
+    final stringIndexByValue = <String, int>{
+      for (var i = 0; i < strings.length; i++) strings[i]: i,
+    };
     for (final t in types) {
-      w.u32(strings.indexOf(t));
+      final idx = stringIndexByValue[t];
+      if (idx == null) throw StateError('Type descriptor missing from string pool: $t');
+      w.u32(idx);
     }
     // proto_ids
     for (var i = 0; i < protoCount; i++) {
@@ -1541,11 +1510,17 @@ class DexFile {
       }
     }
     // Annotation sets.
+    final annotItemOffsets = <int>[];
+    var annotCursor = annotItemsOff;
+    for (final sz in annotItemSizes) {
+      annotItemOffsets.add(annotCursor);
+      annotCursor += sz;
+    }
     padTo(annotSetsOff);
     for (final items in annotSetItems) {
       w.u32(items.length);
       for (final it in items) {
-        w.u32(annotItemOffsetsFor(it, annotItemsOff, annotItemSizes));
+        w.u32(annotItemOffsets[it]);
       }
     }
     // Class data.
@@ -1625,7 +1600,6 @@ class DexFile {
     map(0x0006, classCount, classCount > 0 ? classDefsOff : 0);
     map(0x0007, callSites.length, callSiteIdsOff);
     map(0x0008, methodHandles.length, methodHandlesOff);
-    map(0x0009, linkRaw == null ? 0 : 1, linkOff);
     map(0x1000, 1, mapOff);
     map(0x1001, typeListBytes.length, typeListsOff);
     map(0x1002, refListSets.length, annotSetRefOff);
@@ -1657,17 +1631,6 @@ class DexFile {
     out[11] = (checksum >> 24) & 0xFF;
     return out;
   }
-
-  /// Helper to resolve annotation item offsets from an interned index.
-  int Function(int, int, List<int>) get _annotItemOffsetsHelper => (idx, base, sizes) {
-        var p = base;
-        for (var i = 0; i < idx; i++) {
-          p += sizes[i];
-        }
-        return p;
-      };
-
-  int annotItemOffsetsFor(int idx, int base, List<int> sizes) => _annotItemOffsetsHelper(idx, base, sizes);
 
   int _prefixLength(List<Uint8List> list, int index) {
     var p = 0;
@@ -1731,7 +1694,6 @@ class DexFile {
     required int encodedArrayCount,
     required int dirCount,
     required bool hasHiddenApi,
-    required bool hasLink,
   }) {
     var n = 2; // header + map_list
     bool add(int c) => c > 0;
@@ -1743,7 +1705,6 @@ class DexFile {
     if (add(classCount)) n++;
     if (add(callSiteCount)) n++;
     if (add(methodHandleCount)) n++;
-    if (hasLink) n++;
     if (add(typeListCount)) n++;
     if (add(refListCount)) n++;
     if (add(annotSetCount)) n++;
