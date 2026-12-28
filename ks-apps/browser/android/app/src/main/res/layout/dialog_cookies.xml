@@ -104,19 +104,14 @@
                 android:textSize="14sp" />
         </LinearLayout>
 
-        <Button
+        <com.ks.android.portal.OctagonIconView
             android:id="@+id/cookieClose"
             android:layout_width="match_parent"
-            android:layout_height="48dp"
+            android:layout_height="56dp"
             android:layout_marginTop="12dp"
-            android:background="@drawable/bg_primary_button"
-            android:minHeight="0dp"
-            android:minWidth="0dp"
-            android:stateListAnimator="@null"
-            android:text="@string/dialog_close"
-            android:textAllCaps="false"
-            android:textColor="@color/ks_on_danger"
-            android:textSize="13sp"
-            android:textStyle="bold" />
+            android:contentDescription="@string/dialog_close"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_close"
+            android:text="@string/dialog_close" />
     </LinearLayout>
 </LinearLayout>

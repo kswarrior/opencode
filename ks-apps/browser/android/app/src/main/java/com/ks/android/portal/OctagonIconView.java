@@ -1,6 +1,7 @@
 package com.ks.android.portal;
 
 import android.content.Context;
+import android.content.res.TypedArray;
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
 import android.graphics.LinearGradient;
@@ -52,20 +53,20 @@ public class OctagonIconView extends ImageView {
 
     public OctagonIconView(Context context) {
         super(context);
-        init();
+        init(null);
     }
 
     public OctagonIconView(Context context, AttributeSet attrs) {
         super(context, attrs);
-        init();
+        init(attrs);
     }
 
     public OctagonIconView(Context context, AttributeSet attrs, int defStyleAttr) {
         super(context, attrs, defStyleAttr);
-        init();
+        init(attrs);
     }
 
-    private void init() {
+    private void init(AttributeSet attrs) {
         fillPaint.setStyle(Paint.Style.FILL);
         borderPaint.setStyle(Paint.Style.STROKE);
         borderPaint.setStrokeJoin(Paint.Join.MITER);
@@ -81,6 +82,15 @@ public class OctagonIconView extends ImageView {
         checkStrokePaint.setStrokeCap(Paint.Cap.ROUND);
         checkStrokePaint.setStrokeJoin(Paint.Join.ROUND);
         contentColor = getResources().getColor(R.color.ks_text);
+        if (attrs != null) {
+            TypedArray array = getContext().obtainStyledAttributes(attrs,
+                    new int[]{android.R.attr.text});
+            CharSequence text = array.getText(0);
+            if (text != null) {
+                label = text.toString();
+            }
+            array.recycle();
+        }
         updateStatePaints();
         setClipToOutline(false);
     }
