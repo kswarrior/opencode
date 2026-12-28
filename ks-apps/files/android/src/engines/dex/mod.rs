@@ -2717,7 +2717,7 @@ pub fn build_dex(classes: &[BuildClass]) -> Result<Vec<u8>> {
             for (_, _, _, _, bm) in list.iter() {
                 if let Some(code) = &bm.code {
                     push_align(&mut data, 4);
-                    let off = data.len() as u32;
+                    let off = data_off as u32 + data.len() as u32;
                     let insns = encode_insns(code, &pools)?;
                     if insns.len() > u32::MAX as usize {
                         return Err(KsError::new("method code exceeds 4 GiB"));
@@ -2839,21 +2839,21 @@ pub fn build_dex(classes: &[BuildClass]) -> Result<Vec<u8>> {
         map_items.push((0x0006, class_entries.len() as u32, class_defs_off as u32));
     }
     if type_list_count > 0 {
-        map_items.push((0x1001, type_list_count as u32, type_lists_start));
+        map_items.push((0x1001, type_list_count as u32, data_off as u32 + type_lists_start));
     }
     if code_item_count > 0 {
-        map_items.push((0x2001, code_item_count as u32, code_items_start));
+        map_items.push((0x2001, code_item_count as u32, data_off as u32 + code_items_start));
     }
     if !class_entries.is_empty() {
-        map_items.push((0x2000, class_entries.len() as u32, class_data_start));
+        map_items.push((0x2000, class_entries.len() as u32, data_off as u32 + class_data_start));
     }
     if !pools.strings.is_empty() {
         map_items.push((0x2002, pools.strings.len() as u32, data_off as u32 + string_data_offs[0]));
     }
-    map_items.sort_by_key(|x| x.0);
     // The map_list itself is included in the map.
-    map_items.push((0x1000, 1, map_off));
-    map_items.sort_by_key(|x| x.0);
+    map_items.push((0x1000, 1, data_off as u32 + map_off));
+    // Entries must be ordered by initial offset.
+    map_items.sort_by_key(|x| x.2);
     data.extend_from_slice(&(map_items.len() as u32).to_le_bytes());
     for (ty, count, off) in &map_items {
         data.extend_from_slice(&ty.to_le_bytes());
@@ -2876,7 +2876,7 @@ pub fn build_dex(classes: &[BuildClass]) -> Result<Vec<u8>> {
     out[0x28..0x2c].copy_from_slice(&0x1234_5678u32.to_le_bytes());
     out[0x2c..0x30].copy_from_slice(&0u32.to_le_bytes()); // link_size
     out[0x30..0x34].copy_from_slice(&0u32.to_le_bytes()); // link_off
-    out[0x34..0x38].copy_from_slice(&map_off.to_le_bytes());
+    out[0x34..0x38].copy_from_slice(&(data_off as u32 + map_off).to_le_bytes());
     out[0x38..0x3c].copy_from_slice(&(pools.strings.len() as u32).to_le_bytes());
     out[0x3c..0x40].copy_from_slice(&(string_ids_off as u32).to_le_bytes());
     out[0x40..0x44].copy_from_slice(&(pools.types.len() as u32).to_le_bytes());
