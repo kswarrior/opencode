@@ -48,6 +48,9 @@ public class OctagonIconView extends ImageView {
     private boolean trailingChevron;
     private boolean artwork;
     private boolean frameHidden;
+    private boolean borderHidden;
+    private int[] customFillColors;
+    private int customContentColor;
     private int contentColor;
     private String label = "";
 
@@ -200,6 +203,37 @@ public class OctagonIconView extends ImageView {
         invalidate();
     }
 
+    public void setBorderHidden(boolean borderHidden) {
+        if (this.borderHidden == borderHidden) {
+            return;
+        }
+        this.borderHidden = borderHidden;
+        invalidate();
+    }
+
+    /**
+     * Replaces the default dark glass fill with a custom gradient. Colors are
+     * ordered from the bottom-left to the top-right of the octagon.
+     */
+    public void setFillColors(int... colors) {
+        customFillColors = colors == null || colors.length == 0 ? null : colors.clone();
+        if (bounds.width() > 0f && bounds.height() > 0f) {
+            updateStatePaints();
+        }
+        invalidate();
+    }
+
+    public void setContentColor(int color) {
+        if (customContentColor == color) {
+            return;
+        }
+        customContentColor = color;
+        if (bounds.width() > 0f && bounds.height() > 0f) {
+            updateStatePaints();
+        }
+        invalidate();
+    }
+
     @Override
     protected void drawableStateChanged() {
         super.drawableStateChanged();
@@ -243,6 +277,9 @@ public class OctagonIconView extends ImageView {
             borderWidth = 2f * density;
             contentColor = getResources().getColor(R.color.ks_text);
         }
+        if (customContentColor != 0) {
+            contentColor = customContentColor;
+        }
         borderPaint.setColor(borderColor);
         borderPaint.setStrokeWidth(borderWidth);
         labelPaint.setColor(contentColor);
@@ -255,11 +292,28 @@ public class OctagonIconView extends ImageView {
                 : getResources().getColor(R.color.ks_text));
         checkStrokePaint.setStrokeWidth(1.8f * density);
         if (bounds.width() > 0f && bounds.height() > 0f) {
-            fillPaint.setShader(new LinearGradient(bounds.left, bounds.top,
-                    bounds.right, bounds.bottom,
-                    new int[]{fillStart, fillCenter, fillEnd},
-                    null, Shader.TileMode.CLAMP));
+            fillPaint.setShader(customFillColors != null
+                    ? buildCustomFillShader()
+                    : new LinearGradient(bounds.left, bounds.top,
+                            bounds.right, bounds.bottom,
+                            new int[]{fillStart, fillCenter, fillEnd},
+                            null, Shader.TileMode.CLAMP));
         }
+    }
+
+    private Shader buildCustomFillShader() {
+        int count = customFillColors.length;
+        if (count == 1) {
+            int color = customFillColors[0];
+            return new LinearGradient(bounds.left, bounds.bottom, bounds.right, bounds.top,
+                    color, color, Shader.TileMode.CLAMP);
+        }
+        float[] positions = new float[count];
+        for (int i = 0; i < count; i++) {
+            positions[i] = i / (float) (count - 1);
+        }
+        return new LinearGradient(bounds.left, bounds.bottom, bounds.right, bounds.top,
+                customFillColors, positions, Shader.TileMode.CLAMP);
     }
 
     private void rebuildGeometry(int width, int height) {
@@ -417,7 +471,7 @@ public class OctagonIconView extends ImageView {
             canvas.drawRect(bounds, pressPaint);
         }
         canvas.restore();
-        if (!borderPath.isEmpty()) {
+        if (!borderHidden && !borderPath.isEmpty()) {
             canvas.drawPath(borderPath, borderPaint);
         }
         if (checked) {
