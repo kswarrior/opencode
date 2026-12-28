@@ -478,12 +478,7 @@ fn parse_name(tlv: &Tlv<'_>) -> String {
 }
 
 fn parse_spki_rsa(spki_content: &[u8]) -> Result<RsaPublicKey> {
-    let mut pos = 0;
-    let seq = read_tlv(spki_content, &mut pos)?;
-    if seq.tag != 0x30 {
-        return Err(KsError::new("invalid SPKI"));
-    }
-    let fields = parse_children(seq.content)?;
+    let fields = parse_children(spki_content)?;
     if fields.len() < 2 || fields[1].tag != 0x03 || fields[1].content.is_empty() {
         return Err(KsError::new("invalid SPKI key bit string"));
     }
@@ -742,8 +737,8 @@ pub fn sign_apk_v2(aligned_apk: &[u8], entry: &KeyEntry) -> Result<Vec<u8>> {
     signer.extend_from_slice(&signatures_seq);
     signer.extend_from_slice(&lp(spki.as_bytes()));
 
-    let signers_seq = lp(&lp(&signer));
-    let block_value = lp(&signers_seq);
+    // v2 block value = length-prefixed sequence of length-prefixed signers.
+    let block_value = lp(&lp(&signer));
 
     // Build APK Signing Block pair
     let mut pair = Vec::new();
