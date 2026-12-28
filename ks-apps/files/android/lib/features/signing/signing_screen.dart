@@ -576,6 +576,18 @@ class _SigningScreenState extends State<SigningScreen> {
     }
   }
 
+  Future<void> _saveSignedCopy(_SignedApk result) async {
+    try {
+      final outcome = await saveBytesInteractive(result.bytes, result.fileName);
+      if (!mounted) return;
+      if (outcome.savedToDevice) {
+        showKsSnack(context, 'Saved to ${outcome.location ?? 'selected location'}');
+      }
+    } catch (e) {
+      if (mounted) showKsSnack(context, 'Save failed: $e', error: true);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -733,7 +745,7 @@ class _SigningScreenState extends State<SigningScreen> {
                                       children: [
                                         Text(k.alias, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
                                         Text(
-                                          '${cert.subject}',
+                                          cert.subject,
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
                                           style: KsTheme.mono.copyWith(fontSize: 11, color: scheme.onSurfaceVariant),
@@ -1060,13 +1072,9 @@ class _SigningScreenState extends State<SigningScreen> {
                   runSpacing: 8,
                   children: [
                     FilledButton.icon(
-                      onPressed: () async {
-                        try {
-                          final outcome = await saveBytesInteractive(_signResult!.bytes, _signResult!.fileName);
-                          if (outcome.savedToDevice && mounted) showKsSnack(context, 'Saved to ${outcome.location ?? 'selected location'}');
-                        } catch (e) {
-                          if (mounted) showKsSnack(context, 'Save failed: $e', error: true);
-                        }
+                      onPressed: () {
+                        final result = _signResult;
+                        if (result != null) _saveSignedCopy(result);
                       },
                       icon: const Icon(Icons.save_alt_rounded, size: 17),
                       label: const Text('Save As…'),

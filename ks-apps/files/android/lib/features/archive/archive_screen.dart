@@ -8,6 +8,7 @@ import 'package:path/path.dart' as p;
 import '../../app/app_state.dart';
 import '../../core/archive/archive_service.dart';
 import '../../core/files/file_service.dart';
+import '../../core/zip/zip_archive.dart';
 import '../../ui/file_actions.dart';
 import '../../ui/theme.dart';
 import '../../ui/widgets.dart';
@@ -356,7 +357,7 @@ class _ArchiveScreenState extends State<ArchiveScreen> {
       final replace = <String, Uint8List>{};
       final existing = inspection.entries.map((e) => e.name).toSet();
       for (final file in picked) {
-        if (!mounted) return;
+        if (!context.mounted) return;
         var entryName = p.basename(file.name);
         if (existing.contains(entryName)) {
           final overwrite = await showConfirmDialog(
@@ -366,7 +367,8 @@ class _ArchiveScreenState extends State<ArchiveScreen> {
             confirmLabel: 'Replace',
           );
           if (!overwrite) {
-            entryName = await showTextInputDialog(
+            if (!mounted) return;
+            final chosen = await showTextInputDialog(
               context,
               title: 'Entry name',
               message: 'Choose a different path for this file inside the archive.',
@@ -380,8 +382,8 @@ class _ArchiveScreenState extends State<ArchiveScreen> {
                 return null;
               },
             );
-            if (entryName == null) continue;
-            entryName = entryName.trim().replaceAll('\\', '/');
+            if (chosen == null || !mounted) continue;
+            entryName = chosen.trim().replaceAll('\\', '/');
           } else {
             replace[entryName] = file.bytes;
             continue;

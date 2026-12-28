@@ -878,7 +878,7 @@ class _ContainersScreenState extends State<ContainersScreen> {
               final wide = constraints.maxWidth >= 900;
               final targetCard = SectionCard(
                 title: 'Target format',
-                subtitle: 'Input: ${info.format.label} · ${_fileName}',
+                subtitle: 'Input: ${info.format.label} · $_fileName',
                 icon: Icons.swap_horiz_rounded,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
