@@ -8,7 +8,7 @@
 PRODUCT_NAME = ks_files
 
 // The application's bundle identifier
-PRODUCT_BUNDLE_IDENTIFIER = com.ks.ksFiles
+PRODUCT_BUNDLE_IDENTIFIER = com.ks.macos.files
 
 // The copyright displayed in application information
-PRODUCT_COPYRIGHT = Copyright © 2026 com.ks. All rights reserved.
+PRODUCT_COPYRIGHT = Copyright © 2026 KS Files. All rights reserved.

@@ -1,6 +1,8 @@
 # Project-level configuration.
 cmake_minimum_required(VERSION 3.14)
 project(ks_files LANGUAGES CXX)
+# Windows application identity: com.ks.windows.files
+add_compile_definitions(KS_APP_IDENTITY="com.ks.windows.files")
 
 # The name of the executable created for the application. Change this to change
 # the on-disk name of your application.
