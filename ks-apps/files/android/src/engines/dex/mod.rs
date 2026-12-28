@@ -458,9 +458,25 @@ impl DexFile {
         }
     }
 
+    pub fn method_declaration_signature(&self, method_idx: u32) -> String {
+        match self.methods.get(method_idx as usize) {
+            Some(m) => {
+                let proto = self.protos.get(m.proto_idx as usize);
+                let params: Vec<String> = proto
+                    .map(|p| p.params.iter().map(|t| self.type_name(*t)).collect())
+                    .unwrap_or_default();
+                let ret = proto
+                    .map(|p| self.type_name(p.return_type_idx as u16))
+                    .unwrap_or_else(|| "V".into());
+                format!("{}({}){}", self.string(m.name_idx), params.join(""), ret)
+            }
+            None => format!("<method {method_idx}>"),
+        }
+    }
+
     pub fn disassemble_method(&self, m: &EncodedMethod) -> Result<String> {
         let mut out = String::new();
-        let name = self.method_name(m.method_idx);
+        let name = self.method_declaration_signature(m.method_idx);
         let flags = access_flags_to_smali(m.access_flags, true);
         out.push_str(&format!(".method {}{}\n", if flags.is_empty() { String::new() } else { format!("{flags} ") }, name));
         if m.code_off == 0 {
