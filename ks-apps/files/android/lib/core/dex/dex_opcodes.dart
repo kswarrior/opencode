@@ -374,15 +374,10 @@ List<DexInsn> decodeDexInsns(Uint16List units) {
       // Unknown payload identifier shape: stop to avoid runaway loops.
       break;
     }
-    if (ident > 0xFF) {
-      // Invalid code unit; stop decoding rather than reading garbage forever.
-      out.add(DexInsn(opcode: 0x00, format: DexFormat.f10x, address: pc));
-      pc += 1;
-      continue;
-    }
-    final op = dexOpcodeTable[ident];
+    final opCode = w0 & 0xFF;
+    final op = dexOpcodeTable[opCode];
     final f = op.format;
-    final insn = DexInsn(opcode: ident, format: f, address: pc);
+    final insn = DexInsn(opcode: opCode, format: f, address: pc);
     switch (f) {
       case DexFormat.f10x:
         break;
@@ -408,11 +403,8 @@ List<DexInsn> decodeDexInsns(Uint16List units) {
       case DexFormat.f21h:
         insn.regs = [(w0 >> 8) & 0xFF];
         final raw = u(pc + 1);
-        insn.literal = ident == 0x19 ? s32(raw << 16) << 32 : s32(raw << 16);
-        if (ident == 0x15 || ident == 0x19) {
-          // Keep the full shifted literal value.
-          insn.literal = ident == 0x19 ? (s16(raw) << 48) : (s16(raw) << 16);
-        }
+        // Keep the full shifted literal value.
+        insn.literal = opCode == 0x19 ? (s16(raw) << 48) : (s16(raw) << 16);
       case DexFormat.f21c:
         insn.regs = [(w0 >> 8) & 0xFF];
         insn.index = u(pc + 1);
