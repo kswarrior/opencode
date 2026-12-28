@@ -1,0 +1,367 @@
+// APK editor: project workspace, manifest, resources, assets and DEX hand-off.
+
+import { Theme, Type } from "../themes/theme.slint";
+import { FileRow } from "../models.slint";
+import { ActionButton, TextField, PanelFrame, PageHeader, LogBox, HintText } from "../components/ui.slint";
+import { TextEdit } from "std-widgets.slint";
+
+export component ApkScreen inherits Rectangle {
+    in-out property <bool> apk-open: false;
+    in-out property <string> apk-path: "";
+    in-out property <string> apk-summary: "Open an APK to inspect it and create an editable project workspace.";
+    in-out property <[FileRow]> apk-files;
+    in-out property <int> apk-file-index: -1;
+    in-out property <string> apk-selected-file: "";
+    in-out property <string> apk-editor-text: "";
+    in-out property <bool> apk-editor-binary: false;
+    in-out property <string> apk-log: "";
+    in-out property <string> apk-output-path: "";
+    in-out property <[string]> apk-dex-list;
+    in-out property <int> apk-dex-index: -1;
+    in-out property <string> apk-manifest-attrs: "";
+    in-out property <string> apk-manifest-element: "manifest";
+    in-out property <string> apk-manifest-attr: "versionName";
+    in-out property <string> apk-manifest-value: "";
+    in-out property <string> apk-arsc-list: "";
+    in-out property <string> apk-arsc-index: "0";
+    in-out property <string> apk-arsc-value: "";
+    in-out property <string> apk-replace-path: "";
+    in-out property <bool> busy: false;
+
+    callback open();
+    callback close();
+    callback file-selected(int idx);
+    callback save-file();
+    callback reload-file();
+    callback delete-file();
+    callback replace-file();
+    callback apply-manifest();
+    callback save-arsc();
+    callback dex-selected(int idx);
+    callback disassemble-dex();
+    callback rebuild();
+
+    background: transparent;
+
+    VerticalLayout {
+        padding: 18px;
+        spacing: 10px;
+
+        PageHeader {
+            title: "APK Editor";
+            subtitle: "Editable project workspace — original APK stays untouched; rebuild produces an aligned unsigned APK";
+        }
+
+        HorizontalLayout {
+            spacing: 8px;
+            height: 34px;
+            TextField {
+                text: root.apk-path;
+                placeholder: "Path to APK file";
+                field-height: 32px;
+                edited(v) => { root.apk-path = v; }
+            }
+            ActionButton { label: "Open Project"; compact: true; accent: true; enabled: !root.busy; clicked => { root.open(); } }
+            ActionButton { label: "Close Project"; compact: true; danger: true; enabled: root.apk-open && !root.busy; clicked => { root.close(); } }
+            TextField {
+                text: root.apk-output-path;
+                placeholder: "Rebuilt APK output path";
+                field-height: 32px;
+                edited(v) => { root.apk-output-path = v; }
+            }
+            ActionButton { label: "Rebuild Aligned APK"; compact: true; enabled: root.apk-open && !root.busy; clicked => { root.rebuild(); } }
+        }
+
+        HorizontalLayout {
+            spacing: 12px;
+            vertical-stretch: 1;
+            min-height: 420px;
+
+            // Project explorer column
+            PanelFrame {
+                width: 300px;
+                horizontal-stretch: 0;
+                VerticalLayout {
+                    padding: 10px;
+                    spacing: 8px;
+
+                    Text {
+                        text: root.apk-open ? "PROJECT FILES" : "PROJECT FILES (none)";
+                        color: Theme.text-muted;
+                        font-size: 11px;
+                        font-weight: 700;
+                        horizontal-alignment: left;
+                    }
+
+                    Rectangle {
+                        vertical-stretch: 1;
+                        background: Theme.bg-deep;
+                        border-radius: 8px;
+                        border-width: 1px;
+                        border-color: Theme.border;
+                        clip: true;
+
+                        if root.apk-files.length == 0 : Text {
+                            x: 12px;
+                            y: 12px;
+                            text: "No project open";
+                            color: Theme.text-faint;
+                            font-size: 12px;
+                        }
+
+                        ListView {
+                            width: 100%;
+                            height: 100%;
+                            for row[idx] in root.apk-files : Rectangle {
+                                height: 30px;
+                                background: row.selected ? Theme.accent-soft : (r-hover.has-hover ? Theme.surface-2 : transparent);
+                                r-hover := TouchArea {
+                                    clicked => { root.file-selected(idx); }
+                                    mouse-cursor: pointer;
+                                }
+                                HorizontalLayout {
+                                    x: 8px;
+                                    width: parent.width - 16px;
+                                    height: parent.height;
+                                    spacing: 6px;
+                                    Text {
+                                        text: row.name;
+                                        horizontal-stretch: 1;
+                                        color: row.selected ? Theme.text : Theme.text-muted;
+                                        font-size: 11px;
+                                        vertical-alignment: center;
+                                        overflow: elide;
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    Text {
+                        text: "DEX FILES";
+                        color: Theme.text-muted;
+                        font-size: 11px;
+                        font-weight: 700;
+                        horizontal-alignment: left;
+                    }
+
+                    Rectangle {
+                        height: 112px;
+                        background: Theme.bg-deep;
+                        border-radius: 8px;
+                        border-width: 1px;
+                        border-color: Theme.border;
+                        clip: true;
+
+                        if root.apk-dex-list.length == 0 : Text {
+                            x: 12px;
+                            y: 10px;
+                            text: "No classes*.dex files";
+                            color: Theme.text-faint;
+                            font-size: 11px;
+                        }
+
+                        ListView {
+                            width: 100%;
+                            height: 100%;
+                            for name[idx2] in root.apk-dex-list : Rectangle {
+                                height: 28px;
+                                background: idx2 == root.apk-dex-index ? Theme.accent-soft : (d-hover.has-hover ? Theme.surface-2 : transparent);
+                                d-hover := TouchArea {
+                                    clicked => { root.dex-selected(idx2); }
+                                    mouse-cursor: pointer;
+                                }
+                                Text {
+                                    x: 10px;
+                                    width: parent.width - 20px;
+                                    height: parent.height;
+                                    text: name;
+                                    color: idx2 == root.apk-dex-index ? Theme.text : Theme.text-muted;
+                                    font-family: "monospace";
+                                    font-size: 11px;
+                                    vertical-alignment: center;
+                                }
+                            }
+                        }
+                    }
+
+                    ActionButton {
+                        label: "Disassemble Selected DEX → Smali";
+                        enabled: root.apk-open && root.apk-dex-index >= 0 && !root.busy;
+                        clicked => { root.disassemble-dex(); }
+                    }
+                }
+            }
+
+            // Editor column
+            PanelFrame {
+                horizontal-stretch: 1;
+                VerticalLayout {
+                    padding: 10px;
+                    spacing: 8px;
+
+                    HorizontalLayout {
+                        spacing: 8px;
+                        height: 32px;
+                        Text {
+                            text: root.apk-selected-file == "" ? "Select a project file" : root.apk-selected-file;
+                            horizontal-stretch: 1;
+                            color: Theme.text;
+                            font-family: "monospace";
+                            font-size: 12px;
+                            vertical-alignment: center;
+                            overflow: elide;
+                        }
+                        ActionButton { label: "Reload"; compact: true; enabled: root.apk-open && root.apk-selected-file != ""; clicked => { root.reload-file(); } }
+                        ActionButton { label: "Save Text"; compact: true; accent: true; enabled: root.apk-open && root.apk-selected-file != "" && !root.apk-editor-binary; clicked => { root.save-file(); } }
+                        ActionButton { label: "Delete"; compact: true; danger: true; enabled: root.apk-open && root.apk-selected-file != ""; clicked => { root.delete-file(); } }
+                    }
+
+                    if root.apk-editor-binary : Rectangle {
+                        vertical-stretch: 1;
+                        background: Theme.bg-deep;
+                        border-radius: 8px;
+                        border-width: 1px;
+                        border-color: Theme.border;
+                        Text {
+                            x: 16px;
+                            y: 16px;
+                            width: parent.width - 32px;
+                            text: "Binary or structured file. AndroidManifest.xml must be edited with the manifest attribute editor; classes*.dex must be edited through DEX / Smali. Other assets can be replaced from disk below.";
+                            color: Theme.text-muted;
+                            font-size: 12px;
+                            wrap: word-wrap;
+                        }
+                    }
+                    if !root.apk-editor-binary : TextEdit {
+                        vertical-stretch: 1;
+                        text: root.apk-editor-text;
+                        edited(v) => { root.apk-editor-text = v; }
+                        read-only: !root.apk-open || root.apk-selected-file == "";
+                        font-family: "monospace";
+                        font-size: 12px;
+                        wrap: no-wrap;
+                    }
+
+                    HorizontalLayout {
+                        spacing: 8px;
+                        height: 32px;
+                        TextField {
+                            text: root.apk-replace-path;
+                            placeholder: "Replacement source file path (image/assets)";
+                            field-height: 30px;
+                            edited(v) => { root.apk-replace-path = v; }
+                        }
+                        ActionButton {
+                            label: "Replace / Import From Disk";
+                            compact: true;
+                            enabled: root.apk-open && root.apk-selected-file != "" && root.apk-replace-path != "";
+                            clicked => { root.replace-file(); }
+                        }
+                    }
+                }
+            }
+
+            // Inspect / manifest / resources column
+            PanelFrame {
+                width: 370px;
+                horizontal-stretch: 0;
+                VerticalLayout {
+                    padding: 10px;
+                    spacing: 7px;
+
+                    Text {
+                        text: "OVERVIEW";
+                        color: Theme.text-muted;
+                        font-size: 11px;
+                        font-weight: 700;
+                        horizontal-alignment: left;
+                    }
+                    LogBox {
+                        text: root.apk-summary;
+                        height: 128px;
+                    }
+
+                    Text {
+                        text: "MANIFEST ATTRIBUTE (AXML)";
+                        color: Theme.text-muted;
+                        font-size: 11px;
+                        font-weight: 700;
+                        horizontal-alignment: left;
+                    }
+                    LogBox {
+                        text: root.apk-manifest-attrs;
+                        height: 64px;
+                    }
+                    HorizontalLayout {
+                        spacing: 6px;
+                        height: 30px;
+                        TextField {
+                            text: root.apk-manifest-element;
+                            placeholder: "element";
+                            field-height: 28px;
+                            font-family: "monospace";
+                            edited(v) => { root.apk-manifest-element = v; }
+                        }
+                        TextField {
+                            text: root.apk-manifest-attr;
+                            placeholder: "attr";
+                            field-height: 28px;
+                            font-family: "monospace";
+                            edited(v) => { root.apk-manifest-attr = v; }
+                        }
+                    }
+                    HorizontalLayout {
+                        spacing: 6px;
+                        height: 30px;
+                        TextField {
+                            text: root.apk-manifest-value;
+                            placeholder: "new value";
+                            field-height: 28px;
+                            font-family: "monospace";
+                            edited(v) => { root.apk-manifest-value = v; }
+                        }
+                        ActionButton { label: "Set"; compact: true; accent: true; enabled: root.apk-open && !root.busy; clicked => { root.apply-manifest(); } }
+                    }
+
+                    Text {
+                        text: "RESOURCES (resources.arsc global strings)";
+                        color: Theme.text-muted;
+                        font-size: 11px;
+                        font-weight: 700;
+                        horizontal-alignment: left;
+                    }
+                    LogBox {
+                        text: root.apk-arsc-list;
+                        vertical-stretch: 1;
+                        min-height: 54px;
+                    }
+                    HorizontalLayout {
+                        spacing: 6px;
+                        height: 30px;
+                        TextField {
+                            text: root.apk-arsc-index;
+                            placeholder: "index";
+                            field-height: 28px;
+                            width: 70px;
+                            horizontal-stretch: 0;
+                            edited(v) => { root.apk-arsc-index = v; }
+                        }
+                        TextField {
+                            text: root.apk-arsc-value;
+                            placeholder: "new string value";
+                            field-height: 28px;
+                            edited(v) => { root.apk-arsc-value = v; }
+                        }
+                        ActionButton { label: "Save String"; compact: true; enabled: root.apk-open && !root.busy; clicked => { root.save-arsc(); } }
+                    }
+                }
+            }
+        }
+
+        LogBox {
+            text: root.apk-log;
+            height: 72px;
+        }
+    }
+}
