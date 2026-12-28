@@ -43,7 +43,7 @@ void main() {
       }
       expect(b, isNotNull, reason: where);
       final bb = b!;
-      expect(bb.registersSize, a!.registersSize, reason: where);
+      expect(bb.registersSize, a.registersSize, reason: where);
       expect(bb.insSize, a.insSize, reason: where);
       expect(bb.outsSize, a.outsSize, reason: where);
       expect(bb.insns.length, a.insns.length, reason: where);
@@ -96,7 +96,7 @@ void main() {
       final mb = cb.allMethods.toList();
       expect(mb.length, ma.length);
       for (var j = 0; j < ma.length; j++) {
-        compareCode(ma[j].code, mb[j].code, '${dex.methodRef(ma[j].methodIdx)}');
+        compareCode(ma[j].code, mb[j].code, dex.methodRef(ma[j].methodIdx));
       }
       if (ca.staticValues != null) {
         expect(cb.staticValues!.length, ca.staticValues!.length);

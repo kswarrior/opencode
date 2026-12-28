@@ -845,16 +845,16 @@ ApkSchemeSignerResult _verifyOneSigner(Uint8List apk, int blockOffset, Uint8List
       ..errors.addAll(errors);
   }
 
-  final publicKeyMatches = _bytesEqual(publicKey!, cert.spki);
+  final publicKeyMatches = _bytesEqual(publicKey, cert.spki);
   if (!publicKeyMatches) errors.add('Public key does not match the first certificate');
-  if (scheme != 'v2' && (outerMinSdk != minSdk! || outerMaxSdk != maxSdk)) {
+  if (scheme != 'v2' && (outerMinSdk != minSdk || outerMaxSdk != maxSdk)) {
     errors.add('Outer SDK range differs from signed SDK range');
   }
 
   // Parse signed digests.
   final digests = <int, Uint8List>{};
   try {
-    for (final d in _lpItems(digestsBytes!)) {
+    for (final d in _lpItems(digestsBytes)) {
       if (d.length < 4) throw ApkSignException('Malformed digest record');
       final algId = _readU32(d, 0);
       final (digest, end) = _readLp(d, 4);
@@ -868,7 +868,7 @@ ApkSchemeSignerResult _verifyOneSigner(Uint8List apk, int blockOffset, Uint8List
   // Pair signatures with algorithms. The strongest supported algorithm is checked.
   final signatures = <int, Uint8List>{};
   try {
-    for (final s in _lpItems(signaturesBytes!)) {
+    for (final s in _lpItems(signaturesBytes)) {
       final algId = _readU32(s, 0);
       final (sig, _) = _readLp(s, 4);
       signatures[algId] = sig;
@@ -893,7 +893,7 @@ ApkSchemeSignerResult _verifyOneSigner(Uint8List apk, int blockOffset, Uint8List
     errors.add('No supported, non-verity signature algorithm present');
   } else {
     final sig = signatures[chosen]!;
-    signatureValid = _verifyApkSignature(chosen, publicKey!, signedData!, sig);
+    signatureValid = _verifyApkSignature(chosen, publicKey, signedData, sig);
     if (!signatureValid) errors.add('Signature verification failed for ${ApkSigAlgorithm.name(chosen)}');
     final storedDigest = digests[chosen];
     final digestName = ApkSigAlgorithm.digestName(chosen)!;

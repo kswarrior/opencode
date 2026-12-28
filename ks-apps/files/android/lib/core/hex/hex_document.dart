@@ -67,9 +67,6 @@ class HexDocument {
   void markSaved() {
     _savedState = _state;
     _originalLength = _bytes.length;
-    for (final e in _history) {
-      // no-op; retained only for API clarity
-    }
   }
 
   void _checkWritable() {

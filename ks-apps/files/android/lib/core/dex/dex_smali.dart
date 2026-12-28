@@ -479,9 +479,7 @@ class SmaliAssembler {
     if (registersSize == null && localsCount == null) {
       throw SmaliAssemblyException('Missing .registers or .locals directive');
     }
-    if (registersSize == null) {
-      registersSize = insSize + localsCount!;
-    }
+    registersSize ??= insSize + localsCount!;
     if (registersSize < insSize) {
       throw SmaliAssemblyException('registersSize $registersSize is smaller than insSize $insSize');
     }
