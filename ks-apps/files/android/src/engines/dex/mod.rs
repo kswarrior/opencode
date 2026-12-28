@@ -695,7 +695,11 @@ pub fn decode_insn(insns: &[u16], addr: usize) -> Result<DecodedInsn> {
         }
         Fmt::F21h => {
             d.regs = vec![a8];
-            d.literal = ((w1 as i16 as i64) << 16) as i64;
+            if op.name.contains("wide") {
+                d.literal = ((w1 as i16 as i64) << 48) as i64;
+            } else {
+                d.literal = ((w1 as u16 as i64) << 16) as i64;
+            }
         }
         Fmt::F21c => {
             d.regs = vec![a8];
@@ -728,11 +732,9 @@ pub fn decode_insn(insns: &[u16], addr: usize) -> Result<DecodedInsn> {
             d.target = Some(off as i32);
         }
         Fmt::F32x => {
-            d.reg_start = None;
-            d.regs = vec![];
-            // AAAA and BBBB stored as indices/reg pairs; use regs vectors.
-            d.regs = vec![(w1 & 0xff) as u8, (w1 >> 8) as u8, (w2 & 0xff) as u8, (w2 >> 8) as u8];
-            d.index = Some(((w2 as u32) << 16) | w1 as u32);
+            // move*/16: AAAA (dest) in word1, BBBB (src) in word2.
+            d.reg_start = Some(w1);
+            d.index = Some(w2 as u32);
         }
         Fmt::F31i => {
             d.regs = vec![a8];
@@ -893,14 +895,12 @@ pub fn format_insn(dex: &DexFile, d: &DecodedInsn, insns: &[u16]) -> String {
         Fmt::F22s => format!("{} {}, {}, {}", d.name, reg(d.regs[0]), reg(d.regs[1]), d.literal),
         Fmt::F22c => format!("{} {}, {}, {}", d.name, reg(d.regs[0]), reg(d.regs[1]), idx_str(d.index, d.index_kind)),
         Fmt::F30t => format!("{} {}", d.name, target(d.target.unwrap_or(0))),
-        Fmt::F32x => {
-            if d.name.contains("move") {
-                format!("{} v{}, v{}", d.name, d.index.unwrap_or(0) & 0xffff, (d.index.unwrap_or(0) >> 16) & 0xffff)
-            } else {
-                // Should not occur for standard table
-                format!("{} 0x{:x}", d.name, d.index.unwrap_or(0))
-            }
-        }
+        Fmt::F32x => format!(
+            "{} v{}, v{}",
+            d.name,
+            d.reg_start.unwrap_or(0),
+            d.index.unwrap_or(0) as u16
+        ),
         Fmt::F31i => format!("{} {}, {}", d.name, reg(d.regs[0]), d.literal),
         Fmt::F31t => format!("{} {}, {}", d.name, reg(d.regs[0]), target(d.target.unwrap_or(0))),
         Fmt::F31c => format!("{} {}, {}", d.name, reg(d.regs[0]), idx_str(d.index, d.index_kind)),
@@ -950,10 +950,34 @@ pub struct BuildMethod {
 }
 
 #[derive(Clone, Debug)]
+pub enum SymRef {
+    String(String),
+    Type(String),
+    Field(String, String, String),
+    Method(String, String, Vec<String>, String),
+    Proto(Vec<String>, String),
+}
+
+#[derive(Clone, Debug)]
+pub struct SymInsn {
+    pub opcode: u8,
+    pub fmt: Fmt,
+    pub regs: Vec<u8>,
+    pub reg16_dest: Option<u16>,
+    pub reg16_src: Option<u16>,
+    pub reg_start: Option<u16>,
+    pub literal: i64,
+    pub target_units: Option<i32>,
+    pub index: Option<SymRef>,
+    pub index2: Option<SymRef>,
+}
+
+#[derive(Clone, Debug)]
 pub struct BuildCode {
     pub registers_size: u16,
     pub ins_size: u16,
     pub outs_size: u16,
+    pub symbolic: Option<Vec<SymInsn>>,
     pub insns: Vec<u16>,
 }
 
@@ -1579,7 +1603,7 @@ mod tests {
     #[test]
     fn decode_known_instructions() {
         // const/4 v1, #-1 ; invoke-static {v0, v1}, method@5 ; return-void
-        let ins = [0x12f1u16, 0x2071, 0x0005, 0x000e];
+        let ins = [0xf112u16, 0x206e, 0x0005, 0x0010, 0x000e];
         let d0 = decode_insn(&ins, 0).unwrap();
         assert_eq!(d0.name, "const/4");
         assert_eq!(d0.regs, vec![1]);
@@ -1588,7 +1612,7 @@ mod tests {
         assert_eq!(d1.name, "invoke-static");
         assert_eq!(d1.regs, vec![0, 1]);
         assert_eq!(d1.index, Some(5));
-        let d2 = decode_insn(&ins, 3).unwrap();
+        let d2 = decode_insn(&ins, 4).unwrap();
         assert_eq!(d2.name, "return-void");
     }
 }
