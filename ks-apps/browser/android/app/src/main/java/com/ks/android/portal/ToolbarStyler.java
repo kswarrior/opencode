@@ -4,8 +4,6 @@ import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.RippleDrawable;
-import android.graphics.drawable.StateListDrawable;
-import android.util.StateSet;
 
 /**
  * Builds the browser toolbar surfaces strictly from the toolbar's own
@@ -14,13 +12,10 @@ import android.util.StateSet;
 final class ToolbarStyler {
     private static final int COLOR_TOOLBAR = 0xFF1E2129;
     private static final int COLOR_BUTTON = 0xFF2A2F39;
-    private static final int COLOR_URL = 0xFF14171C;
-    private static final int COLOR_URL_FOCUSED = 0xFF20242C;
     private static final int COLOR_TABS = 0xFF4A4F59;
     private static final int COLOR_BORDER = 0x40FFFFFF;
     private static final int COLOR_RIPPLE = 0x33FFFFFF;
     private static final float BUTTON_CUT_DP = 9f;
-    private static final float ACCENT_EDGE_DP = 3f;
 
     private ToolbarStyler() {
     }
