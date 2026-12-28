@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import '../binary/bytes.dart';
-import 'axml.dart' show axmlValueToString;
+import 'axml.dart' show axmlValueToString, typeString;
 import 'res_strings.dart';
 
 const int resTableType = 0x0002;
@@ -73,13 +73,18 @@ class ArscEntry {
   String get fullName => '$typeName/$keyName';
   bool get isPublic => (flags & resTableEntryFlagPublic) != 0;
 
-  String displayValue({String Function(int id)? resolveReference}) {
-    if (!isComplex) return (value ?? const ResValue(typeNull, 0)).display(resolveReference: resolveReference);
+  String displayValue({String Function(int id)? resolveReference, String? Function(int index)? resolveString}) {
+    String fmt(ResValue v) {
+      if (v.dataType == typeString && resolveString != null) return resolveString(v.data) ?? '';
+      return v.display(resolveReference: resolveReference);
+    }
+
+    if (!isComplex) return fmt(value ?? const ResValue(0, 0));
     final parts = <String>[];
     if (parentId != 0) parts.add('parent=${resolveReference?.call(parentId) ?? '@0x${parentId.toRadixString(16)}'}');
     for (final item in mapItems) {
       final name = resolveReference?.call(item.nameResourceId) ?? '0x${item.nameResourceId.toRadixString(16)}';
-      parts.add('$name=${item.value.display(resolveReference: resolveReference)}');
+      parts.add('$name=${fmt(item.value)}');
     }
     return '{ ${parts.join(', ')} }';
   }
@@ -125,6 +130,12 @@ class ArscTable {
     if (e == null) return null;
     return '@${e.typeName}/${e.keyName}';
   }
+
+  /// Display text for an entry, resolving resource references and strings.
+  String displayEntry(ArscEntry e) => e.displayValue(
+        resolveReference: (id) => nameOfId(id) ?? '@0x${id.toRadixString(16).padLeft(8, '0')}',
+        resolveString: (i) => i >= 0 && i < globalStrings.strings.length ? globalStrings.strings[i] : '<string $i>',
+      );
 
   /// Map from `type/name` (and `package:type/name`) to resource id, for XML resolvers.
   Map<String, int> get resourceNameToId {
@@ -428,9 +439,7 @@ class ArscTable {
     w.bytes(newPool);
     w.bytes(Uint8List.sublistView(bytes, globalStringsEnd));
     final out = w.toBytes();
-    final tableSize = bytes.length <= 8 || (bytes[4] | (bytes[5] << 8) | (bytes[6] << 16) | (bytes[7] << 24)) == 0
-        ? out.length
-        : out.length;
+    final tableSize = out.length;
     out[4] = tableSize & 0xFF;
     out[5] = (tableSize >> 8) & 0xFF;
     out[6] = (tableSize >> 16) & 0xFF;
@@ -594,15 +603,11 @@ String formatResConfig(Uint8List raw) {
     if (w != 0) parts.add('w${w}dp');
     if (h != 0) parts.add('h${h}dp');
   }
-  if (raw.length >= 38) {
-    final sdk = r.u16(36);
-    if (raw.length >= 40) {
-      final minor = r.u16(38);
-      if (sdk != 0 || minor != 0) {
-        parts.add(minor != 0 ? 'v$sdk.$minor' : 'v$sdk');
-      }
-    } else if (sdk != 0) {
-      parts.add('v$sdk');
+  if (raw.length >= 26) {
+    final sdk = r.u16(24);
+    final minor = raw.length >= 28 ? r.u16(26) : 0;
+    if (sdk != 0 || minor != 0) {
+      parts.add(minor != 0 ? 'v$sdk.$minor' : 'v$sdk');
     }
   }
   return parts.isEmpty ? 'default' : parts.join('-');
@@ -622,8 +627,7 @@ String _unpackLocalePart(List<int> b) {
     final chars = [first, second, third].map((v) => String.fromCharCode(0x61 + v)).join();
     return chars;
   }
-  final chars = [b0, b1].where((c) => c != 0).map((c) => String.fromCharCode(c)).join();
-  return utf8.decode(const [0x20], allowMalformed: true).isEmpty ? chars : chars;
+  return [b0, b1].where((c) => c != 0).map((c) => String.fromCharCode(c)).join();
 }
 
 /// Quick check for an Android resource table header.
