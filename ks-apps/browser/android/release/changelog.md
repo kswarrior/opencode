@@ -2,6 +2,22 @@
 
 All notable changes to **KS Portal** are documented in this file. The newest release appears first.
 
+## 1.0.2 — 2026-12-28
+
+### Changed
+
+- **Input fields** — every text input now uses the portal search bar's three-color gradient underline (`#FF1F1F → #B40000 → #3D0000`) along the bottom edge instead of a flat red line.
+- **Red-bordered buttons** — all small and large buttons, grouped button rows, and the floating toolbar toggle now use the same three-color gradient border edge.
+
+### Platform
+
+- Version: **1.0.2** (versionCode 58)
+- Package: `com.ks.android.portal`
+- Language: Pure Java using the Android framework only
+- Minimum Android: 5.0 (API 21)
+- Target Android: 15 (API 35)
+- Engine: Android System WebView
+
 ## 1.0.1 — 2026-12-28
 
 ### Changed
