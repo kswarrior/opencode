@@ -98,7 +98,7 @@
                 android:id="@+id/downloadSearch"
                 android:layout_width="match_parent"
                 android:layout_height="48dp"
-                android:background="@drawable/bg_url_bar"
+                android:background="@drawable/bg_input_underline"
                 android:drawableStart="@drawable/ic_search"
                 android:drawableEnd="@drawable/ic_close"
                 android:drawablePadding="6dp"

@@ -75,7 +75,7 @@
                 android:layout_height="48dp"
                 android:layout_marginStart="5dp"
                 android:layout_weight="1"
-                android:background="@drawable/bg_url_bar"
+                android:background="@drawable/bg_input_underline"
                 android:hint="@string/folder_path_hint"
                 android:importantForAutofill="no"
                 android:inputType="text"

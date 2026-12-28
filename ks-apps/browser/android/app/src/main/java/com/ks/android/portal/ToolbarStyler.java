@@ -58,26 +58,6 @@ final class ToolbarStyler {
                 octagonMask(cut));
     }
 
-    static Drawable urlBarBackground(Context context) {
-        float density = context.getResources().getDisplayMetrics().density;
-        float radius = ToolbarSettingsStore.getTopButtonRadius(context) * density;
-        int opacity = Math.max(ToolbarSettingsStore.MIN_TOP_OPACITY,
-                Math.round(ToolbarSettingsStore.getTopOpacity(context) * 0.95f));
-        int tint = ToolbarSettingsStore.getTopTint(context);
-        int sheen = ToolbarSettingsStore.getTopSheen(context);
-        float bottomEdge = ACCENT_EDGE_DP * density;
-        StateListDrawable states = new StateListDrawable();
-        states.addState(new int[]{android.R.attr.state_focused},
-                new GlassDrawable(COLOR_URL_FOCUSED, 0, radius, opacity,
-                        tint, sheen, 0f, false,
-                        false, false, false, 0f, 0f, 0f, bottomEdge));
-        states.addState(StateSet.WILD_CARD,
-                new GlassDrawable(COLOR_URL, 0, radius, opacity,
-                        tint, sheen, 0f, false,
-                        false, false, false, 0f, 0f, 0f, bottomEdge));
-        return states;
-    }
-
     static Drawable tabsBackground(Context context) {
         float density = context.getResources().getDisplayMetrics().density;
         int opacity = Math.max(10,

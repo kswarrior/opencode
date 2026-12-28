@@ -57,12 +57,6 @@ final class GroupEditDialog {
         final OctagonIconView cancel = dialog.findViewById(R.id.groupEditCancel);
         final OctagonIconView save = dialog.findViewById(R.id.groupEditSave);
 
-        float density = activity.getResources().getDisplayMetrics().density;
-        int inputLineColor = activity.getResources().getColor(R.color.ks_red);
-        nameView.setBackground(new InputUnderlineDrawable(inputLineColor, 2f * density));
-        customSvgView.setBackground(new InputUnderlineDrawable(inputLineColor, 2f * density));
-        customColorView.setBackground(new InputUnderlineDrawable(inputLineColor, 2f * density));
-
         title.setText(titleRes);
         String cancelLabel = activity.getString(R.string.tabs_cancel);
         String positiveLabel = activity.getString(positiveRes);

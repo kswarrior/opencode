@@ -3221,7 +3221,7 @@ public class MainActivity extends Activity {
             toolbarBar.setBackground(ToolbarStyler.toolbarBackground(this));
         }
         if (urlBarContainer != null) {
-            urlBarContainer.setBackground(ToolbarStyler.urlBarBackground(this));
+            urlBarContainer.setBackgroundResource(R.drawable.bg_input_underline);
         }
         if (siteLogo != null) {
             siteLogo.setBackground(ToolbarStyler.buttonBackground(this));
@@ -3236,7 +3236,7 @@ public class MainActivity extends Activity {
             findBar.setBackground(ToolbarStyler.toolbarBackground(this));
         }
         if (findInput != null) {
-            findInput.setBackground(ToolbarStyler.urlBarBackground(this));
+            findInput.setBackgroundResource(R.drawable.bg_input_underline);
         }
         applyUrlBarSearchMode();
         int[] findButtons = {R.id.findPrev, R.id.findNext, R.id.findClose};

@@ -115,7 +115,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
-            android:background="@drawable/bg_page_style_input"
+            android:background="@drawable/bg_input_underline"
             android:hint="@string/app_name"
             android:inputType="textCapWords"
             android:maxLength="32"
@@ -123,7 +123,7 @@
             android:padding="12dp"
             android:singleLine="true"
             android:textColor="@color/ks_text"
-            android:textColorHint="@color/ks_dim"
+            android:textColorHint="@color/ks_muted"
             android:textSize="14sp" />
 
         <TextView
@@ -141,7 +141,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
-            android:background="@drawable/bg_page_style_input"
+            android:background="@drawable/bg_input_underline"
             android:hint="@string/page_style_default_tagline"
             android:inputType="textCapWords"
             android:maxLength="48"
@@ -149,7 +149,7 @@
             android:padding="12dp"
             android:singleLine="true"
             android:textColor="@color/ks_text"
-            android:textColorHint="@color/ks_dim"
+            android:textColorHint="@color/ks_muted"
             android:textSize="14sp" />
 
         <LinearLayout
