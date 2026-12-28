@@ -105,7 +105,7 @@ void main() {
         expect(cb.annotations!.classAnnotations?.items.length, ca.annotations!.classAnnotations?.items.length);
       }
     }
-    File('/tmp/opencode/ks-files/fixtures/rewritten_classes.dex').writeAsBytesSync(out);
+    Directory.systemTemp.createTempSync('ks_files_dex_').writeAsBytesSync('rewritten.dex', out);
   });
 
   test('adds a new string, remaps indices and rewrites method code', () {
@@ -140,6 +140,6 @@ void main() {
     final g2 = again.classByDescriptor('Ldemo/Greeter;')!;
     final greet2 = g2.allMethods.firstWhere((m) => again.methodRef(m.methodIdx).contains('->greet('));
     expect(greet2.code!.insns.any((i) => i.opcode == 0x1a && again.stringAt(i.index!) == 'KS-EDITED-STRING'), isTrue);
-    File('/tmp/opencode/ks-files/fixtures/edited_classes.dex').writeAsBytesSync(out);
+    Directory.systemTemp.createTempSync('ks_files_dex_').writeAsBytesSync('edited.dex', out);
   });
 }
