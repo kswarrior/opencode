@@ -746,7 +746,7 @@ fn count_central_entries(zip: &[u8], cd_offset: usize, cd_size: usize) -> Result
         if cur.u32()? != CD_SIG {
             return Err(KsError::new("corrupt central directory while preparing APK signature"));
         }
-        cur.skip(4 + 4)?; // version made/needed
+        cur.skip(4)?; // version made/needed
         cur.skip(4)?; // flags + method
         cur.skip(4)?; // time + date
         cur.skip(4)?; // crc

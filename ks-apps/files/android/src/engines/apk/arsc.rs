@@ -89,7 +89,7 @@ impl ArscTable {
             return Err(KsError::new("resources.arsc header is out of range"));
         }
         let data = &data[..top_size];
-        let mut offset = top_header_size;
+        let offset = top_header_size;
         if offset + 8 > top_size || u16_at(data, offset)? != RES_STRING_POOL_TYPE {
             return Err(KsError::new("resources.arsc is missing its global string pool"));
         }

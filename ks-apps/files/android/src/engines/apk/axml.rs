@@ -1073,7 +1073,7 @@ mod tests {
 
     #[test]
     fn edits_typed_attributes() {
-        let mut doc = sample_doc();
+        let doc = sample_doc();
         let encoded = doc.encode().unwrap();
         let mut parsed = XmlDocument::parse(&encoded).unwrap();
         parsed.set_attr("manifest", "versionName", "2.0.0").unwrap();

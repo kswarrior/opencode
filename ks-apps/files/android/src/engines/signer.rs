@@ -42,7 +42,7 @@ pub struct KeyEntry {
     pub created_at: i64,
 }
 
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Keystore {
     pub entries: Vec<KeyEntry>,
 }
@@ -117,7 +117,7 @@ pub fn save_keystore(path: &Path, password: &str, store: &Keystore) -> Result<()
     let keys = keystore_key(password, &salt, KDF_ITERATIONS);
     let enc_key = &keys[..32];
     let mac_key = &keys[32..];
-    let mut enc = Aes256CbcEnc::new(enc_key.into(), iv.as_slice().into());
+    let enc = Aes256CbcEnc::new(enc_key.into(), iv.as_slice().into());
     let ciphertext = enc.encrypt_padded_vec_mut::<Pkcs7>(&payload);
     let mut mac_input = Vec::with_capacity(16 + ciphertext.len());
     mac_input.extend_from_slice(&iv);
@@ -162,7 +162,7 @@ pub fn unlock_keystore(path: &Path, password: &str) -> Result<Keystore> {
     if !crate::core::hash::constant_time_eq(&actual_mac, &stored_mac) {
         return Err(KsError::new("wrong password or corrupted keystore"));
     }
-    let mut dec = Aes256CbcDec::new((&keys[..32]).into(), iv.as_slice().into());
+    let dec = Aes256CbcDec::new((&keys[..32]).into(), iv.as_slice().into());
     let plain = dec
         .decrypt_padded_vec_mut::<Pkcs7>(&ciphertext)
         .map_err(|_| KsError::new("failed to decrypt keystore"))?;
@@ -210,7 +210,7 @@ pub fn create_keystore(
 /// is created for the imported key.
 pub fn import_key_pem(
     path: &Path,
-    password: &str,
+    _password: &str,
     alias: &str,
     key_pem: &str,
     cert_pem: Option<&str>,
@@ -1064,6 +1064,60 @@ pub fn has_signing_block(data: &[u8]) -> bool {
         eocd.cd_offset >= 16 && &data[eocd.cd_offset - 16..eocd.cd_offset] == b"APK Sig Block 42"
     } else {
         false
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::engines::zip::ZipWriteEntry;
+    use tempfile::tempdir;
+
+    #[test]
+    fn keystore_and_apk_signing_roundtrip() {
+        let dir = tempdir().unwrap();
+        let ks_path = dir.path().join("test.ks");
+        let entry = create_keystore(&ks_path, "s3cret-pass", "release", "KS Test Signer", 2048, 3650).unwrap();
+        let store = unlock_keystore(&ks_path, "s3cret-pass").unwrap();
+        assert_eq!(store.aliases(), vec!["release".to_string()]);
+        assert!(unlock_keystore(&ks_path, "wrong-pass").is_err());
+        let info = certificate_info(&unb64(&entry.cert_der).unwrap()).unwrap();
+        assert!(info.subject.contains("CN=KS Test Signer"));
+        assert_eq!(info.key_bits, 2048);
+        assert!(info.self_issued);
+
+        let raw = write_zip(
+            &[
+                ZipWriteEntry::file("AndroidManifest.xml", b"manifest-placeholder".to_vec()),
+                ZipWriteEntry::file("classes.dex", b"dex-placeholder".to_vec()),
+                ZipWriteEntry::stored("lib/arm64-v8a/libdemo.so", vec![0x7fu8; 300]).with_align(4096),
+            ],
+            &[],
+        )
+        .unwrap();
+        let aligned = zipalign_apk(&raw).unwrap();
+        let report = alignment_report(&aligned).unwrap();
+        assert!(report.unaligned_entries.is_empty());
+        assert!(report.misaligned_native_libs.is_empty());
+        let signed = sign_apk_v2(&aligned, &entry).unwrap();
+        assert!(has_signing_block(&signed));
+        let verified = verify_apk_v2(&signed).unwrap();
+        assert!(verified.v2_verified, "{:?}", verified.issues);
+        assert_eq!(verified.signers.len(), 1);
+        assert!(verified.signers[0].signature_ok && verified.signers[0].digest_ok);
+        // Modifying a signed byte invalidates the digest.
+        let mut tampered = signed.clone();
+        tampered[10] ^= 0xff;
+        let bad = verify_apk_v2(&tampered).unwrap();
+        assert!(!bad.v2_verified);
+        // Stripping and re-signing works.
+        let stripped = strip_signing_block(&signed).unwrap();
+        assert!(!has_signing_block(&stripped));
+        let signed_again = sign_apk_v2(&stripped, &entry).unwrap();
+        assert!(verify_apk_v2(&signed_again).unwrap().v2_verified);
+        if let Ok(dir_env) = std::env::var("KS_SIGN_TEST_OUT") {
+            let _ = fs::write(std::path::Path::new(&dir_env).join("signed-test.apk"), &signed);
+        }
     }
 }
 

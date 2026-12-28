@@ -175,7 +175,7 @@ pub fn list_archive_bytes(data: &[u8], format: ArchiveFormat) -> Result<ArchiveL
 
 /// Decompress gzip with a strict output cap.
 pub fn gunzip(data: &[u8], max_out: usize) -> Result<Vec<u8>> {
-    let mut dec = GzDecoder::new(data);
+    let dec = GzDecoder::new(data);
     let mut out = Vec::new();
     dec.take(max_out as u64 + 1).read_to_end(&mut out)?;
     if out.len() > max_out {
@@ -218,7 +218,6 @@ struct TarMember {
     data: Vec<u8>,
     is_dir: bool,
     mode: u32,
-    mtime: i64,
 }
 
 fn parse_octal(field: &[u8]) -> Result<u64> {
@@ -273,7 +272,7 @@ fn parse_tar(data: &[u8]) -> Result<Vec<TarMember>> {
         let _ = link_name;
         let size = parse_octal(&hdr[124..136])? as usize;
         let mode = parse_octal(&hdr[100..108])? as u32;
-        let mtime = parse_octal(&hdr[136..148])? as i64;
+        let _mtime = parse_octal(&hdr[136..148])? as i64;
         let typeflag = hdr[156];
         pos += 512;
         let data_start = pos;
@@ -311,7 +310,6 @@ fn parse_tar(data: &[u8]) -> Result<Vec<TarMember>> {
             data: payload.to_vec(),
             is_dir,
             mode,
-            mtime,
         });
         if members.len() > MAX_TAR_ENTRIES {
             return Err(KsError::new("TAR archive has too many entries"));

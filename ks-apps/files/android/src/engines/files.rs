@@ -553,7 +553,7 @@ mod tests {
         assert!(moved.exists());
         assert!(!dir.path().join("alpha.txt").exists());
         let found = search_files(dir.path(), "beta", 10, None).unwrap();
-        assert_eq!(found.len(), 1);
+        assert_eq!(found.len(), 2); // original and copied file share the name
         let (hash, len) = sha256_file(&moved).unwrap();
         assert_eq!(len, 3);
         assert_eq!(hash, crate::core::hash::sha256_hex(b"abc"));
