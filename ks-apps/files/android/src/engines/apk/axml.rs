@@ -124,12 +124,16 @@ impl XmlAttr {
                 let parsed = if let Some(hex) = cleaned.strip_prefix("0x").or_else(|| cleaned.strip_prefix("0X")) {
                     u32::from_str_radix(hex, 16).map_err(|_| KsError::new(format!("'{text}' is not a valid color")))?
                 } else if text.trim().starts_with('#') {
-                    match cleaned.len() {
-                        6 => u32::from_str_radix(&format!("ff{cleaned}"), 16),
-                        8 => u32::from_str_radix(cleaned, 16),
-                        _ => Err("invalid".to_string()),
+                    let hex_text = match cleaned.len() {
+                        6 => format!("ff{cleaned}"),
+                        8 => cleaned.to_string(),
+                        _ => String::new(),
+                    };
+                    if hex_text.is_empty() {
+                        return Err(KsError::new(format!("'{text}' is not a valid color")));
                     }
-                    .map_err(|_| KsError::new(format!("'{text}' is not a valid color")))?
+                    u32::from_str_radix(&hex_text, 16)
+                        .map_err(|_| KsError::new(format!("'{text}' is not a valid color")))?
                 } else {
                     return Err(KsError::new(format!("'{text}' is not a valid color (use #RRGGBB or #AARRGGBB)")));
                 };
