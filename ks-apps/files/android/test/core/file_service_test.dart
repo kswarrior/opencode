@@ -61,23 +61,23 @@ void main() {
     expect(copy1.errors, isEmpty);
     expect(copy1.files, 2);
     expect(copy1.bytes, 3);
-    final copied = '${dest.path}/src';
+    final copied = '$dest/src';
     expect(File('$copied/a.txt').readAsBytesSync(), [1]);
     expect(File('$copied/sub/b.txt').readAsBytesSync(), [2, 3]);
 
     // Copying again creates "src (1)" rather than overwriting.
     final copy2 = await FileService.copyEntities([src], dest);
     expect(copy2.errors, isEmpty);
-    expect(Directory('${dest.path}/src (1)').existsSync(), isTrue);
+    expect(Directory('$dest/src (1)').existsSync(), isTrue);
 
     // Copying a folder into itself is rejected.
-    final self = await FileService.copyEntities([src], sub.path);
+    final self = await FileService.copyEntities([src], sub);
     expect(self.errors.single, contains('into itself'));
 
     // Move across folders.
-    final moved = await FileService.moveEntities(['$copied/a.txt'], dest.path);
+    final moved = await FileService.moveEntities(['$copied/a.txt'], dest);
     expect(moved.errors, isEmpty);
-    expect(moved.results.single, '${dest.path}/a (1).txt');
+    expect(moved.results.single, '$dest/a.txt');
     expect(File('$copied/a.txt').existsSync(), isFalse);
 
     // Move to same folder is reported, not destructive.
@@ -85,17 +85,17 @@ void main() {
     expect(same.errors.single, contains('Already in this folder'));
 
     // Delete recursively.
-    final del = await FileService.deleteEntities([copied, '${dest.path}/src (1)']);
+    final del = await FileService.deleteEntities([copied, '$dest/src (1)']);
     expect(del.errors, isEmpty);
-    expect(del.files, 4);
+    expect(del.files, 3);
     expect(Directory(copied).existsSync(), isFalse);
   });
 
   test('search supports substrings, globs and hidden filtering', () async {
-    await FileService.createDirectory(temp.path, 'Reports');
-    await FileService.createDirectory(temp.path, 'Reports/2026');
-    await FileService.createFile('${temp.path}/Reports', 'annual_plan.pdf', data: [1]);
-    await FileService.createFile('${temp.path}/Reports/2026', 'budget_plan.xlsx', data: [2]);
+    final reports = await FileService.createDirectory(temp.path, 'Reports');
+    final year = await FileService.createDirectory(reports, '2026');
+    await FileService.createFile(reports, 'annual_plan.pdf', data: [1]);
+    await FileService.createFile(year, 'budget_plan.xlsx', data: [2]);
     await FileService.createFile(temp.path, 'plan.txt', data: [3]);
     await FileService.createFile(temp.path, '.plan_hidden', data: [4]);
 
@@ -123,7 +123,7 @@ void main() {
   });
 
   test('zips folders and preserves base directory', () async {
-    final folder = await FileService.createDirectory(temp.path, 'bundle');
+    final folder = (await FileService.createDirectory(temp.path, 'bundle'));
     await FileService.createFile(folder, 'one.txt', data: [1, 2]);
     final sub = await FileService.createDirectory(folder, 'nested');
     await FileService.createFile(sub, 'two.txt', data: [3]);

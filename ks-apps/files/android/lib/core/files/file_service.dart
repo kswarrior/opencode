@@ -6,6 +6,7 @@ import 'package:path/path.dart' as p;
 
 import '../archive/archive_service.dart';
 import '../platform/platform_bridge.dart';
+import '../zip/zip_archive.dart';
 
 class FileServiceException implements Exception {
   FileServiceException(this.message);
@@ -229,13 +230,13 @@ class FileService {
   }
 
   static String uniquePath(String desiredPath) {
-    if (!FileSystemEntity.typeSync(desiredPath, followLinks: false).exists) return desiredPath;
+    if (FileSystemEntity.typeSync(desiredPath, followLinks: false) == FileSystemEntityType.notFound) return desiredPath;
     final dir = p.dirname(desiredPath);
     final base = p.basenameWithoutExtension(desiredPath);
     final ext = p.extension(desiredPath);
     for (var i = 1; i < 100000; i++) {
       final candidate = p.join(dir, '$base ($i)$ext');
-      if (!FileSystemEntity.typeSync(candidate, followLinks: false).exists) return candidate;
+      if (FileSystemEntity.typeSync(candidate, followLinks: false) == FileSystemEntityType.notFound) return candidate;
     }
     throw FileServiceException('Could not find a free name for $desiredPath');
   }
