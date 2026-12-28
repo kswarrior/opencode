@@ -245,6 +245,34 @@ impl ApkProject {
         out
     }
 
+    /// Replace (or add) a root level `classes*.dex` file after validating that
+    /// the payload is a structurally parseable DEX. Other files stay untouched.
+    pub fn replace_dex(&self, dex_name: &str, data: &[u8]) -> Result<()> {
+        if !is_dex_project_name(dex_name) {
+            return Err(KsError::new(format!(
+                "'{dex_name}' is not a root classes*.dex entry"
+            )));
+        }
+        let parsed = crate::engines::dex::DexFile::parse(data)?;
+        if data.len() < 0x70 {
+            return Err(KsError::new("DEX payload is too small"));
+        }
+        fs::write(self.root.join(dex_name), data)?;
+        let _ = parsed;
+        Ok(())
+    }
+
+    /// Read a root level `classes*.dex` entry from the project.
+    pub fn read_dex(&self, dex_name: &str) -> Result<Vec<u8>> {
+        if !is_dex_project_name(dex_name) {
+            return Err(KsError::new(format!(
+                "'{dex_name}' is not a root classes*.dex entry"
+            )));
+        }
+        let path = self.root.join(dex_name);
+        fs::read(&path).map_err(|e| KsError::new(format!("{dex_name}: {e}")))
+    }
+
     pub fn native_libs(&self) -> BTreeMap<String, Vec<String>> {
         let mut map: BTreeMap<String, Vec<String>> = BTreeMap::new();
         let lib_dir = self.root.join("lib");
@@ -313,6 +341,14 @@ impl ApkProject {
     pub fn cleanup(self) {
         let _ = fs::remove_dir_all(&self.root);
     }
+}
+
+/// Root-level `classes.dex`, `classes2.dex`, ... only (no path separators).
+pub fn is_dex_project_name(name: &str) -> bool {
+    let Some(middle) = name.strip_prefix("classes").and_then(|s| s.strip_suffix(".dex")) else {
+        return false;
+    };
+    middle.is_empty() || middle.chars().all(|c| c.is_ascii_digit())
 }
 
 #[derive(Clone, Debug, Default)]
@@ -538,5 +574,52 @@ mod tests {
         // Ensure .so output is aligned and project root cleaned separately.
         project.cleanup();
         assert!(!workspace.join("does-not-exist").exists());
+    }
+
+    #[test]
+    fn replace_dex_validates_and_updates_project() {
+        use crate::engines::dex::{DexFile, assemble_smali};
+
+        let dir = tempdir().unwrap();
+        let apk_path = dir.path().join("dex.apk");
+        let raw = write_zip(
+            &[
+                ZipWriteEntry::file("AndroidManifest.xml", sample_manifest()),
+                ZipWriteEntry::file("classes.dex", b"dex\n035\0placeholder".to_vec()),
+            ],
+            &[],
+        )
+        .unwrap();
+        fs::write(&apk_path, raw).unwrap();
+        let workspace = dir.path().join("ws");
+        let project = ApkProject::open(&apk_path, &workspace).unwrap();
+
+        // Invalid DEX bytes are rejected without touching the project file.
+        assert!(project.replace_dex("classes.dex", b"not a dex").is_err());
+        assert!(project.replace_dex("../classes.dex", b"x").is_err());
+        assert!(project.replace_dex("classes.txt", b"x").is_err());
+        assert_eq!(project.read_dex("classes.dex").unwrap(), b"dex\n035\0placeholder");
+
+        let dex_bytes = assemble_smali(
+            ".class public Lcom/example/Edited;\n.super Ljava/lang/Object;\n\n.method public static value()I\n    .registers 1\n    const/4 v0, 7\n    return v0\n.end method\n",
+        )
+        .unwrap();
+        project.replace_dex("classes.dex", &dex_bytes).unwrap();
+        project.replace_dex("classes2.dex", &dex_bytes).unwrap();
+        assert_eq!(project.dex_files(), vec!["classes.dex".to_string(), "classes2.dex".to_string()]);
+
+        let rebuilt = dir.path().join("rebuilt.apk");
+        project.rebuild(&rebuilt).unwrap();
+        let zip = ZipArchive::read(&fs::read(&rebuilt).unwrap()).unwrap();
+        let out_dex = zip.read_by_name("classes.dex", None).unwrap();
+        let parsed = DexFile::parse(&out_dex).unwrap();
+        assert_eq!(parsed.classes.len(), 1);
+        assert_eq!(
+            parsed.descriptor(parsed.classes[0].class_idx),
+            "Lcom/example/Edited;"
+        );
+        assert!(is_dex_project_name("classes10.dex"));
+        assert!(!is_dex_project_name("classesx.dex"));
+        project.cleanup();
     }
 }
