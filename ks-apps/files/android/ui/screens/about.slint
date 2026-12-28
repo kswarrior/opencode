@@ -1,0 +1,82 @@
+// About / capability matrix screen.
+
+import { Theme, Type } from "../themes/theme.slint";
+import { PageHeader, PanelFrame, LogBox, HintText } from "../components/ui.slint";
+
+export component AboutScreen inherits Rectangle {
+    in property <string> version;
+    in property <string> about-text;
+    in property <string> platform-notes;
+
+    background: transparent;
+
+    VerticalLayout {
+        padding: 18px;
+        spacing: 10px;
+
+        PageHeader {
+            title: "About KS Files";
+            subtitle: "Offline cross-platform file manager and Android APK toolkit built with Rust + Slint";
+        }
+
+        HorizontalLayout {
+            spacing: 12px;
+            vertical-stretch: 1;
+
+            PanelFrame {
+                horizontal-stretch: 1;
+                VerticalLayout {
+                    padding: 14px;
+                    spacing: 8px;
+                    Text {
+                        text: "KS Files  ·  v" + root.version;
+                        color: Theme.text;
+                        font-size: 20px;
+                        font-weight: 700;
+                        horizontal-alignment: left;
+                    }
+                    HintText {
+                        text: "One shared Rust engine + Slint UI codebase for Android, iOS, Windows, Linux, macOS and WebAssembly where supported. No fake conversions, no extension renaming and no simulated rebuild success.";
+                        height: 54px;
+                    }
+                    Text {
+                        text: "IMPLEMENTED FEATURES";
+                        color: Theme.text-muted;
+                        font-size: 11px;
+                        font-weight: 700;
+                        horizontal-alignment: left;
+                    }
+                    LogBox {
+                        text: root.about-text;
+                        vertical-stretch: 1;
+                        min-height: 220px;
+                    }
+                }
+            }
+
+            PanelFrame {
+                horizontal-stretch: 1;
+                VerticalLayout {
+                    padding: 14px;
+                    spacing: 8px;
+                    Text {
+                        text: "PLATFORM NOTES & HONEST LIMITATIONS";
+                        color: Theme.text-muted;
+                        font-size: 11px;
+                        font-weight: 700;
+                        horizontal-alignment: left;
+                    }
+                    LogBox {
+                        text: root.platform-notes;
+                        vertical-stretch: 1;
+                        min-height: 220px;
+                    }
+                    HintText {
+                        text: "Third-party notices: Slint UI toolkit; Rust crates listed in Cargo.lock and docs/THIRD_PARTY_NOTICES.md. Dalvik opcode format reference adapted from Craft Anything (reference only; no MT Manager assets or branding used).";
+                        height: 44px;
+                    }
+                }
+            }
+        }
+    }
+}

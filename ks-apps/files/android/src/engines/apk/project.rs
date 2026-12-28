@@ -610,7 +610,8 @@ mod tests {
 
         let rebuilt = dir.path().join("rebuilt.apk");
         project.rebuild(&rebuilt).unwrap();
-        let zip = ZipArchive::read(&fs::read(&rebuilt).unwrap()).unwrap();
+        let rebuilt_bytes = fs::read(&rebuilt).unwrap();
+        let zip = ZipArchive::read(&rebuilt_bytes).unwrap();
         let out_dex = zip.read_by_name("classes.dex", None).unwrap();
         let parsed = DexFile::parse(&out_dex).unwrap();
         assert_eq!(parsed.classes.len(), 1);
