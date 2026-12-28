@@ -6,7 +6,6 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart' as crypto;
 import 'package:pointycastle/export.dart' as pc;
 
-import 'asn1.dart';
 import 'signing_keys.dart';
 
 class KeystoreException implements Exception {

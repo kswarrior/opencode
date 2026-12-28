@@ -424,19 +424,18 @@ KsPrivateKey _rsaFromPkcs1(Asn1Node seq) {
   if (k.length < 9) throw Asn1Exception('RSA private key is incomplete');
   // version(0), n, e, d, p, q, dp, dq, qi
   final n = k[1].asBigInt;
-  final e = k[2].asBigInt;
   final d = k[3].asBigInt;
   final p = k[4].asBigInt;
   final q = k[5].asBigInt;
-  final priv = pc.RSAPrivateKey(n, d, p, q, e);
+  final priv = pc.RSAPrivateKey(n, d, p, q);
   return KsPrivateKey._('RSA', encodeRsaPkcs8(priv), priv);
 }
 
 Uint8List rsaSignSha256(pc.RSAPrivateKey key, Uint8List data) {
   final signer = pc.RSASigner(pc.SHA256Digest(), '0609608648016503040201');
   signer.init(true, pc.PrivateKeyParameter<pc.RSAPrivateKey>(key));
-  final sig = signer.generateSignature(data) as pc.RSASignature;
-  return sig.bytes;
+  final pc.Signature sig = signer.generateSignature(data);
+  return (sig as pc.RSASignature).bytes;
 }
 
 class KsKeyPair {
@@ -457,8 +456,8 @@ class KsKeyPair {
     final random = pc.FortunaRandom()..seed(pc.KeyParameter(seed));
     final gen = pc.RSAKeyGenerator()..init(pc.ParametersWithRandom(pc.RSAKeyGeneratorParameters(BigInt.from(65537), bits, 64), random));
     final pair = gen.generateKeyPair();
-    final priv = pair.privateKey as pc.RSAPrivateKey;
-    final pub = pair.publicKey as pc.RSAPublicKey;
+    final priv = pair.privateKey;
+    final pub = pair.publicKey;
     final pkcs8 = encodeRsaPkcs8(priv);
     final cert = createSelfSignedCertificate(
       privateKey: priv,
@@ -659,7 +658,7 @@ pc.ECPublicKey? _ecPublicKeyFromSpki(SpkiInfo spki) {
   }
   if (curve == null || spki.ecPoint == null) return null;
   final q = curve.curve.decodePoint(spki.ecPoint!);
-  if (q == null || !q.isValid()) return null;
+  if (q == null || q.isInfinity) return null;
   return pc.ECPublicKey(q, curve);
 }
 
@@ -668,7 +667,7 @@ bool _verifyRsaPss(pc.RSAPublicKey pub, String digestName, Uint8List data, Uint8
   final k = (modBits + 7) ~/ 8;
   if (signature.length != k) return false;
   final engine = pc.RSAEngine()..init(false, pc.PublicKeyParameter<pc.RSAPublicKey>(pub));
-  final em = engine.processBlock(signature, 0, signature.length);
+  final em = engine.process(signature);
   final digest = _pointyDigest(digestName);
   final hLen = digest.digestSize;
   final emBits = modBits - 1;

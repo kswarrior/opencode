@@ -4,7 +4,6 @@ import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart' as crypto;
 
-import '../binary/bytes.dart';
 import '../zip/zip_archive.dart';
 import 'asn1.dart';
 import 'signing_keys.dart';
@@ -139,7 +138,7 @@ class ApkSchemeSignerResult {
 class ApkV1SignerResult {
   ApkV1SignerResult({this.signerName = '', this.certificate});
   final String signerName;
-  final KsCertificate? certificate;
+  KsCertificate? certificate;
   bool verified = false;
   String digestAlgorithm = '';
   final List<String> errors = [];
@@ -390,7 +389,7 @@ Uint8List _buildSignerBlock({
   for (final (id, sig) in signatures) {
     sigRecords.addAll(_lp(concatBytes([_u32le(id), _lp(sig)])));
   }
-  final signaturesSeq = _lp(concatBytes(sigRecords));
+  final signaturesSeq = _lp(Uint8List.fromList(sigRecords));
   final sb = BytesBuilder(copy: false);
   sb.add(_lp(signedData));
   if (minSdk != null && maxSdk != null) {
@@ -435,8 +434,8 @@ Uint8List addApkSigningBlock(
   if (keyPair.privateKey.rsa == null) throw ApkSignException('Only RSA signing keys are supported');
   final eocd = _findEocd(zipBytes);
   final cdOffset = _readU32(zipBytes, eocd + 16);
-  if (cdOffset != eocd - 0 && _readU32(zipBytes, eocd - 22) == _eocdSignature) {
-    // A ZIP64 locator would be right before EOCD; this writer never produces ZIP64.
+  if (eocd >= 20 && _readU32(zipBytes, eocd - 20) == 0x07064B50) {
+    // ZIP64 end-of-central-directory locator immediately precedes EOCD.
     throw ApkSignException('ZIP64 APKs are not supported for signing');
   }
   final pairs = BytesBuilder(copy: false);
@@ -586,18 +585,6 @@ class _PreparedJarSignature {
   final String baseName;
 }
 
-String _digestKey(String alg, {bool manifest = false}) {
-  final prefix = switch (alg) {
-    'SHA-256' => 'SHA-256',
-    'SHA-512' => 'SHA-512',
-    'SHA-384' => 'SHA-384',
-    'SHA-1' => 'SHA1',
-    'MD5' => 'MD5',
-    _ => alg,
-  };
-  return manifest ? '$prefix-Digest-Manifest' : '$prefix-Digest';
-}
-
 _PreparedJarSignature _createJarSignature(List<(String, Uint8List)> entries, KsKeyPair key, {required bool hasV2, required bool hasV3}) {
   final manifest = BytesBuilder(copy: false);
   final mainSection = <int>[];
@@ -623,11 +610,11 @@ _PreparedJarSignature _createJarSignature(List<(String, Uint8List)> entries, KsK
   sf.add(_wrapManifestHeader('SHA-256-Digest-Manifest-Main-Attributes', _base64(mainDigest)));
   final schemes = <String>[if (hasV2) '2', if (hasV3) '3'];
   if (schemes.isNotEmpty) sf.add(_wrapManifestHeader('X-Android-APK-Signed', schemes.join(', ')));
-  sf.addAll([13, 10]);
+  sf.add(const [13, 10]);
   for (final (name, sectionBytes) in entrySections) {
-    sf.addAll(_wrapManifestHeader('Name', name));
-    sf.addAll(_wrapManifestHeader('SHA-256-Digest', _base64(_digestBytes('SHA-256', sectionBytes))));
-    sf.addAll([13, 10]);
+    sf.add(_wrapManifestHeader('Name', name));
+    sf.add(_wrapManifestHeader('SHA-256-Digest', _base64(_digestBytes('SHA-256', sectionBytes))));
+    sf.add(const [13, 10]);
   }
   final sfBytes = sf.toBytes();
   final pkcs7 = _buildPkcs7Detached(sfBytes, key);
@@ -795,7 +782,6 @@ ApkSchemeSignerResult _verifyOneSigner(Uint8List apk, int blockOffset, Uint8List
   final errors = <String>[];
   int? minSdk;
   int? maxSdk;
-  Uint8List? certsBytes;
   Uint8List? digestsBytes;
   Uint8List? signaturesBytes;
   Uint8List? publicKey;
@@ -828,7 +814,6 @@ ApkSchemeSignerResult _verifyOneSigner(Uint8List apk, int blockOffset, Uint8List
     digestsBytes = digestsSlice;
     sp = sn1;
     final (certsSlice, sn2) = _readLp(signedData, sp);
-    certsBytes = certsSlice;
     sp = sn2;
     if (scheme != 'v2') {
       if (sp + 8 > signedData.length) throw ApkSignException('missing SDK range in signed data');

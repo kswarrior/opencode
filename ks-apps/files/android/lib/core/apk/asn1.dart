@@ -158,7 +158,7 @@ Uint8List bigIntToBytes(BigInt value, {bool signed = true, int? forceLength}) {
     }
     v = (BigInt.one << (byteLen * 8)) + v;
   }
-  final bytes = <int>[];
+  var bytes = <int>[];
   if (v == BigInt.zero) {
     bytes.add(0);
   } else {
@@ -167,7 +167,7 @@ Uint8List bigIntToBytes(BigInt value, {bool signed = true, int? forceLength}) {
       bytes.add((x & BigInt.from(0xFF)).toInt());
       x >>= 8;
     }
-    bytes.reverse();
+    bytes = bytes.reversed.toList();
   }
   if (signed) {
     if (bytes[0] & 0x80 != 0) bytes.insert(0, 0);
