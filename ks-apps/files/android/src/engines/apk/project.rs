@@ -318,6 +318,7 @@ pub struct ApkOverview {
     pub file_size: u64,
     pub entry_count: usize,
     pub package: Option<String>,
+    pub split: Option<String>,
     pub version_name: Option<String>,
     pub version_code: Option<String>,
     pub min_sdk: Option<String>,
@@ -385,6 +386,7 @@ pub fn inspect_apk_bytes(data: &[u8]) -> Result<ApkOverview> {
         if let Ok(doc) = XmlDocument::parse(&manifest) {
             let info = ManifestInfo::from_document(&doc);
             overview.package = info.package;
+            overview.split = info.split;
             overview.version_name = info.version_name;
             overview.version_code = info.version_code;
             overview.min_sdk = info.min_sdk;
