@@ -1386,13 +1386,80 @@ body.is-searching #bookmarks {
 .modal-btn:active { transform: scale(.98); }
 .qr-scrim {
   align-items: center;
-  padding: 16px calc(16px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
+  justify-content: center;
+  padding: calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
 }
 .qr-card {
-  width: min(400px, 100%);
+  --qr-cut: 12px;
+  --qr-border: 2px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(400px, 100%, calc(var(--app-height, 100vh) - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
+  height: auto;
+  aspect-ratio: 1 / 1;
+  margin: 0;
   padding: 14px;
+  border: 0;
+  border-radius: 0;
+  clip-path: polygon(
+    var(--qr-cut) 0,
+    calc(100% - var(--qr-cut)) 0,
+    100% var(--qr-cut),
+    100% calc(100% - var(--qr-cut)),
+    calc(100% - var(--qr-cut)) 100%,
+    var(--qr-cut) 100%,
+    0 calc(100% - var(--qr-cut)),
+    0 var(--qr-cut)
+  );
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .1), transparent 52%),
+    var(--page-glass-bg);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, .42), var(--page-ring), inset 0 -1px 0 rgba(0, 0, 0, .28);
+  overflow: hidden;
+  isolation: isolate;
+  -webkit-backdrop-filter: blur(var(--page-soft-blur, 7px));
+  backdrop-filter: blur(var(--page-soft-blur, 7px));
+}
+.qr-card::before,
+.qr-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: var(--edge-line);
+  pointer-events: none;
+}
+.qr-card::before {
+  clip-path: polygon(
+    var(--qr-cut) 0,
+    0 var(--qr-cut),
+    0 calc(100% - var(--qr-cut)),
+    var(--qr-cut) 100%,
+    calc(var(--qr-cut) + var(--qr-border) * 1.4142) 100%,
+    var(--qr-border) calc(100% - var(--qr-cut) - var(--qr-border) * 0.4142),
+    var(--qr-border) calc(var(--qr-cut) + var(--qr-border) * 0.4142),
+    calc(var(--qr-cut) + var(--qr-border) * 1.4142) 0
+  );
+}
+.qr-card::after {
+  clip-path: polygon(
+    calc(100% - var(--qr-cut)) 0,
+    calc(100% - var(--qr-cut) - var(--qr-border) * 1.4142) 0,
+    calc(100% - var(--qr-border)) calc(var(--qr-cut) + var(--qr-border) * 0.4142),
+    calc(100% - var(--qr-border)) calc(100% - var(--qr-cut) - var(--qr-border) * 0.4142),
+    calc(100% - var(--qr-cut) - var(--qr-border) * 1.4142) 100%,
+    calc(100% - var(--qr-cut)) 100%,
+    100% calc(100% - var(--qr-cut)),
+    100% var(--qr-cut)
+  );
+}
+.qr-card > * {
+  position: relative;
+  z-index: 1;
 }
 .qr-head {
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1446,7 +1513,11 @@ body.is-searching #bookmarks {
 }
 .qr-view {
   position: relative;
-  width: min(100%, 62vh);
+  flex: 1 1 0;
+  align-self: center;
+  width: auto;
+  max-width: 100%;
+  min-height: 0;
   margin: 0 auto;
   overflow: hidden;
   aspect-ratio: 1 / 1;
@@ -1542,6 +1613,7 @@ body.is-searching #bookmarks {
 .qr-card.is-starting .qr-loading { display: grid; }
 @keyframes qrSpin { to { transform: rotate(360deg); } }
 .qr-foot {
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
