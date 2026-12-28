@@ -2,7 +2,15 @@
 
 All notable changes to **KS Portal** are documented in this file. The newest release appears first.
 
-## 1.0.5 — 2026-12-28
+## 1.0.3 — 2026-12-28
+
+### Changed
+
+- **Opening loading screen** — replaced the heart-rate splash with the red-themed sliced text loader. The loading text now reads **KS Portal** and the underline bar has been removed, matching the home portal's red accent palette.
+- **Update security** — downloaded update APKs are now checked against the app package name, minimum version and the exact signing certificate of the installed app before the install confirmation opens.
+- **Install confirmation** — after an update download finishes, KS Portal now asks for confirmation before opening the system installer.
+- **App picker** — the Open With picker now builds its list from launcher apps exposed through scoped package visibility instead of requesting the broad `QUERY_ALL_PACKAGES` permission.
+- **Sign-in save bridge** — saved-login prompts no longer pass credentials through an exposed JavaScript interface; the internal page-to-app message now uses a same-origin validated prompt channel.
 
 ### Fixed
 
@@ -10,40 +18,7 @@ All notable changes to **KS Portal** are documented in this file. The newest rel
 
 ### Platform
 
-- Version: **1.0.5** (versionCode 61)
-- Package: `com.ks.android.portal`
-- Language: Pure Java using the Android framework only
-- Minimum Android: 5.0 (API 21)
-- Target Android: 15 (API 35)
-- Engine: Android System WebView
-
-## 1.0.4 — 2026-12-28
-
-### Changed
-
-- **Opening loading screen** — replaced the heart-rate splash with the red-themed sliced text loader. The loading text now reads **KS Portal** and the underline bar has been removed, matching the home portal's red accent palette.
-
-### Platform
-
-- Version: **1.0.4** (versionCode 60)
-- Package: `com.ks.android.portal`
-- Language: Pure Java using the Android framework only
-- Minimum Android: 5.0 (API 21)
-- Target Android: 15 (API 35)
-- Engine: Android System WebView
-
-## 1.0.3 — 2026-12-28
-
-### Changed
-
-- **Update security** — downloaded update APKs are now checked against the app package name, minimum version and the exact signing certificate of the installed app before the install confirmation opens.
-- **Install confirmation** — after an update download finishes, KS Portal now asks for confirmation before opening the system installer.
-- **App picker** — the Open With picker now builds its list from launcher apps exposed through scoped package visibility instead of requesting the broad `QUERY_ALL_PACKAGES` permission.
-- **Sign-in save bridge** — saved-login prompts no longer pass credentials through an exposed JavaScript interface; the internal page-to-app message now uses a same-origin validated prompt channel.
-
-### Platform
-
-- Version: **1.0.3** (versionCode 59)
+- Version: **1.0.3** (versionCode 62)
 - Package: `com.ks.android.portal`
 - Language: Pure Java using the Android framework only
 - Minimum Android: 5.0 (API 21)
