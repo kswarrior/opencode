@@ -16,7 +16,7 @@ use crate::engines::apk::arsc::ArscTable;
 use crate::engines::apk::axml::{ManifestInfo, XmlDocument};
 use crate::engines::security::{ensure_within, sanitize_relative_path};
 use crate::engines::signer::{alignment_report, describe_verification, verify_apk_v2};
-use crate::engines::zip::{Compression, ZipArchive, ZipWriteEntry, write_zip};
+use crate::engines::zip::{ZipArchive, ZipWriteEntry, write_zip};
 
 #[derive(Clone, Debug)]
 pub struct ProjectEntry {
@@ -528,7 +528,8 @@ mod tests {
         let rebuilt = inspect_apk(&rebuilt_path).unwrap();
         assert_eq!(rebuilt.version_name.as_deref(), Some("2.5.0"));
         assert!(rebuilt.aligned);
-        let zip = ZipArchive::read(&fs::read(&rebuilt_path).unwrap()).unwrap();
+        let rebuilt_bytes = fs::read(&rebuilt_path).unwrap();
+        let zip = ZipArchive::read(&rebuilt_bytes).unwrap();
         assert_eq!(zip.read_by_name("assets/note.txt", None).unwrap(), b"updated");
         // Ensure .so output is aligned and project root cleaned separately.
         project.cleanup();
