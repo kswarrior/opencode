@@ -640,7 +640,7 @@ class AxmlCodec {
 
     writeElement(doc.root);
 
-    final stringPoolBytes = ResStringPool.build(pool.strings, utf8: true);
+    final stringPoolBytes = ResStringPool.build(pool.strings, useUtf8: true);
     final body = ByteWriter();
     body.bytes(stringPoolBytes);
     body.u16(resXmlResourceMapType);
@@ -665,8 +665,8 @@ class AxmlCodec {
 
   static const Set<String> _stringAttrs = {
     'versionName', 'label', 'icon', 'roundIcon', 'theme', 'name', 'permission', 'authorities',
-    'process', 'taskAffinity', 'targetActivity', 'parentActivityName', 'sharedUserId', 'value',
-    'resource', 'scheme', 'host', 'port', 'path', 'pathPrefix', 'pathPattern', 'mimeType',
+    'process', 'taskAffinity', 'targetActivity', 'parentActivityName', 'sharedUserId',
+    'resource', 'compileSdkVersionCodename', 'scheme', 'host', 'port', 'path', 'pathPrefix', 'pathPattern', 'mimeType',
     'description', 'tag', 'function', 'action', 'category', 'data', 'targetPackage', 'package',
     'className', 'targetClass', 'defaultValue', 'settingsSliceUri', 'appComponentFactory',
     'backupAgent', 'manageSpaceActivity', 'zygotePreloadName', 'banner', 'logo', 'documentation',
@@ -682,7 +682,7 @@ class AxmlCodec {
     'restoreAnyVersion', 'required', 'multiprocess', 'isolatedProcess', 'resizeableActivity',
     'enableOnBackInvokedCallback', 'allowAudioPlaybackCapture', 'requestRawExternalStorageAccess',
     'allowNativeHeapPointerTagging', 'visibleToInstantApps', 'isGame', 'isSplitRequired',
-    'fullBackupOnly', 'usesCleartextTraffic', 'sandboxed', 'externalService', 'pruneInstantApps',
+    'fullBackupOnly', 'sandboxed', 'externalService', 'pruneInstantApps',
     'cantSaveState', 'textSelectable', 'clickable', 'focusable', 'singleLine', 'ellipsize',
     'scrollbars', 'fitsSystemWindows', 'clipToPadding', 'keepScreenOn', 'filterTouchesWhenObscured',
   };

@@ -2,7 +2,9 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ks_files/core/apk/android_attr_ids.dart';
 import 'package:ks_files/core/apk/axml.dart';
+import 'package:ks_files/core/binary/bytes.dart';
 import 'package:ks_files/core/zip/zip_archive.dart';
 
 void main() {
@@ -73,6 +75,7 @@ void main() {
     final xmlText = AxmlCodec.renderXml(decoded.document);
     expect(xmlText, contains('<manifest'));
     final reencoded = AxmlCodec.encodeXml(xmlText);
+    File('/tmp/opencode/ks-files/reference/analysis/reencoded_manifest.bin').writeAsBytesSync(reencoded);
     final second = AxmlCodec.decode(reencoded).document.root;
     expect(second.plainAttribute('package'), pkg);
     expect(second.child('application'), isNotNull);

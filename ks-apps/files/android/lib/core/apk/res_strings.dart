@@ -129,12 +129,12 @@ class ResStringPool {
   }
 
   /// Builds a string pool chunk from [strings]. No style spans are written.
-  static Uint8List build(List<String> strings, {bool utf8 = true, bool sorted = false}) {
+  static Uint8List build(List<String> strings, {bool useUtf8 = true, bool sorted = false}) {
     final data = ByteWriter();
     final offsets = <int>[];
     for (final s in strings) {
       offsets.add(data.length);
-      if (utf8) {
+      if (useUtf8) {
         final encoded = utf8.encode(s);
         final units = _utf16Length(s);
         _writeLen8(data, units);
@@ -167,7 +167,7 @@ class ResStringPool {
     w.u32(totalSize);
     w.u32(stringCount);
     w.u32(0); // styleCount
-    w.u32((utf8 ? resStringPoolUtf8Flag : 0) | (sorted ? resStringPoolSortedFlag : 0));
+    w.u32((useUtf8 ? resStringPoolUtf8Flag : 0) | (sorted ? resStringPoolSortedFlag : 0));
     w.u32(stringsStart);
     w.u32(0); // stylesStart
     for (final off in offsets) {
@@ -181,7 +181,7 @@ class ResStringPool {
   /// any style data intact.
   Uint8List rebuild(List<String> newStrings) {
     if (rawStyles == null || styleOffsets.isEmpty) {
-      return build(newStrings, utf8: isUtf8, sorted: false);
+      return build(newStrings, useUtf8: isUtf8, sorted: false);
     }
     final data = ByteWriter();
     final offsets = <int>[];
