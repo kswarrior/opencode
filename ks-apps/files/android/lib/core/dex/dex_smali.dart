@@ -96,7 +96,7 @@ String disassembleSmaliClass(DexFile dex, DexClassDef cls) {
   return sb.toString();
 }
 
-String _renderEncodedValue(DexFile dex, DexEncodedValue v) {
+String? _renderEncodedValue(DexFile dex, DexEncodedValue v) {
   switch (v.type) {
     case 0x1E:
       return 'null';
@@ -453,11 +453,6 @@ class _PendingInsn {
   List<String> payloadLabels = [];
   List<int> sparseKeys = [];
   List<int> arrayValues = [];
-}
-
-class _PackedPending {
-  _PackedPending(this.labels);
-  final List<String> labels;
 }
 
 /// Assembles edited Smali method bodies back into DEX code items.

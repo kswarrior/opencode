@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ks_files/core/dex/dex_file.dart';
@@ -42,13 +41,14 @@ void main() {
         return;
       }
       expect(b, isNotNull, reason: where);
-      expect(b!.registersSize, a!.registersSize, reason: where);
-      expect(b.insSize, a.insSize, reason: where);
-      expect(b.outsSize, a.outsSize, reason: where);
-      expect(b.insns.length, a.insns.length, reason: where);
+      final bb = b!;
+      expect(bb.registersSize, a!.registersSize, reason: where);
+      expect(bb.insSize, a.insSize, reason: where);
+      expect(bb.outsSize, a.outsSize, reason: where);
+      expect(bb.insns.length, a.insns.length, reason: where);
       for (var i = 0; i < a.insns.length; i++) {
         final x = a.insns[i];
-        final y = b.insns[i];
+        final y = bb.insns[i];
         expect(y.opcode, x.opcode, reason: '$where insn #$i ${x.name}');
         expect(y.regs, x.regs, reason: '$where insn #$i ${x.name}');
         expect(y.literal, x.literal, reason: '$where insn #$i ${x.name}');
@@ -74,14 +74,14 @@ void main() {
           expect(yp.data, xp.data);
         }
       }
-      expect(b.tries.length, a.tries.length, reason: where);
+      expect(bb.tries.length, a.tries.length, reason: where);
       for (var i = 0; i < a.tries.length; i++) {
-        expect(b.tries[i].startAddr, a.tries[i].startAddr, reason: where);
-        expect(b.tries[i].insnCount, a.tries[i].insnCount, reason: where);
+        expect(bb.tries[i].startAddr, a.tries[i].startAddr, reason: where);
+        expect(bb.tries[i].insnCount, a.tries[i].insnCount, reason: where);
       }
-      expect(b.debugInfo?.lineStart, a.debugInfo?.lineStart, reason: where);
-      expect(b.debugInfo?.parameterNames, a.debugInfo?.parameterNames, reason: where);
-      expect(b.debugInfo?.ops.length, a.debugInfo?.ops.length, reason: where);
+      expect(bb.debugInfo?.lineStart, a.debugInfo?.lineStart, reason: where);
+      expect(bb.debugInfo?.parameterNames, a.debugInfo?.parameterNames, reason: where);
+      expect(bb.debugInfo?.ops.length, a.debugInfo?.ops.length, reason: where);
     }
 
     for (var i = 0; i < dex.classes.length; i++) {
@@ -105,7 +105,8 @@ void main() {
         expect(cb.annotations!.classAnnotations?.items.length, ca.annotations!.classAnnotations?.items.length);
       }
     }
-    Directory.systemTemp.createTempSync('ks_files_dex_').writeAsBytesSync('rewritten.dex', out);
+    final dir = Directory.systemTemp.createTempSync('ks_files_dex_');
+    File('${dir.path}/rewritten.dex').writeAsBytesSync(out);
   });
 
   test('adds a new string, remaps indices and rewrites method code', () {
@@ -140,6 +141,7 @@ void main() {
     final g2 = again.classByDescriptor('Ldemo/Greeter;')!;
     final greet2 = g2.allMethods.firstWhere((m) => again.methodRef(m.methodIdx).contains('->greet('));
     expect(greet2.code!.insns.any((i) => i.opcode == 0x1a && again.stringAt(i.index!) == 'KS-EDITED-STRING'), isTrue);
-    Directory.systemTemp.createTempSync('ks_files_dex_').writeAsBytesSync('edited.dex', out);
+    final dir = Directory.systemTemp.createTempSync('ks_files_dex_');
+    File('${dir.path}/edited.dex').writeAsBytesSync(out);
   });
 }
