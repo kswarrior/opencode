@@ -1,0 +1,132 @@
+// Converter screen: content detection and honest conversions.
+
+import { Theme, Type } from "../themes/theme.slint";
+import { ActionButton, TextField, PanelFrame, PageHeader, LogBox, HintText } from "../components/ui.slint";
+import { ComboBox } from "std-widgets.slint";
+
+export component ConverterScreen inherits Rectangle {
+    in-out property <string> conv-input: "";
+    in-out property <string> conv-output: "";
+    in-out property <string> conv-detected: "No input inspected";
+    in-out property <string> conv-details: "Choose a file or folder and click Detect. Detection inspects file content, not just the extension.";
+    in-out property <[string]> conv-targets;
+    in-out property <string> conv-targets-text: "(none — detect a supported input first)";
+    in-out property <int> conv-target-index: 0;
+    in-out property <string> conv-matrix: "";
+    in-out property <string> conv-log: "";
+    in-out property <bool> busy: false;
+
+    callback detect();
+    callback convert();
+    callback validate();
+
+    background: transparent;
+
+    VerticalLayout {
+        padding: 18px;
+        spacing: 10px;
+
+        PageHeader {
+            title: "Converter";
+            subtitle: "Content-based format detection and real transformations — unsupported targets return clear reasons, never extension-only renames";
+        }
+
+        HorizontalLayout {
+            spacing: 8px;
+            height: 34px;
+            TextField {
+                text: root.conv-input;
+                placeholder: "Input path (APK / APKS / XAPK / APKM / AAB / DEX / Smali folder or ZIP)";
+                field-height: 32px;
+                edited(v) => { root.conv-input = v; }
+            }
+            ActionButton { label: "Detect Format"; compact: true; accent: true; enabled: !root.busy; clicked => { root.detect(); } }
+        }
+
+        HorizontalLayout {
+            spacing: 8px;
+            height: 34px;
+            TextField {
+                text: root.conv-output;
+                placeholder: "Output path (folder or file depending on target)";
+                field-height: 32px;
+                edited(v) => { root.conv-output = v; }
+            }
+            ComboBox {
+                model: root.conv-targets;
+                current-index <=> root.conv-target-index;
+                min-width: 190px;
+                max-width: 230px;
+            }
+            ActionButton { label: "Convert"; compact: true; accent: true; enabled: root.conv-targets.length > 0 && !root.busy; clicked => { root.convert(); } }
+            ActionButton { label: "Validate Output"; compact: true; enabled: root.conv-output != "" && !root.busy; clicked => { root.validate(); } }
+        }
+
+        HorizontalLayout {
+            spacing: 12px;
+            vertical-stretch: 1;
+            min-height: 300px;
+
+            PanelFrame {
+                horizontal-stretch: 1;
+                VerticalLayout {
+                    padding: 12px;
+                    spacing: 8px;
+                    Text { text: "DETECTED INPUT"; color: Theme.text-muted; font-size: 11px; font-weight: 700; horizontal-alignment: left; }
+                    Text {
+                        text: root.conv-detected;
+                        color: Theme.accent;
+                        font-size: 15px;
+                        font-weight: 700;
+                        horizontal-alignment: left;
+                    }
+                    LogBox {
+                        text: root.conv-details;
+                        vertical-stretch: 1;
+                        min-height: 120px;
+                    }
+                }
+            }
+
+            PanelFrame {
+                horizontal-stretch: 1;
+                VerticalLayout {
+                    padding: 12px;
+                    spacing: 8px;
+                    Text { text: "CONVERSION SUPPORT MATRIX"; color: Theme.text-muted; font-size: 11px; font-weight: 700; horizontal-alignment: left; }
+                    LogBox {
+                        text: root.conv-matrix;
+                        vertical-stretch: 1;
+                        min-height: 120px;
+                    }
+                }
+            }
+        }
+
+        Text {
+            text: "Targets available for the detected input:";
+            color: Theme.text-muted;
+            font-size: 11px;
+            height: 18px;
+            horizontal-alignment: left;
+        }
+        HorizontalLayout {
+            spacing: 6px;
+            height: 30px;
+            Text {
+                text: root.conv-targets-text;
+                color: Theme.text-muted;
+                font-family: "monospace";
+                font-size: 11px;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+                overflow: elide;
+            }
+        }
+
+        LogBox {
+            text: root.conv-log;
+            height: 112px;
+        }
+    }
+}

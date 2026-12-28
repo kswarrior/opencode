@@ -3,7 +3,7 @@
 import { Theme, Type } from "../themes/theme.slint";
 import { FileRow } from "../models.slint";
 import { ActionButton, TextField, PanelFrame, PageHeader, LogBox, HintText } from "../components/ui.slint";
-import { ComboBox } from "std-widgets.slint";
+import { ComboBox, ListView } from "std-widgets.slint";
 
 export component FilesScreen inherits Rectangle {
     in-out property <[FileRow]> left-rows;
