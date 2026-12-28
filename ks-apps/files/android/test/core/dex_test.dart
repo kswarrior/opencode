@@ -37,6 +37,10 @@ void main() {
     expect(again.protos.map((p) => p.parameterTypeIdx).toList(), dex.protos.map((p) => p.parameterTypeIdx).toList());
 
     void compareCode(DexCode? a, DexCode? b, String where) {
+      if (a == null) {
+        expect(b, isNull, reason: where);
+        return;
+      }
       expect(b, isNotNull, reason: where);
       expect(b!.registersSize, a!.registersSize, reason: where);
       expect(b.insSize, a.insSize, reason: where);

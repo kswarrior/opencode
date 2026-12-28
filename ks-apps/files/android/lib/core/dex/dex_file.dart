@@ -1611,6 +1611,7 @@ class DexFile {
     map(0x2005, encodedArrayBytes.length, encodedArraysOff);
     map(0x2006, dirRecords.length, annotDirsOff);
     map(0xF000, hiddenApiRaw == null ? 0 : hiddenApiRaw!.length ~/ 4, hiddenApiOff);
+    mapEntries.sort((a, b) => a.$3.compareTo(b.$3));
     w.u32(mapEntries.length);
     for (final (type, size, offset) in mapEntries) {
       w.u16(type);
@@ -1696,7 +1697,8 @@ class DexFile {
   }) {
     var n = 2; // header + map_list
     bool add(int c) => c > 0;
-    if (add(strCount)) n++;
+    if (add(strCount)) n++; // string_id_item
+    if (add(strCount)) n++; // string_data_item
     if (add(typeCount)) n++;
     if (add(protoCount)) n++;
     if (add(fieldCount)) n++;
