@@ -10,7 +10,7 @@ pub mod opcodes;
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::core::bytes::{
-    Cursor, mutf8_to_string, read_uleb128, string_to_mutf8, u16_at, u32_at, write_uleb128,
+    mutf8_to_string, read_uleb128, string_to_mutf8, u16_at, u32_at, write_uleb128,
 };
 use crate::core::error::{KsError, Result};
 use crate::core::hash::{sha1_bytes, sha256_bytes};
@@ -1354,7 +1354,6 @@ pub fn build_dex(classes: &[BuildClass]) -> Result<Vec<u8>> {
     // Note: code instructions were parsed from smali using a temporary pool? We build smali instructions
     // with indices computed against the *final* pools in assemble function; this function only shifts
     // offsets. Therefore code.insns already contains final pool indices (see SmaliAssembler).
-    let mut code_offs = BTreeMap::<usize, BTreeMap<usize, u32>>::new(); // class idx -> method key? too ambiguous
     let mut encoded_code: BTreeMap<(usize, usize, usize), u32> = BTreeMap::new();
     for (ci, c) in class_entries.iter().enumerate() {
         for (kind, list) in [("d", &c.direct_methods), ("v", &c.virtual_methods)] {
@@ -1386,14 +1385,6 @@ pub fn build_dex(classes: &[BuildClass]) -> Result<Vec<u8>> {
         write_uleb128(&mut out, c.instance_fields.len() as u32);
         write_uleb128(&mut out, c.direct_methods.len() as u32);
         write_uleb128(&mut out, c.virtual_methods.len() as u32);
-        let mut prev = 0u32;
-        for (cls, name, ty, _acc) in &c.static_fields {
-            let idx = f_idx[&(cls.clone(), name.clone(), ty.clone())];
-            write_uleb128(&mut out, idx - prev);
-            prev = idx;
-        }
-        // Access flags are stored with field index; write them properly by re-walking.
-        // Rebuild section because we need paired index+access.
         let mut sections = Vec::new();
         for fields in [&c.static_fields, &c.instance_fields] {
             let mut prev = 0u32;
@@ -1415,12 +1406,6 @@ pub fn build_dex(classes: &[BuildClass]) -> Result<Vec<u8>> {
                 prev = idx;
             }
         }
-        // Rebuild full class data with correct ordering.
-        out.clear();
-        write_uleb128(&mut out, c.static_fields.len() as u32);
-        write_uleb128(&mut out, c.instance_fields.len() as u32);
-        write_uleb128(&mut out, c.direct_methods.len() as u32);
-        write_uleb128(&mut out, c.virtual_methods.len() as u32);
         out.extend_from_slice(&sections);
         data.extend_from_slice(&out);
     }
@@ -1428,41 +1413,32 @@ pub fn build_dex(classes: &[BuildClass]) -> Result<Vec<u8>> {
     while data.len() % 4 != 0 { data.push(0); }
     let map_off = data.len() as u32;
     let mut map_items: Vec<(u16, u32, u32)> = Vec::new();
-    map_items.push((0x0000, 1, 0));
-    map_items.push((0x0001, strings.len() as u32, string_ids_off as u32));
-    map_items.push((0x0002, types.len() as u32, type_ids_off as u32));
-    map_items.push((0x0003, protos.len() as u32, proto_ids_off as u32));
-    map_items.push((0x0004, fields.len() as u32, field_ids_off as u32));
-    map_items.push((0x0005, methods.len() as u32, method_ids_off as u32));
-    map_items.push((0x0006, class_entries.len() as u32, class_defs_off as u32));
-    map_items.push((0x2002, strings.len() as u32, data_off as u32 + string_data_offs.first().copied().unwrap_or(0)));
-    // Simpler: compute accurate offsets for string data/type list/code/class data from data_off.
-    // The map list mostly needs valid counts; compute offsets from recorded values.
-    map_items.clear();
-    let mut push_item = |ty: u16, count: u32, off: u32| {
-        if count > 0 { map_items.push((ty, count, off)); }
+    let mut add_map = |items: &mut Vec<(u16, u32, u32)>, ty: u16, count: usize, off: u32| {
+        if count > 0 {
+            items.push((ty, count as u32, off));
+        }
+        let _ = items;
     };
     map_items.push((0x0000, 1, 0));
-    push_item(0x0001, strings.len() as u32, string_ids_off as u32);
-    push_item(0x0002, types.len() as u32, type_ids_off as u32);
-    push_item(0x0003, protos.len() as u32, proto_ids_off as u32);
-    push_item(0x0004, fields.len() as u32, field_ids_off as u32);
-    push_item(0x0005, methods.len() as u32, method_ids_off as u32);
-    push_item(0x0006, class_entries.len() as u32, class_defs_off as u32);
-    if !strings.is_empty() {
-        push_item(0x2002, strings.len() as u32, data_off as u32 + string_data_offs[0]);
-    }
+    add_map(&mut map_items, 0x0001, strings.len(), string_ids_off as u32);
+    add_map(&mut map_items, 0x0002, types.len(), type_ids_off as u32);
+    add_map(&mut map_items, 0x0003, protos.len(), proto_ids_off as u32);
+    add_map(&mut map_items, 0x0004, fields.len(), field_ids_off as u32);
+    add_map(&mut map_items, 0x0005, methods.len(), method_ids_off as u32);
+    add_map(&mut map_items, 0x0006, class_entries.len(), class_defs_off as u32);
+    add_map(&mut map_items, 0x2002, strings.len(), data_off as u32 + string_data_offs.first().copied().unwrap_or(0));
     let type_list_count = protos.iter().filter(|p| !p.1.is_empty()).count();
     if type_list_count > 0 {
         let first_off = proto_param_offs.iter().copied().find(|&o| o != 0).unwrap_or(0);
-        push_item(0x1001, type_list_count as u32, data_off as u32 + first_off);
+        add_map(&mut map_items, 0x1001, type_list_count, data_off as u32 + first_off);
     }
     let code_count = encoded_code.len();
     if code_count > 0 {
         let first_off = encoded_code.values().next().copied().unwrap_or(0);
-        push_item(0x2001, code_count as u32, first_off);
+        add_map(&mut map_items, 0x2001, code_count, data_off as u32 + first_off);
     }
-    push_item(0x2000, class_entries.len() as u32, data_off as u32 + class_data_off[0]);
+    add_map(&mut map_items, 0x2000, class_entries.len(), data_off as u32 + class_data_off[0]);
+    let _ = &mut add_map;
     // map list itself
     let map_count = map_items.len() + 1;
     let map_size = 4 + map_count * 12;
