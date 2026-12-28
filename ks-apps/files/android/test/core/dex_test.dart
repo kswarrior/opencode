@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ks_files/core/dex/dex_file.dart';
 import 'package:ks_files/core/dex/dex_opcodes.dart';
+import 'package:ks_files/core/dex/dex_smali.dart';
 
 void main() {
   final fixture = File('test/fixtures/demo_classes.dex').readAsBytesSync();
@@ -143,5 +144,42 @@ void main() {
     expect(greet2.code!.insns.any((i) => i.opcode == 0x1a && again.stringAt(i.index!) == 'KS-EDITED-STRING'), isTrue);
     final dir = Directory.systemTemp.createTempSync('ks_files_dex_');
     File('${dir.path}/edited.dex').writeAsBytesSync(out);
+  });
+
+  test('edits a method body in Smali, rewrites DEX and validates with dexdump', () async {
+    final dex = DexFile.parse(fixture);
+    final cls = dex.classByDescriptor('Ldemo/Greeter;')!;
+    final method = cls.allMethods.firstWhere((m) => dex.methodRef(m.methodIdx).contains('->table('));
+    final smali = disassembleSmaliMethodBody(dex, method);
+    expect(smali, contains('.array-data 4'));
+    final edited = smali.replaceFirst('        0x1\n', '        0x2A\n');
+    expect(edited, isNot(smali));
+    expect(applySmaliMethodBody(dex, method, edited), isNull);
+    final out = dex.write();
+    final again = DexFile.parse(out);
+    final cls2 = again.classByDescriptor('Ldemo/Greeter;')!;
+    final m2 = cls2.allMethods.firstWhere((m) => again.methodRef(m.methodIdx).contains('->table('));
+    final payload = m2.code!.insns.firstWhere((i) => i.opcode == 0x300).payload as DexFillArrayPayload;
+    expect(payload.elementWidth, 4);
+    final firstValue = payload.data[0] | (payload.data[1] << 8) | (payload.data[2] << 16) | (payload.data[3] << 24);
+    expect(firstValue, 0x2A);
+    // Invalid smali reports a clear error and leaves the method unchanged.
+    final before = m2.code!.insns.length;
+    final err = applySmaliMethodBody(again, m2, '.registers 1\nthis-is-not-an-instruction\n');
+    expect(err, contains('Smali error'));
+    expect(m2.code!.insns.length, before);
+    // Class disassembly includes method headers and fields.
+    final classText = disassembleSmaliClass(again, cls2);
+    expect(classText, contains('.method public static table()[I'));
+    expect(classText, contains('.field public static final TAG:Ljava/lang/String; = "KS-TEST"'));
+    final dexdump = ['/usr/local/lib/android/sdk/build-tools/36.1.0/dexdump', '/usr/local/lib/android/sdk/build-tools/36.0.0/dexdump'].where((p) => File(p).existsSync()).toList();
+    if (dexdump.isNotEmpty) {
+      final dir = Directory.systemTemp.createTempSync('ks_dex_cli_');
+      final file = File('${dir.path}/edited.dex')..writeAsBytesSync(out);
+      final result = await Process.run(dexdump.first, ['-d', file.path]);
+      expect(result.exitCode, 0, reason: '${result.stdout}\n${result.stderr}');
+      expect('${result.stdout}', contains('Class descriptor  : \'Ldemo/Greeter;\''));
+      expect('${result.stderr}', isEmpty);
+    }
   });
 }
