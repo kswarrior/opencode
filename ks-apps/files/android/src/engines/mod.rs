@@ -1,5 +1,7 @@
 pub mod apk;
 pub mod archive;
+pub mod converter;
+pub mod devtools;
 pub mod dex;
 pub mod files;
 pub mod hex;

@@ -849,6 +849,7 @@ pub struct ComponentInfo {
 #[derive(Clone, Debug, Default)]
 pub struct ManifestInfo {
     pub package: Option<String>,
+    pub split: Option<String>,
     pub version_code: Option<String>,
     pub version_name: Option<String>,
     pub min_sdk: Option<String>,
@@ -905,6 +906,7 @@ impl ManifestInfo {
                     match name.as_str() {
                         "manifest" => {
                             info.package = attr(attrs, "package", false).map(|a| a.value);
+                            info.split = attr(attrs, "split", false).map(|a| a.value);
                             info.version_code = attr(attrs, "versionCode", false).map(|a| a.value);
                             info.version_name = attr(attrs, "versionName", false).map(|a| a.value);
                         }
