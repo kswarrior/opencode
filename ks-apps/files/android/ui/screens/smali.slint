@@ -1,6 +1,6 @@
 // DEX / Smali editor screen.
 
-import { Theme, Type } from "../themes/theme.slint";
+import { Theme, Type, AppStatus } from "../themes/theme.slint";
 import { CodeLine } from "../models.slint";
 import { ActionButton, TextField, PanelFrame, PageHeader, LogBox, HighlightedCode, HintText } from "../components/ui.slint";
 import { TextEdit, ListView } from "std-widgets.slint";
@@ -22,7 +22,6 @@ export component SmaliScreen inherits Rectangle {
     in-out property <string> smali-log: "";
     in-out property <bool> smali-preview: false;
     in-out property <[CodeLine]> smali-highlight;
-    in-out property <bool> busy: false;
 
     callback open-path();
     callback class-filter();
@@ -54,15 +53,15 @@ export component SmaliScreen inherits Rectangle {
                 field-height: 32px;
                 edited(v) => { root.smali-dex-path = v; }
             }
-            ActionButton { label: "Open DEX"; compact: true; accent: true; enabled: !root.busy; clicked => { root.open-path(); } }
+            ActionButton { label: "Open DEX"; compact: true; accent: true; enabled: !AppStatus.busy; clicked => { root.open-path(); } }
             TextField {
                 text: root.smali-output-path;
                 placeholder: "Output .dex path for standalone assembly";
                 field-height: 32px;
                 edited(v) => { root.smali-output-path = v; }
             }
-            ActionButton { label: "Assemble to File"; compact: true; enabled: root.smali-open && !root.busy; clicked => { root.assemble-file(); } }
-            ActionButton { label: "Replace DEX in APK Project"; compact: true; enabled: root.smali-in-project && root.smali-open && !root.busy; clicked => { root.assemble-project(); } }
+            ActionButton { label: "Assemble to File"; compact: true; enabled: root.smali-open && !AppStatus.busy; clicked => { root.assemble-file(); } }
+            ActionButton { label: "Replace DEX in APK Project"; compact: true; enabled: root.smali-in-project && root.smali-open && !AppStatus.busy; clicked => { root.assemble-project(); } }
         }
 
         HorizontalLayout {

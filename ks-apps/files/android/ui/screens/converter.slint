@@ -1,6 +1,6 @@
 // Converter screen: content detection and honest conversions.
 
-import { Theme, Type } from "../themes/theme.slint";
+import { Theme, Type, AppStatus } from "../themes/theme.slint";
 import { ActionButton, TextField, PanelFrame, PageHeader, LogBox, HintText } from "../components/ui.slint";
 import { ComboBox } from "std-widgets.slint";
 
@@ -14,7 +14,6 @@ export component ConverterScreen inherits Rectangle {
     in-out property <int> conv-target-index: 0;
     in-out property <string> conv-matrix: "";
     in-out property <string> conv-log: "";
-    in-out property <bool> busy: false;
 
     callback detect();
     callback convert();
@@ -40,7 +39,7 @@ export component ConverterScreen inherits Rectangle {
                 field-height: 32px;
                 edited(v) => { root.conv-input = v; }
             }
-            ActionButton { label: "Detect Format"; compact: true; accent: true; enabled: !root.busy; clicked => { root.detect(); } }
+            ActionButton { label: "Detect Format"; compact: true; accent: true; enabled: !AppStatus.busy; clicked => { root.detect(); } }
         }
 
         HorizontalLayout {
@@ -58,8 +57,8 @@ export component ConverterScreen inherits Rectangle {
                 min-width: 190px;
                 max-width: 230px;
             }
-            ActionButton { label: "Convert"; compact: true; accent: true; enabled: root.conv-targets.length > 0 && !root.busy; clicked => { root.convert(); } }
-            ActionButton { label: "Validate Output"; compact: true; enabled: root.conv-output != "" && !root.busy; clicked => { root.validate(); } }
+            ActionButton { label: "Convert"; compact: true; accent: true; enabled: root.conv-targets.length > 0 && !AppStatus.busy; clicked => { root.convert(); } }
+            ActionButton { label: "Validate Output"; compact: true; enabled: root.conv-output != "" && !AppStatus.busy; clicked => { root.validate(); } }
         }
 
         HorizontalLayout {

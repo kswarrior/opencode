@@ -1,6 +1,6 @@
 // Developer tools screen.
 
-import { Theme, Type } from "../themes/theme.slint";
+import { Theme, Type, AppStatus } from "../themes/theme.slint";
 import { ActionButton, TextField, PanelFrame, PageHeader, LogBox, HintText } from "../components/ui.slint";
 import { ComboBox, TextEdit } from "std-widgets.slint";
 
@@ -21,7 +21,6 @@ export component DevtoolsScreen inherits Rectangle {
     in-out property <string> dev-ts-input: "";
     in-out property <string> dev-ts-output: "";
     in-out property <string> dev-log: "";
-    in-out property <bool> busy: false;
 
     callback hash-file();
     callback transform();
@@ -68,7 +67,7 @@ export component DevtoolsScreen inherits Rectangle {
                                 field-height: 30px;
                                 edited(v) => { root.dev-hash-path = v; }
                             }
-                            ActionButton { label: "Hash All"; compact: true; accent: true; enabled: !root.busy; clicked => { root.hash-file(); } }
+                            ActionButton { label: "Hash All"; compact: true; accent: true; enabled: !AppStatus.busy; clicked => { root.hash-file(); } }
                         }
                         LogBox {
                             text: root.dev-hash-output;
@@ -100,7 +99,7 @@ export component DevtoolsScreen inherits Rectangle {
                                 horizontal-stretch: 0;
                                 edited(v) => { root.dev-bin-min = v; }
                             }
-                            ActionButton { label: "Inspect"; compact: true; enabled: !root.busy; clicked => { root.inspect-binary(); } }
+                            ActionButton { label: "Inspect"; compact: true; enabled: !AppStatus.busy; clicked => { root.inspect-binary(); } }
                         }
                         LogBox {
                             text: root.dev-bin-output;
@@ -214,7 +213,7 @@ export component DevtoolsScreen inherits Rectangle {
                                 placeholder-text: "Changed text";
                             }
                         }
-                        ActionButton { label: "Compare"; compact: true; enabled: !root.busy; clicked => { root.diff(); } }
+                        ActionButton { label: "Compare"; compact: true; enabled: !AppStatus.busy; clicked => { root.diff(); } }
                         LogBox {
                             text: root.dev-diff-output;
                             vertical-stretch: 1;

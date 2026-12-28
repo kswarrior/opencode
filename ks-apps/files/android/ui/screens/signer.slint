@@ -1,6 +1,6 @@
 // Signer screen: keystore, certificate info, alignment, APK v2 signing and verification.
 
-import { Theme, Type } from "../themes/theme.slint";
+import { Theme, Type, AppStatus } from "../themes/theme.slint";
 import { ActionButton, TextField, PanelFrame, PageHeader, LogBox, HintText } from "../components/ui.slint";
 import { ListView } from "std-widgets.slint";
 
@@ -20,7 +20,6 @@ export component SignerScreen inherits Rectangle {
     in-out property <string> signer-output-path: "";
     in-out property <string> signer-verify-info: "No APK signed or verified yet.";
     in-out property <string> signer-log: "";
-    in-out property <bool> busy: false;
 
     callback create();
     callback unlock();
@@ -106,9 +105,9 @@ export component SignerScreen inherits Rectangle {
                     HorizontalLayout {
                         spacing: 8px;
                         height: 34px;
-                        ActionButton { label: "Create Keystore"; compact: true; accent: true; enabled: !root.busy; clicked => { root.create(); } }
-                        ActionButton { label: "Unlock"; compact: true; enabled: !root.busy; clicked => { root.unlock(); } }
-                        ActionButton { label: "Lock"; compact: true; enabled: !root.busy; clicked => { root.lock(); } }
+                        ActionButton { label: "Create Keystore"; compact: true; accent: true; enabled: !AppStatus.busy; clicked => { root.create(); } }
+                        ActionButton { label: "Unlock"; compact: true; enabled: !AppStatus.busy; clicked => { root.unlock(); } }
+                        ActionButton { label: "Lock"; compact: true; enabled: !AppStatus.busy; clicked => { root.lock(); } }
                     }
 
                     Text { text: "IMPORT PEM PRIVATE KEY (optional certificate)"; color: Theme.text-muted; font-size: 11px; font-weight: 700; horizontal-alignment: left; }
@@ -127,7 +126,7 @@ export component SignerScreen inherits Rectangle {
                             field-height: 32px;
                             edited(v) => { root.signer-import-cert-path = v; }
                         }
-                        ActionButton { label: "Import"; compact: true; enabled: !root.busy; clicked => { root.import-key(); } }
+                        ActionButton { label: "Import"; compact: true; enabled: !AppStatus.busy; clicked => { root.import-key(); } }
                     }
 
                     Text { text: "ALIASES IN UNLOCKED KEYSTORE"; color: Theme.text-muted; font-size: 11px; font-weight: 700; horizontal-alignment: left; }
@@ -202,8 +201,8 @@ export component SignerScreen inherits Rectangle {
                     HorizontalLayout {
                         spacing: 8px;
                         height: 34px;
-                        ActionButton { label: "Align + Sign + Verify"; compact: true; accent: true; enabled: !root.busy; clicked => { root.sign(); } }
-                        ActionButton { label: "Verify APK (v2)"; compact: true; enabled: !root.busy; clicked => { root.verify(); } }
+                        ActionButton { label: "Align + Sign + Verify"; compact: true; accent: true; enabled: !AppStatus.busy; clicked => { root.sign(); } }
+                        ActionButton { label: "Verify APK (v2)"; compact: true; enabled: !AppStatus.busy; clicked => { root.verify(); } }
                     }
 
                     Text { text: "VERIFICATION / SIGNER CERTIFICATES"; color: Theme.text-muted; font-size: 11px; font-weight: 700; horizontal-alignment: left; }

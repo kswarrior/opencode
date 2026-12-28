@@ -1,15 +1,511 @@
-// KS Files — main Slint interface (initial skeleton; replaced by full UI).
+// KS Files — main Slint application shell.
+// Screen layouts live in ui/screens/*.slint; all state is owned by the Rust backend.
+
+import { Theme, Type, AppStatus } from "themes/theme.slint";
+import { FileRow, CodeLine } from "models.slint";
+import { NavItem, ActionButton } from "components/ui.slint";
+import { FilesScreen } from "screens/files.slint";
+import { ApkScreen } from "screens/apk.slint";
+import { SmaliScreen } from "screens/smali.slint";
+import { HexScreen } from "screens/hex.slint";
+import { ConverterScreen } from "screens/converter.slint";
+import { SignerScreen } from "screens/signer.slint";
+import { ArchiveScreen } from "screens/archive.slint";
+import { DevtoolsScreen } from "screens/devtools.slint";
+import { EditorScreen } from "screens/editor.slint";
+import { AboutScreen } from "screens/about.slint";
 
 export component AppWindow inherits Window {
-    title: "KS Files";
-    width: 1280px;
-    height: 800px;
-    background: #0a0e12;
-    Text {
-        text: "KS Files";
-        color: #e6edf3;
-        font-size: 28px;
-        x: 48px;
-        y: 48px;
+    title: "KS Files — File Manager & APK Toolkit";
+    width: 1420px;
+    height: 900px;
+    min-width: 1080px;
+    min-height: 680px;
+    background: Theme.bg;
+    default-font-family: "sans-serif";
+
+    in-out property <int> page: 0;
+    in-out property <string> page-title: "Files";
+    in-out property <bool> busy: false;
+    callback navigate(int);
+    callback cancel-work();
+
+    in-out property <[FileRow]> left-rows <=> files.left-rows;
+    in-out property <[FileRow]> right-rows <=> files.right-rows;
+    in-out property <string> left-path <=> files.left-path;
+    in-out property <string> right-path <=> files.right-path;
+    in-out property <int> left-selected-count <=> files.left-selected-count;
+    in-out property <int> right-selected-count <=> files.right-selected-count;
+    in-out property <int> active-panel <=> files.active-panel;
+    in-out property <bool> show-hidden <=> files.show-hidden;
+    in-out property <string> files-filter <=> files.files-filter;
+    in-out property <string> new-name <=> files.new-name;
+    in-out property <string> rename-name <=> files.rename-name;
+    in-out property <string> chmod-mode <=> files.chmod-mode;
+    in-out property <string> search-query <=> files.search-query;
+    in-out property <string> files-output <=> files.files-output;
+    in-out property <[string]> roots <=> files.roots;
+    in-out property <int> roots-index <=> files.roots-index;
+    in-out property <bool> apk-open <=> apk.apk-open;
+    in-out property <string> apk-path <=> apk.apk-path;
+    in-out property <string> apk-summary <=> apk.apk-summary;
+    in-out property <[FileRow]> apk-files <=> apk.apk-files;
+    in-out property <int> apk-file-index <=> apk.apk-file-index;
+    in-out property <string> apk-selected-file <=> apk.apk-selected-file;
+    in-out property <string> apk-editor-text <=> apk.apk-editor-text;
+    in-out property <bool> apk-editor-binary <=> apk.apk-editor-binary;
+    in-out property <string> apk-log <=> apk.apk-log;
+    in-out property <string> apk-output-path <=> apk.apk-output-path;
+    in-out property <[string]> apk-dex-list <=> apk.apk-dex-list;
+    in-out property <int> apk-dex-index <=> apk.apk-dex-index;
+    in-out property <string> apk-manifest-attrs <=> apk.apk-manifest-attrs;
+    in-out property <string> apk-manifest-element <=> apk.apk-manifest-element;
+    in-out property <string> apk-manifest-attr <=> apk.apk-manifest-attr;
+    in-out property <string> apk-manifest-value <=> apk.apk-manifest-value;
+    in-out property <string> apk-arsc-list <=> apk.apk-arsc-list;
+    in-out property <string> apk-arsc-index <=> apk.apk-arsc-index;
+    in-out property <string> apk-arsc-value <=> apk.apk-arsc-value;
+    in-out property <string> apk-replace-path <=> apk.apk-replace-path;
+    in-out property <bool> smali-open <=> smali.smali-open;
+    in-out property <string> smali-title <=> smali.smali-title;
+    in-out property <string> smali-dex-path <=> smali.smali-dex-path;
+    in-out property <[string]> smali-classes <=> smali.smali-classes;
+    in-out property <string> smali-class-search <=> smali.smali-class-search;
+    in-out property <int> smali-class-index <=> smali.smali-class-index;
+    in-out property <string> smali-current-class <=> smali.smali-current-class;
+    in-out property <string> smali-text <=> smali.smali-text;
+    in-out property <string> smali-info <=> smali.smali-info;
+    in-out property <bool> smali-in-project <=> smali.smali-in-project;
+    in-out property <string> smali-output-path <=> smali.smali-output-path;
+    in-out property <string> smali-find <=> smali.smali-find;
+    in-out property <string> smali-replace <=> smali.smali-replace;
+    in-out property <string> smali-log <=> smali.smali-log;
+    in-out property <bool> smali-preview <=> smali.smali-preview;
+    in-out property <[CodeLine]> smali-highlight <=> smali.smali-highlight;
+    in-out property <bool> hex-open <=> hex.hex-open;
+    in-out property <string> hex-path <=> hex.hex-path;
+    in-out property <string> hex-status <=> hex.hex-status;
+    in-out property <string> hex-goto-offset <=> hex.hex-goto-offset;
+    in-out property <string> hex-edit-offset <=> hex.hex-edit-offset;
+    in-out property <string> hex-edit-bytes <=> hex.hex-edit-bytes;
+    in-out property <string> hex-delete-len <=> hex.hex-delete-len;
+    in-out property <string> hex-find-bytes <=> hex.hex-find-bytes;
+    in-out property <string> hex-replace-bytes <=> hex.hex-replace-bytes;
+    in-out property <string> hex-save-as-path <=> hex.hex-save-as-path;
+    in-out property <[string]> hex-lines <=> hex.hex-lines;
+    in-out property <string> hex-log <=> hex.hex-log;
+    in-out property <string> conv-input <=> converter.conv-input;
+    in-out property <string> conv-output <=> converter.conv-output;
+    in-out property <string> conv-detected <=> converter.conv-detected;
+    in-out property <string> conv-details <=> converter.conv-details;
+    in-out property <[string]> conv-targets <=> converter.conv-targets;
+    in-out property <string> conv-targets-text <=> converter.conv-targets-text;
+    in-out property <int> conv-target-index <=> converter.conv-target-index;
+    in-out property <string> conv-matrix <=> converter.conv-matrix;
+    in-out property <string> conv-log <=> converter.conv-log;
+    in-out property <string> signer-keystore-path <=> signer.signer-keystore-path;
+    in-out property <string> signer-password <=> signer.signer-password;
+    in-out property <string> signer-alias <=> signer.signer-alias;
+    in-out property <string> signer-cn <=> signer.signer-cn;
+    in-out property <string> signer-validity-days <=> signer.signer-validity-days;
+    in-out property <string> signer-key-bits <=> signer.signer-key-bits;
+    in-out property <string> signer-import-key-path <=> signer.signer-import-key-path;
+    in-out property <string> signer-import-cert-path <=> signer.signer-import-cert-path;
+    in-out property <[string]> signer-aliases <=> signer.signer-aliases;
+    in-out property <int> signer-alias-index <=> signer.signer-alias-index;
+    in-out property <string> signer-cert-info <=> signer.signer-cert-info;
+    in-out property <string> signer-apk-path <=> signer.signer-apk-path;
+    in-out property <string> signer-output-path <=> signer.signer-output-path;
+    in-out property <string> signer-verify-info <=> signer.signer-verify-info;
+    in-out property <string> signer-log <=> signer.signer-log;
+    in-out property <string> arc-path <=> archive.arc-path;
+    in-out property <[string]> arc-entries <=> archive.arc-entries;
+    in-out property <string> arc-info <=> archive.arc-info;
+    in-out property <string> arc-extract-dest <=> archive.arc-extract-dest;
+    in-out property <string> arc-source-dir <=> archive.arc-source-dir;
+    in-out property <int> arc-create-format-index <=> archive.arc-create-format-index;
+    in-out property <string> arc-create-output <=> archive.arc-create-output;
+    in-out property <string> arc-entry-name <=> archive.arc-entry-name;
+    in-out property <string> arc-entry-source <=> archive.arc-entry-source;
+    in-out property <string> arc-new-name <=> archive.arc-new-name;
+    in-out property <string> arc-log <=> archive.arc-log;
+    in-out property <string> dev-hash-path <=> devtools.dev-hash-path;
+    in-out property <string> dev-hash-output <=> devtools.dev-hash-output;
+    in-out property <string> dev-text-input <=> devtools.dev-text-input;
+    in-out property <int> dev-transform-index <=> devtools.dev-transform-index;
+    in-out property <[string]> dev-transforms <=> devtools.dev-transforms;
+    in-out property <string> dev-transform-output <=> devtools.dev-transform-output;
+    in-out property <string> dev-bin-path <=> devtools.dev-bin-path;
+    in-out property <string> dev-bin-min <=> devtools.dev-bin-min;
+    in-out property <string> dev-bin-output <=> devtools.dev-bin-output;
+    in-out property <string> dev-diff-a <=> devtools.dev-diff-a;
+    in-out property <string> dev-diff-b <=> devtools.dev-diff-b;
+    in-out property <string> dev-diff-output <=> devtools.dev-diff-output;
+    in-out property <string> dev-uuid <=> devtools.dev-uuid;
+    in-out property <string> dev-ts-input <=> devtools.dev-ts-input;
+    in-out property <string> dev-ts-output <=> devtools.dev-ts-output;
+    in-out property <string> dev-log <=> devtools.dev-log;
+    in-out property <string> editor-path <=> editor.editor-path;
+    in-out property <string> editor-text <=> editor.editor-text;
+    in-out property <bool> editor-dirty <=> editor.editor-dirty;
+    in-out property <string> editor-info <=> editor.editor-info;
+    in-out property <string> editor-save-as <=> editor.editor-save-as;
+    in-out property <string> editor-highlight-path <=> editor.editor-highlight-path;
+    in-out property <[CodeLine]> editor-highlight <=> editor.editor-highlight;
+    in-out property <string> editor-log <=> editor.editor-log;
+    in-out property <string> version;
+    in-out property <string> about-text;
+    in-out property <string> platform-notes;
+
+    callback files-go <=> files.go;
+    callback files-up <=> files.up;
+    callback files-refresh <=> files.refresh;
+    callback files-row-click <=> files.row-click;
+    callback files-row-open <=> files.row-open;
+    callback files-row-toggle <=> files.row-toggle;
+    callback files-select-all <=> files.select-all;
+    callback files-clear-selection <=> files.clear-selection;
+    callback files-hidden-toggle <=> files.hidden-toggle;
+    callback files-apply-filter <=> files.apply-filter;
+    callback files-search <=> files.search;
+    callback files-new-folder <=> files.new-folder;
+    callback files-new-file <=> files.new-file;
+    callback files-rename <=> files.rename;
+    callback files-delete-selected <=> files.delete-selected;
+    callback files-copy <=> files.copy;
+    callback files-move-items <=> files.move-items;
+    callback files-compress <=> files.compress;
+    callback files-extract <=> files.extract;
+    callback files-properties <=> files.properties;
+    callback files-chmod <=> files.chmod;
+    callback files-open-root <=> files.open-root;
+    callback files-path-edited <=> files.path-edited;
+    callback apk-open <=> apk.open;
+    callback apk-close <=> apk.close;
+    callback apk-file-selected <=> apk.file-selected;
+    callback apk-save-file <=> apk.save-file;
+    callback apk-reload-file <=> apk.reload-file;
+    callback apk-delete-file <=> apk.delete-file;
+    callback apk-replace-file <=> apk.replace-file;
+    callback apk-apply-manifest <=> apk.apply-manifest;
+    callback apk-save-arsc <=> apk.save-arsc;
+    callback apk-dex-selected <=> apk.dex-selected;
+    callback apk-disassemble-dex <=> apk.disassemble-dex;
+    callback apk-rebuild <=> apk.rebuild;
+    callback smali-open-path <=> smali.open-path;
+    callback smali-class-filter <=> smali.class-filter;
+    callback smali-class-selected <=> smali.class-selected;
+    callback smali-save-class <=> smali.save-class;
+    callback smali-reload-class <=> smali.reload-class;
+    callback smali-assemble-file <=> smali.assemble-file;
+    callback smali-assemble-project <=> smali.assemble-project;
+    callback smali-replace-all <=> smali.replace-all;
+    callback smali-refresh-highlight <=> smali.refresh-highlight;
+    callback hex-open <=> hex.open;
+    callback hex-prev-page <=> hex.prev-page;
+    callback hex-next-page <=> hex.next-page;
+    callback hex-goto-offset <=> hex.goto-offset;
+    callback hex-overwrite <=> hex.overwrite;
+    callback hex-insert <=> hex.insert;
+    callback hex-delete-bytes <=> hex.delete-bytes;
+    callback hex-find <=> hex.find;
+    callback hex-replace-all <=> hex.replace-all;
+    callback hex-undo <=> hex.undo;
+    callback hex-redo <=> hex.redo;
+    callback hex-save <=> hex.save;
+    callback hex-save-as <=> hex.save-as;
+    callback converter-detect <=> converter.detect;
+    callback converter-convert <=> converter.convert;
+    callback converter-validate <=> converter.validate;
+    callback signer-create <=> signer.create;
+    callback signer-unlock <=> signer.unlock;
+    callback signer-import-key <=> signer.import-key;
+    callback signer-alias-selected <=> signer.alias-selected;
+    callback signer-sign <=> signer.sign;
+    callback signer-verify <=> signer.verify;
+    callback signer-lock <=> signer.lock;
+    callback archive-open <=> archive.open;
+    callback archive-extract <=> archive.extract;
+    callback archive-create <=> archive.create;
+    callback archive-upsert <=> archive.upsert;
+    callback archive-rename-entry <=> archive.rename-entry;
+    callback archive-remove-entry <=> archive.remove-entry;
+    callback archive-entry-selected <=> archive.entry-selected;
+    callback devtools-hash-file <=> devtools.hash-file;
+    callback devtools-transform <=> devtools.transform;
+    callback devtools-inspect-binary <=> devtools.inspect-binary;
+    callback devtools-diff <=> devtools.diff;
+    callback devtools-gen-uuid <=> devtools.gen-uuid;
+    callback devtools-ts-to-text <=> devtools.ts-to-text;
+    callback devtools-text-to-ts <=> devtools.text-to-ts;
+    callback editor-open <=> editor.open;
+    callback editor-save <=> editor.save;
+    callback editor-save-as <=> editor.save-as;
+    callback editor-new-file <=> editor.new-file;
+    callback editor-refresh-highlight <=> editor.refresh-highlight;
+
+    VerticalLayout {
+        x: 0px; y: 0px;
+        width: root.width;
+        height: root.height;
+        spacing: 0px;
+
+        HorizontalLayout {
+            vertical-stretch: 1;
+            spacing: 0px;
+
+            // ── Sidebar ────────────────────────────────────────────────
+            Rectangle {
+                width: 224px;
+                horizontal-stretch: 0;
+                background: Theme.sidebar;
+
+                Rectangle {
+                    x: parent.width - 1px; y: 0px; width: 1px; height: parent.height;
+                    background: Theme.border;
+                }
+
+                VerticalLayout {
+                    padding-left: 14px;
+                    padding-right: 14px;
+                    padding-top: 16px;
+                    padding-bottom: 12px;
+                    spacing: 4px;
+
+                    HorizontalLayout {
+                        spacing: 10px;
+                        height: 44px;
+                        Rectangle {
+                            width: 34px; height: 34px;
+                            border-radius: 9px;
+                            background: Theme.accent;
+                            Text { text: "KS"; color: #ffffff; font-size: 13px; font-weight: 800; horizontal-alignment: center; vertical-alignment: center; }
+                        }
+                        VerticalLayout {
+                            spacing: 1px;
+                            alignment: center;
+                            Text { text: "KS Files"; color: Theme.text; font-size: 16px; font-weight: 800; horizontal-alignment: left; }
+                            Text { text: "APK & File Toolkit"; color: Theme.text-faint; font-size: 10px; horizontal-alignment: left; }
+                        }
+                    }
+
+                    Rectangle { height: 10px; background: transparent; }
+
+                    Text { text: "WORKSPACE"; color: Theme.text-faint; font-size: 10px; font-weight: 700; horizontal-alignment: left; height: 20px; }
+
+                NavItem {
+                    label: "Files";
+                    glyph: "◧";
+                    active: root.page == 0;
+                    clicked => { root.navigate(0); }
+                }
+                NavItem {
+                    label: "APK Editor";
+                    glyph: "▣";
+                    active: root.page == 1;
+                    clicked => { root.navigate(1); }
+                }
+                NavItem {
+                    label: "DEX / Smali";
+                    glyph: "⌘";
+                    active: root.page == 2;
+                    clicked => { root.navigate(2); }
+                }
+                NavItem {
+                    label: "HEX Editor";
+                    glyph: "⬢";
+                    active: root.page == 3;
+                    clicked => { root.navigate(3); }
+                }
+                NavItem {
+                    label: "Converter";
+                    glyph: "⇄";
+                    active: root.page == 4;
+                    clicked => { root.navigate(4); }
+                }
+                NavItem {
+                    label: "Signer";
+                    glyph: "✎";
+                    active: root.page == 5;
+                    clicked => { root.navigate(5); }
+                }
+                NavItem {
+                    label: "Archive";
+                    glyph: "▤";
+                    active: root.page == 6;
+                    clicked => { root.navigate(6); }
+                }
+                NavItem {
+                    label: "Developer Tools";
+                    glyph: "⚙";
+                    active: root.page == 7;
+                    clicked => { root.navigate(7); }
+                }
+                NavItem {
+                    label: "Text Editor";
+                    glyph: "✐";
+                    active: root.page == 8;
+                    clicked => { root.navigate(8); }
+                }
+
+                    Rectangle { vertical-stretch: 1; background: transparent; }
+
+                    NavItem {
+                        label: "About";
+                        glyph: "ⓘ";
+                        active: root.page == 9;
+                        clicked => { root.navigate(9); }
+                    }
+
+                    Text {
+                        text: "Rust + Slint · v1.0.0";
+                        color: Theme.text-faint;
+                        font-size: 10px;
+                        horizontal-alignment: left;
+                        height: 18px;
+                    }
+                }
+            }
+
+            // ── Main column ────────────────────────────────────────────
+            VerticalLayout {
+                horizontal-stretch: 1;
+                spacing: 0px;
+
+                // Top bar
+                Rectangle {
+                    height: 54px;
+                    background: Theme.bg-deep;
+
+                    Rectangle {
+                        x: 0px; y: parent.height - 1px; width: parent.width; height: 1px;
+                        background: Theme.border;
+                    }
+
+                    HorizontalLayout {
+                        padding-left: 18px;
+                        padding-right: 18px;
+                        spacing: 10px;
+
+                        Text {
+                            text: root.page-title;
+                            color: Theme.text;
+                            font-size: 15px;
+                            font-weight: 700;
+                            vertical-alignment: center;
+                            horizontal-alignment: left;
+                            horizontal-stretch: 1;
+                        }
+
+                        if AppStatus.busy : HorizontalLayout {
+                            spacing: 8px;
+                            Rectangle {
+                                width: 8px; height: 8px; border-radius: 4px; background: Theme.warning;
+                            }
+                            Text {
+                                text: "Working…";
+                                color: Theme.warning;
+                                font-size: 12px;
+                                font-weight: 600;
+                                vertical-alignment: center;
+                            }
+                            ActionButton {
+                                label: "Cancel";
+                                compact: true;
+                                danger: true;
+                                clicked => { root.cancel-work(); }
+                            }
+                        }
+                    }
+                }
+
+                // Screen host
+                Rectangle {
+                    vertical-stretch: 1;
+                    background: Theme.bg;
+
+            files := FilesScreen {
+                x: 0px; y: 0px; width: parent.width; height: parent.height;
+                visible: root.page == 0;
+            }
+            apk := ApkScreen {
+                x: 0px; y: 0px; width: parent.width; height: parent.height;
+                visible: root.page == 1;
+            }
+            smali := SmaliScreen {
+                x: 0px; y: 0px; width: parent.width; height: parent.height;
+                visible: root.page == 2;
+            }
+            hex := HexScreen {
+                x: 0px; y: 0px; width: parent.width; height: parent.height;
+                visible: root.page == 3;
+            }
+            converter := ConverterScreen {
+                x: 0px; y: 0px; width: parent.width; height: parent.height;
+                visible: root.page == 4;
+            }
+            signer := SignerScreen {
+                x: 0px; y: 0px; width: parent.width; height: parent.height;
+                visible: root.page == 5;
+            }
+            archive := ArchiveScreen {
+                x: 0px; y: 0px; width: parent.width; height: parent.height;
+                visible: root.page == 6;
+            }
+            devtools := DevtoolsScreen {
+                x: 0px; y: 0px; width: parent.width; height: parent.height;
+                visible: root.page == 7;
+            }
+            editor := EditorScreen {
+                x: 0px; y: 0px; width: parent.width; height: parent.height;
+                visible: root.page == 8;
+            }
+            about := AboutScreen {
+                x: 0px; y: 0px; width: parent.width; height: parent.height;
+                visible: root.page == 9;
+                version: root.version;
+                about-text: root.about-text;
+                platform-notes: root.platform-notes;
+            }
+                }
+            }
+        }
+
+        // ── Status bar ─────────────────────────────────────────────────
+        Rectangle {
+            height: 28px;
+            background: Theme.bg-deep;
+
+            Rectangle {
+                x: 0px; y: 0px; width: parent.width; height: 1px;
+                background: Theme.border;
+            }
+
+            HorizontalLayout {
+                padding-left: 14px;
+                padding-right: 14px;
+                spacing: 10px;
+
+                Rectangle {
+                    width: 6px; height: 6px; border-radius: 3px;
+                    background: AppStatus.busy ? Theme.warning : Theme.success;
+                }
+                Text {
+                    text: AppStatus.message;
+                    color: Theme.text-muted;
+                    font-size: 11px;
+                    vertical-alignment: center;
+                    horizontal-alignment: left;
+                    horizontal-stretch: 1;
+                    overflow: elide;
+                }
+                Text {
+                    text: "KS Files";
+                    color: Theme.text-faint;
+                    font-size: 10px;
+                    vertical-alignment: center;
+                }
+            }
+        }
     }
 }

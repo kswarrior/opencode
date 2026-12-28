@@ -1,6 +1,6 @@
 // Dual-panel file manager screen.
 
-import { Theme, Type } from "../themes/theme.slint";
+import { Theme, Type, AppStatus } from "../themes/theme.slint";
 import { FileRow } from "../models.slint";
 import { ActionButton, TextField, PanelFrame, PageHeader, LogBox, HintText } from "../components/ui.slint";
 import { ComboBox, ListView } from "std-widgets.slint";
@@ -22,7 +22,6 @@ export component FilesScreen inherits Rectangle {
     in-out property <string> files-output: "";
     in-out property <[string]> roots;
     in-out property <int> roots-index: 0;
-    in-out property <bool> busy: false;
 
     callback go(bool right);
     callback up(bool right);
@@ -407,7 +406,7 @@ export component FilesScreen inherits Rectangle {
             ActionButton { label: "Move →"; compact: true; clicked => { root.move-items(0); } }
             ActionButton { label: "Move ←"; compact: true; clicked => { root.move-items(1); } }
             Text {
-                text: "Selected items are transferred into the other panel's current folder.";
+                text: "Copy → / Move → sends left selection to the right folder; ← sends right selection to the left folder.";
                 color: Theme.text-faint;
                 font-size: 11px;
                 vertical-alignment: center;

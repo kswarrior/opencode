@@ -1,6 +1,6 @@
 // Windowed hexadecimal editor screen.
 
-import { Theme, Type } from "../themes/theme.slint";
+import { Theme, Type, AppStatus } from "../themes/theme.slint";
 import { ActionButton, TextField, PanelFrame, PageHeader, LogBox, HintText } from "../components/ui.slint";
 import { ListView } from "std-widgets.slint";
 
@@ -17,7 +17,6 @@ export component HexScreen inherits Rectangle {
     in-out property <string> hex-save-as-path: "";
     in-out property <[string]> hex-lines;
     in-out property <string> hex-log: "";
-    in-out property <bool> busy: false;
 
     callback open();
     callback prev-page();
@@ -53,10 +52,10 @@ export component HexScreen inherits Rectangle {
                 field-height: 32px;
                 edited(v) => { root.hex-path = v; }
             }
-            ActionButton { label: "Open File"; compact: true; accent: true; enabled: !root.busy; clicked => { root.open(); } }
+            ActionButton { label: "Open File"; compact: true; accent: true; enabled: !AppStatus.busy; clicked => { root.open(); } }
             ActionButton { label: "Undo"; compact: true; enabled: root.hex-open; clicked => { root.undo(); } }
             ActionButton { label: "Redo"; compact: true; enabled: root.hex-open; clicked => { root.redo(); } }
-            ActionButton { label: "Save (backup)"; compact: true; enabled: root.hex-open && !root.busy; clicked => { root.save(); } }
+            ActionButton { label: "Save (backup)"; compact: true; enabled: root.hex-open && !AppStatus.busy; clicked => { root.save(); } }
         }
 
         Text {
@@ -81,7 +80,7 @@ export component HexScreen inherits Rectangle {
                     horizontal-stretch: 0;
                     spacing: 6px;
                     ActionButton { label: "◀ Prev Page"; compact: true; enabled: root.hex-open; clicked => { root.prev-page(); } }
-                    ActionButton { label: "Next Page ▶"; compact: true; enabled: root.hex-open && !root.busy; clicked => { root.next-page(); } }
+                    ActionButton { label: "Next Page ▶"; compact: true; enabled: root.hex-open && !AppStatus.busy; clicked => { root.next-page(); } }
                     Text {
                         text: "offset";
                         color: Theme.text-faint;
@@ -96,7 +95,7 @@ export component HexScreen inherits Rectangle {
                         edited(v) => { root.hex-goto-offset = v; }
                         accepted(v) => { root.goto-offset(); }
                     }
-                    ActionButton { label: "Jump"; compact: true; enabled: root.hex-open && !root.busy; clicked => { root.goto-offset(); } }
+                    ActionButton { label: "Jump"; compact: true; enabled: root.hex-open && !AppStatus.busy; clicked => { root.goto-offset(); } }
                 }
 
                 if root.hex-lines.length == 0 : Text {
@@ -189,7 +188,7 @@ export component HexScreen inherits Rectangle {
                 field-height: 30px;
                 edited(v) => { root.hex-save-as-path = v; }
             }
-            ActionButton { label: "Save As"; compact: true; enabled: root.hex-open && !root.busy; clicked => { root.save-as(); } }
+            ActionButton { label: "Save As"; compact: true; enabled: root.hex-open && !AppStatus.busy; clicked => { root.save-as(); } }
             Text {
                 text: "In-place save writes atomically and keeps a .ksbak backup.";
                 color: Theme.text-faint;

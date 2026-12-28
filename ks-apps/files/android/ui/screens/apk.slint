@@ -1,6 +1,6 @@
 // APK editor: project workspace, manifest, resources, assets and DEX hand-off.
 
-import { Theme, Type } from "../themes/theme.slint";
+import { Theme, Type, AppStatus } from "../themes/theme.slint";
 import { FileRow } from "../models.slint";
 import { ActionButton, TextField, PanelFrame, PageHeader, LogBox, HintText } from "../components/ui.slint";
 import { TextEdit, ListView } from "std-widgets.slint";
@@ -26,7 +26,6 @@ export component ApkScreen inherits Rectangle {
     in-out property <string> apk-arsc-index: "0";
     in-out property <string> apk-arsc-value: "";
     in-out property <string> apk-replace-path: "";
-    in-out property <bool> busy: false;
 
     callback open();
     callback close();
@@ -61,15 +60,15 @@ export component ApkScreen inherits Rectangle {
                 field-height: 32px;
                 edited(v) => { root.apk-path = v; }
             }
-            ActionButton { label: "Open Project"; compact: true; accent: true; enabled: !root.busy; clicked => { root.open(); } }
-            ActionButton { label: "Close Project"; compact: true; danger: true; enabled: root.apk-open && !root.busy; clicked => { root.close(); } }
+            ActionButton { label: "Open Project"; compact: true; accent: true; enabled: !AppStatus.busy; clicked => { root.open(); } }
+            ActionButton { label: "Close Project"; compact: true; danger: true; enabled: root.apk-open && !AppStatus.busy; clicked => { root.close(); } }
             TextField {
                 text: root.apk-output-path;
                 placeholder: "Rebuilt APK output path";
                 field-height: 32px;
                 edited(v) => { root.apk-output-path = v; }
             }
-            ActionButton { label: "Rebuild Aligned APK"; compact: true; enabled: root.apk-open && !root.busy; clicked => { root.rebuild(); } }
+            ActionButton { label: "Rebuild Aligned APK"; compact: true; enabled: root.apk-open && !AppStatus.busy; clicked => { root.rebuild(); } }
         }
 
         HorizontalLayout {
@@ -187,7 +186,7 @@ export component ApkScreen inherits Rectangle {
 
                     ActionButton {
                         label: "Disassemble Selected DEX → Smali";
-                        enabled: root.apk-open && root.apk-dex-index >= 0 && !root.busy;
+                        enabled: root.apk-open && root.apk-dex-index >= 0 && !AppStatus.busy;
                         clicked => { root.disassemble-dex(); }
                     }
                 }
@@ -321,7 +320,7 @@ export component ApkScreen inherits Rectangle {
                             font-family: "monospace";
                             edited(v) => { root.apk-manifest-value = v; }
                         }
-                        ActionButton { label: "Set"; compact: true; accent: true; enabled: root.apk-open && !root.busy; clicked => { root.apply-manifest(); } }
+                        ActionButton { label: "Set"; compact: true; accent: true; enabled: root.apk-open && !AppStatus.busy; clicked => { root.apply-manifest(); } }
                     }
 
                     Text {
@@ -353,7 +352,7 @@ export component ApkScreen inherits Rectangle {
                             field-height: 28px;
                             edited(v) => { root.apk-arsc-value = v; }
                         }
-                        ActionButton { label: "Save String"; compact: true; enabled: root.apk-open && !root.busy; clicked => { root.save-arsc(); } }
+                        ActionButton { label: "Save String"; compact: true; enabled: root.apk-open && !AppStatus.busy; clicked => { root.save-arsc(); } }
                     }
                 }
             }

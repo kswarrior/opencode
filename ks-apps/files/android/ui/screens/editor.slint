@@ -1,6 +1,6 @@
 // Text / code editor screen.
 
-import { Theme, Type } from "../themes/theme.slint";
+import { Theme, Type, AppStatus } from "../themes/theme.slint";
 import { CodeLine } from "../models.slint";
 import { ActionButton, TextField, PanelFrame, PageHeader, LogBox, HighlightedCode } from "../components/ui.slint";
 import { TextEdit } from "std-widgets.slint";
@@ -14,7 +14,6 @@ export component EditorScreen inherits Rectangle {
     in-out property <string> editor-highlight-path: "";
     in-out property <[CodeLine]> editor-highlight;
     in-out property <string> editor-log: "";
-    in-out property <bool> busy: false;
 
     callback open();
     callback save();
@@ -44,8 +43,8 @@ export component EditorScreen inherits Rectangle {
                 field-height: 32px;
                 edited(v) => { root.editor-path = v; }
             }
-            ActionButton { label: "Open"; compact: true; accent: true; enabled: !root.busy; clicked => { root.open(); } }
-            ActionButton { label: "Save"; compact: true; enabled: !root.busy; clicked => { root.save(); } }
+            ActionButton { label: "Open"; compact: true; accent: true; enabled: !AppStatus.busy; clicked => { root.open(); } }
+            ActionButton { label: "Save"; compact: true; enabled: !AppStatus.busy; clicked => { root.save(); } }
             ActionButton { label: "New File"; compact: true; clicked => { root.new-file(); } }
             ActionButton {
                 label: root.preview ? "Preview: on" : "Highlight Preview";
@@ -66,7 +65,7 @@ export component EditorScreen inherits Rectangle {
                 field-height: 32px;
                 edited(v) => { root.editor-save-as = v; }
             }
-            ActionButton { label: "Save As"; compact: true; enabled: !root.busy; clicked => { root.save-as(); } }
+            ActionButton { label: "Save As"; compact: true; enabled: !AppStatus.busy; clicked => { root.save-as(); } }
             Text {
                 text: root.editor-info + (root.editor-dirty ? "  ·  UNSAVED CHANGES" : "");
                 color: root.editor-dirty ? Theme.warning : Theme.text-muted;

@@ -1,6 +1,6 @@
 // Archive manager screen.
 
-import { Theme, Type } from "../themes/theme.slint";
+import { Theme, Type, AppStatus } from "../themes/theme.slint";
 import { ActionButton, TextField, PanelFrame, PageHeader, LogBox, HintText } from "../components/ui.slint";
 import { ComboBox, ListView } from "std-widgets.slint";
 
@@ -16,7 +16,6 @@ export component ArchiveScreen inherits Rectangle {
     in-out property <string> arc-entry-source: "";
     in-out property <string> arc-new-name: "";
     in-out property <string> arc-log: "";
-    in-out property <bool> busy: false;
 
     callback open();
     callback extract();
@@ -46,14 +45,14 @@ export component ArchiveScreen inherits Rectangle {
                 field-height: 32px;
                 edited(v) => { root.arc-path = v; }
             }
-            ActionButton { label: "Open Archive"; compact: true; accent: true; enabled: !root.busy; clicked => { root.open(); } }
+            ActionButton { label: "Open Archive"; compact: true; accent: true; enabled: !AppStatus.busy; clicked => { root.open(); } }
             TextField {
                 text: root.arc-extract-dest;
                 placeholder: "Extract destination folder";
                 field-height: 32px;
                 edited(v) => { root.arc-extract-dest = v; }
             }
-            ActionButton { label: "Extract Safely"; compact: true; enabled: !root.busy; clicked => { root.extract(); } }
+            ActionButton { label: "Extract Safely"; compact: true; enabled: !AppStatus.busy; clicked => { root.extract(); } }
         }
 
         HorizontalLayout {
@@ -138,7 +137,7 @@ export component ArchiveScreen inherits Rectangle {
                             field-height: 30px;
                             edited(v) => { root.arc-create-output = v; }
                         }
-                        ActionButton { label: "Create"; compact: true; enabled: !root.busy; clicked => { root.create(); } }
+                        ActionButton { label: "Create"; compact: true; enabled: !AppStatus.busy; clicked => { root.create(); } }
                     }
 
                     Text { text: "EDIT ZIP ENTRIES (in place, original backed up)"; color: Theme.text-muted; font-size: 11px; font-weight: 700; horizontal-alignment: left; }
@@ -155,7 +154,7 @@ export component ArchiveScreen inherits Rectangle {
                         field-height: 30px;
                         edited(v) => { root.arc-entry-source = v; }
                     }
-                    ActionButton { label: "Add / Replace Entry (ZIP only)"; compact: true; enabled: !root.busy; clicked => { root.upsert(); } }
+                    ActionButton { label: "Add / Replace Entry (ZIP only)"; compact: true; enabled: !AppStatus.busy; clicked => { root.upsert(); } }
                     TextField {
                         text: root.arc-new-name;
                         placeholder: "New entry name for rename";
@@ -166,8 +165,8 @@ export component ArchiveScreen inherits Rectangle {
                     HorizontalLayout {
                         spacing: 8px;
                         height: 32px;
-                        ActionButton { label: "Rename Entry"; compact: true; enabled: !root.busy; clicked => { root.rename-entry(); } }
-                        ActionButton { label: "Remove Entry"; compact: true; danger: true; enabled: !root.busy; clicked => { root.remove-entry(); } }
+                        ActionButton { label: "Rename Entry"; compact: true; enabled: !AppStatus.busy; clicked => { root.rename-entry(); } }
+                        ActionButton { label: "Remove Entry"; compact: true; danger: true; enabled: !AppStatus.busy; clicked => { root.remove-entry(); } }
                     }
 
                     HintText {
