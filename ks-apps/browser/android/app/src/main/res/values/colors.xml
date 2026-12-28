@@ -27,4 +27,19 @@
     <color name="ks_glass_border">#26FFFFFF</color>
     <color name="ks_ripple">#24FFFFFF</color>
     <color name="ks_scrim">#B308090B</color>
+    <color name="brand_website_dark">#520000</color>
+    <color name="brand_website">#C80000</color>
+    <color name="brand_website_light">#FF3B3B</color>
+    <color name="brand_discord_dark">#3E49B8</color>
+    <color name="brand_discord">#5865F2</color>
+    <color name="brand_discord_light">#7C8AFF</color>
+    <color name="brand_youtube_dark">#B80000</color>
+    <color name="brand_youtube">#FF0000</color>
+    <color name="brand_youtube_light">#FF4E45</color>
+    <color name="brand_instagram_yellow">#FEDA75</color>
+    <color name="brand_instagram_orange">#FA7E1E</color>
+    <color name="brand_instagram_pink">#D62976</color>
+    <color name="brand_instagram_purple">#962FBF</color>
+    <color name="brand_instagram_blue">#4F5BD5</color>
+    <color name="brand_on_color">#FFFFFF</color>
 </resources>

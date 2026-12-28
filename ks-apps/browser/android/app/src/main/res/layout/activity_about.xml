@@ -129,6 +129,76 @@
                     android:layout_height="wrap_content"
                     android:fontFamily="monospace"
                     android:letterSpacing="0.03"
+                    android:text="@string/about_links_title"
+                    android:textColor="@color/ks_muted"
+                    android:textSize="11sp" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:orientation="horizontal">
+
+                    <com.ks.android.portal.OctagonIconView
+                        android:id="@+id/aboutWebsite"
+                        android:layout_width="0dp"
+                        android:layout_height="52dp"
+                        android:layout_weight="1"
+                        android:contentDescription="@string/about_link_website"
+                        android:scaleType="centerInside"
+                        android:src="@drawable/ic_globe" />
+
+                    <com.ks.android.portal.OctagonIconView
+                        android:id="@+id/aboutDiscord"
+                        android:layout_width="0dp"
+                        android:layout_height="52dp"
+                        android:layout_marginStart="10dp"
+                        android:layout_weight="1"
+                        android:contentDescription="@string/about_link_discord"
+                        android:scaleType="centerInside"
+                        android:src="@drawable/ic_discord" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:orientation="horizontal">
+
+                    <com.ks.android.portal.OctagonIconView
+                        android:id="@+id/aboutYoutube"
+                        android:layout_width="0dp"
+                        android:layout_height="52dp"
+                        android:layout_weight="1"
+                        android:contentDescription="@string/about_link_youtube"
+                        android:scaleType="centerInside"
+                        android:src="@drawable/ic_youtube" />
+
+                    <com.ks.android.portal.OctagonIconView
+                        android:id="@+id/aboutInstagram"
+                        android:layout_width="0dp"
+                        android:layout_height="52dp"
+                        android:layout_marginStart="10dp"
+                        android:layout_weight="1"
+                        android:contentDescription="@string/about_link_instagram"
+                        android:scaleType="centerInside"
+                        android:src="@drawable/ic_instagram" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_download_item"
+                android:orientation="vertical"
+                android:padding="18dp">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="monospace"
+                    android:letterSpacing="0.03"
                     android:text="@string/about_markdown_file"
                     android:textColor="@color/ks_muted"
                     android:textSize="11sp" />
