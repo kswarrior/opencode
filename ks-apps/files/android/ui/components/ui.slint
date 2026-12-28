@@ -169,14 +169,13 @@ export component LogBox inherits Rectangle {
         width: 100%;
         height: 100%;
         Text {
-            x: 12px;
-            y: 8px;
-            width: parent.width - 24px;
+            width: root.width - 24px;
             text: root.text;
             color: root.error ? #ffb3bd : Theme.text-muted;
             font-family: "monospace";
             font-size: 11px;
             wrap: word-wrap;
+            padding: 10px;
         }
     }
 }
@@ -217,24 +216,33 @@ export component HighlightedCode inherits Rectangle {
     }
 }
 
-export component PageHeader inherits VerticalLayout {
+export component PageHeader inherits Rectangle {
     in property <string> title;
     in property <string> subtitle;
 
-    spacing: 3px;
-    padding-bottom: 4px;
+    height: 52px;
+    background: transparent;
 
-    Text {
-        text: root.title;
-        color: Theme.text;
-        font-size: 22px;
-        font-weight: 700;
-        horizontal-alignment: left;
-    }
-    Text {
-        text: root.subtitle;
-        color: Theme.text-muted;
-        font-size: 12px;
-        horizontal-alignment: left;
+    VerticalLayout {
+        x: 0px;
+        y: 0px;
+        width: parent.width;
+        height: parent.height;
+        spacing: 3px;
+        alignment: start;
+
+        Text {
+            text: root.title;
+            color: Theme.text;
+            font-size: 22px;
+            font-weight: 700;
+            horizontal-alignment: left;
+        }
+        Text {
+            text: root.subtitle;
+            color: Theme.text-muted;
+            font-size: 12px;
+            horizontal-alignment: left;
+        }
     }
 }
