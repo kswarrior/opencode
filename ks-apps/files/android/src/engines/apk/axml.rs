@@ -661,7 +661,7 @@ fn escape_xml(text: &str) -> String {
     out
 }
 
-fn parse_string_pool(chunk: &[u8]) -> Result<Vec<String>> {
+pub(crate) fn parse_string_pool(chunk: &[u8]) -> Result<Vec<String>> {
     if chunk.len() < 28 {
         return Err(KsError::new("string pool chunk too small"));
     }
@@ -758,7 +758,7 @@ fn encode_len8(out: &mut Vec<u8>, len: usize) {
     }
 }
 
-fn write_string_pool(strings: &[String]) -> Result<Vec<u8>> {
+pub(crate) fn write_string_pool(strings: &[String]) -> Result<Vec<u8>> {
     if strings.len() > u32::MAX as usize {
         return Err(KsError::new("string pool too large"));
     }
