@@ -1,6 +1,7 @@
 package com.ks.android.portal;
 
 import android.content.Context;
+import android.content.res.Resources;
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
 import android.graphics.LinearGradient;
@@ -10,6 +11,8 @@ import android.graphics.Rect;
 import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
 import android.util.AttributeSet;
+
+import org.xmlpull.v1.XmlPullParser;
 
 /**
  * Transparent input background with square corners and only the portal search
@@ -21,17 +24,33 @@ public final class InputUnderlineDrawable extends Drawable {
     private static final int EDGE_BOTTOM = 0xFF3D0000;
 
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final float thickness;
+    private float thickness = 2f;
+
+    public InputUnderlineDrawable() {
+        this(Resources.getSystem().getDisplayMetrics().density);
+    }
 
     public InputUnderlineDrawable(Context context) {
-        this(context, null);
+        this(context == null
+                ? Resources.getSystem().getDisplayMetrics().density
+                : context.getResources().getDisplayMetrics().density);
     }
 
     public InputUnderlineDrawable(Context context, AttributeSet attrs) {
+        this(context);
+    }
+
+    private InputUnderlineDrawable(float density) {
         paint.setStyle(Paint.Style.FILL);
-        float density = context == null
-                ? 1f : context.getResources().getDisplayMetrics().density;
         thickness = Math.max(1f, 2f * density);
+    }
+
+    @Override
+    public void inflate(Resources resources, XmlPullParser parser, AttributeSet attrs,
+                        Resources.Theme theme) {
+        if (resources != null) {
+            thickness = Math.max(1f, 2f * resources.getDisplayMetrics().density);
+        }
     }
 
     @Override
