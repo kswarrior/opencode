@@ -490,12 +490,8 @@ Uint16List encodeDexInsns(List<DexInsn> insns) {
     if (at >= 0 && at < total) out[at] = value & 0xFFFF;
   }
 
-  int relTo(int target) => target - insnAddress;
-  late int insnAddress;
-
   for (final insn in insns) {
     final a = insn.address;
-    insnAddress = a;
     if (insn.opcode == 0x100) {
       final p = insn.payload as DexPackedSwitchPayload;
       put(a, 0x0100);

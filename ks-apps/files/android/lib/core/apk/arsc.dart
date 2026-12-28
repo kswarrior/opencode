@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:typed_data';
 
 import '../binary/bytes.dart';
@@ -476,9 +475,7 @@ class _PackageParse {
 String formatResConfig(Uint8List raw) {
   if (raw.length < 4) return 'default';
   final r = ByteReader(raw);
-  final size = r.u32(0);
   final parts = <String>[];
-  int u8(int off) => off + 1 <= raw.length ? raw[off] : 0;
   int u16(int off) => off + 2 <= raw.length ? r.u16(off) : 0;
 
   final mcc = u16(4);

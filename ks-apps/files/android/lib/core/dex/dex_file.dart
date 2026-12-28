@@ -512,13 +512,13 @@ class DexFile {
       final handlers = <DexCatchHandler>[];
       if (triesSize > 0) {
         final handlerListBase = p;
-        var listCount = 0;
+        int listCount;
         int q;
         (listCount, q) = r.uleb128(handlerListBase);
         final offMap = <int, int>{};
         for (var i = 0; i < listCount; i++) {
           final rel = q - handlerListBase;
-          var size;
+          int size;
           (size, q) = r.sleb128(q);
           final typed = <(int, int)>[];
           final count = size.abs();
@@ -566,6 +566,35 @@ class DexFile {
     final codeCache = <int, DexCode?>{};
     final encodedArrayCache = <int, List<DexEncodedValue>?>{};
 
+    DexAnnotationSet parseAnnotationSet(int off) {
+      if (off == 0) return DexAnnotationSet([]);
+      if (off + 4 > fileSize) throw BinaryFormatException('Annotation set out of range', off);
+      final count = r.u32(off);
+      final items = <DexAnnotationItem>[];
+      for (var i = 0; i < count; i++) {
+        if (off + 4 + i * 4 + 4 > fileSize) throw BinaryFormatException('Annotation set entry out of range', off);
+        final itemOff = r.u32(off + 4 + i * 4);
+        if (itemOff == 0) continue;
+        if (itemOff + 1 > fileSize) throw BinaryFormatException('Annotation item out of range', itemOff);
+        final visibility = r.u8(itemOff);
+        final (ann, _) = decodeEncodedAnnotation(r, itemOff + 1, fileSize);
+        items.add(DexAnnotationItem(visibility: visibility, annotation: ann));
+      }
+      return DexAnnotationSet(items);
+    }
+
+    DexAnnotationSetRef parseAnnotationSetRef(int off) {
+      if (off == 0) return DexAnnotationSetRef([]);
+      if (off + 4 > fileSize) throw BinaryFormatException('Annotation set ref list out of range', off);
+      final count = r.u32(off);
+      final sets = <DexAnnotationSet>[];
+      for (var i = 0; i < count; i++) {
+        if (off + 4 + i * 4 + 4 > fileSize) throw BinaryFormatException('Annotation set ref out of range', off);
+        sets.add(parseAnnotationSet(r.u32(off + 4 + i * 4)));
+      }
+      return DexAnnotationSetRef(sets);
+    }
+
     DexAnnotationsDirectory? parseAnnotationsDirectory(int off) {
       if (off == 0) return null;
       if (annotationsCache.containsKey(off)) return annotationsCache[off];
@@ -601,35 +630,6 @@ class DexFile {
       );
       annotationsCache[off] = dir;
       return dir;
-    }
-
-    DexAnnotationSet parseAnnotationSet(int off) {
-      if (off == 0) return DexAnnotationSet([]);
-      if (off + 4 > fileSize) throw BinaryFormatException('Annotation set out of range', off);
-      final count = r.u32(off);
-      final items = <DexAnnotationItem>[];
-      for (var i = 0; i < count; i++) {
-        if (off + 4 + i * 4 + 4 > fileSize) throw BinaryFormatException('Annotation set entry out of range', off);
-        final itemOff = r.u32(off + 4 + i * 4);
-        if (itemOff == 0) continue;
-        if (itemOff + 1 > fileSize) throw BinaryFormatException('Annotation item out of range', itemOff);
-        final visibility = r.u8(itemOff);
-        final (ann, _) = decodeEncodedAnnotation(r, itemOff + 1, fileSize);
-        items.add(DexAnnotationItem(visibility: visibility, annotation: ann));
-      }
-      return DexAnnotationSet(items);
-    }
-
-    DexAnnotationSetRef parseAnnotationSetRef(int off) {
-      if (off == 0) return DexAnnotationSetRef([]);
-      if (off + 4 > fileSize) throw BinaryFormatException('Annotation set ref list out of range', off);
-      final count = r.u32(off);
-      final sets = <DexAnnotationSet>[];
-      for (var i = 0; i < count; i++) {
-        if (off + 4 + i * 4 + 4 > fileSize) throw BinaryFormatException('Annotation set ref out of range', off);
-        sets.add(parseAnnotationSet(r.u32(off + 4 + i * 4)));
-      }
-      return DexAnnotationSetRef(sets);
     }
 
     List<DexEncodedValue>? parseEncodedArrayAt(int off) {
@@ -1000,7 +1000,9 @@ class DexFile {
       md.nameIdx = m(md.nameIdx);
     }
 
-    void remapValue(DexEncodedValue v) {
+    late void Function(DexEncodedValue) remapValue;
+    late void Function(DexEncodedAnnotation) remapAnnotation;
+    remapValue = (DexEncodedValue v) {
       if (v.type == 0x17) {
         v.intValue = m(v.intValue);
       } else if (v.type == 0x1C && v.array != null) {
@@ -1010,15 +1012,14 @@ class DexFile {
       } else if (v.type == 0x1D && v.annotation != null) {
         remapAnnotation(v.annotation!);
       }
-    }
-
-    void remapAnnotation(DexEncodedAnnotation a) {
+    };
+    remapAnnotation = (DexEncodedAnnotation a) {
       for (var i = 0; i < a.elements.length; i++) {
         final (nameIdx, value) = a.elements[i];
         remapValue(value);
         a.elements[i] = (m(nameIdx), value);
       }
-    }
+    };
 
     for (final c in classes) {
       if (c.sourceFileIdx != dexNoIndex) c.sourceFileIdx = m(c.sourceFileIdx);
@@ -1087,6 +1088,7 @@ class DexFile {
   // Writing
 
   Uint8List write() {
+    int align4(int v) => (v + 3) & ~3;
     final stringData = strings.map(_encodeStringData).toList();
     final stringOffsets = List<int>.filled(strings.length, 0);
 
@@ -1271,8 +1273,6 @@ class DexFile {
     // Iterative layout for class_data sizes (which depend on code offsets).
     var classDataSizes = List<int>.filled(classCount, 0);
 
-    int align4(int v) => (v + 3) & ~3;
-
     // Layout result variables.
     late int typeListsOff, annotSetRefOff, annotSetsOff, classDataOff, codeOff, stringDataOff;
     late int debugInfoOff, annotItemsOff, encodedArraysOff, annotDirsOff, hiddenApiOff, mapOff, linkOff;
@@ -1303,7 +1303,6 @@ class DexFile {
       }
       p = align4(p);
       classDataOff = p;
-      final classDataStart = p;
       for (var i = 0; i < classCount; i++) {
         p += classDataSizes[i];
       }
