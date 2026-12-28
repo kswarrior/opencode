@@ -147,9 +147,16 @@ void main() {
       final file = File('${dir.path}/${entry.key}.apk')..writeAsBytesSync(signed);
       final result = await Process.run(apksigner.first, ['verify', '--min-sdk-version', '24', '--verbose', '--print-certs', file.path]);
       expect(result.exitCode, 0, reason: '${entry.key}: ${result.stdout}\n${result.stderr}');
-      expect('${result.stdout}', contains('Verified using v1 scheme (JAR signing): ${entry.value.v1}'));
-      if (entry.value.v2) expect('${result.stdout}', contains('Verified using v2 scheme (APK Signature Scheme v2): true'));
-      if (entry.value.v3) expect('${result.stdout}', contains('Verified using v3 scheme (APK Signature Scheme v3): true'));
+      final out = '${result.stdout}';
+      // apksigner reports v1 as false when v2/v3 already cover minSdk >= 24.
+      if (!entry.value.v2 && !entry.value.v3) expect(out, contains('Verified using v1 scheme (JAR signing): true'));
+      if (entry.value.v2) expect(out, contains('Verified using v2 scheme (APK Signature Scheme v2): true'));
+      if (entry.value.v3) expect(out, contains('Verified using v3 scheme (APK Signature Scheme v3): true'));
+      if (entry.value.v1 && (entry.value.v2 || entry.value.v3)) {
+        final legacy = await Process.run(apksigner.first, ['verify', '--min-sdk-version', '21', '--max-sdk-version', '23', '--verbose', file.path]);
+        expect(legacy.exitCode, 0, reason: '${entry.key} legacy: ${legacy.stdout}\n${legacy.stderr}');
+        expect('${legacy.stdout}', contains('Verified using v1 scheme (JAR signing): true'));
+      }
     }
   }, timeout: const Timeout(Duration(minutes: 3)));
 }
