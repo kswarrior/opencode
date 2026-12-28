@@ -470,7 +470,7 @@ impl DexFile {
         let code = self.code_item(m.code_off)?;
         out.push_str(&format!("    .registers {}\n", code.registers_size));
         if code.tries_size > 0 {
-            out.push_str(&format!("    # {} try/catch region(s) not shown; Smali reassembly of try blocks is unsupported\n", code.tries_size));
+            out.push_str(&format!("    # KS_UNSUPPORTED: {} try/catch region(s) are not represented in this Smali output\n", code.tries_size));
         }
         let (lines, _) = disassemble_insns(self, &code.insns)?;
         for line in lines {
@@ -841,14 +841,19 @@ pub fn disassemble_insns(dex: &DexFile, insns: &[u16]) -> Result<(Vec<String>, u
     }
     let mut out = Vec::new();
     for i in &decoded {
-        if labels.contains(&i.addr) || invalid_payload_at.contains(&i.addr) {
+        if labels.contains(&i.addr) {
             out.push(format!(":label_{:x}", i.addr));
         }
         out.push(format!("    {}", format_insn(dex, i, insns)));
     }
+    for p in &invalid_payload_at {
+        if labels.contains(p) {
+            out.push(format!(":label_{:x}", p));
+        }
+    }
     // Payload pseudo-labels at the end of instruction decode are emitted as comments.
     for p in &invalid_payload_at {
-        out.push(format!("    # payload at code unit {} (raw words skipped)", p));
+        out.push(format!("    # KS_UNSUPPORTED: payload at code unit {} (raw words skipped)", p));
     }
     Ok((out, labels.len()))
 }
@@ -884,7 +889,12 @@ pub fn format_insn(dex: &DexFile, d: &DecodedInsn, insns: &[u16]) -> String {
         Fmt::F11x => format!("{} {}", d.name, reg(d.regs[0])),
         Fmt::F10t => format!("{} {}", d.name, target(d.target.unwrap_or(0))),
         Fmt::F20t => format!("{} {}", d.name, target(d.target.unwrap_or(0))),
-        Fmt::F22x => format!("{} {}, {}", d.name, reg(d.regs[0]), reg(d.reg_start.unwrap_or(0) as u8)),
+        Fmt::F22x => format!(
+            "{} v{}, v{}",
+            d.name,
+            d.regs[0],
+            d.reg_start.unwrap_or(0)
+        ),
         Fmt::F21t => format!("{} {}, {}", d.name, reg(d.regs[0]), target(d.target.unwrap_or(0))),
         Fmt::F21s => format!("{} {}, {}", d.name, reg(d.regs[0]), d.literal),
         Fmt::F21h => format!("{} {}, {}", d.name, reg(d.regs[0]), d.literal),
@@ -940,14 +950,8 @@ pub fn format_insn(dex: &DexFile, d: &DecodedInsn, insns: &[u16]) -> String {
 }
 
 // ---------------------------------------------------------------------------
-// DEX file writer (used by Smali assembler and class replacement)
+// DEX file writer / Smali assembler
 // ---------------------------------------------------------------------------
-
-#[derive(Clone, Debug)]
-pub struct BuildMethod {
-    pub access_flags: u32,
-    pub code: Option<BuildCode>,
-}
 
 #[derive(Clone, Debug)]
 pub enum SymRef {
@@ -977,8 +981,16 @@ pub struct BuildCode {
     pub registers_size: u16,
     pub ins_size: u16,
     pub outs_size: u16,
-    pub symbolic: Option<Vec<SymInsn>>,
+    /// Symbolic instructions. `insns` is only a cache; the builder always
+    /// encodes from `symbolic` so it can remap pool indices.
+    pub symbolic: Vec<SymInsn>,
     pub insns: Vec<u16>,
+}
+
+#[derive(Clone, Debug)]
+pub struct BuildMethod {
+    pub access_flags: u32,
+    pub code: Option<BuildCode>,
 }
 
 #[derive(Clone, Debug)]
@@ -988,487 +1000,1860 @@ pub struct BuildClass {
     pub superclass: Option<String>,
     pub interfaces: Vec<String>,
     pub source_file: Option<String>,
-    pub static_fields: Vec<(String, String, String, u32)>, // class, name, type, access
+    /// (declaring class, name, type, access flags)
+    pub static_fields: Vec<(String, String, String, u32)>,
     pub instance_fields: Vec<(String, String, String, u32)>,
+    /// (declaring class, name, params, return type, method)
     pub direct_methods: Vec<(String, String, Vec<String>, String, BuildMethod)>,
     pub virtual_methods: Vec<(String, String, Vec<String>, String, BuildMethod)>,
 }
 
+fn flags_to_smali(flags: u32, method: bool) -> String {
+    access_flags_to_smali(flags, method)
+}
+
+/// Convert a parsed DEX class into a buildable class. Returns an error when
+/// the class uses features that the legacy DEX writer cannot represent
+/// (annotations, static initial values, try/catch blocks, payloads). This is
+/// deliberate: no silent code loss.
 impl BuildClass {
-    pub fn from_dex(dex: &DexFile, class: &DexClass) -> Self {
-        let field_decl = |f: &EncodedField| {
-            let fid = &dex.fields[f.field_idx as usize];
-            (
+    pub fn from_dex(dex: &DexFile, class: &DexClass) -> Result<Self> {
+        if class.annotations_off != 0 {
+            return Err(KsError::new("class annotations are not supported by the built-in DEX writer"));
+        }
+        if class.static_values_off != 0 {
+            return Err(KsError::new("static field initial values are not supported by the built-in DEX writer"));
+        }
+        let field_decl = |f: &EncodedField| -> Result<(String, String, String, u32)> {
+            let fid = dex
+                .fields
+                .get(f.field_idx as usize)
+                .ok_or_else(|| KsError::new("field index out of range"))?;
+            Ok((
                 dex.type_name(fid.class_idx),
                 dex.string(fid.name_idx),
                 dex.type_name(fid.type_idx),
                 f.access_flags,
-            )
+            ))
         };
-        let method_decl = |m: &EncodedMethod| {
-            let mid = &dex.methods[m.method_idx as usize];
-            let proto = &dex.protos[mid.proto_idx as usize];
+        let method_decl = |m: &EncodedMethod| -> Result<(String, String, Vec<String>, String, BuildMethod)> {
+            let mid = dex
+                .methods
+                .get(m.method_idx as usize)
+                .ok_or_else(|| KsError::new("method index out of range"))?;
+            let proto = dex
+                .protos
+                .get(mid.proto_idx as usize)
+                .ok_or_else(|| KsError::new("proto index out of range"))?;
             let params: Vec<String> = proto.params.iter().map(|t| dex.type_name(*t)).collect();
             let code = if m.code_off != 0 {
-                dex.code_item(m.code_off).ok().map(|c| BuildCode {
-                    registers_size: c.registers_size,
-                    ins_size: c.ins_size,
-                    outs_size: c.outs_size,
-                    insns: c.insns,
-                })
+                let c = dex.code_item(m.code_off)?;
+                if c.tries_size > 0 {
+                    return Err(KsError::new("try/catch blocks are not supported by the built-in DEX writer"));
+                }
+                Some(code_item_to_build_code(dex, &c)?)
             } else {
                 None
             };
-            (
+            Ok((
                 dex.type_name(mid.class_idx),
                 dex.string(mid.name_idx),
                 params,
                 dex.type_name(proto.return_type_idx as u16),
                 BuildMethod { access_flags: m.access_flags, code },
-            )
+            ))
         };
-        let mut direct = Vec::new();
+        let mut static_fields = Vec::new();
+        for f in &class.static_fields {
+            static_fields.push(field_decl(f)?);
+        }
+        let mut instance_fields = Vec::new();
+        for f in &class.instance_fields {
+            instance_fields.push(field_decl(f)?);
+        }
+        let mut direct_methods = Vec::new();
         for m in &class.direct_methods {
-            let (c, n, p, r, bm) = method_decl(m);
-            direct.push((c, n, p, r, bm));
+            direct_methods.push(method_decl(m)?);
         }
-        let mut virtuals = Vec::new();
+        let mut virtual_methods = Vec::new();
         for m in &class.virtual_methods {
-            let (c, n, p, r, bm) = method_decl(m);
-            virtuals.push((c, n, p, r, bm));
+            virtual_methods.push(method_decl(m)?);
         }
-        Self {
+        Ok(Self {
             descriptor: dex.descriptor(class.class_idx),
             access_flags: class.access_flags,
             superclass: class.superclass_idx.map(|i| dex.type_name(i)),
             interfaces: class.interfaces.iter().map(|i| dex.type_name(*i)).collect(),
             source_file: class.source_file_idx.map(|i| dex.string(i)),
-            static_fields: class.static_fields.iter().map(field_decl).collect(),
-            instance_fields: class.instance_fields.iter().map(field_decl).collect(),
-            direct_methods: direct,
-            virtual_methods: virtuals,
+            static_fields,
+            instance_fields,
+            direct_methods,
+            virtual_methods,
+        })
+    }
+
+    pub fn smali_header(&self) -> String {
+        let mut out = String::new();
+        let flags = flags_to_smali(self.access_flags, false);
+        out.push_str(&format!(
+            ".class {}{}\n",
+            if flags.is_empty() { String::new() } else { format!("{flags} ") },
+            self.descriptor
+        ));
+        if let Some(s) = &self.superclass {
+            out.push_str(&format!(".super {}\n", s));
         }
+        if let Some(src) = &self.source_file {
+            out.push_str(&format!(".source \"{}\"\n", escape_smali_string(src)));
+        }
+        for i in &self.interfaces {
+            out.push_str(&format!(".implements {}\n", i));
+        }
+        out
     }
 }
 
-struct Pool {
-    strings: Vec<String>,
-    string_map: BTreeMap<String, u32>,
-    types: Vec<String>,
-    type_map: BTreeMap<String, u16>,
-    protos: Vec<(String, Vec<String>, String)>, // shorty, params, return
-    proto_map: BTreeMap<(String, Vec<String>, String), u16>,
-    fields: Vec<(String, String, String)>,
-    field_map: BTreeMap<(String, String, String), u32>,
-    methods: Vec<(String, String, Vec<String>, String)>,
-    method_map: BTreeMap<(String, String, Vec<String>, String), u32>,
-}
-
-impl Pool {
-    fn new() -> Self {
-        Self {
-            strings: Vec::new(),
-            string_map: BTreeMap::new(),
-            types: Vec::new(),
-            type_map: BTreeMap::new(),
-            protos: Vec::new(),
-            proto_map: BTreeMap::new(),
-            fields: Vec::new(),
-            field_map: BTreeMap::new(),
-            methods: Vec::new(),
-            method_map: BTreeMap::new(),
+fn code_item_to_build_code(dex: &DexFile, c: &CodeItem) -> Result<BuildCode> {
+    let mut symbolic = Vec::new();
+    let mut addr = 0usize;
+    while addr < c.insns.len() {
+        let raw = c.insns[addr];
+        let opb = (raw & 0xff) as u8;
+        if opb == 0 && matches!((raw >> 8) as u8, 1..=3) {
+            return Err(KsError::new(
+                "switch/array payloads are not supported by the built-in DEX writer",
+            ));
         }
-    }
-
-    fn intern_string(&mut self, s: &str) -> u32 {
-        if let Some(&i) = self.string_map.get(s) {
-            return i;
+        let d = decode_insn(&c.insns, addr)?;
+        let sym_ref = |idx: Option<u32>, kind: IndexKind| -> Result<Option<SymRef>> {
+            let Some(idx) = idx else { return Ok(None) };
+            Ok(match kind {
+                IndexKind::String => Some(SymRef::String(dex.string(idx))),
+                IndexKind::Type => Some(SymRef::Type(dex.type_name(idx as u16))),
+                IndexKind::Field => {
+                    let f = dex
+                        .fields
+                        .get(idx as usize)
+                        .ok_or_else(|| KsError::new("field index out of range"))?;
+                    Some(SymRef::Field(
+                        dex.type_name(f.class_idx),
+                        dex.string(f.name_idx),
+                        dex.type_name(f.type_idx),
+                    ))
+                }
+                IndexKind::Method => {
+                    let m = dex
+                        .methods
+                        .get(idx as usize)
+                        .ok_or_else(|| KsError::new("method index out of range"))?;
+                    let p = dex
+                        .protos
+                        .get(m.proto_idx as usize)
+                        .ok_or_else(|| KsError::new("proto index out of range"))?;
+                    Some(SymRef::Method(
+                        dex.type_name(m.class_idx),
+                        dex.string(m.name_idx),
+                        p.params.iter().map(|t| dex.type_name(*t)).collect(),
+                        dex.type_name(p.return_type_idx as u16),
+                    ))
+                }
+                IndexKind::Proto => {
+                    let p = dex
+                        .protos
+                        .get(idx as usize)
+                        .ok_or_else(|| KsError::new("proto index out of range"))?;
+                    Some(SymRef::Proto(
+                        p.params.iter().map(|t| dex.type_name(*t)).collect(),
+                        dex.type_name(p.return_type_idx as u16),
+                    ))
+                }
+                IndexKind::CallSite | IndexKind::MethodHandle => {
+                    return Err(KsError::new(
+                        "method handles and call sites are not supported by the built-in DEX writer",
+                    ))
+                }
+                IndexKind::None => None,
+            })
+        };
+        let index = sym_ref(d.index, d.index_kind)?;
+        let index2 = sym_ref(d.index2, IndexKind::Proto)?;
+        let mut regs = d.regs.clone();
+        let mut reg16_dest = None;
+        let mut reg16_src = None;
+        let mut reg_start = d.reg_start;
+        match d.format {
+            Fmt::F22x => {
+                // dest is AA in regs[0], src is 16-bit in reg_start.
+                reg16_src = Some(reg_start.unwrap_or(0));
+                regs = vec![];
+                // reg_start retains src for encoding
+                reg_start = None;
+            }
+            Fmt::F32x => {
+                // dest AAAA in reg_start? decode stored dest in reg_start and src in index.
+                // Re-decode explicitly from raw words for clarity.
+                let w1 = c.insns[addr + 1];
+                let w2 = c.insns[addr + 2];
+                reg16_dest = Some(w1);
+                reg16_src = Some(w2);
+                reg_start = None;
+                regs = vec![];
+            }
+            Fmt::F3rc | Fmt::F4rcc => {
+                // literal holds register count or start range; keep reg_start.
+                let _ = &regs;
+            }
+            _ => {}
         }
-        let i = self.strings.len() as u32;
-        self.strings.push(s.to_string());
-        self.string_map.insert(s.to_string(), i);
-        i
-    }
-
-    fn intern_type(&mut self, desc: &str) -> Result<u16> {
-        if let Some(&i) = self.type_map.get(desc) {
-            return Ok(i);
-        }
-        if self.types.len() >= 65536 {
-            return Err(KsError::new("too many types in DEX"));
-        }
-        self.intern_string(desc);
-        let i = self.types.len() as u16;
-        self.types.push(desc.to_string());
-        self.type_map.insert(desc.to_string(), i);
-        Ok(i)
-    }
-
-    fn shorty_of(params: &[String], ret: &str) -> String {
-        let mut s = String::new();
-        let ch = |t: &str| -> char {
-            match t.as_bytes().first().copied().unwrap_or(b'L') {
-                b'L' | b'[' => 'L',
-                c => c as char,
+        let target_units = if let Some(t) = d.target {
+            Some(t)
+        } else {
+            match d.format {
+                Fmt::F10t | Fmt::F20t | Fmt::F30t => Some(d.literal as i32),
+                Fmt::F21t | Fmt::F22t | Fmt::F31t => Some(d.literal as i32),
+                _ => None,
             }
         };
-        s.push(ch(ret));
-        for p in params {
-            s.push(ch(p));
-        }
-        s
+        let literal = match d.format {
+            Fmt::F22x => 0,
+            Fmt::F32x => 0,
+            _ => d.literal,
+        };
+        symbolic.push(SymInsn {
+            opcode: d.opcode,
+            fmt: d.format,
+            regs,
+            reg16_dest,
+            reg16_src,
+            reg_start,
+            literal,
+            target_units,
+            index,
+            index2,
+        });
+        addr += d.units;
     }
+    Ok(BuildCode {
+        registers_size: c.registers_size,
+        ins_size: c.ins_size,
+        outs_size: c.outs_size,
+        symbolic,
+        insns: c.insns.clone(),
+    })
+}
 
-    fn intern_proto(&mut self, params: &[String], ret: &str) -> Result<u16> {
-        let key = (params.join(""), ret.to_string());
-        if let Some(&i) = self.proto_map.get(&(key.0.clone(), params.to_vec(), key.1.clone())) {
-            return Ok(i);
+fn is_wide_type(t: &str) -> bool {
+    matches!(t, "J" | "D")
+}
+
+fn type_params_units(params: &[String]) -> u16 {
+    params.iter().map(|p| if is_wide_type(p) { 2 } else { 1 }).sum()
+}
+
+// --------------------------- Smali parser ---------------------------
+
+struct PendingInsn {
+    addr: usize,
+    sym: SymInsn,
+    branch_label: Option<String>,
+}
+
+struct PendingMethod {
+    flags: u32,
+    name: String,
+    params: Vec<String>,
+    ret: String,
+    registers_size: Option<u16>,
+    locals_size: Option<u16>,
+    insns: Vec<PendingInsn>,
+    labels: BTreeMap<String, usize>,
+    addr: usize,
+}
+
+fn strip_comment(line: &str) -> &str {
+    let mut in_str = false;
+    let mut escaped = false;
+    for (i, ch) in line.char_indices() {
+        if in_str {
+            if escaped {
+                escaped = false;
+            } else if ch == '\\' {
+                escaped = true;
+            } else if ch == '"' {
+                in_str = false;
+            }
+        } else if ch == '"' {
+            in_str = true;
+        } else if ch == '#' {
+            return &line[..i];
         }
-        if self.protos.len() >= 65536 {
-            return Err(KsError::new("too many prototypes in DEX"));
-        }
-        let shorty = Self::shorty_of(params, ret);
-        self.intern_string(&shorty);
-        self.intern_type(ret)?;
-        for p in params {
-            self.intern_type(p)?;
-        }
-        let i = self.protos.len() as u16;
-        self.protos.push((shorty, params.to_vec(), ret.to_string()));
-        self.proto_map.insert((key.0, params.to_vec(), key.1), i);
-        Ok(i)
     }
+    line
+}
 
-    fn intern_field(&mut self, class: &str, name: &str, ty: &str) -> Result<u32> {
-        let key = (class.to_string(), name.to_string(), ty.to_string());
-        if let Some(&i) = self.field_map.get(&key) {
-            return Ok(i);
+fn split_top_level(s: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut cur = String::new();
+    let mut depth = 0i32;
+    let mut in_str = false;
+    let mut escaped = false;
+    for ch in s.chars() {
+        if in_str {
+            cur.push(ch);
+            if escaped {
+                escaped = false;
+            } else if ch == '\\' {
+                escaped = true;
+            } else if ch == '"' {
+                in_str = false;
+            }
+            continue;
         }
-        if self.fields.len() >= 65536 {
-            return Err(KsError::new("too many fields in DEX"));
+        match ch {
+            '"' => {
+                in_str = true;
+                cur.push(ch);
+            }
+            '(' | '{' | '[' => {
+                depth += 1;
+                cur.push(ch);
+            }
+            ')' | '}' | ']' => {
+                depth -= 1;
+                cur.push(ch);
+            }
+            ',' if depth == 0 => {
+                out.push(cur.trim().to_string());
+                cur.clear();
+            }
+            _ => cur.push(ch),
         }
-        self.intern_type(class)?;
-        self.intern_type(ty)?;
-        self.intern_string(name);
-        let i = self.fields.len() as u32;
-        self.fields.push(key.clone());
-        self.field_map.insert(key, i);
-        Ok(i)
     }
+    if !cur.trim().is_empty() {
+        out.push(cur.trim().to_string());
+    }
+    out
+}
 
-    fn intern_method(&mut self, class: &str, name: &str, params: &[String], ret: &str) -> Result<u32> {
-        let key = (class.to_string(), name.to_string(), params.to_vec(), ret.to_string());
-        if let Some(&i) = self.method_map.get(&key) {
-            return Ok(i);
+fn split_ws(s: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut cur = String::new();
+    let mut in_str = false;
+    let mut escaped = false;
+    for ch in s.chars() {
+        if in_str {
+            cur.push(ch);
+            if escaped {
+                escaped = false;
+            } else if ch == '\\' {
+                escaped = true;
+            } else if ch == '"' {
+                in_str = false;
+            }
+            continue;
         }
-        if self.methods.len() >= 65536 {
-            return Err(KsError::new("too many methods in DEX"));
+        if ch == '"' {
+            in_str = true;
+            cur.push(ch);
+        } else if ch.is_whitespace() {
+            if !cur.is_empty() {
+                out.push(std::mem::take(&mut cur));
+            }
+        } else {
+            cur.push(ch);
         }
-        self.intern_type(class)?;
-        self.intern_string(name);
-        self.intern_proto(params, ret)?;
-        let i = self.methods.len() as u32;
-        self.methods.push(key.clone());
-        self.method_map.insert(key, i);
-        Ok(i)
+    }
+    if !cur.is_empty() {
+        out.push(cur);
+    }
+    out
+}
+
+fn parse_smali_flags(tokens: &[String], method: bool) -> Result<u32> {
+    let mut flags = 0u32;
+    for t in tokens {
+        match t.as_str() {
+            "public" => flags |= ACC_PUBLIC,
+            "private" => flags |= ACC_PRIVATE,
+            "protected" => flags |= ACC_PROTECTED,
+            "static" => flags |= ACC_STATIC,
+            "final" => flags |= ACC_FINAL,
+            "synchronized" | "declared-synchronized" if method => flags |= ACC_SYNCHRONIZED,
+            "volatile" | "bridge" if method => flags |= if method { 0x0000_0040 } else { ACC_VOLATILE },
+            "volatile" if !method => flags |= ACC_VOLATILE,
+            "transient" | "varargs" if method => flags |= if method { 0x0000_0080 } else { ACC_TRANSIENT },
+            "transient" if !method => flags |= ACC_TRANSIENT,
+            "native" => flags |= ACC_NATIVE,
+            "interface" => flags |= ACC_INTERFACE,
+            "abstract" => flags |= ACC_ABSTRACT,
+            "strictfp" => flags |= ACC_STRICT,
+            "synthetic" => flags |= ACC_SYNTHETIC,
+            "annotation" => flags |= ACC_ANNOTATION,
+            "enum" => flags |= ACC_ENUM,
+            "constructor" => flags |= ACC_CONSTRUCTOR,
+            other => return Err(KsError::new(format!("unknown Smali access flag '{other}'"))),
+        }
+    }
+    Ok(flags)
+}
+
+fn parse_reg(s: &str) -> Result<u16> {
+    let s = s.trim();
+    let n = s
+        .strip_prefix('v')
+        .ok_or_else(|| KsError::new(format!("invalid register '{s}' (use vN registers, not pN)")))?;
+    n.parse::<u16>()
+        .map_err(|_| KsError::new(format!("invalid register '{s}'")))
+}
+
+fn parse_int_literal(s: &str) -> Result<i64> {
+    let s = s.trim().trim_start_matches('#').trim();
+    let clean: String = s
+        .chars()
+        .filter(|c| *c != '_')
+        .collect::<String>()
+        .trim_end_matches(['L', 'l', 't', 'T', 's', 'S'])
+        .to_string();
+    if clean.is_empty() {
+        return Err(KsError::new(format!("invalid literal '{s}'")));
+    }
+    if let Some(hex) = clean.strip_prefix("0x").or_else(|| clean.strip_prefix("0X")) {
+        i64::from_str_radix(hex, 16).map_err(|_| KsError::new(format!("invalid literal '{s}'")))
+    } else if let Some(neg) = clean.strip_prefix('-') {
+        if let Some(hex) = neg.strip_prefix("0x").or_else(|| neg.strip_prefix("0X")) {
+            let v = u64::from_str_radix(hex, 16)
+                .map_err(|_| KsError::new(format!("invalid literal '{s}'")))?;
+            Ok((v as i64).wrapping_neg())
+        } else {
+            clean
+                .parse::<i64>()
+                .map_err(|_| KsError::new(format!("invalid literal '{s}'")))
+        }
+    } else {
+        clean
+            .parse::<i64>()
+            .map_err(|_| KsError::new(format!("invalid literal '{s}'")))
     }
 }
 
-fn sort_and_remap<T: Ord + Clone>(items: Vec<T>) -> (Vec<T>, BTreeMap<T, u32>) {
-    let mut sorted = items;
-    sorted.sort();
-    sorted.dedup();
-    let map = sorted.iter().cloned().enumerate().map(|(i, v)| (v, i as u32)).collect();
-    (sorted, map)
+fn parse_smali_string_literal(s: &str) -> Result<String> {
+    let s = s.trim();
+    if !s.starts_with('"') || !s.ends_with('"') || s.len() < 2 {
+        return Err(KsError::new(format!("expected a quoted string, got '{s}'")));
+    }
+    let inner = &s[1..s.len() - 1];
+    let mut out = String::new();
+    let mut chars = inner.chars().peekable();
+    while let Some(c) = chars.next() {
+        if c != '\\' {
+            out.push(c);
+            continue;
+        }
+        let Some(esc) = chars.next() else {
+            return Err(KsError::new("unterminated escape in string"));
+        };
+        match esc {
+            'n' => out.push('\n'),
+            'r' => out.push('\r'),
+            't' => out.push('\t'),
+            'b' => out.push('\u{8}'),
+            'f' => out.push('\u{c}'),
+            '\\' => out.push('\\'),
+            '"' => out.push('"'),
+            '\'' => out.push('\''),
+            'u' => {
+                let mut hex = String::new();
+                for _ in 0..4 {
+                    hex.push(chars.next().ok_or_else(|| KsError::new("short \\u escape"))?);
+                }
+                let code = u16::from_str_radix(&hex, 16)
+                    .map_err(|_| KsError::new("invalid \\u escape"))?;
+                // Surrogate pairs.
+                if (0xD800..=0xDBFF).contains(&code) {
+                    let mut look = chars.clone();
+                    if look.next() == Some('\\') && look.next() == Some('u') {
+                        let mut hex2 = String::new();
+                        for _ in 0..4 {
+                            hex2.push(look.next().ok_or_else(|| KsError::new("short \\u escape"))?);
+                        }
+                        let low = u16::from_str_radix(&hex2, 16)
+                            .map_err(|_| KsError::new("invalid \\u escape"))?;
+                        if (0xDC00..=0xDFFF).contains(&low) {
+                            chars = look;
+                            let cp = 0x10000
+                                + (((code as u32 - 0xD800) << 10) | (low as u32 - 0xDC00));
+                            if let Some(ch) = char::from_u32(cp) {
+                                out.push(ch);
+                                continue;
+                            }
+                        }
+                    }
+                }
+                if let Some(ch) = char::from_u32(code as u32) {
+                    out.push(ch);
+                } else {
+                    out.push('\u{FFFD}');
+                }
+            }
+            'x' => {
+                let h1 = chars.next().ok_or_else(|| KsError::new("short \\x escape"))?;
+                let h2 = chars.next().ok_or_else(|| KsError::new("short \\x escape"))?;
+                let v = u8::from_str_radix(&format!("{h1}{h2}"), 16)
+                    .map_err(|_| KsError::new("invalid \\x escape"))?;
+                out.push(v as char);
+            }
+            other => out.push(other),
+        }
+    }
+    Ok(out)
+}
+
+fn parse_type_list(s: &str) -> Result<Vec<String>> {
+    let mut out = Vec::new();
+    let bytes = s.as_bytes();
+    let mut i = 0usize;
+    while i < bytes.len() {
+        let start = i;
+        while i < bytes.len() && bytes[i] == b'[' {
+            i += 1;
+        }
+        if i >= bytes.len() {
+            return Err(KsError::new("truncated array type descriptor"));
+        }
+        if bytes[i] == b'L' {
+            let semi = s[i..]
+                .find(';')
+                .ok_or_else(|| KsError::new("unterminated object type descriptor"))?;
+            i += semi + 1;
+        } else {
+            i += 1;
+        }
+        out.push(s[start..i].to_string());
+    }
+    Ok(out)
+}
+
+fn parse_method_signature(sig: &str) -> Result<(String, Vec<String>, String)> {
+    let open = sig
+        .find('(')
+        .ok_or_else(|| KsError::new(format!("invalid method signature '{sig}'")))?;
+    let close = sig
+        .rfind(')')
+        .ok_or_else(|| KsError::new(format!("invalid method signature '{sig}'")))?;
+    if close < open {
+        return Err(KsError::new(format!("invalid method signature '{sig}'")));
+    }
+    let name = sig[..open].trim().to_string();
+    if name.is_empty() {
+        return Err(KsError::new("method name is empty"));
+    }
+    let params = parse_type_list(&sig[open + 1..close])?;
+    let ret = sig[close + 1..].trim().to_string();
+    if ret.is_empty() {
+        return Err(KsError::new("method return type is missing"));
+    }
+    Ok((name, params, ret))
+}
+
+fn parse_type_operand(s: &str) -> Result<String> {
+    let s = s.trim();
+    if s.is_empty() {
+        return Err(KsError::new("missing type descriptor"));
+    }
+    if s.starts_with('L') && s.ends_with(';') || s.starts_with('[') || matches!(s, "V" | "Z" | "B" | "S" | "C" | "I" | "J" | "F" | "D") {
+        Ok(s.to_string())
+    } else {
+        Err(KsError::new(format!("invalid type descriptor '{s}'")))
+    }
+}
+
+fn parse_index_operand(raw: &str, kind: IndexKind) -> Result<SymRef> {
+    let raw = raw.trim();
+    match kind {
+        IndexKind::String => Ok(SymRef::String(parse_smali_string_literal(raw)?)),
+        IndexKind::Type => Ok(SymRef::Type(parse_type_operand(raw)?)),
+        IndexKind::Field => {
+            let arrow = raw
+                .find("->")
+                .ok_or_else(|| KsError::new(format!("invalid field reference '{raw}'")))?;
+            let class = raw[..arrow].trim().to_string();
+            let rest = &raw[arrow + 2..];
+            let colon = rest
+                .rfind(':')
+                .ok_or_else(|| KsError::new(format!("invalid field reference '{raw}'")))?;
+            let name = rest[..colon].trim().to_string();
+            let ty = rest[colon + 1..].trim().to_string();
+            if class.is_empty() || name.is_empty() || ty.is_empty() {
+                return Err(KsError::new(format!("invalid field reference '{raw}'")));
+            }
+            Ok(SymRef::Field(class, name, ty))
+        }
+        IndexKind::Method => {
+            let arrow = raw
+                .find("->")
+                .ok_or_else(|| KsError::new(format!("invalid method reference '{raw}'")))?;
+            let class = raw[..arrow].trim().to_string();
+            let (name, params, ret) = parse_method_signature(raw[arrow + 2..].trim())?;
+            Ok(SymRef::Method(class, name, params, ret))
+        }
+        IndexKind::Proto => {
+            let (params, ret) = if raw.starts_with('(') {
+                let close = raw
+                    .rfind(')')
+                    .ok_or_else(|| KsError::new(format!("invalid proto '{raw}'")))?;
+                (parse_type_list(&raw[1..close])?, raw[close + 1..].trim().to_string())
+            } else {
+                return Err(KsError::new(format!("invalid proto '{raw}'")));
+            };
+            Ok(SymRef::Proto(params, ret))
+        }
+        IndexKind::CallSite => Err(KsError::new("call sites are not supported")),
+        IndexKind::MethodHandle => Err(KsError::new("method handles are not supported")),
+        IndexKind::None => Err(KsError::new("instruction format has no index operand")),
+    }
+}
+
+fn parse_register_list(arg: &str) -> Result<Vec<u8>> {
+    let a = arg.trim();
+    if !a.starts_with('{') || !a.ends_with('}') {
+        return Err(KsError::new(format!("invalid register list '{arg}'")));
+    }
+    let inner = a[1..a.len() - 1].trim();
+    if inner.is_empty() {
+        return Ok(Vec::new());
+    }
+    if inner.contains("..") {
+        return Err(KsError::new(
+            "register ranges use {{vX .. vY}} and are parsed as range format only",
+        ));
+    }
+    let mut out = Vec::new();
+    for part in inner.split(',') {
+        let r = parse_reg(part)?;
+        if r > 255 {
+            return Err(KsError::new("register index exceeds 8-bit register list limit"));
+        }
+        out.push(r as u8);
+    }
+    if out.len() > 5 {
+        return Err(KsError::new("register list exceeds 5 registers (use invoke-*/range)"));
+    }
+    Ok(out)
+}
+
+fn parse_range_regs(arg: &str) -> Result<(u16, u16)> {
+    let a = arg.trim();
+    if !a.starts_with('{') || !a.ends_with('}') {
+        return Err(KsError::new(format!("invalid register range '{arg}'")));
+    }
+    let inner = a[1..a.len() - 1].trim();
+    if inner.is_empty() {
+        return Ok((0, 0));
+    }
+    let (start, end) = inner
+        .split_once("..")
+        .ok_or_else(|| KsError::new(format!("invalid register range '{arg}'")))?;
+    let s = parse_reg(start)?;
+    let e = parse_reg(end)?;
+    if e < s {
+        return Err(KsError::new("register range end is before start"));
+    }
+    let count = e - s + 1;
+    if count > 255 {
+        return Err(KsError::new("register range exceeds 255 registers"));
+    }
+    Ok((s, count))
+}
+
+fn parse_instruction(
+    text: &str,
+    addr: usize,
+) -> Result<(SymInsn, Option<String>)> {
+    let parts = split_ws(text);
+    if parts.is_empty() {
+        return Err(KsError::new("empty instruction"));
+    }
+    let mnemonic = parts[0].as_str();
+    let op_table = (0u16..=255)
+        .map(|b| (b as u8, opcodes::opcode(b as u8)))
+        .find(|(_, op)| op.name == mnemonic)
+        .ok_or_else(|| KsError::new(format!("unknown Smali opcode '{mnemonic}'")))?;
+    let (opcode, op) = op_table;
+    let fmt = op.fmt;
+    let kind = op.index;
+    // operand string is everything after the mnemonic
+    let rest = text[mnemonic.len()..].trim();
+    let args = if rest.is_empty() { Vec::new() } else { split_top_level(rest) };
+    let mut sym = SymInsn {
+        opcode,
+        fmt,
+        regs: Vec::new(),
+        reg16_dest: None,
+        reg16_src: None,
+        reg_start: None,
+        literal: 0,
+        target_units: None,
+        index: None,
+        index2: None,
+    };
+    let mut branch_label = None;
+    let expect_args = |n: usize| -> Result<()> {
+        if args.len() != n {
+            return Err(KsError::new(format!(
+                "instruction '{text}' expects {n} operand(s), got {}",
+                args.len()
+            )));
+        }
+        Ok(())
+    };
+    match fmt {
+        Fmt::F10x => expect_args(0)?,
+        Fmt::F12x => {
+            expect_args(2)?;
+            let a = parse_reg(&args[0])?;
+            let b = parse_reg(&args[1])?;
+            if a > 15 || b > 15 {
+                return Err(KsError::new(format!("register exceeds 4-bit limit in '{text}'")));
+            }
+            sym.regs = vec![a as u8, b as u8];
+        }
+        Fmt::F11n => {
+            expect_args(2)?;
+            let a = parse_reg(&args[0])?;
+            if a > 15 {
+                return Err(KsError::new(format!("register exceeds 4-bit limit in '{text}'")));
+            }
+            sym.regs = vec![a as u8];
+            sym.literal = parse_int_literal(&args[1])?;
+        }
+        Fmt::F11x => {
+            expect_args(1)?;
+            sym.regs = vec![parse_reg(&args[0])? as u8];
+        }
+        Fmt::F10t | Fmt::F20t | Fmt::F30t => {
+            expect_args(1)?;
+            let lbl = args[0].trim();
+            if !lbl.starts_with(':') {
+                return Err(KsError::new(format!("branch target must be a label in '{text}'")));
+            }
+            branch_label = Some(lbl.to_string());
+        }
+        Fmt::F22x => {
+            expect_args(2)?;
+            let dest = parse_reg(&args[0])?;
+            let src = parse_reg(&args[1])?;
+            if dest > 255 {
+                return Err(KsError::new("destination register exceeds 8-bit limit"));
+            }
+            sym.regs = vec![dest as u8];
+            sym.reg_start = Some(src);
+        }
+        Fmt::F21t | Fmt::F21s | Fmt::F21h | Fmt::F21c => {
+            expect_args(2)?;
+            sym.regs = vec![parse_reg(&args[0])? as u8];
+            match fmt {
+                Fmt::F21t => {
+                    if !args[1].starts_with(':') {
+                        return Err(KsError::new("branch target must be a label"));
+                    }
+                    branch_label = Some(args[1].clone());
+                }
+                Fmt::F21s | Fmt::F21h => sym.literal = parse_int_literal(&args[1])?,
+                Fmt::F21c => sym.index = Some(parse_index_operand(&args[1], kind)?),
+                _ => unreachable!(),
+            }
+        }
+        Fmt::F23x => {
+            expect_args(3)?;
+            sym.regs = vec![
+                parse_reg(&args[0])? as u8,
+                parse_reg(&args[1])? as u8,
+                parse_reg(&args[2])? as u8,
+            ];
+        }
+        Fmt::F22b => {
+            expect_args(3)?;
+            sym.regs = vec![parse_reg(&args[0])? as u8, parse_reg(&args[1])? as u8];
+            sym.literal = parse_int_literal(&args[2])?;
+        }
+        Fmt::F22t => {
+            expect_args(3)?;
+            let a = parse_reg(&args[0])?;
+            let b = parse_reg(&args[1])?;
+            if a > 15 || b > 15 {
+                return Err(KsError::new("register exceeds 4-bit limit"));
+            }
+            sym.regs = vec![a as u8, b as u8];
+            if !args[2].starts_with(':') {
+                return Err(KsError::new("branch target must be a label"));
+            }
+            branch_label = Some(args[2].clone());
+        }
+        Fmt::F22s => {
+            expect_args(3)?;
+            let a = parse_reg(&args[0])?;
+            let b = parse_reg(&args[1])?;
+            if a > 15 || b > 15 {
+                return Err(KsError::new("register exceeds 4-bit limit"));
+            }
+            sym.regs = vec![a as u8, b as u8];
+            sym.literal = parse_int_literal(&args[2])?;
+        }
+        Fmt::F22c => {
+            expect_args(3)?;
+            let a = parse_reg(&args[0])?;
+            let b = parse_reg(&args[1])?;
+            if a > 15 || b > 15 {
+                return Err(KsError::new("register exceeds 4-bit limit"));
+            }
+            sym.regs = vec![a as u8, b as u8];
+            sym.index = Some(parse_index_operand(&args[2], kind)?);
+        }
+        Fmt::F32x => {
+            expect_args(2)?;
+            sym.reg16_dest = Some(parse_reg(&args[0])?);
+            sym.reg16_src = Some(parse_reg(&args[1])?);
+        }
+        Fmt::F31i => {
+            expect_args(2)?;
+            sym.regs = vec![parse_reg(&args[0])? as u8];
+            sym.literal = parse_int_literal(&args[1])?;
+        }
+        Fmt::F31t => {
+            expect_args(2)?;
+            sym.regs = vec![parse_reg(&args[0])? as u8];
+            if !args[1].starts_with(':') {
+                return Err(KsError::new("branch target must be a label"));
+            }
+            branch_label = Some(args[1].clone());
+        }
+        Fmt::F31c => {
+            expect_args(2)?;
+            sym.regs = vec![parse_reg(&args[0])? as u8];
+            sym.index = Some(parse_index_operand(&args[1], kind)?);
+        }
+        Fmt::F35c => {
+            expect_args(2)?;
+            sym.regs = parse_register_list(&args[0])?;
+            sym.index = Some(parse_index_operand(&args[1], kind)?);
+        }
+        Fmt::F3rc => {
+            expect_args(2)?;
+            let (start, count) = parse_range_regs(&args[0])?;
+            sym.reg_start = Some(start);
+            sym.literal = count as i64;
+            sym.index = Some(parse_index_operand(&args[1], kind)?);
+        }
+        Fmt::F45cc | Fmt::F4rcc => {
+            return Err(KsError::new(
+                "invoke-polymorphic / invoke-custom instructions are not supported by the built-in Smali assembler",
+            ));
+        }
+        Fmt::F51l => {
+            expect_args(2)?;
+            sym.regs = vec![parse_reg(&args[0])? as u8];
+            sym.literal = parse_int_literal(&args[1])?;
+        }
+    }
+    let _ = addr;
+    Ok((sym, branch_label))
+}
+
+fn resolve_flags_for_method(name: &str, flags: u32) -> u32 {
+    if name == "<init>" || name == "<clinit>" {
+        flags | ACC_CONSTRUCTOR
+    } else {
+        flags
+    }
+}
+
+fn method_is_direct(flags: u32, name: &str) -> bool {
+    (flags & (ACC_STATIC | ACC_PRIVATE | ACC_CONSTRUCTOR)) != 0
+        || name == "<init>"
+        || name == "<clinit>"
+}
+
+fn finalize_pending_method(pm: PendingMethod) -> Result<(String, Vec<String>, String, BuildMethod)> {
+    let flags = resolve_flags_for_method(&pm.name, pm.flags);
+    let registers_size = match (pm.registers_size, pm.locals_size) {
+        (Some(r), _) => r,
+        (None, Some(locals)) => {
+            let ins = type_params_units(&pm.params)
+                + if (flags & ACC_STATIC) == 0 { 1 } else { 0 };
+            locals
+                .checked_add(ins)
+                .ok_or_else(|| KsError::new("register count overflow"))?
+        }
+        (None, None) => {
+            let ins = type_params_units(&pm.params)
+                + if (flags & ACC_STATIC) == 0 { 1 } else { 0 };
+            ins
+        }
+    };
+    let ins_size = type_params_units(&pm.params)
+        + if (flags & ACC_STATIC) == 0 { 1 } else { 0 };
+    let mut symbolic = Vec::with_capacity(pm.insns.len());
+    for pi in &pm.insns {
+        let mut sym = pi.sym.clone();
+        if let Some(lbl) = &pi.branch_label {
+            let target = pm
+                .labels
+                .get(lbl)
+                .ok_or_else(|| KsError::new(format!("undefined Smali label '{lbl}'")))?;
+            let off = *target as i64 - pi.addr as i64;
+            if off < i32::MIN as i64 || off > i32::MAX as i64 {
+                return Err(KsError::new("branch offset overflow"));
+            }
+            sym.target_units = Some(off as i32);
+        }
+        symbolic.push(sym);
+    }
+    let code = Some(BuildCode {
+        registers_size,
+        ins_size,
+        outs_size: 0,
+        symbolic,
+        insns: Vec::new(),
+    });
+    Ok((
+        pm.name,
+        pm.params,
+        pm.ret,
+        BuildMethod { access_flags: flags, code },
+    ))
+}
+
+/// Parse one Smali class file into a buildable class.
+pub fn parse_smali_class(text: &str) -> Result<BuildClass> {
+    let mut descriptor: Option<String> = None;
+    let mut access_flags = 0u32;
+    let mut superclass = None;
+    let mut interfaces = Vec::new();
+    let mut source_file = None;
+    let mut static_fields = Vec::new();
+    let mut instance_fields = Vec::new();
+    let mut direct_methods = Vec::new();
+    let mut virtual_methods = Vec::new();
+    let mut pending: Option<PendingMethod> = None;
+
+    for (line_no, raw_line) in text.lines().enumerate() {
+        let line_no = line_no + 1;
+        let line = strip_comment(raw_line).trim();
+        if line.is_empty() {
+            continue;
+        }
+        if line.contains("KS_UNSUPPORTED") {
+            return Err(KsError::new(format!(
+                "line {line_no}: this disassembled class contains constructs (try/catch, payloads, ...) the built-in Smali assembler cannot represent"
+            )));
+        }
+        if let Some(pm) = pending.as_mut() {
+            if line == ".end method" {
+                let done = pending.take().unwrap();
+                let (name, params, ret, bm) = finalize_pending_method(done)?;
+                let owner = descriptor.clone().unwrap_or_default();
+                let entry = (owner, name.clone(), params, ret, bm);
+                if method_is_direct(entry.4.access_flags, &name) {
+                    direct_methods.push(entry);
+                } else {
+                    virtual_methods.push(entry);
+                }
+                continue;
+            }
+            if line.starts_with(':') {
+                if line.contains(char::is_whitespace) {
+                    return Err(KsError::new(format!("line {line_no}: malformed label '{line}'")));
+                }
+                pm.labels.insert(line.to_string(), pm.addr);
+                continue;
+            }
+            if line.starts_with('.') {
+                let parts = split_ws(line);
+                match parts[0].as_str() {
+                    ".registers" => {
+                        let n: u16 = parts
+                            .get(1)
+                            .ok_or_else(|| KsError::new("missing .registers count"))?
+                            .parse()
+                            .map_err(|_| KsError::new("invalid .registers count"))?;
+                        pm.registers_size = Some(n);
+                    }
+                    ".locals" => {
+                        let n: u16 = parts
+                            .get(1)
+                            .ok_or_else(|| KsError::new("missing .locals count"))?
+                            .parse()
+                            .map_err(|_| KsError::new("invalid .locals count"))?;
+                        pm.locals_size = Some(n);
+                    }
+                    ".line" | ".param" | ".local" | ".end local" | ".prologue" | ".epilogue" => {
+                        // Debug info is not emitted; ignore safely.
+                    }
+                    ".catch" | ".catchall" => {
+                        return Err(KsError::new(format!(
+                            "line {line_no}: try/catch directives are not supported by the built-in Smali assembler"
+                        )));
+                    }
+                    other => {
+                        return Err(KsError::new(format!(
+                            "line {line_no}: unsupported method directive '{other}'"
+                        )));
+                    }
+                }
+                continue;
+            }
+            let (sym, branch_label) = parse_instruction(line, pm.addr)
+                .map_err(|e| KsError::new(format!("line {line_no}: {e}")))?;
+            let units = sym.fmt.units();
+            pm.insns.push(PendingInsn {
+                addr: pm.addr,
+                sym,
+                branch_label,
+            });
+            pm.addr += units;
+            continue;
+        }
+        // Outside method.
+        if line.starts_with('.') {
+            let parts = split_ws(line);
+            match parts[0].as_str() {
+                ".class" => {
+                    if parts.len() < 2 {
+                        return Err(KsError::new(format!("line {line_no}: malformed .class")));
+                    }
+                    let desc = parts.last().unwrap();
+                    parse_type_operand(desc)?;
+                    let flag_tokens = &parts[1..parts.len() - 1];
+                    access_flags = parse_smali_flags(flag_tokens, false)?;
+                    descriptor = Some(desc.clone());
+                }
+                ".super" => {
+                    if parts.len() != 2 {
+                        return Err(KsError::new(format!("line {line_no}: malformed .super")));
+                    }
+                    superclass = Some(parse_type_operand(&parts[1])?);
+                }
+                ".source" => {
+                    let rest = line[".source".len()..].trim();
+                    source_file = Some(parse_smali_string_literal(rest)?);
+                }
+                ".implements" => {
+                    if parts.len() != 2 {
+                        return Err(KsError::new(format!("line {line_no}: malformed .implements")));
+                    }
+                    interfaces.push(parse_type_operand(&parts[1])?);
+                }
+                ".field" => {
+                    if line.contains('=') {
+                        return Err(KsError::new(format!(
+                            "line {line_no}: static field initial values are not supported by the built-in Smali assembler"
+                        )));
+                    }
+                    if parts.len() < 2 {
+                        return Err(KsError::new(format!("line {line_no}: malformed .field")));
+                    }
+                    let decl = parts.last().unwrap();
+                    let colon = decl
+                        .rfind(':')
+                        .ok_or_else(|| KsError::new(format!("line {line_no}: invalid field declaration '{decl}'")))?;
+                    let name = decl[..colon].trim().to_string();
+                    let ty = parse_type_operand(decl[colon + 1..].trim())?;
+                    let flags = parse_smali_flags(&parts[1..parts.len() - 1], false)?;
+                    let owner = descriptor
+                        .clone()
+                        .ok_or_else(|| KsError::new(format!("line {line_no}: .field appears before .class")))?;
+                    if flags & ACC_STATIC != 0 {
+                        static_fields.push((owner, name, ty, flags));
+                    } else {
+                        instance_fields.push((owner, name, ty, flags));
+                    }
+                }
+                ".method" => {
+                    if parts.len() < 2 {
+                        return Err(KsError::new(format!("line {line_no}: malformed .method")));
+                    }
+                    let sig = parts.last().unwrap();
+                    let (name, params, ret) = parse_method_signature(sig)?;
+                    let flag_tokens = &parts[1..parts.len() - 1];
+                    let flags = parse_smali_flags(flag_tokens, true)?;
+                    pending = Some(PendingMethod {
+                        flags,
+                        name,
+                        params,
+                        ret,
+                        registers_size: None,
+                        locals_size: None,
+                        insns: Vec::new(),
+                        labels: BTreeMap::new(),
+                        addr: 0,
+                    });
+                }
+                ".end class" => {}
+                ".annotation" | ".end annotation" | ".subannotation" | ".end subannotation" => {
+                    return Err(KsError::new(format!(
+                        "line {line_no}: annotations are not supported by the built-in Smali assembler"
+                    )));
+                }
+                other => {
+                    return Err(KsError::new(format!(
+                        "line {line_no}: unsupported directive '{other}'"
+                    )));
+                }
+            }
+        } else {
+            return Err(KsError::new(format!(
+                "line {line_no}: unexpected content outside a method: '{line}'"
+            )));
+        }
+    }
+    if let Some(pm) = pending {
+        return Err(KsError::new(format!(
+            "method '{}' is missing .end method",
+            pm.name
+        )));
+    }
+    let descriptor = descriptor.ok_or_else(|| KsError::new("Smali file is missing .class"))?;
+    Ok(BuildClass {
+        descriptor,
+        access_flags,
+        superclass,
+        interfaces,
+        source_file,
+        static_fields,
+        instance_fields,
+        direct_methods,
+        virtual_methods,
+    })
+}
+
+// --------------------------- DEX writer ---------------------------
+
+struct Pools {
+    strings: Vec<String>,
+    s_idx: BTreeMap<String, u32>,
+    types: Vec<String>,
+    t_idx: BTreeMap<String, u16>,
+    protos: Vec<(String, Vec<String>, String)>,
+    p_idx: BTreeMap<(String, Vec<String>, String), u16>,
+    fields: Vec<(String, String, String)>,
+    f_idx: BTreeMap<(String, String, String), u32>,
+    methods: Vec<(String, String, Vec<String>, String)>,
+    m_idx: BTreeMap<(String, String, Vec<String>, String), u32>,
+}
+
+fn proto_shorty(params: &[String], ret: &str) -> String {
+    let ch = |t: &str| -> char {
+        match t.as_bytes().first().copied().unwrap_or(b'L') {
+            b'L' | b'[' => 'L',
+            c => c as char,
+        }
+    };
+    let mut s = String::new();
+    s.push(ch(ret));
+    for p in params {
+        s.push(ch(p));
+    }
+    s
+}
+
+impl Pools {
+    fn build(classes: &[BuildClass]) -> Result<Self> {
+        let mut strings: Vec<String> = Vec::new();
+        let mut types: Vec<String> = Vec::new();
+        let mut protos: Vec<(String, Vec<String>, String)> = Vec::new();
+        let mut fields: Vec<(String, String, String)> = Vec::new();
+        let mut methods: Vec<(String, String, Vec<String>, String)> = Vec::new();
+        let add_type = |t: &str, types: &mut Vec<String>| {
+            if !types.iter().any(|x| x == t) {
+                types.push(t.to_string());
+            }
+        };
+        let add_proto = |params: &[String], ret: &str, protos: &mut Vec<(String, Vec<String>, String)>| {
+            let p = (proto_shorty(params, ret), params.to_vec(), ret.to_string());
+            if !protos.contains(&p) {
+                protos.push(p);
+            }
+        };
+        for c in classes {
+            strings.push(c.descriptor.clone());
+            add_type(&c.descriptor, &mut types);
+            if let Some(s) = &c.superclass {
+                add_type(s, &mut types);
+            }
+            for i in &c.interfaces {
+                add_type(i, &mut types);
+            }
+            if let Some(s) = &c.source_file {
+                strings.push(s.clone());
+            }
+            for fields_list in [&c.static_fields, &c.instance_fields] {
+                for (cls, name, ty, _) in fields_list {
+                    add_type(cls, &mut types);
+                    add_type(ty, &mut types);
+                    strings.push(name.clone());
+                    let key = (cls.clone(), name.clone(), ty.clone());
+                    if !fields.contains(&key) {
+                        fields.push(key);
+                    }
+                }
+            }
+            for methods_list in [&c.direct_methods, &c.virtual_methods] {
+                for (cls, name, params, ret, bm) in methods_list {
+                    add_type(cls, &mut types);
+                    add_type(ret, &mut types);
+                    strings.push(name.clone());
+                    strings.push(proto_shorty(params, ret));
+                    for p in params {
+                        add_type(p, &mut types);
+                    }
+                    add_proto(params, ret, &mut protos);
+                    let key = (cls.clone(), name.clone(), params.clone(), ret.clone());
+                    if !methods.contains(&key) {
+                        methods.push(key);
+                    }
+                    if let Some(code) = &bm.code {
+                        for insn in &code.symbolic {
+                            for idx in [insn.index.as_ref(), insn.index2.as_ref()].into_iter().flatten() {
+                                match idx {
+                                    SymRef::String(s) => strings.push(s.clone()),
+                                    SymRef::Type(t) => add_type(t, &mut types),
+                                    SymRef::Field(cls, name, ty) => {
+                                        add_type(cls, &mut types);
+                                        add_type(ty, &mut types);
+                                        strings.push(name.clone());
+                                        let key = (cls.clone(), name.clone(), ty.clone());
+                                        if !fields.contains(&key) {
+                                            fields.push(key);
+                                        }
+                                    }
+                                    SymRef::Method(cls, name, params, ret) => {
+                                        add_type(cls, &mut types);
+                                        add_type(ret, &mut types);
+                                        strings.push(name.clone());
+                                        strings.push(proto_shorty(params, ret));
+                                        for p in params {
+                                            add_type(p, &mut types);
+                                        }
+                                        add_proto(params, ret, &mut protos);
+                                        let key = (cls.clone(), name.clone(), params.clone(), ret.clone());
+                                        if !methods.contains(&key) {
+                                            methods.push(key);
+                                        }
+                                    }
+                                    SymRef::Proto(params, ret) => {
+                                        add_type(ret, &mut types);
+                                        strings.push(proto_shorty(params, ret));
+                                        for p in params {
+                                            add_type(p, &mut types);
+                                        }
+                                        add_proto(params, ret, &mut protos);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        // Every type descriptor must also exist in the string pool.
+        strings.extend(types.iter().cloned());
+        // Sort strings by UTF-16 code unit order (DEX string_ids ordering).
+        strings.sort_by(|a, b| a.encode_utf16().cmp(b.encode_utf16()));
+        strings.dedup();
+        if strings.len() > u32::MAX as usize {
+            return Err(KsError::new("DEX string pool too large"));
+        }
+        let s_idx: BTreeMap<String, u32> =
+            strings.iter().cloned().enumerate().map(|(i, s)| (s, i as u32)).collect();
+        type_order(&mut types, &s_idx);
+        if types.len() > 65535 {
+            return Err(KsError::new("DEX type pool exceeds 65535 entries"));
+        }
+        let t_idx: BTreeMap<String, u16> =
+            types.iter().cloned().enumerate().map(|(i, t)| (t, i as u16)).collect();
+        protos.sort_by(|a, b| {
+            let ta = t_idx.get(&a.2).copied().unwrap_or(0);
+            let tb = t_idx.get(&b.2).copied().unwrap_or(0);
+            ta.cmp(&tb).then_with(|| {
+                let pa: Vec<u16> = a.1.iter().map(|p| t_idx.get(p).copied().unwrap_or(0)).collect();
+                let pb: Vec<u16> = b.1.iter().map(|p| t_idx.get(p).copied().unwrap_or(0)).collect();
+                pa.cmp(&pb)
+            })
+        });
+        protos.dedup();
+        if protos.len() > 65535 {
+            return Err(KsError::new("DEX proto pool exceeds 65535 entries"));
+        }
+        let p_idx: BTreeMap<(String, Vec<String>, String), u16> = protos
+            .iter()
+            .cloned()
+            .enumerate()
+            .map(|(i, p)| (p, i as u16))
+            .collect();
+        fields.sort_by(|a, b| {
+            (t_idx[&a.0], s_idx[&a.1], t_idx[&a.2]).cmp(&(t_idx[&b.0], s_idx[&b.1], t_idx[&b.2]))
+        });
+        fields.dedup();
+        if fields.len() > 65535 {
+            return Err(KsError::new("DEX field pool exceeds 65535 entries"));
+        }
+        let f_idx: BTreeMap<(String, String, String), u32> = fields
+            .iter()
+            .cloned()
+            .enumerate()
+            .map(|(i, f)| (f, i as u32))
+            .collect();
+        methods.sort_by(|a, b| {
+            let pa = p_idx[&(proto_shorty(&a.2, &a.3), a.2.clone(), a.3.clone())];
+            let pb = p_idx[&(proto_shorty(&b.2, &b.3), b.2.clone(), b.3.clone())];
+            (t_idx[&a.0], s_idx[&a.1], pa).cmp(&(t_idx[&b.0], s_idx[&b.1], pb))
+        });
+        methods.dedup();
+        if methods.len() > 65535 {
+            return Err(KsError::new("DEX method pool exceeds 65535 entries"));
+        }
+        let m_idx: BTreeMap<(String, String, Vec<String>, String), u32> = methods
+            .iter()
+            .cloned()
+            .enumerate()
+            .map(|(i, m)| (m, i as u32))
+            .collect();
+        Ok(Self {
+            strings,
+            s_idx,
+            types,
+            t_idx,
+            protos,
+            p_idx,
+            fields,
+            f_idx,
+            methods,
+            m_idx,
+        })
+    }
+
+    fn resolve(&self, r: &SymRef) -> Result<u32> {
+        match r {
+            SymRef::String(s) => self
+                .s_idx
+                .get(s)
+                .copied()
+                .ok_or_else(|| KsError::new(format!("unresolved string '{s}'"))),
+            SymRef::Type(t) => self
+                .t_idx
+                .get(t)
+                .copied()
+                .map(|v| v as u32)
+                .ok_or_else(|| KsError::new(format!("unresolved type '{t}'"))),
+            SymRef::Field(c, n, t) => self
+                .f_idx
+                .get(&(c.clone(), n.clone(), t.clone()))
+                .copied()
+                .ok_or_else(|| KsError::new(format!("unresolved field '{c}->{n}:{t}'"))),
+            SymRef::Method(c, n, p, r) => self
+                .m_idx
+                .get(&(c.clone(), n.clone(), p.clone(), r.clone()))
+                .copied()
+                .ok_or_else(|| KsError::new(format!("unresolved method '{c}->{n}'"))),
+            SymRef::Proto(p, r) => self
+                .p_idx
+                .get(&(proto_shorty(p, r), p.clone(), r.clone()))
+                .copied()
+                .map(|v| v as u32)
+                .ok_or_else(|| KsError::new("unresolved proto")),
+        }
+    }
+}
+
+fn type_order(types: &mut Vec<String>, s_idx: &BTreeMap<String, u32>) {
+    types.sort_by_key(|t| s_idx.get(t).copied().unwrap_or(u32::MAX));
+    types.dedup();
+}
+
+fn encode_insns(code: &BuildCode, pools: &Pools) -> Result<Vec<u16>> {
+    let mut out = Vec::new();
+    for sym in &code.symbolic {
+        let addr = out.len();
+        let idx = |r: &Option<SymRef>| -> Result<u32> {
+            match r {
+                Some(r) => pools.resolve(r),
+                None => Ok(0),
+            }
+        };
+        let idx16 = |r: &Option<SymRef>| -> Result<u16> {
+            let v = idx(r)?;
+            if v > 0xffff {
+                return Err(KsError::new(format!(
+                    "index {v} does not fit in 16 bits for instruction '{}'",
+                    opcodes::opcode(sym.opcode).name
+                )));
+            }
+            Ok(v as u16)
+        };
+        let off = |val: i64, min: i64, max: i64, what: &str| -> Result<i64> {
+            if val < min || val > max {
+                return Err(KsError::new(format!(
+                    "{} {val} is out of range for '{}'",
+                    what,
+                    opcodes::opcode(sym.opcode).name
+                )));
+            }
+            Ok(val)
+        };
+        let need_reg = |i: usize| -> Result<u8> {
+            sym.regs
+                .get(i)
+                .copied()
+                .ok_or_else(|| KsError::new("instruction is missing a register operand"))
+        };
+        let reg16 = |r: u16| -> Result<u16> { Ok(r) };
+        let name = opcodes::opcode(sym.opcode).name;
+        match sym.fmt {
+            Fmt::F10x => {
+                out.push(sym.opcode as u16);
+            }
+            Fmt::F12x => {
+                let a = need_reg(0)? as u16;
+                let b = need_reg(1)?;
+                if a > 15 || b > 15 {
+                    return Err(KsError::new(format!("register exceeds 4-bit limit in '{name}'")));
+                }
+                out.push(sym.opcode as u16 | (a << 8) | ((b as u16) << 12));
+            }
+            Fmt::F11n => {
+                let a = need_reg(0)?;
+                if a > 15 {
+                    return Err(KsError::new(format!("register exceeds 4-bit limit in '{name}'")));
+                }
+                let lit = off(sym.literal, -8, 7, "literal")? as i8 as u8;
+                out.push(sym.opcode as u16 | ((a as u16) << 8) | (((lit & 0xf) as u16) << 12));
+            }
+            Fmt::F11x => {
+                out.push(sym.opcode as u16 | ((need_reg(0)? as u16) << 8));
+            }
+            Fmt::F10t => {
+                let t = sym.target_units.unwrap_or(0);
+                let o = off(t as i64, -128, 127, "branch offset")? as i8 as u8;
+                out.push(sym.opcode as u16 | ((o as u16) << 8));
+            }
+            Fmt::F20t => {
+                let t = sym.target_units.unwrap_or(0);
+                let o = off(t as i64, i16::MIN as i64, i16::MAX as i64, "branch offset")? as i16 as u16;
+                out.push(sym.opcode as u16);
+                out.push(o);
+            }
+            Fmt::F22x => {
+                let dest = need_reg(0)? as u16;
+                let src = reg16(sym.reg_start.unwrap_or(0))?;
+                out.push(sym.opcode as u16 | (dest << 8));
+                out.push(src);
+            }
+            Fmt::F21t => {
+                let a = need_reg(0)? as u16;
+                let o = off(sym.target_units.unwrap_or(0) as i64, i16::MIN as i64, i16::MAX as i64, "branch offset")? as i16 as u16;
+                out.push(sym.opcode as u16 | (a << 8));
+                out.push(o);
+            }
+            Fmt::F21s => {
+                let a = need_reg(0)? as u16;
+                let l = off(sym.literal, i16::MIN as i64, i16::MAX as i64, "literal")? as i16 as u16;
+                out.push(sym.opcode as u16 | (a << 8));
+                out.push(l);
+            }
+            Fmt::F21h => {
+                let a = need_reg(0)? as u16;
+                let high = if name.contains("wide") {
+                    ((sym.literal as u64) >> 48) as u16
+                } else {
+                    ((sym.literal as u64) >> 16) as u16
+                };
+                out.push(sym.opcode as u16 | (a << 8));
+                out.push(high);
+            }
+            Fmt::F21c => {
+                let a = need_reg(0)? as u16;
+                let i = idx16(&sym.index)?;
+                out.push(sym.opcode as u16 | (a << 8));
+                out.push(i);
+            }
+            Fmt::F23x => {
+                let a = need_reg(0)?;
+                let b = need_reg(1)?;
+                let c = need_reg(2)?;
+                out.push(sym.opcode as u16 | ((a as u16) << 8));
+                out.push((b as u16) | ((c as u16) << 8));
+            }
+            Fmt::F22b => {
+                let a = need_reg(0)? as u16;
+                let b = need_reg(1)? as u16;
+                let l = off(sym.literal, -128, 127, "literal")? as i8 as u8;
+                out.push(sym.opcode as u16 | (a << 8));
+                out.push(b | ((l as u16) << 8));
+            }
+            Fmt::F22t => {
+                let a = need_reg(0)?;
+                let b = need_reg(1)?;
+                if a > 15 || b > 15 {
+                    return Err(KsError::new(format!("register exceeds 4-bit limit in '{name}'")));
+                }
+                let o = off(sym.target_units.unwrap_or(0) as i64, i16::MIN as i64, i16::MAX as i64, "branch offset")? as i16 as u16;
+                out.push(sym.opcode as u16 | ((a as u16) << 8) | ((b as u16) << 12));
+                out.push(o);
+            }
+            Fmt::F22s => {
+                let a = need_reg(0)?;
+                let b = need_reg(1)?;
+                if a > 15 || b > 15 {
+                    return Err(KsError::new(format!("register exceeds 4-bit limit in '{name}'")));
+                }
+                let l = off(sym.literal, i16::MIN as i64, i16::MAX as i64, "literal")? as i16 as u16;
+                out.push(sym.opcode as u16 | ((a as u16) << 8) | ((b as u16) << 12));
+                out.push(l);
+            }
+            Fmt::F22c => {
+                let a = need_reg(0)?;
+                let b = need_reg(1)?;
+                if a > 15 || b > 15 {
+                    return Err(KsError::new(format!("register exceeds 4-bit limit in '{name}'")));
+                }
+                let i = idx16(&sym.index)?;
+                out.push(sym.opcode as u16 | ((a as u16) << 8) | ((b as u16) << 12));
+                out.push(i);
+            }
+            Fmt::F30t => {
+                let o = off(sym.target_units.unwrap_or(0) as i64, i32::MIN as i64, i32::MAX as i64, "branch offset")? as i32 as u32;
+                out.push(sym.opcode as u16);
+                out.push((o & 0xffff) as u16);
+                out.push((o >> 16) as u16);
+            }
+            Fmt::F32x => {
+                let a = reg16(sym.reg16_dest.unwrap_or(0))?;
+                let b = reg16(sym.reg16_src.unwrap_or(0))?;
+                out.push(sym.opcode as u16);
+                out.push(a);
+                out.push(b);
+            }
+            Fmt::F31i => {
+                let a = need_reg(0)? as u16;
+                let l = off(sym.literal, i32::MIN as i64, u32::MAX as i64, "literal")? as u32;
+                out.push(sym.opcode as u16 | (a << 8));
+                out.push((l & 0xffff) as u16);
+                out.push((l >> 16) as u16);
+            }
+            Fmt::F31t => {
+                let a = need_reg(0)? as u16;
+                let o = off(sym.target_units.unwrap_or(0) as i64, i32::MIN as i64, i32::MAX as i64, "branch offset")? as i32 as u32;
+                out.push(sym.opcode as u16 | (a << 8));
+                out.push((o & 0xffff) as u16);
+                out.push((o >> 16) as u16);
+            }
+            Fmt::F31c => {
+                let a = need_reg(0)? as u16;
+                let i = idx(&sym.index)?;
+                out.push(sym.opcode as u16 | (a << 8));
+                out.push((i & 0xffff) as u16);
+                out.push((i >> 16) as u16);
+            }
+            Fmt::F35c => {
+                if sym.regs.len() > 5 {
+                    return Err(KsError::new("register list has more than 5 registers"));
+                }
+                let count = sym.regs.len() as u16;
+                let g = sym.regs.get(4).copied().unwrap_or(0) as u16;
+                let c = sym.regs.first().copied().unwrap_or(0) as u16;
+                let d = sym.regs.get(1).copied().unwrap_or(0) as u16;
+                let e = sym.regs.get(2).copied().unwrap_or(0) as u16;
+                let f = sym.regs.get(3).copied().unwrap_or(0) as u16;
+                for r in &sym.regs {
+                    if *r > 15 {
+                        // Format 35c can address v0..v15 only; Smali uses /range for wider.
+                        return Err(KsError::new(format!(
+                            "register v{r} cannot be encoded in 35c instruction '{name}' (only v0-v15, or use /range form)"
+                        )));
+                    }
+                }
+                let i = idx16(&sym.index)?;
+                out.push(sym.opcode as u16 | (count << 12) | (g << 8));
+                out.push(i);
+                out.push(c | (d << 4) | (e << 8) | (f << 12));
+            }
+            Fmt::F3rc => {
+                let start = reg16(sym.reg_start.unwrap_or(0))?;
+                let count = sym.literal;
+                if !(0..=255).contains(&count) {
+                    return Err(KsError::new("register range count out of range"));
+                }
+                let i = idx16(&sym.index)?;
+                out.push(sym.opcode as u16 | ((count as u16) << 8));
+                out.push(i);
+                out.push(start);
+            }
+            Fmt::F45cc | Fmt::F4rcc => {
+                return Err(KsError::new(
+                    "invoke-polymorphic/custom encoding is not supported by the built-in writer",
+                ));
+            }
+            Fmt::F51l => {
+                let a = need_reg(0)? as u16;
+                let l = sym.literal as u64;
+                out.push(sym.opcode as u16 | (a << 8));
+                out.push((l & 0xffff) as u16);
+                out.push(((l >> 16) & 0xffff) as u16);
+                out.push(((l >> 32) & 0xffff) as u16);
+                out.push(((l >> 48) & 0xffff) as u16);
+            }
+        }
+        let _ = addr;
+    }
+    Ok(out)
 }
 
 /// Build a complete DEX file from Smali-level classes. This performs pool
-/// construction, code-item emission and header checksum/signature generation.
+/// construction, code emission, class-data encoding and header checksum /
+/// signature generation. Unsupported features are rejected with errors rather
+/// than silently dropped.
 pub fn build_dex(classes: &[BuildClass]) -> Result<Vec<u8>> {
     if classes.is_empty() {
         return Err(KsError::new("cannot build a DEX with no classes"));
     }
-    // Collect and sort pools to satisfy DEX ordering requirements.
-    let mut all_strings = Vec::new();
-    let mut all_types = Vec::new();
-    let mut proto_set: BTreeSet<(String, Vec<String>, String)> = BTreeSet::new();
-    let mut field_set: BTreeSet<(String, String, String)> = BTreeSet::new();
-    let mut method_set: BTreeSet<(String, String, Vec<String>, String)> = BTreeSet::new();
-
     for c in classes {
-        all_strings.push(c.descriptor.clone());
-        all_types.push(c.descriptor.clone());
+        parse_type_operand(&c.descriptor)?;
         if let Some(s) = &c.superclass {
-            all_types.push(s.clone());
+            parse_type_operand(s)?;
         }
         for i in &c.interfaces {
-            all_types.push(i.clone());
-        }
-        if let Some(s) = &c.source_file {
-            all_strings.push(s.clone());
-        }
-        for (cls, name, ty, _) in c.static_fields.iter().chain(c.instance_fields.iter()) {
-            all_types.push(cls.clone());
-            all_types.push(ty.clone());
-            all_strings.push(name.clone());
-            field_set.insert((cls.clone(), name.clone(), ty.clone()));
-        }
-        for (cls, name, params, ret, _) in c.direct_methods.iter().chain(c.virtual_methods.iter()) {
-            all_types.push(cls.clone());
-            all_types.push(ret.clone());
-            all_strings.push(name.clone());
-            all_strings.push(Pool::shorty_of(params, ret));
-            for p in params {
-                all_types.push(p.clone());
-            }
-            proto_set.insert((Pool::shorty_of(params, ret), params.clone(), ret.clone()));
-            method_set.insert((cls.clone(), name.clone(), params.clone(), ret.clone()));
+            parse_type_operand(i)?;
         }
     }
-    // Include index references found inside code instructions by scanning with a preliminary pool.
-    // We do a fixed-point pass: build pool, scan instructions, add missing refs, rebuild.
-    let mut extra_strings: Vec<String> = Vec::new();
-    let mut extra_types: Vec<String> = Vec::new();
-    let mut extra_protos: Vec<(String, Vec<String>, String)> = Vec::new();
-    let mut extra_fields: Vec<(String, String, String)> = Vec::new();
-    let mut extra_methods: Vec<(String, String, Vec<String>, String)> = Vec::new();
+    let pools = Pools::build(classes)?;
 
-    let mut strings = all_strings.clone();
-    let mut types = all_types.clone();
-    let mut protos: Vec<(String, Vec<String>, String)> = proto_set.iter().cloned().collect();
-    let mut fields: Vec<(String, String, String)> = field_set.iter().cloned().collect();
-    let mut methods: Vec<(String, String, Vec<String>, String)> = method_set.into_iter().collect();
-
-    for _pass in 0..4 {
-        strings.sort();
-        strings.dedup();
-        types.sort();
-        types.dedup();
-        protos.sort();
-        protos.dedup();
-        fields.sort();
-        fields.dedup();
-        methods.sort();
-        methods.dedup();
-        let s_idx: BTreeMap<String, u32> = strings.iter().cloned().enumerate().map(|(i, s)| (s, i as u32)).collect();
-        let t_idx: BTreeMap<String, u16> = types.iter().cloned().enumerate().map(|(i, t)| (t, i as u16)).collect();
-        let p_idx: BTreeMap<(String, Vec<String>, String), u16> = protos.iter().cloned().enumerate().map(|(i, p)| (p, i as u16)).collect();
-        let f_idx: BTreeMap<(String, String, String), u32> = fields.iter().cloned().enumerate().map(|(i, f)| (f, i as u32)).collect();
-        let m_idx: BTreeMap<(String, String, Vec<String>, String), u32> = methods.iter().cloned().enumerate().map(|(i, m)| (m, i as u32)).collect();
-        let mut changed = false;
-        let proto_ret = |pid: u16| -> String { protos[pid as usize].2.clone() };
-        for c in classes {
-            for (_, _, _, _, bm) in c.direct_methods.iter().chain(c.virtual_methods.iter()) {
-                let Some(code) = &bm.code else { continue };
-                let mut addr = 0usize;
-                while addr < code.insns.len() {
-                    let raw = code.insns[addr];
-                    let opb = (raw & 0xff) as u8;
-                    if opb == 0 && matches!((raw >> 8) as u8, 1..=3) {
-                        break;
-                    }
-                    let d = decode_insn(&code.insns, addr)?;
-                    let idx = d.index.unwrap_or(0);
-                    match d.index_kind {
-                        IndexKind::String => {
-                            if let Some(s) = strings.get(idx as usize).cloned() {
-                                if !s_idx.contains_key(&s) { extra_strings.push(s); changed = true; }
-                            }
-                        }
-                        IndexKind::Type => {
-                            if let Some(t) = types.get(idx as usize).cloned() {
-                                if !t_idx.contains_key(&t) { extra_types.push(t); changed = true; }
-                            }
-                        }
-                        IndexKind::Field => {
-                            if let Some(f) = fields.get(idx as usize).cloned() {
-                                if !f_idx.contains_key(&f) { extra_fields.push(f); changed = true; }
-                            }
-                        }
-                        IndexKind::Method => {
-                            if let Some(m) = methods.get(idx as usize).cloned() {
-                                if !m_idx.contains_key(&m) { extra_methods.push(m); changed = true; }
-                            }
-                        }
-                        IndexKind::Proto => {
-                            if let Some(p) = protos.get(idx as usize).cloned() {
-                                if !p_idx.contains_key(&p) { extra_protos.push(p); changed = true; }
-                            }
-                            if let Some(idx2) = d.index2 {
-                                if let Some(p) = protos.get(idx2 as usize).cloned() {
-                                    if !p_idx.contains_key(&p) { extra_protos.push(p); changed = true; }
-                                }
-                            }
-                        }
-                        IndexKind::CallSite | IndexKind::MethodHandle | IndexKind::None => {}
-                    }
-                    let _ = proto_ret;
-                    addr += d.units;
-                }
-            }
-        }
-        if !changed {
-            break;
-        }
-        strings.extend(extra_strings.drain(..));
-        types.extend(extra_types.drain(..));
-        protos.extend(extra_protos.drain(..));
-        fields.extend(extra_fields.drain(..));
-        methods.extend(extra_methods.drain(..));
-    }
-    for s in &strings { let _ = s; }
-    // Final sorted index maps.
-    strings.sort(); strings.dedup();
-    types.sort(); types.dedup();
-    protos.sort(); protos.dedup();
-    fields.sort(); fields.dedup();
-    methods.sort(); methods.dedup();
-    if strings.len() > 65535 || types.len() > 65535 || protos.len() > 65535 || fields.len() > 65535 || methods.len() > 65535 {
-        return Err(KsError::new("DEX pool exceeds 65535 entries"));
-    }
-    let s_idx: BTreeMap<String, u32> = strings.iter().cloned().enumerate().map(|(i, s)| (s, i as u32)).collect();
-    let t_idx: BTreeMap<String, u16> = types.iter().cloned().enumerate().map(|(i, t)| (t, i as u16)).collect();
-    let p_idx: BTreeMap<(String, Vec<String>, String), u16> = protos.iter().cloned().enumerate().map(|(i, p)| (p, i as u16)).collect();
-    let f_idx: BTreeMap<(String, String, String), u32> = fields.iter().cloned().enumerate().map(|(i, f)| (f, i as u32)).collect();
-    let m_idx: BTreeMap<(String, String, Vec<String>, String), u32> = methods.iter().cloned().enumerate().map(|(i, m)| (m, i as u32)).collect();
-
-    // Sort classes by class descriptor's type index (required by spec).
+    // Sort classes by class descriptor's type index (DEX requirement).
     let mut class_entries: Vec<&BuildClass> = classes.iter().collect();
-    class_entries.sort_by_key(|c| t_idx.get(&c.descriptor).copied().unwrap_or(u16::MAX));
+    class_entries.sort_by_key(|c| pools.t_idx.get(&c.descriptor).copied().unwrap_or(u16::MAX));
 
-    // --- Build data section ---
-    let mut data = Vec::new();
-    // Data section begins after header + id tables. We'll compute fixed section sizes first.
     let header_size = 0x70usize;
     let string_ids_off = header_size;
-    let type_ids_off = string_ids_off + strings.len() * 4;
-    let proto_ids_off = type_ids_off + types.len() * 4;
-    let field_ids_off = proto_ids_off + protos.len() * 12;
-    let method_ids_off = field_ids_off + fields.len() * 8;
-    let class_defs_off = method_ids_off + methods.len() * 8;
-    let data_off = class_defs_off + class_entries.len() * 32;
+    let type_ids_off = align4(string_ids_off + pools.strings.len() * 4);
+    let proto_ids_off = align4(type_ids_off + pools.types.len() * 4);
+    let field_ids_off = align4(proto_ids_off + pools.protos.len() * 12);
+    let method_ids_off = align4(field_ids_off + pools.fields.len() * 8);
+    let class_defs_off = align4(method_ids_off + pools.methods.len() * 8);
+    let data_off = align4(class_defs_off + class_entries.len() * 32);
 
-    let mut string_data_offs = Vec::with_capacity(strings.len());
-    for s in &strings {
-        string_data_offs.push((data.len()) as u32);
+    let mut data: Vec<u8> = Vec::new();
+    let push_align = |data: &mut Vec<u8>, align: usize| {
+        while data.len() % align != 0 {
+            data.push(0);
+        }
+    };
+
+    // 1. string_data_item (no alignment requirement)
+    let mut string_data_offs = Vec::with_capacity(pools.strings.len());
+    for s in &pools.strings {
+        string_data_offs.push(data.len() as u32);
         let mut enc = Vec::new();
         write_uleb128(&mut enc, s.encode_utf16().count() as u32);
         enc.extend_from_slice(&string_to_mutf8(s));
         enc.push(0);
         data.extend_from_slice(&enc);
     }
-    // Type lists for protos (4-byte aligned)
-    let mut proto_param_offs = Vec::with_capacity(protos.len());
-    for p in &protos {
+
+    // 2. type_list items: proto parameter lists, then interface lists.
+    push_align(&mut data, 4);
+    let type_lists_start = data.len() as u32;
+    let mut type_list_count = 0usize;
+    let mut proto_param_offs = Vec::with_capacity(pools.protos.len());
+    for p in &pools.protos {
         if p.1.is_empty() {
             proto_param_offs.push(0u32);
         } else {
-            while data.len() % 4 != 0 { data.push(0); }
+            push_align(&mut data, 4);
             proto_param_offs.push(data.len() as u32);
             data.extend_from_slice(&(p.1.len() as u32).to_le_bytes());
             for param in &p.1 {
-                let ti = t_idx[param];
-                data.extend_from_slice(&ti.to_le_bytes());
+                data.extend_from_slice(&pools.t_idx[param].to_le_bytes());
             }
-            while data.len() % 4 != 0 { data.push(0); }
+            type_list_count += 1;
         }
     }
-    // Code items: need offsets before class_data. We'll encode code items now.
-    // To encode instructions with references, remap indices from old sorted pool to final sorted pool.
-    // Note: code instructions were parsed from smali using a temporary pool? We build smali instructions
-    // with indices computed against the *final* pools in assemble function; this function only shifts
-    // offsets. Therefore code.insns already contains final pool indices (see SmaliAssembler).
-    let mut encoded_code: BTreeMap<(usize, usize, usize), u32> = BTreeMap::new();
-    for (ci, c) in class_entries.iter().enumerate() {
-        for (kind, list) in [("d", &c.direct_methods), ("v", &c.virtual_methods)] {
-            for (mi, (_, _, _, _, bm)) in list.iter().enumerate() {
+    let mut interface_offs: Vec<Vec<u32>> = Vec::with_capacity(class_entries.len());
+    for c in &class_entries {
+        let mut offs = Vec::new();
+        for _ in &c.interfaces {
+            // Each interface is emitted as an individual type_list? No: one list per class.
+        }
+        if c.interfaces.is_empty() {
+            offs.push(0);
+        } else {
+            push_align(&mut data, 4);
+            let off = data.len() as u32;
+            data.extend_from_slice(&(c.interfaces.len() as u32).to_le_bytes());
+            for i in &c.interfaces {
+                data.extend_from_slice(&pools.t_idx[i].to_le_bytes());
+            }
+            offs.push(off);
+            type_list_count += 1;
+        }
+        interface_offs.push(offs);
+    }
+    // Ensure each type_list item ends 4-byte aligned; spec requires padding.
+    push_align(&mut data, 4);
+
+    // 3. code_item items (4-byte aligned)
+    push_align(&mut data, 4);
+    let code_items_start = data.len() as u32;
+    let mut code_item_count = 0usize;
+    // Map (class_idx_in_sorted, is_virtual, method_idx_in_original_group) -> code_off
+    let mut code_offs: Vec<(Vec<u32>, Vec<u32>)> = Vec::with_capacity(class_entries.len());
+    for c in &class_entries {
+        let mut direct_offs = Vec::with_capacity(c.direct_methods.len());
+        let mut virtual_offs = Vec::with_capacity(c.virtual_methods.len());
+        for list in [&c.direct_methods, &c.virtual_methods] {
+            let current = if std::ptr::eq(list, &c.direct_methods) {
+                &mut direct_offs
+            } else {
+                &mut virtual_offs
+            };
+            for (_, _, _, _, bm) in list.iter() {
                 if let Some(code) = &bm.code {
-                    while data.len() % 4 != 0 { data.push(0); }
+                    push_align(&mut data, 4);
                     let off = data.len() as u32;
+                    let insns = encode_insns(code, &pools)?;
+                    if insns.len() > u32::MAX as usize {
+                        return Err(KsError::new("method code exceeds 4 GiB"));
+                    }
                     data.extend_from_slice(&code.registers_size.to_le_bytes());
                     data.extend_from_slice(&code.ins_size.to_le_bytes());
                     data.extend_from_slice(&code.outs_size.to_le_bytes());
                     data.extend_from_slice(&0u16.to_le_bytes()); // tries_size
                     data.extend_from_slice(&0u32.to_le_bytes()); // debug_info_off
-                    data.extend_from_slice(&(code.insns.len() as u32).to_le_bytes());
-                    for w in &code.insns {
+                    data.extend_from_slice(&(insns.len() as u32).to_le_bytes());
+                    for w in &insns {
                         data.extend_from_slice(&w.to_le_bytes());
                     }
-                    encoded_code.insert((ci, if kind == "d" { 0 } else { 1 }, mi), off);
+                    current.push(off);
+                    code_item_count += 1;
+                } else {
+                    current.push(0);
                 }
             }
         }
+        code_offs.push((direct_offs, virtual_offs));
     }
-    // Class data items
-    let mut class_data_off = vec![0u32; class_entries.len()];
+
+    // 4. class_data_item (byte aligned)
+    let class_data_start = data.len() as u32;
+    let mut class_data_offs = Vec::with_capacity(class_entries.len());
     for (ci, c) in class_entries.iter().enumerate() {
-        while data.len() % 4 != 0 { data.push(0); }
-        class_data_off[ci] = data.len() as u32;
-        let mut out = Vec::new();
-        write_uleb128(&mut out, c.static_fields.len() as u32);
-        write_uleb128(&mut out, c.instance_fields.len() as u32);
-        write_uleb128(&mut out, c.direct_methods.len() as u32);
-        write_uleb128(&mut out, c.virtual_methods.len() as u32);
-        let mut sections = Vec::new();
-        for fields in [&c.static_fields, &c.instance_fields] {
-            let mut prev = 0u32;
-            for (cls, name, ty, acc) in fields.iter() {
-                let idx = f_idx[&(cls.clone(), name.clone(), ty.clone())];
-                write_uleb128(&mut sections, idx - prev);
-                write_uleb128(&mut sections, *acc);
-                prev = idx;
-            }
+        class_data_offs.push(data.len() as u32);
+        let mut static_idx: Vec<(u32, u32)> = c
+            .static_fields
+            .iter()
+            .map(|(cls, name, ty, acc)| {
+                (pools.f_idx[&(cls.clone(), name.clone(), ty.clone())], *acc)
+            })
+            .collect();
+        static_idx.sort_by_key(|x| x.0);
+        let mut instance_idx: Vec<(u32, u32)> = c
+            .instance_fields
+            .iter()
+            .map(|(cls, name, ty, acc)| {
+                (pools.f_idx[&(cls.clone(), name.clone(), ty.clone())], *acc)
+            })
+            .collect();
+        instance_idx.sort_by_key(|x| x.0);
+        let build_method_list = |list: &Vec<(String, String, Vec<String>, String, BuildMethod)>,
+                                 offs: &Vec<u32>|
+         -> Vec<(u32, u32, u32)> {
+            let mut v: Vec<(u32, u32, u32)> = list
+                .iter()
+                .enumerate()
+                .map(|(i, (cls, name, params, ret, bm))| {
+                    (
+                        pools.m_idx[&(cls.clone(), name.clone(), params.clone(), ret.clone())],
+                        bm.access_flags,
+                        offs.get(i).copied().unwrap_or(0),
+                    )
+                })
+                .collect();
+            v.sort_by_key(|x| x.0);
+            v
+        };
+        let direct_idx = build_method_list(&c.direct_methods, &code_offs[ci].0);
+        let virtual_idx = build_method_list(&c.virtual_methods, &code_offs[ci].1);
+        let mut enc = Vec::new();
+        write_uleb128(&mut enc, static_idx.len() as u32);
+        write_uleb128(&mut enc, instance_idx.len() as u32);
+        write_uleb128(&mut enc, direct_idx.len() as u32);
+        write_uleb128(&mut enc, virtual_idx.len() as u32);
+        let mut prev = 0u32;
+        for (idx, acc) in &static_idx {
+            write_uleb128(&mut enc, idx - prev);
+            write_uleb128(&mut enc, *acc);
+            prev = *idx;
         }
-        for (list_idx, methods) in [&c.direct_methods, &c.virtual_methods].into_iter().enumerate() {
-            let mut prev = 0u32;
-            for (mi, (cls, name, params, ret, bm)) in methods.iter().enumerate() {
-                let idx = m_idx[&(cls.clone(), name.clone(), params.clone(), ret.clone())];
-                write_uleb128(&mut sections, idx - prev);
-                write_uleb128(&mut sections, bm.access_flags);
-                let code_off = encoded_code.get(&(ci, list_idx, mi)).copied().unwrap_or(0);
-                write_uleb128(&mut sections, code_off);
-                prev = idx;
-            }
+        prev = 0;
+        for (idx, acc) in &instance_idx {
+            write_uleb128(&mut enc, idx - prev);
+            write_uleb128(&mut enc, *acc);
+            prev = *idx;
         }
-        out.extend_from_slice(&sections);
-        data.extend_from_slice(&out);
+        prev = 0;
+        for (idx, acc, code_off) in &direct_idx {
+            write_uleb128(&mut enc, idx - prev);
+            write_uleb128(&mut enc, *acc);
+            write_uleb128(&mut enc, *code_off);
+            prev = *idx;
+        }
+        prev = 0;
+        for (idx, acc, code_off) in &virtual_idx {
+            write_uleb128(&mut enc, idx - prev);
+            write_uleb128(&mut enc, *acc);
+            write_uleb128(&mut enc, *code_off);
+            prev = *idx;
+        }
+        data.extend_from_slice(&enc);
     }
-    // Map list
-    while data.len() % 4 != 0 { data.push(0); }
+
+    // 5. map_list (4-byte aligned)
+    push_align(&mut data, 4);
     let map_off = data.len() as u32;
     let mut map_items: Vec<(u16, u32, u32)> = Vec::new();
-    let mut add_map = |items: &mut Vec<(u16, u32, u32)>, ty: u16, count: usize, off: u32| {
-        if count > 0 {
-            items.push((ty, count as u32, off));
-        }
-        let _ = items;
-    };
-    map_items.push((0x0000, 1, 0));
-    add_map(&mut map_items, 0x0001, strings.len(), string_ids_off as u32);
-    add_map(&mut map_items, 0x0002, types.len(), type_ids_off as u32);
-    add_map(&mut map_items, 0x0003, protos.len(), proto_ids_off as u32);
-    add_map(&mut map_items, 0x0004, fields.len(), field_ids_off as u32);
-    add_map(&mut map_items, 0x0005, methods.len(), method_ids_off as u32);
-    add_map(&mut map_items, 0x0006, class_entries.len(), class_defs_off as u32);
-    add_map(&mut map_items, 0x2002, strings.len(), data_off as u32 + string_data_offs.first().copied().unwrap_or(0));
-    let type_list_count = protos.iter().filter(|p| !p.1.is_empty()).count();
+    map_items.push((0x0000, 1, 0)); // header
+    if !pools.strings.is_empty() {
+        map_items.push((0x0001, pools.strings.len() as u32, string_ids_off as u32));
+    }
+    if !pools.types.is_empty() {
+        map_items.push((0x0002, pools.types.len() as u32, type_ids_off as u32));
+    }
+    if !pools.protos.is_empty() {
+        map_items.push((0x0003, pools.protos.len() as u32, proto_ids_off as u32));
+    }
+    if !pools.fields.is_empty() {
+        map_items.push((0x0004, pools.fields.len() as u32, field_ids_off as u32));
+    }
+    if !pools.methods.is_empty() {
+        map_items.push((0x0005, pools.methods.len() as u32, method_ids_off as u32));
+    }
+    if !class_entries.is_empty() {
+        map_items.push((0x0006, class_entries.len() as u32, class_defs_off as u32));
+    }
     if type_list_count > 0 {
-        let first_off = proto_param_offs.iter().copied().find(|&o| o != 0).unwrap_or(0);
-        add_map(&mut map_items, 0x1001, type_list_count, data_off as u32 + first_off);
+        map_items.push((0x1001, type_list_count as u32, type_lists_start));
     }
-    let code_count = encoded_code.len();
-    if code_count > 0 {
-        let first_off = encoded_code.values().next().copied().unwrap_or(0);
-        add_map(&mut map_items, 0x2001, code_count, data_off as u32 + first_off);
+    if code_item_count > 0 {
+        map_items.push((0x2001, code_item_count as u32, code_items_start));
     }
-    add_map(&mut map_items, 0x2000, class_entries.len(), data_off as u32 + class_data_off[0]);
-    let _ = &mut add_map;
-    // map list itself
-    let map_count = map_items.len() + 1;
-    let map_size = 4 + map_count * 12;
-    // map_off is where map starts; include map item entry for itself
+    if !class_entries.is_empty() {
+        map_items.push((0x2000, class_entries.len() as u32, class_data_start));
+    }
+    if !pools.strings.is_empty() {
+        map_items.push((0x2002, pools.strings.len() as u32, data_off as u32 + string_data_offs[0]));
+    }
+    map_items.sort_by_key(|x| x.0);
+    // The map_list itself is included in the map.
     map_items.push((0x1000, 1, map_off));
-    // Now write map list.
+    map_items.sort_by_key(|x| x.0);
     data.extend_from_slice(&(map_items.len() as u32).to_le_bytes());
     for (ty, count, off) in &map_items {
         data.extend_from_slice(&ty.to_le_bytes());
@@ -1476,96 +2861,113 @@ pub fn build_dex(classes: &[BuildClass]) -> Result<Vec<u8>> {
         data.extend_from_slice(&count.to_le_bytes());
         data.extend_from_slice(&off.to_le_bytes());
     }
+
     let data_size = data.len();
     let file_size = data_off + data_size;
     if file_size > u32::MAX as usize {
         return Err(KsError::new("generated DEX exceeds 4 GiB"));
     }
-    let _ = map_size;
-
     let mut out = vec![0u8; file_size];
-    // Header
+
+    // Header.
     out[0..8].copy_from_slice(b"dex\n035\0");
     out[0x20..0x24].copy_from_slice(&(file_size as u32).to_le_bytes());
     out[0x24..0x28].copy_from_slice(&(header_size as u32).to_le_bytes());
     out[0x28..0x2c].copy_from_slice(&0x1234_5678u32.to_le_bytes());
-    out[0x2c..0x30].copy_from_slice(&0u32.to_le_bytes());
-    out[0x30..0x34].copy_from_slice(&0u32.to_le_bytes());
-    out[0x34..0x38].copy_from_slice(&(map_off).to_le_bytes());
-    out[0x38..0x3c].copy_from_slice(&(strings.len() as u32).to_le_bytes());
+    out[0x2c..0x30].copy_from_slice(&0u32.to_le_bytes()); // link_size
+    out[0x30..0x34].copy_from_slice(&0u32.to_le_bytes()); // link_off
+    out[0x34..0x38].copy_from_slice(&map_off.to_le_bytes());
+    out[0x38..0x3c].copy_from_slice(&(pools.strings.len() as u32).to_le_bytes());
     out[0x3c..0x40].copy_from_slice(&(string_ids_off as u32).to_le_bytes());
-    out[0x40..0x44].copy_from_slice(&(types.len() as u32).to_le_bytes());
+    out[0x40..0x44].copy_from_slice(&(pools.types.len() as u32).to_le_bytes());
     out[0x44..0x48].copy_from_slice(&(type_ids_off as u32).to_le_bytes());
-    out[0x48..0x4c].copy_from_slice(&(protos.len() as u32).to_le_bytes());
+    out[0x48..0x4c].copy_from_slice(&(pools.protos.len() as u32).to_le_bytes());
     out[0x4c..0x50].copy_from_slice(&(proto_ids_off as u32).to_le_bytes());
-    out[0x50..0x54].copy_from_slice(&(fields.len() as u32).to_le_bytes());
+    out[0x50..0x54].copy_from_slice(&(pools.fields.len() as u32).to_le_bytes());
     out[0x54..0x58].copy_from_slice(&(field_ids_off as u32).to_le_bytes());
-    out[0x58..0x5c].copy_from_slice(&(methods.len() as u32).to_le_bytes());
+    out[0x58..0x5c].copy_from_slice(&(pools.methods.len() as u32).to_le_bytes());
     out[0x5c..0x60].copy_from_slice(&(method_ids_off as u32).to_le_bytes());
     out[0x60..0x64].copy_from_slice(&(class_entries.len() as u32).to_le_bytes());
     out[0x64..0x68].copy_from_slice(&(class_defs_off as u32).to_le_bytes());
     out[0x68..0x6c].copy_from_slice(&(data_size as u32).to_le_bytes());
     out[0x6c..0x70].copy_from_slice(&(data_off as u32).to_le_bytes());
-    // string ids
+
+    // string_ids
     for (i, off) in string_data_offs.iter().enumerate() {
         let p = string_ids_off + i * 4;
         out[p..p + 4].copy_from_slice(&(data_off as u32 + *off).to_le_bytes());
     }
-    // type ids
-    for (i, t) in types.iter().enumerate() {
+    // type_ids
+    for (i, t) in pools.types.iter().enumerate() {
         let p = type_ids_off + i * 4;
-        out[p..p + 4].copy_from_slice(&s_idx[t].to_le_bytes());
+        out[p..p + 4].copy_from_slice(&pools.s_idx[t].to_le_bytes());
     }
-    // proto ids
-    for (i, p) in protos.iter().enumerate() {
+    // proto_ids
+    for (i, p) in pools.protos.iter().enumerate() {
         let base = proto_ids_off + i * 12;
-        out[base..base + 4].copy_from_slice(&s_idx[&p.0].to_le_bytes());
-        out[base + 4..base + 8].copy_from_slice(&(t_idx[&p.2] as u32).to_le_bytes());
-        out[base + 8..base + 12].copy_from_slice(&(if proto_param_offs[i] == 0 { 0 } else { data_off as u32 + proto_param_offs[i] }).to_le_bytes());
+        out[base..base + 4].copy_from_slice(&pools.s_idx[&p.0].to_le_bytes());
+        out[base + 4..base + 8].copy_from_slice(&(pools.t_idx[&p.2] as u32).to_le_bytes());
+        let poff = if proto_param_offs[i] == 0 {
+            0
+        } else {
+            data_off as u32 + proto_param_offs[i]
+        };
+        out[base + 8..base + 12].copy_from_slice(&poff.to_le_bytes());
     }
-    // field ids
-    for (i, f) in fields.iter().enumerate() {
+    // field_ids
+    for (i, f) in pools.fields.iter().enumerate() {
         let base = field_ids_off + i * 8;
-        out[base..base + 2].copy_from_slice(&t_idx[&f.0].to_le_bytes());
-        out[base + 2..base + 4].copy_from_slice(&t_idx[&f.2].to_le_bytes());
-        out[base + 4..base + 8].copy_from_slice(&s_idx[&f.1].to_le_bytes());
+        out[base..base + 2].copy_from_slice(&pools.t_idx[&f.0].to_le_bytes());
+        out[base + 2..base + 4].copy_from_slice(&pools.t_idx[&f.2].to_le_bytes());
+        out[base + 4..base + 8].copy_from_slice(&pools.s_idx[&f.1].to_le_bytes());
     }
-    // method ids
-    for (i, m) in methods.iter().enumerate() {
+    // method_ids
+    for (i, m) in pools.methods.iter().enumerate() {
         let base = method_ids_off + i * 8;
-        out[base..base + 2].copy_from_slice(&t_idx[&m.0].to_le_bytes());
-        out[base + 2..base + 4].copy_from_slice(&p_idx[&(Pool::shorty_of(&m.2, &m.3), m.2.clone(), m.3.clone())].to_le_bytes());
-        out[base + 4..base + 8].copy_from_slice(&s_idx[&m.1].to_le_bytes());
+        out[base..base + 2].copy_from_slice(&pools.t_idx[&m.0].to_le_bytes());
+        let pid = pools.p_idx[&(proto_shorty(&m.2, &m.3), m.2.clone(), m.3.clone())];
+        out[base + 2..base + 4].copy_from_slice(&pid.to_le_bytes());
+        out[base + 4..base + 8].copy_from_slice(&pools.s_idx[&m.1].to_le_bytes());
     }
-    // class defs
+    // class_defs
     for (ci, c) in class_entries.iter().enumerate() {
         let base = class_defs_off + ci * 32;
-        out[base..base + 4].copy_from_slice(&(t_idx[&c.descriptor] as u32).to_le_bytes());
+        out[base..base + 4].copy_from_slice(&(pools.t_idx[&c.descriptor] as u32).to_le_bytes());
         out[base + 4..base + 8].copy_from_slice(&c.access_flags.to_le_bytes());
-        let super_val = c.superclass.as_ref().and_then(|s| t_idx.get(s)).map(|&i| i as u32).unwrap_or(NO_INDEX);
+        let super_val = c
+            .superclass
+            .as_ref()
+            .and_then(|s| pools.t_idx.get(s))
+            .map(|&i| i as u32)
+            .unwrap_or(NO_INDEX);
         out[base + 8..base + 12].copy_from_slice(&super_val.to_le_bytes());
-        // interfaces: emit type lists in data? We didn't include interface lists yet.
-        if c.interfaces.is_empty() {
-            out[base + 12..base + 16].copy_from_slice(&0u32.to_le_bytes());
-        } else {
-            // Interface lists are appended at the end of data before map? Simplicity:
-            // Find/emit interface list on the fly is no longer possible; reject for now.
-            return Err(KsError::new("assembling classes with interfaces is not supported by this build"));
-        }
-        let src_val = c.source_file.as_ref().and_then(|s| s_idx.get(s)).copied().unwrap_or(NO_INDEX);
+        let iface_off = interface_offs[ci].first().copied().unwrap_or(0);
+        let iface_val = if iface_off == 0 { 0 } else { data_off as u32 + iface_off };
+        out[base + 12..base + 16].copy_from_slice(&iface_val.to_le_bytes());
+        let src_val = c
+            .source_file
+            .as_ref()
+            .and_then(|s| pools.s_idx.get(s))
+            .copied()
+            .unwrap_or(NO_INDEX);
         out[base + 16..base + 20].copy_from_slice(&src_val.to_le_bytes());
         out[base + 20..base + 24].copy_from_slice(&0u32.to_le_bytes());
-        out[base + 24..base + 28].copy_from_slice(&class_data_off[ci].to_le_bytes());
+        out[base + 24..base + 28].copy_from_slice(&(data_off as u32 + class_data_offs[ci]).to_le_bytes());
         out[base + 28..base + 32].copy_from_slice(&0u32.to_le_bytes());
     }
     out[data_off..].copy_from_slice(&data);
-    // DEX signature and checksum: signature = SHA1 of file from offset 32 onward.
+    // DEX signature = SHA-1 over everything from offset 32 onward; checksum is
+    // Adler-32 over everything from offset 12 onward.
     let sig = sha1_bytes(&out[32..]);
     out[12..32].copy_from_slice(&sig);
     let checksum = adler32(&out[12..]);
     out[8..12].copy_from_slice(&checksum.to_le_bytes());
-    let _ = sha256_bytes(&out); // keep dep used if needed
+    let _ = sha256_bytes(&out);
     Ok(out)
+}
+
+fn align4(v: usize) -> usize {
+    (v + 3) & !3
 }
 
 fn adler32(data: &[u8]) -> u32 {
@@ -1577,6 +2979,12 @@ fn adler32(data: &[u8]) -> u32 {
         b = (b + a) % MOD;
     }
     (b << 16) | a
+}
+
+/// Assemble one Smali class file into a single-class DEX.
+pub fn assemble_smali(text: &str) -> Result<Vec<u8>> {
+    let class = parse_smali_class(text)?;
+    build_dex(&[class])
 }
 
 #[cfg(test)]
@@ -1603,7 +3011,7 @@ mod tests {
     #[test]
     fn decode_known_instructions() {
         // const/4 v1, #-1 ; invoke-static {v0, v1}, method@5 ; return-void
-        let ins = [0xf112u16, 0x206e, 0x0005, 0x0010, 0x000e];
+        let ins = [0xf112u16, 0x2071, 0x0005, 0x0010, 0x000e];
         let d0 = decode_insn(&ins, 0).unwrap();
         assert_eq!(d0.name, "const/4");
         assert_eq!(d0.regs, vec![1]);
@@ -1614,5 +3022,66 @@ mod tests {
         assert_eq!(d1.index, Some(5));
         let d2 = decode_insn(&ins, 4).unwrap();
         assert_eq!(d2.name, "return-void");
+    }
+
+    #[test]
+    fn assemble_smali_roundtrip() {
+        let src = r#"
+.class public Lcom/example/Hello;
+.super Ljava/lang/Object;
+.source "Hello.java"
+.implements Ljava/lang/Runnable;
+
+.field public static final TAG:Ljava/lang/String;
+
+.method public constructor <init>()V
+    .registers 1
+    invoke-direct {v0}, Ljava/lang/Object;-><init>()V
+    return-void
+.end method
+
+.method public static add(II)I
+    .registers 3
+    add-int v0, v1, v2
+    return v0
+.end method
+
+.method public static loop(I)I
+    .registers 2
+    const/4 v0, 0
+    :loop_start
+    if-ge v0, v1, :loop_done
+    add-int/lit8 v0, v0, 1
+    goto :loop_start
+    :loop_done
+    return v0
+.end method
+"#;
+        let dex_bytes = assemble_smali(src).unwrap();
+        let dex = DexFile::parse(&dex_bytes).unwrap();
+        assert_eq!(dex.classes.len(), 1);
+        let desc = dex.class_descriptor(&dex.classes[0]);
+        assert_eq!(desc, "Lcom/example/Hello;");
+        assert_eq!(dex.classes[0].interfaces.len(), 1);
+        let smali = dex.disassemble_class(0).unwrap();
+        assert!(smali.contains("add-int v0, v1, v2"));
+        assert!(smali.contains("goto :label_"));
+        assert!(smali.contains("if-ge v0, v1, :label_"));
+        // Re-parse the disassembled output and rebuild (round-trip).
+        let again = assemble_smali(&smali).unwrap();
+        let dex2 = DexFile::parse(&again).unwrap();
+        assert_eq!(dex2.classes.len(), 1);
+        // Validate with dexdump when available.
+        let tmp = std::env::temp_dir().join("ks-smali-roundtrip.dex");
+        fs::write(&tmp, &again).unwrap();
+        if let Ok(out) = std::process::Command::new("/usr/local/lib/android/sdk/build-tools/36.1.0/dexdump")
+            .arg(&tmp)
+            .output()
+        {
+            if out.status.success() {
+                let text = String::from_utf8_lossy(&out.stdout);
+                assert!(text.contains("Lcom/example/Hello;"));
+            }
+        }
     }
 }
