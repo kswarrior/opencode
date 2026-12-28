@@ -70,6 +70,8 @@ List<DexOpInfo>? _tableCache;
 
 List<DexOpInfo> get dexOpcodeTable => _tableCache ??= _buildOpcodeTable();
 
+const _payloadInfo = DexOpInfo(-1, 'payload', DexFormat.f10x);
+
 Map<String, DexOpInfo>? _byNameCache;
 
 Map<String, DexOpInfo> get dexMnemonics => _byNameCache ??= {
@@ -267,8 +269,13 @@ class DexInsn {
   int rangeCount;
   Object? payload;
 
-  DexOpInfo get info => dexOpcodeTable[opcode];
-  String get name => info.name;
+  DexOpInfo get info => opcode <= 0xff ? dexOpcodeTable[opcode] : _payloadInfo;
+  String get name => switch (opcode) {
+        0x100 => 'packed-switch-payload',
+        0x200 => 'sparse-switch-payload',
+        0x300 => 'fill-array-data-payload',
+        _ => info.name,
+      };
   bool get isPayload => opcode >= 0x0100;
   int get size => info.format.units;
 
