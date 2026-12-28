@@ -130,6 +130,7 @@ public class MainActivity extends Activity {
     private static final String ACTION_MEDIA_PAUSE = "com.ks.android.portal.MEDIA_PAUSE";
     private static final String ACTION_MEDIA_STOP = "com.ks.android.portal.MEDIA_STOP";
     private static final String MEDIA_CHANNEL = "ks_media_playback";
+    private static final String LOGIN_PROMPT_PREFIX = "__ks_login__";
     private static final int MEDIA_NOTIFICATION_ID = 4301;
     private static final int REQUEST_WRITE_STORAGE = 2001;
 
@@ -1549,6 +1550,11 @@ public class MainActivity extends Activity {
             @Override
             public boolean onJsPrompt(WebView current, String url, String message,
                                       String defaultValue, final JsPromptResult result) {
+                if (LOGIN_PROMPT_PREFIX.equals(message)) {
+                    result.confirm("");
+                    handleLoginPrompt(tab.id, url, defaultValue);
+                    return true;
+                }
                 String host = SiteSettingsStore.hostOf(url);
                 CharSequence title = TextUtils.isEmpty(host)
                         ? getString(R.string.js_prompt_title)
@@ -6839,6 +6845,32 @@ public class MainActivity extends Activity {
         return a != null && a.equals(b);
     }
 
+    private void handleLoginPrompt(int tabId, String frameUrl, String payload) {
+        if (tabManager == null || tabId != tabManager.getActiveTabId()) {
+            return;
+        }
+        BrowserTab active = tabManager.getActiveTab();
+        if (active == null || !sameOrigin(frameUrl, active.url)) {
+            return;
+        }
+        if (TextUtils.isEmpty(payload) || payload.length() > 8192) {
+            return;
+        }
+        try {
+            JSONObject data = new JSONObject(payload);
+            String rawUrl = data.optString("l", active.url);
+            String name = data.optString("n", "");
+            String username = data.optString("u", "");
+            String password = data.optString("p", "");
+            if (rawUrl.length() > 8192 || name.length() > 200
+                    || username.length() > 256 || password.length() > 1024) {
+                return;
+            }
+            handleLogin(tabId, rawUrl, name, username, password);
+        } catch (JSONException ignored) {
+        }
+    }
+
     private boolean handleLogin(int tabId, String rawUrl, String name, String username,
                                 String password) {
         if (privateTabs.contains(tabId)
@@ -7058,8 +7090,8 @@ public class MainActivity extends Activity {
                 + "JSON.stringify(c));}catch(e){}return c;}"
                 + "function send(c){if(!c||!c.p||!OFFER){return;}try{"
                 + "sessionStorage.removeItem('ks_pending_login');"
-                + "window.KSPortalWeb&&window.KSPortalWeb.onLogin(c.l||location.href,"
-                + "c.n||document.title||'',c.u,c.p);}catch(e){}}"
+                + "window.prompt('__ks_login__',JSON.stringify({l:c.l||location.href,"
+                + "n:c.n||document.title||'',u:c.u||'',p:c.p}));}catch(e){}}"
                 + "document.addEventListener('submit',function(e){var f=e.target;"
                 + "if(!f||!f.querySelector){return;}var c=candidate(f);if(!c){return;}"
                 + "stash(c);setTimeout(function(){send(c);},700);},true);"
@@ -7150,16 +7182,6 @@ public class MainActivity extends Activity {
                     }
                 }
             });
-        }
-
-        @JavascriptInterface
-        public boolean onLogin(String url, String name, String username, String password) {
-            if (tabId != tabManager.getActiveTabId()
-                    || username == null || username.length() > 256
-                    || password == null || password.length() > 1024) {
-                return false;
-            }
-            return handleLogin(tabId, url, name, username, password);
         }
 
         @JavascriptInterface
