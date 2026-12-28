@@ -1,0 +1,460 @@
+// Dual-panel file manager screen.
+
+import { Theme, Type } from "../themes/theme.slint";
+import { FileRow } from "../models.slint";
+import { ActionButton, TextField, PanelFrame, PageHeader, LogBox, HintText } from "../components/ui.slint";
+import { ComboBox } from "std-widgets.slint";
+
+export component FilesScreen inherits Rectangle {
+    in-out property <[FileRow]> left-rows;
+    in-out property <[FileRow]> right-rows;
+    in-out property <string> left-path;
+    in-out property <string> right-path;
+    in-out property <int> left-selected-count: 0;
+    in-out property <int> right-selected-count: 0;
+    in-out property <int> active-panel: 0;
+    in-out property <bool> show-hidden: false;
+    in-out property <string> files-filter: "";
+    in-out property <string> new-name: "";
+    in-out property <string> rename-name: "";
+    in-out property <string> chmod-mode: "644";
+    in-out property <string> search-query: "";
+    in-out property <string> files-output: "";
+    in-out property <[string]> roots;
+    in-out property <int> roots-index: 0;
+    in-out property <bool> busy: false;
+
+    callback go(bool right);
+    callback up(bool right);
+    callback refresh();
+    callback row-click(bool right, int idx);
+    callback row-open(bool right, int idx);
+    callback row-toggle(bool right, int idx);
+    callback select-all(bool right);
+    callback clear-selection(bool right);
+    callback hidden-toggle();
+    callback apply-filter();
+    callback search();
+    callback new-folder();
+    callback new-file();
+    callback rename();
+    callback delete-selected();
+    callback copy(int direction);
+    callback move-items(int direction);
+    callback compress();
+    callback extract();
+    callback properties();
+    callback chmod();
+    callback open-root(bool right);
+    callback path-edited(bool right, string value);
+
+    background: transparent;
+
+    VerticalLayout {
+        padding: 18px;
+        spacing: 10px;
+
+        PageHeader {
+            title: "Files";
+            subtitle: "Dual-panel explorer with multi-select, archive actions, search and safe operations";
+        }
+
+        HorizontalLayout {
+            spacing: 8px;
+            height: 34px;
+
+            Text {
+                text: "Storage";
+                color: Theme.text-muted;
+                font-size: 12px;
+                vertical-alignment: center;
+            }
+            ComboBox {
+                model: root.roots;
+                current-index <=> root.roots-index;
+                min-width: 260px;
+                horizontal-stretch: 1;
+            }
+            ActionButton { label: "Open Left"; compact: true; clicked => { root.open-root(false); } }
+            ActionButton { label: "Open Right"; compact: true; clicked => { root.open-root(true); } }
+            ActionButton {
+                label: root.show-hidden ? "Hidden: on" : "Hidden: off";
+                compact: true;
+                clicked => { root.hidden-toggle(); }
+            }
+            ActionButton { label: "Refresh"; compact: true; clicked => { root.refresh(); } }
+        }
+
+        HorizontalLayout {
+            spacing: 12px;
+            vertical-stretch: 1;
+            min-height: 260px;
+
+            // Left panel
+            PanelFrame {
+                horizontal-stretch: 1;
+                border-color: root.active-panel == 0 ? Theme.accent : Theme.border;
+                VerticalLayout {
+                    spacing: 0px;
+                    padding: 10px;
+
+                    HorizontalLayout {
+                        spacing: 8px;
+                        height: 34px;
+                        Text {
+                            text: "LEFT";
+                            width: 42px;
+                            color: root.active-panel == 0 ? Theme.accent : Theme.text-faint;
+                            font-size: 10px;
+                            font-weight: 700;
+                            vertical-alignment: center;
+                        }
+                        TextField {
+                            text: root.left-path;
+                            placeholder: "Folder path";
+                            field-height: 32px;
+                            edited(v) => { root.left-path = v; }
+                            accepted(v) => { root.path-edited(false, v); }
+                        }
+                        ActionButton { label: "Go"; compact: true; clicked => { root.path-edited(false, root.left-path); } }
+                        ActionButton { label: "Up"; compact: true; clicked => { root.up(false); } }
+                    }
+
+                    HorizontalLayout {
+                        spacing: 6px;
+                        height: 28px;
+                        padding-top: 6px;
+                        Text {
+                            text: root.left-selected-count + " selected";
+                            color: Theme.text-faint;
+                            font-size: 11px;
+                            vertical-alignment: center;
+                            horizontal-stretch: 1;
+                        }
+                        ActionButton { label: "All"; compact: true; clicked => { root.select-all(false); } }
+                        ActionButton { label: "Clear"; compact: true; clicked => { root.clear-selection(false); } }
+                    }
+
+                    Rectangle {
+                        vertical-stretch: 1;
+                        min-height: 150px;
+                        background: Theme.bg-deep;
+                        border-radius: 8px;
+                        border-width: 1px;
+                        border-color: Theme.border;
+                        clip: true;
+
+                        if root.left-rows.length == 0 : Text {
+                            x: 16px;
+                            y: 14px;
+                            text: "This folder is empty or filtered out.";
+                            color: Theme.text-faint;
+                            font-size: 12px;
+                        }
+
+                        ListView {
+                            width: 100%;
+                            height: 100%;
+                            for row[idx] in root.left-rows : Rectangle {
+                                height: 34px;
+                                background: row.selected ? Theme.accent-soft : (row-hover.has-hover ? Theme.surface-2 : transparent);
+
+                                Rectangle {
+                                    x: 0px;
+                                    y: 0px;
+                                    width: 3px;
+                                    height: parent.height;
+                                    background: row.selected ? Theme.accent : transparent;
+                                }
+
+                                row-hover := TouchArea {
+                                    clicked => { root.row-click(false, idx); }
+                                    double-clicked => { root.row-open(false, idx); }
+                                    mouse-cursor: pointer;
+                                }
+
+                                HorizontalLayout {
+                                    x: 10px;
+                                    y: 0px;
+                                    width: parent.width - 20px;
+                                    height: parent.height;
+                                    spacing: 8px;
+
+                                    Rectangle {
+                                        width: 16px;
+                                        height: 16px;
+                                        border-radius: 4px;
+                                        border-width: 1px;
+                                        border-color: row.selected ? Theme.accent : Theme.border-strong;
+                                        background: row.selected ? Theme.accent : transparent;
+                                        cb := TouchArea {
+                                            clicked => { root.row-toggle(false, idx); }
+                                            mouse-cursor: pointer;
+                                        }
+                                        if row.selected : Text {
+                                            text: "✓";
+                                            color: #ffffff;
+                                            font-size: 11px;
+                                            font-weight: 700;
+                                            horizontal-alignment: center;
+                                            vertical-alignment: center;
+                                        }
+                                    }
+                                    Text {
+                                        text: row.is-dir ? "DIR" : "FILE";
+                                        width: 34px;
+                                        color: row.is-dir ? Theme.warning : Theme.text-faint;
+                                        font-size: 10px;
+                                        font-weight: 700;
+                                        vertical-alignment: center;
+                                    }
+                                    Text {
+                                        text: row.name;
+                                        horizontal-stretch: 1;
+                                        color: Theme.text;
+                                        font-size: 13px;
+                                        vertical-alignment: center;
+                                        overflow: elide;
+                                    }
+                                    Text {
+                                        text: row.meta;
+                                        width: 220px;
+                                        color: Theme.text-faint;
+                                        font-size: 11px;
+                                        horizontal-alignment: right;
+                                        vertical-alignment: center;
+                                        overflow: elide;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Right panel
+            PanelFrame {
+                horizontal-stretch: 1;
+                border-color: root.active-panel == 1 ? Theme.accent : Theme.border;
+                VerticalLayout {
+                    spacing: 0px;
+                    padding: 10px;
+
+                    HorizontalLayout {
+                        spacing: 8px;
+                        height: 34px;
+                        Text {
+                            text: "RIGHT";
+                            width: 46px;
+                            color: root.active-panel == 1 ? Theme.accent : Theme.text-faint;
+                            font-size: 10px;
+                            font-weight: 700;
+                            vertical-alignment: center;
+                        }
+                        TextField {
+                            text: root.right-path;
+                            placeholder: "Folder path";
+                            field-height: 32px;
+                            edited(v) => { root.right-path = v; }
+                            accepted(v) => { root.path-edited(true, v); }
+                        }
+                        ActionButton { label: "Go"; compact: true; clicked => { root.path-edited(true, root.right-path); } }
+                        ActionButton { label: "Up"; compact: true; clicked => { root.up(true); } }
+                    }
+
+                    HorizontalLayout {
+                        spacing: 6px;
+                        height: 28px;
+                        padding-top: 6px;
+                        Text {
+                            text: root.right-selected-count + " selected";
+                            color: Theme.text-faint;
+                            font-size: 11px;
+                            vertical-alignment: center;
+                            horizontal-stretch: 1;
+                        }
+                        ActionButton { label: "All"; compact: true; clicked => { root.select-all(true); } }
+                        ActionButton { label: "Clear"; compact: true; clicked => { root.clear-selection(true); } }
+                    }
+
+                    Rectangle {
+                        vertical-stretch: 1;
+                        min-height: 150px;
+                        background: Theme.bg-deep;
+                        border-radius: 8px;
+                        border-width: 1px;
+                        border-color: Theme.border;
+                        clip: true;
+
+                        if root.right-rows.length == 0 : Text {
+                            x: 16px;
+                            y: 14px;
+                            text: "This folder is empty or filtered out.";
+                            color: Theme.text-faint;
+                            font-size: 12px;
+                        }
+
+                        ListView {
+                            width: 100%;
+                            height: 100%;
+                            for row[idx] in root.right-rows : Rectangle {
+                                height: 34px;
+                                background: row.selected ? Theme.accent-soft : (row-hover.has-hover ? Theme.surface-2 : transparent);
+
+                                Rectangle {
+                                    x: 0px;
+                                    y: 0px;
+                                    width: 3px;
+                                    height: parent.height;
+                                    background: row.selected ? Theme.accent : transparent;
+                                }
+
+                                row-hover := TouchArea {
+                                    clicked => { root.row-click(true, idx); }
+                                    double-clicked => { root.row-open(true, idx); }
+                                    mouse-cursor: pointer;
+                                }
+
+                                HorizontalLayout {
+                                    x: 10px;
+                                    y: 0px;
+                                    width: parent.width - 20px;
+                                    height: parent.height;
+                                    spacing: 8px;
+
+                                    Rectangle {
+                                        width: 16px;
+                                        height: 16px;
+                                        border-radius: 4px;
+                                        border-width: 1px;
+                                        border-color: row.selected ? Theme.accent : Theme.border-strong;
+                                        background: row.selected ? Theme.accent : transparent;
+                                        TouchArea {
+                                            clicked => { root.row-toggle(true, idx); }
+                                            mouse-cursor: pointer;
+                                        }
+                                        if row.selected : Text {
+                                            text: "✓";
+                                            color: #ffffff;
+                                            font-size: 11px;
+                                            font-weight: 700;
+                                            horizontal-alignment: center;
+                                            vertical-alignment: center;
+                                        }
+                                    }
+                                    Text {
+                                        text: row.is-dir ? "DIR" : "FILE";
+                                        width: 34px;
+                                        color: row.is-dir ? Theme.warning : Theme.text-faint;
+                                        font-size: 10px;
+                                        font-weight: 700;
+                                        vertical-alignment: center;
+                                    }
+                                    Text {
+                                        text: row.name;
+                                        horizontal-stretch: 1;
+                                        color: Theme.text;
+                                        font-size: 13px;
+                                        vertical-alignment: center;
+                                        overflow: elide;
+                                    }
+                                    Text {
+                                        text: row.meta;
+                                        width: 220px;
+                                        color: Theme.text-faint;
+                                        font-size: 11px;
+                                        horizontal-alignment: right;
+                                        vertical-alignment: center;
+                                        overflow: elide;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        HorizontalLayout {
+            spacing: 8px;
+            height: 34px;
+            TextField {
+                text: root.files-filter;
+                placeholder: "Filter current folder";
+                field-height: 32px;
+                edited(v) => { root.files-filter = v; }
+                accepted(v) => { root.apply-filter(); }
+            }
+            ActionButton { label: "Apply Filter"; compact: true; clicked => { root.apply-filter(); } }
+            TextField {
+                text: root.search-query;
+                placeholder: "Recursive search in active panel";
+                field-height: 32px;
+                edited(v) => { root.search-query = v; }
+                accepted(v) => { root.search(); }
+            }
+            ActionButton { label: "Search"; compact: true; clicked => { root.search(); } }
+            ActionButton { label: "Properties"; compact: true; clicked => { root.properties(); } }
+            ActionButton { label: "Zip Selected"; compact: true; clicked => { root.compress(); } }
+            ActionButton { label: "Extract Archive"; compact: true; clicked => { root.extract(); } }
+        }
+
+        HorizontalLayout {
+            spacing: 8px;
+            height: 34px;
+            ActionButton { label: "Copy →"; compact: true; accent: true; clicked => { root.copy(0); } }
+            ActionButton { label: "Copy ←"; compact: true; clicked => { root.copy(1); } }
+            ActionButton { label: "Move →"; compact: true; clicked => { root.move-items(0); } }
+            ActionButton { label: "Move ←"; compact: true; clicked => { root.move-items(1); } }
+            Text {
+                text: "Selected items are transferred into the other panel's current folder.";
+                color: Theme.text-faint;
+                font-size: 11px;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+                overflow: elide;
+            }
+        }
+
+        HorizontalLayout {
+            spacing: 8px;
+            height: 34px;
+            TextField {
+                text: root.new-name;
+                placeholder: "New folder / file name";
+                field-height: 32px;
+                edited(v) => { root.new-name = v; }
+            }
+            ActionButton { label: "New Folder"; compact: true; clicked => { root.new-folder(); } }
+            ActionButton { label: "New File"; compact: true; clicked => { root.new-file(); } }
+            TextField {
+                text: root.rename-name;
+                placeholder: "Rename selected to";
+                field-height: 32px;
+                edited(v) => { root.rename-name = v; }
+            }
+            ActionButton { label: "Rename"; compact: true; clicked => { root.rename(); } }
+            ActionButton { label: "Delete"; compact: true; danger: true; clicked => { root.delete-selected(); } }
+            Text {
+                text: "chmod";
+                color: Theme.text-muted;
+                font-size: 11px;
+                vertical-alignment: center;
+            }
+            TextField {
+                text: root.chmod-mode;
+                placeholder: "644";
+                field-height: 32px;
+                width: 80px;
+                horizontal-stretch: 0;
+                edited(v) => { root.chmod-mode = v; }
+            }
+            ActionButton { label: "Apply"; compact: true; clicked => { root.chmod(); } }
+        }
+
+        LogBox {
+            text: root.files-output;
+            height: 74px;
+        }
+    }
+}
