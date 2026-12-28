@@ -13,7 +13,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use serde::{Deserialize, Serialize};
@@ -208,8 +208,31 @@ pub fn inspect_container(path: &Path) -> Result<ContainerInfo> {
         entry_count: archive.entries.len(),
         ..Default::default()
     };
+    if format == PackageFormat::Apk {
+        let overview = inspect_apk_bytes(&data)?;
+        let file = path
+            .file_name()
+            .map(|s| s.to_string_lossy().into_owned())
+            .unwrap_or_else(|| "app.apk".into());
+        info.apks.push(ContainerApk {
+            file,
+            size: data.len() as u64,
+            package: overview.package.clone(),
+            split: overview.split.clone(),
+            version_name: overview.version_name.clone(),
+            overview,
+        });
+    }
     for e in &archive.entries {
         if e.is_directory {
+            continue;
+        }
+        if format == PackageFormat::Apk {
+            // Still collect DEX/asset-ish summaries for the top-level APK itself.
+            let lower = e.name.to_ascii_lowercase();
+            if lower.ends_with(".dex") {
+                info.dex_files.push(e.name.clone());
+            }
             continue;
         }
         let lower = e.name.to_ascii_lowercase();
@@ -656,6 +679,7 @@ pub fn write_xapk_from_apks(
             zentries.push(ZipWriteEntry::file(rel, bytes.clone()));
         }
     }
+    let expansion_count = expansions.len();
     let manifest = XapkManifest {
         xapk_version: 2,
         package_name,
@@ -691,7 +715,7 @@ pub fn write_xapk_from_apks(
     report.push(format!(
         "APK splits: {} | OBB expansions: {}",
         zentries.iter().filter(|e| e.name.ends_with(".apk")).count(),
-        expansions.len()
+        expansion_count
     ));
     report.push(
         "This XAPK is a repackaged split set with a generated manifest.json; the original signing identities of the APKs are preserved inside each APK.".into(),
