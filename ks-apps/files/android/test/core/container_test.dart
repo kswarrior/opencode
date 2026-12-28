@@ -159,10 +159,16 @@ void main() {
     final apks = ContainerService.convert(xapk, target: ContainerFormat.apks, fileName: 'set.xapk');
     final dir = Directory.systemTemp.createTempSync('ks_apks_');
     final file = File('${dir.path}/set.apks')..writeAsBytesSync(apks);
-    final result = await Process.run('java', ['-jar', jar, 'dump', 'toc', '--bundle=${file.path}']);
+    final spec = File('${dir.path}/spec.json')
+      ..writeAsStringSync('{"supportedAbis":["arm64-v8a"],"supportedLocales":["en"],"screenDensity":420,"sdkVersion":34}');
+    final out = Directory('${dir.path}/out');
+    final result = await Process.run('java', ['-jar', jar, 'extract-apks', '--apks=${file.path}', '--output-dir=${out.path}', '--device-spec=${spec.path}']);
     expect(result.exitCode, 0, reason: '${result.stdout}\n${result.stderr}');
-    expect('${result.stdout}', contains('com.example.demo'));
-    expect('${result.stdout}', contains('splits/base.apk'));
+    expect(File('${out.path}/base.apk').existsSync(), isTrue);
+    expect(File('${out.path}/config.arm64_v8a.apk').existsSync(), isTrue);
+    // Extracted APK bytes are identical to the source APKs.
+    expect(File('${out.path}/base.apk').readAsBytesSync(), base);
+    expect(File('${out.path}/config.arm64_v8a.apk').readAsBytesSync(), split);
   }, timeout: const Timeout(Duration(minutes: 2)));
 }
 
