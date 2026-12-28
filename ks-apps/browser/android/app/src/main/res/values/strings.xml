@@ -345,9 +345,14 @@ example.com##.ad-banner</string>
     <string name="update_downloading_unknown">Downloading…</string>
     <string name="update_download_failed">Could not download the update.</string>
     <string name="update_download_checksum_failed">The downloaded update failed verification.</string>
+    <string name="update_download_signature_failed">The downloaded update is not signed by the same developer and was rejected.</string>
     <string name="update_download_storage_failed">Could not save the update file.</string>
     <string name="update_download_no_info">No update information available. Check for updates first.</string>
     <string name="update_install_failed">Could not open the installer.</string>
+    <string name="update_install_confirm_title">Install update?</string>
+    <string name="update_install_confirm_message">KS Portal %1$s was downloaded and verified. Open the system installer now?</string>
+    <string name="update_install_confirm_message_unknown">The update was downloaded and verified. Open the system installer now?</string>
+    <string name="update_install_confirm_action">Install</string>
     <string name="update_install_permission_hint">Allow app installs for KS Portal, then come back to finish.</string>
     <string name="about_owner">Owner: KS Warrior</string>
     <string name="about_version_tag">v%1$s</string>

@@ -2,6 +2,10 @@ package com.ks.android.portal;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
+import android.content.pm.Signature;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.TextUtils;
@@ -20,8 +24,10 @@ import java.net.URL;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -41,6 +47,7 @@ final class UpdateManager {
     static final String ERROR_NETWORK = "network";
     static final String ERROR_STORAGE = "storage";
     static final String ERROR_CHECKSUM = "checksum";
+    static final String ERROR_SIGNATURE = "signature";
     static final String ERROR_BUSY = "busy";
     static final String ERROR_UNKNOWN = "unknown";
 
@@ -297,8 +304,9 @@ final class UpdateManager {
                     }
                     File target = new File(dir, apkFileName(info));
                     if (target.isFile() && target.length() > 0) {
-                        if (TextUtils.isEmpty(info.sha256)
-                                || matchesChecksum(target, info.sha256)) {
+                        if ((TextUtils.isEmpty(info.sha256)
+                                || matchesChecksum(target, info.sha256))
+                                && verifyUpdateApk(target)) {
                             postDownloadSuccess(callback, target, info);
                             return;
                         }
@@ -371,6 +379,11 @@ final class UpdateManager {
                             if (!temp.renameTo(target)) {
                                 throw new IOException("Could not move update file");
                             }
+                        }
+                        if (!verifyUpdateApk(target)) {
+                            target.delete();
+                            postDownloadError(callback, ERROR_SIGNATURE);
+                            return;
                         }
                         success = true;
                         postDownloadSuccess(callback, target, info);
@@ -548,6 +561,62 @@ final class UpdateManager {
                 && actual.equalsIgnoreCase(expected.trim());
     }
 
+    private boolean verifyUpdateApk(File file) {
+        try {
+            PackageManager manager = appContext.getPackageManager();
+            int flags = Build.VERSION.SDK_INT >= 28
+                    ? PackageManager.GET_SIGNING_CERTIFICATES
+                    : PackageManager.GET_SIGNATURES;
+            PackageInfo archive = manager.getPackageArchiveInfo(file.getAbsolutePath(), flags);
+            if (archive == null
+                    || !appContext.getPackageName().equals(archive.packageName)) {
+                return false;
+            }
+            long archiveVersion = Build.VERSION.SDK_INT >= 28
+                    ? archive.getLongVersionCode() : archive.versionCode;
+            if (archiveVersion < currentVersionCode) {
+                return false;
+            }
+            PackageInfo current = manager.getPackageInfo(
+                    appContext.getPackageName(), flags);
+            Set<String> currentSigners = signerDigests(current);
+            Set<String> archiveSigners = signerDigests(archive);
+            return !currentSigners.isEmpty() && currentSigners.equals(archiveSigners);
+        } catch (Exception exception) {
+            return false;
+        }
+    }
+
+    private static Set<String> signerDigests(PackageInfo info) {
+        Set<String> result = new HashSet<String>();
+        if (info == null) {
+            return result;
+        }
+        Signature[] signatures = null;
+        if (Build.VERSION.SDK_INT >= 28) {
+            if (info.signingInfo != null) {
+                signatures = info.signingInfo.getApkContentsSigners();
+                if (signatures == null || signatures.length == 0) {
+                    signatures = info.signingInfo.getSigningCertificateHistory();
+                }
+            }
+        } else {
+            signatures = info.signatures;
+        }
+        if (signatures != null) {
+            for (Signature signature : signatures) {
+                if (signature == null) {
+                    continue;
+                }
+                String digest = sha256(signature.toByteArray());
+                if (digest != null) {
+                    result.add(digest);
+                }
+            }
+        }
+        return result;
+    }
+
     private static String sha256(File file) {
         FileInputStream input = null;
         try {
@@ -558,12 +627,7 @@ final class UpdateManager {
             while ((read = input.read(buffer)) != -1) {
                 digest.update(buffer, 0, read);
             }
-            byte[] bytes = digest.digest();
-            StringBuilder hex = new StringBuilder(bytes.length * 2);
-            for (int i = 0; i < bytes.length; i++) {
-                hex.append(String.format(Locale.US, "%02x", bytes[i] & 0xFF));
-            }
-            return hex.toString();
+            return hex(digest.digest());
         } catch (IOException exception) {
             return null;
         } catch (NoSuchAlgorithmException exception) {
@@ -576,6 +640,23 @@ final class UpdateManager {
                 }
             }
         }
+    }
+
+    private static String sha256(byte[] data) {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            return hex(digest.digest(data));
+        } catch (NoSuchAlgorithmException exception) {
+            return null;
+        }
+    }
+
+    private static String hex(byte[] bytes) {
+        StringBuilder hex = new StringBuilder(bytes.length * 2);
+        for (int i = 0; i < bytes.length; i++) {
+            hex.append(String.format(Locale.US, "%02x", bytes[i] & 0xFF));
+        }
+        return hex.toString();
     }
 
     private static boolean isWebUrl(String value) {

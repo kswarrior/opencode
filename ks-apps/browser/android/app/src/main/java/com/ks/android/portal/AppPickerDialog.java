@@ -2,8 +2,10 @@ package com.ks.android.portal;
 
 import android.app.Activity;
 import android.app.Dialog;
+import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
 import android.graphics.drawable.Drawable;
 import android.text.TextUtils;
 import android.view.LayoutInflater;
@@ -18,7 +20,9 @@ import android.widget.TextView;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 final class AppPickerDialog {
     interface Listener {
@@ -109,16 +113,26 @@ final class AppPickerDialog {
             public void run() {
                 final List<Entry> loaded = new ArrayList<Entry>();
                 try {
-                    List<ApplicationInfo> installed =
-                            packageManager.getInstalledApplications(0);
-                    for (ApplicationInfo info : installed) {
+                    Intent launcher = new Intent(Intent.ACTION_MAIN);
+                    launcher.addCategory(Intent.CATEGORY_LAUNCHER);
+                    List<ResolveInfo> resolved = packageManager.queryIntentActivities(
+                            launcher, 0);
+                    Set<String> seenPackages = new HashSet<String>();
+                    for (ResolveInfo resolveInfo : resolved) {
+                        if (resolveInfo == null || resolveInfo.activityInfo == null) {
+                            continue;
+                        }
+                        ApplicationInfo info = resolveInfo.activityInfo.applicationInfo;
                         if (info == null || TextUtils.isEmpty(info.packageName)) {
                             continue;
                         }
                         if (activity.getPackageName().equals(info.packageName)) {
                             continue;
                         }
-                        if (!info.enabled) {
+                        if (!seenPackages.add(info.packageName)) {
+                            continue;
+                        }
+                        if (!info.enabled || !resolveInfo.activityInfo.enabled) {
                             continue;
                         }
                         if (packageManager.getLaunchIntentForPackage(info.packageName) == null) {

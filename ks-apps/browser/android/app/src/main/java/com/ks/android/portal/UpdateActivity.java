@@ -194,14 +194,32 @@ public class UpdateActivity extends Activity {
             }
 
             @Override
-            public void onSuccess(File apkFile, UpdateManager.ReleaseInfo releaseInfo) {
+            public void onSuccess(final File apkFile,
+                                  UpdateManager.ReleaseInfo releaseInfo) {
                 if (isFinishing() || isDestroyed()) {
                     return;
                 }
                 downloading = false;
                 downloadPercent = -1;
                 renderState();
-                installApk(apkFile);
+                String version = releaseInfo == null ? ""
+                        : (!TextUtils.isEmpty(releaseInfo.versionName)
+                        ? releaseInfo.versionName
+                        : String.valueOf(releaseInfo.versionCode));
+                String message = TextUtils.isEmpty(version)
+                        ? getString(R.string.update_install_confirm_message_unknown)
+                        : getString(R.string.update_install_confirm_message, version);
+                KsDialog.confirm(UpdateActivity.this,
+                        R.string.update_install_confirm_title, message,
+                        R.string.dialog_cancel, R.string.update_install_confirm_action,
+                        false, new KsDialog.Action() {
+                            @Override
+                            public void run() {
+                                if (!isFinishing() && !isDestroyed()) {
+                                    installApk(apkFile);
+                                }
+                            }
+                        });
             }
 
             @Override
@@ -217,6 +235,8 @@ public class UpdateActivity extends Activity {
                     messageRes = R.string.update_download_no_info;
                 } else if (UpdateManager.ERROR_CHECKSUM.equals(errorCode)) {
                     messageRes = R.string.update_download_checksum_failed;
+                } else if (UpdateManager.ERROR_SIGNATURE.equals(errorCode)) {
+                    messageRes = R.string.update_download_signature_failed;
                 } else if (UpdateManager.ERROR_STORAGE.equals(errorCode)) {
                     messageRes = R.string.update_download_storage_failed;
                 } else {
