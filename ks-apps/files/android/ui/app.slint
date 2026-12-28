@@ -2,6 +2,7 @@
 // Screen layouts live in ui/screens/*.slint; all state is owned by the Rust backend.
 
 import { Theme, Type, AppStatus } from "themes/theme.slint";
+export { Theme, Type, AppStatus }
 import { FileRow, CodeLine } from "models.slint";
 import { NavItem, ActionButton } from "components/ui.slint";
 import { FilesScreen } from "screens/files.slint";
@@ -16,7 +17,7 @@ import { EditorScreen } from "screens/editor.slint";
 import { AboutScreen } from "screens/about.slint";
 
 export component AppWindow inherits Window {
-    title: "KS Files TESTXYZ";
+    title: "KS Files — File Manager & APK Toolkit";
     width: 1420px;
     height: 900px;
     background: Theme.bg;
