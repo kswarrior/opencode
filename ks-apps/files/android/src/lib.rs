@@ -3,6 +3,8 @@
 
 pub mod core;
 pub mod engines;
+pub mod navigation;
+pub mod platform;
 
 pub const APP_NAME: &str = "KS Files";
 pub const APP_VERSION: &str = env!("CARGO_PKG_VERSION");
