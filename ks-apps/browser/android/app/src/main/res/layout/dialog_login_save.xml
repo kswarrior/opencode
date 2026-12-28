@@ -128,36 +128,24 @@
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
-            <Button
+            <com.ks.android.portal.OctagonIconView
                 android:id="@+id/loginCancel"
                 android:layout_width="0dp"
-                android:layout_height="48dp"
+                android:layout_height="56dp"
                 android:layout_weight="1"
-                android:background="@drawable/bg_secondary_button"
-                android:minHeight="0dp"
-                android:minWidth="0dp"
-                android:stateListAnimator="@null"
-                android:text="@string/download_cancel"
-                android:textAllCaps="false"
-                android:textColor="@color/ks_text"
-                android:textSize="13sp"
-                android:textStyle="bold" />
+                android:contentDescription="@string/download_cancel"
+                android:scaleType="centerInside"
+                android:src="@drawable/ic_close" />
 
-            <Button
+            <com.ks.android.portal.OctagonIconView
                 android:id="@+id/loginSave"
                 android:layout_width="0dp"
-                android:layout_height="48dp"
+                android:layout_height="56dp"
                 android:layout_marginStart="10dp"
-                android:layout_weight="1.5"
-                android:background="@drawable/bg_primary_button"
-                android:minHeight="0dp"
-                android:minWidth="0dp"
-                android:stateListAnimator="@null"
-                android:text="@string/login_save_action"
-                android:textAllCaps="false"
-                android:textColor="@color/ks_on_danger"
-                android:textSize="13sp"
-                android:textStyle="bold" />
+                android:layout_weight="1"
+                android:contentDescription="@string/login_save_action"
+                android:scaleType="centerInside"
+                android:src="@drawable/ic_check_dark" />
         </LinearLayout>
     </LinearLayout>
 </LinearLayout>

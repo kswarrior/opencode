@@ -13,7 +13,6 @@ import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
 import android.view.inputmethod.EditorInfo;
-import android.widget.Button;
 import android.widget.EditText;
 import android.widget.TextView;
 
@@ -55,13 +54,17 @@ public final class LoginSaveDialog {
         TextView urlView = dialog.findViewById(R.id.loginUrl);
         final EditText usernameView = dialog.findViewById(R.id.loginUsername);
         final EditText passwordView = dialog.findViewById(R.id.loginPassword);
-        Button cancel = dialog.findViewById(R.id.loginCancel);
-        Button save = dialog.findViewById(R.id.loginSave);
+        OctagonIconView cancel = dialog.findViewById(R.id.loginCancel);
+        OctagonIconView save = dialog.findViewById(R.id.loginSave);
 
         nameView.setText(siteName);
         urlView.setText(url);
         usernameView.setText(username == null ? "" : username);
         passwordView.setText(password == null ? "" : password);
+        OctagonButtons.apply(cancel, activity.getString(R.string.download_cancel),
+                R.drawable.ic_close);
+        OctagonButtons.apply(save, activity.getString(R.string.login_save_action),
+                R.drawable.ic_check_dark);
         if (!TextUtils.isEmpty(warning)) {
             ViewGroup content = dialog.findViewById(android.R.id.content);
             if (content != null && content.getChildCount() > 0

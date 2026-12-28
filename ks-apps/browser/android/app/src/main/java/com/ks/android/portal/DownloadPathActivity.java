@@ -12,7 +12,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.AdapterView;
 import android.widget.BaseAdapter;
-import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.ListView;
@@ -31,7 +30,7 @@ public class DownloadPathActivity extends Activity {
     private View createMissingRow;
     private TextView absolutePath;
     private TextView emptyView;
-    private Button upButton;
+    private OctagonIconView upButton;
     private FolderAdapter adapter;
     private final List<String> folders = new ArrayList<String>();
     private boolean updatingInput;
@@ -50,7 +49,12 @@ public class DownloadPathActivity extends Activity {
         upButton = findViewById(R.id.pathUp);
         ListView folderList = findViewById(R.id.folderList);
         ImageButton back = findViewById(R.id.pathBack);
-        Button apply = findViewById(R.id.pathApply);
+        OctagonIconView apply = findViewById(R.id.pathApply);
+
+        OctagonButtons.apply(upButton, getString(R.string.up),
+                R.drawable.ic_chevron_up);
+        OctagonButtons.apply(apply, getString(R.string.use_folder),
+                R.drawable.ic_check_dark);
 
         adapter = new FolderAdapter();
         folderList.setAdapter(adapter);

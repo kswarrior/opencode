@@ -8,7 +8,6 @@ import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
 import android.view.inputmethod.EditorInfo;
-import android.widget.Button;
 import android.widget.EditText;
 import android.widget.TextView;
 
@@ -112,8 +111,12 @@ final class ScreenSizeDialog {
 
         final EditText nameView = dialog.findViewById(R.id.screenSizeNameInput);
         final EditText widthView = dialog.findViewById(R.id.screenSizeWidthInput);
-        Button cancel = dialog.findViewById(R.id.screenSizeCancel);
-        Button save = dialog.findViewById(R.id.screenSizeSave);
+        OctagonIconView cancel = dialog.findViewById(R.id.screenSizeCancel);
+        OctagonIconView save = dialog.findViewById(R.id.screenSizeSave);
+        OctagonButtons.apply(cancel, activity.getString(R.string.dialog_cancel),
+                R.drawable.ic_close);
+        OctagonButtons.apply(save, activity.getString(R.string.dialog_add),
+                R.drawable.ic_add);
 
         cancel.setOnClickListener(new View.OnClickListener() {
             @Override

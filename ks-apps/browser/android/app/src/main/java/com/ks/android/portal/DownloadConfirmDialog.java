@@ -11,7 +11,6 @@ import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
 import android.view.inputmethod.EditorInfo;
-import android.widget.Button;
 import android.widget.EditText;
 import android.widget.TextView;
 
@@ -36,13 +35,18 @@ public final class DownloadConfirmDialog {
         TextView urlView = dialog.findViewById(R.id.confirmUrl);
         final EditText nameView = dialog.findViewById(R.id.confirmName);
         TextView pathView = dialog.findViewById(R.id.confirmPath);
-        Button cancel = dialog.findViewById(R.id.confirmCancel);
-        Button download = dialog.findViewById(R.id.confirmDownload);
+        OctagonIconView cancel = dialog.findViewById(R.id.confirmCancel);
+        OctagonIconView download = dialog.findViewById(R.id.confirmDownload);
 
         urlView.setText(url);
         nameView.setText(suggestedName);
         nameView.setSelection(nameView.getText().length());
         pathView.setText(activity.getString(R.string.save_to, savePath));
+        OctagonButtons.apply(cancel, activity.getString(R.string.download_cancel),
+                R.drawable.ic_close);
+        OctagonButtons.apply(download,
+                activity.getString(R.string.download_confirm_action),
+                R.drawable.ic_file_download);
 
         cancel.setOnClickListener(new View.OnClickListener() {
             @Override

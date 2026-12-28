@@ -9,7 +9,6 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
-import android.widget.Button;
 import android.widget.TextView;
 
 public final class PopupConfirmDialog {
@@ -34,11 +33,15 @@ public final class PopupConfirmDialog {
 
         TextView sourceView = dialog.findViewById(R.id.popupSource);
         TextView urlView = dialog.findViewById(R.id.popupUrl);
-        Button block = dialog.findViewById(R.id.popupBlock);
-        Button open = dialog.findViewById(R.id.popupOpen);
+        OctagonIconView block = dialog.findViewById(R.id.popupBlock);
+        OctagonIconView open = dialog.findViewById(R.id.popupOpen);
 
         sourceView.setText(sourceUrl);
         urlView.setText(popupUrl);
+        OctagonButtons.apply(block, activity.getString(R.string.popup_confirm_block),
+                R.drawable.ic_close);
+        OctagonButtons.apply(open, activity.getString(R.string.popup_confirm_open),
+                R.drawable.ic_menu_open);
 
         block.setOnClickListener(new View.OnClickListener() {
             @Override
