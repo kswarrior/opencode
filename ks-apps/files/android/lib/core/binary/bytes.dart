@@ -227,8 +227,8 @@ class PatchableBytes {
 
   int get length => _length;
 
-  Uint8List get bytes => Uint8List.sublistView(_data, 0, _length);
-  Uint8List toBytes() => Uint8List.fromList(bytes);
+  Uint8List get view => Uint8List.sublistView(_data, 0, _length);
+  Uint8List toBytes() => Uint8List.fromList(Uint8List.sublistView(_data, 0, _length));
 
   void _ensure(int extra) {
     final needed = _length + extra;
