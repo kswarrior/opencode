@@ -2,6 +2,21 @@
 
 All notable changes to **KS Portal** are documented in this file. The newest release appears first.
 
+## 1.0.51 — 2026-12-28
+
+### Changed
+
+- **Input fields** — every text input now uses the same clean underline style as the Tabs group editor: transparent background, square corners, and a red bottom line.
+
+### Platform
+
+- Version: **1.0.51** (versionCode 56)
+- Package: `com.ks.android.portal`
+- Language: Pure Java using the Android framework only
+- Minimum Android: 5.0 (API 21)
+- Target Android: 15 (API 35)
+- Engine: Android System WebView
+
 ## 1.0.50 — 2026-12-28
 
 ### Changed
