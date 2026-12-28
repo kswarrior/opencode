@@ -2,6 +2,21 @@
 
 All notable changes to **KS Portal** are documented in this file. The newest release appears first.
 
+## 1.0.5 — 2026-12-28
+
+### Fixed
+
+- **Launch loading screen** — the **KS Portal** loader now appears only once when the app is opened. Creating a new tab or returning home from a website no longer replays the loading screen.
+
+### Platform
+
+- Version: **1.0.5** (versionCode 61)
+- Package: `com.ks.android.portal`
+- Language: Pure Java using the Android framework only
+- Minimum Android: 5.0 (API 21)
+- Target Android: 15 (API 35)
+- Engine: Android System WebView
+
 ## 1.0.4 — 2026-12-28
 
 ### Changed
