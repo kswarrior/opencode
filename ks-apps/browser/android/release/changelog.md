@@ -2,6 +2,21 @@
 
 All notable changes to **KS Portal** are documented in this file. The newest release appears first.
 
+## 1.0.4 — 2026-12-28
+
+### Changed
+
+- **Opening loading screen** — replaced the heart-rate splash with the red-themed sliced text loader. The loading text now reads **KS Portal** and the underline bar has been removed, matching the home portal's red accent palette.
+
+### Platform
+
+- Version: **1.0.4** (versionCode 60)
+- Package: `com.ks.android.portal`
+- Language: Pure Java using the Android framework only
+- Minimum Android: 5.0 (API 21)
+- Target Android: 15 (API 35)
+- Engine: Android System WebView
+
 ## 1.0.3 — 2026-12-28
 
 ### Changed
