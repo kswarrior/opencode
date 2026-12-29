@@ -414,7 +414,8 @@ pub fn file_kind(name: &str, is_dir: bool) -> &'static str {
     match ext.as_str() {
         "jpg" | "jpeg" | "png" | "gif" | "webp" | "bmp" | "heic" | "heif" | "ico" | "svg" => "IMG",
         "mp4" | "mkv" | "avi" | "mov" | "webm" | "3gp" | "m4v" | "flv" | "m2ts" => "VID",
-        "mp3" | "wav" | "flac" | "aac" | "ogg" | "m4a" | "opus" | "wma" => "AUD",
+        "mp3" | "wav" | "flac" | "aac" | "ogg" | "m4a" | "m4b" | "opus" | "wma" | "amr"
+        | "mid" | "midi" => "AUD",
         "pdf" => "PDF",
         "doc" | "docx" | "odt" | "rtf" => "DOC",
         "xls" | "xlsx" | "ods" | "csv" | "tsv" => "XLS",
@@ -426,6 +427,8 @@ pub fn file_kind(name: &str, is_dir: bool) -> &'static str {
         | "php" | "sh" | "bash" => "CODE",
         "zip" | "rar" | "7z" | "tar" | "gz" | "bz2" | "xz" => "ZIP",
         "apk" | "apks" | "apkx" | "xapk" | "apkm" => "APK",
+        "epub" | "cbz" | "cbr" | "mobi" | "azw" | "azw3" | "fb2" => "BOOK",
+        "ttf" | "otf" | "ttc" | "woff" | "woff2" => "FONT",
         _ => "FILE",
     }
 }
@@ -447,6 +450,8 @@ pub fn type_label(name: &str, is_dir: bool) -> String {
         "CODE" => "Code",
         "ZIP" => "Archive",
         "APK" => "Android app",
+        "BOOK" => "E-book",
+        "FONT" => "Font",
         _ => "Unknown",
     };
     let ext = extension_lower(name);
@@ -529,6 +534,21 @@ pub fn file_description(name: &str) -> String {
             _ => "Archive".to_string(),
         },
         "APK" => "Android app".to_string(),
+        "BOOK" => match ext.as_str() {
+            "epub" => "EPUB e-book".to_string(),
+            "cbz" | "cbr" => "Comic archive".to_string(),
+            "mobi" | "azw" | "azw3" => "Kindle e-book".to_string(),
+            "fb2" => "FictionBook".to_string(),
+            _ => "E-book".to_string(),
+        },
+        "FONT" => match ext.as_str() {
+            "ttf" => "TrueType font".to_string(),
+            "otf" => "OpenType font".to_string(),
+            "ttc" => "Font collection".to_string(),
+            "woff" => "WOFF font".to_string(),
+            "woff2" => "WOFF2 font".to_string(),
+            _ => "Font".to_string(),
+        },
         _ => {
             if upper.is_empty() {
                 "Unknown type".to_string()
@@ -631,6 +651,16 @@ pub fn mime_for_name(name: &str) -> &'static str {
         "xlsx" => "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         "ppt" => "application/vnd.ms-powerpoint",
         "pptx" => "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+        "epub" => "application/epub+zip",
+        "cbz" => "application/vnd.comicbook+zip",
+        "cbr" => "application/vnd.comicbook-rar",
+        "mobi" | "azw" | "azw3" => "application/x-mobipocket-ebook",
+        "fb2" => "application/x-fictionbook+xml",
+        "ttf" => "font/ttf",
+        "otf" => "font/otf",
+        "ttc" => "font/collection",
+        "woff" => "font/woff",
+        "woff2" => "font/woff2",
         "js" | "mjs" => "text/javascript",
         "rs" | "py" | "c" | "h" | "cpp" | "hpp" | "java" | "kt" | "sh" | "ts" | "tsx" | "jsx"
         | "yml" | "yaml" | "toml" | "scss" => "text/plain",
