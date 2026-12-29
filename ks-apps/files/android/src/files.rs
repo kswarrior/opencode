@@ -33,14 +33,6 @@ impl SortKey {
             SortKey::Size => 2,
         }
     }
-
-    pub fn label(self) -> &'static str {
-        match self {
-            SortKey::Name => "Name",
-            SortKey::Date => "Date",
-            SortKey::Size => "Size",
-        }
-    }
 }
 
 /// A single directory entry with the metadata needed by the UI.
