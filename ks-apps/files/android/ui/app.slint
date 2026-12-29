@@ -290,6 +290,16 @@ export component AppWindow inherits Window {
     in property <string> storage-ring-commands: "";
     in property <string> downloads-summary: "—";
 
+    // Category cards (right of the storage card)
+    in property <string> image-size-text: "0 B";
+    in property <string> video-size-text: "0 B";
+    in property <string> audio-size-text: "0 B";
+    in property <string> files-size-text: "0 B";
+    in property <float> image-ratio: 0.0;
+    in property <float> video-ratio: 0.0;
+    in property <float> audio-ratio: 0.0;
+    in property <float> files-ratio: 0.0;
+
     // Browser
     in property <string> browser-title: "All Files";
     in property <string> browser-path: "";
@@ -569,7 +579,197 @@ export component AppWindow inherits Window {
                                 }
                             }
 
-                            Rectangle { horizontal-stretch: 1; background: transparent; }
+                            // Category cards stacked to match the storage card height (3 x 56 + 2 x 4 = 176)
+                            VerticalLayout {
+                                horizontal-stretch: 1;
+                                height: 176px;
+                                spacing: 4px;
+
+                                // Images & Videos card
+                                Rectangle {
+                                    height: 56px;
+                                    vertical-stretch: 0;
+                                    border-radius: 14px;
+                                    background: #0c0c0c;
+                                    border-width: 1px;
+                                    border-color: #202020;
+
+                                    Text {
+                                        x: 12px;
+                                        y: 6px;
+                                        width: parent.width - 24px;
+                                        height: 13px;
+                                        text: "Images & Videos";
+                                        color: Theme.text;
+                                        font-size: 11px;
+                                        font-weight: 600;
+                                        vertical-alignment: center;
+                                        overflow: elide;
+                                    }
+
+                                    Rectangle {
+                                        x: 12px;
+                                        y: 24px;
+                                        width: parent.width - 24px;
+                                        height: 6px;
+                                        border-radius: 3px;
+                                        background: #1b1b1b;
+
+                                        // Images segment
+                                        Rectangle {
+                                            x: 0px;
+                                            y: 0px;
+                                            width: parent.width * root.image-ratio;
+                                            height: parent.height;
+                                            border-top-left-radius: 3px;
+                                            border-bottom-left-radius: 3px;
+                                            border-top-right-radius: root.video-ratio > 0.001 ? 0px : 3px;
+                                            border-bottom-right-radius: root.video-ratio > 0.001 ? 0px : 3px;
+                                            background: #4da3ff;
+                                        }
+                                        // Videos segment (touches the images segment)
+                                        Rectangle {
+                                            x: parent.width * root.image-ratio;
+                                            y: 0px;
+                                            width: parent.width * root.video-ratio;
+                                            height: parent.height;
+                                            border-top-left-radius: root.image-ratio > 0.001 ? 0px : 3px;
+                                            border-bottom-left-radius: root.image-ratio > 0.001 ? 0px : 3px;
+                                            border-top-right-radius: 3px;
+                                            border-bottom-right-radius: 3px;
+                                            background: #b07cff;
+                                        }
+                                    }
+
+                                    Text {
+                                        x: 12px;
+                                        y: 35px;
+                                        width: parent.width / 2 - 12px;
+                                        height: 12px;
+                                        text: "Images " + root.image-size-text;
+                                        color: #4da3ff;
+                                        font-size: 9px;
+                                        vertical-alignment: center;
+                                        overflow: elide;
+                                    }
+                                    Text {
+                                        x: parent.width / 2;
+                                        y: 35px;
+                                        width: parent.width / 2 - 12px;
+                                        height: 12px;
+                                        text: "Videos " + root.video-size-text;
+                                        color: #b07cff;
+                                        font-size: 9px;
+                                        horizontal-alignment: right;
+                                        vertical-alignment: center;
+                                        overflow: elide;
+                                    }
+                                }
+
+                                // Music & audios card
+                                Rectangle {
+                                    height: 56px;
+                                    vertical-stretch: 0;
+                                    border-radius: 14px;
+                                    background: #0c0c0c;
+                                    border-width: 1px;
+                                    border-color: #202020;
+
+                                    Text {
+                                        x: 12px;
+                                        y: 12px;
+                                        width: parent.width - 79px;
+                                        height: 14px;
+                                        text: "Music & audios";
+                                        color: Theme.text;
+                                        font-size: 11px;
+                                        font-weight: 600;
+                                        vertical-alignment: center;
+                                        overflow: elide;
+                                    }
+                                    Text {
+                                        x: parent.width - 67px;
+                                        y: 12px;
+                                        width: 55px;
+                                        height: 14px;
+                                        text: root.audio-size-text;
+                                        color: #ffb347;
+                                        font-size: 11px;
+                                        font-weight: 600;
+                                        horizontal-alignment: right;
+                                        vertical-alignment: center;
+                                        overflow: elide;
+                                    }
+                                    Rectangle {
+                                        x: 12px;
+                                        y: 34px;
+                                        width: parent.width - 24px;
+                                        height: 6px;
+                                        border-radius: 3px;
+                                        background: #1b1b1b;
+                                        Rectangle {
+                                            x: 0px;
+                                            y: 0px;
+                                            width: parent.width * root.audio-ratio;
+                                            height: parent.height;
+                                            border-radius: 3px;
+                                            background: #ffb347;
+                                        }
+                                    }
+                                }
+
+                                // Files card
+                                Rectangle {
+                                    height: 56px;
+                                    vertical-stretch: 0;
+                                    border-radius: 14px;
+                                    background: #0c0c0c;
+                                    border-width: 1px;
+                                    border-color: #202020;
+
+                                    Text {
+                                        x: 12px;
+                                        y: 12px;
+                                        width: parent.width - 79px;
+                                        height: 14px;
+                                        text: "Files";
+                                        color: Theme.text;
+                                        font-size: 11px;
+                                        font-weight: 600;
+                                        vertical-alignment: center;
+                                        overflow: elide;
+                                    }
+                                    Text {
+                                        x: parent.width - 67px;
+                                        y: 12px;
+                                        width: 55px;
+                                        height: 14px;
+                                        text: root.files-size-text;
+                                        color: #35d07f;
+                                        font-size: 11px;
+                                        font-weight: 600;
+                                        horizontal-alignment: right;
+                                        vertical-alignment: center;
+                                        overflow: elide;
+                                    }
+                                    Rectangle {
+                                        x: 12px;
+                                        y: 34px;
+                                        width: parent.width - 24px;
+                                        height: 6px;
+                                        border-radius: 3px;
+                                        background: #1b1b1b;
+                                        Rectangle {
+                                            x: 0px;
+                                            y: 0px;
+                                            width: parent.width * root.files-ratio;
+                                            height: parent.height;
+                                            border-radius: 3px;
+                                            background: #35d07f;
+                                        }
+                                    }
+                                }
+                            }
                         }
 
                         Text {
@@ -719,7 +919,7 @@ export component AppWindow inherits Window {
                                 x: 60px;
                                 y: 40px;
                                 width: parent.width - 134px;
-                                text: "Images, videos and more — soon";
+                                text: "Even more categories — soon";
                                 color: #5c5c5c;
                                 font-size: 11px;
                                 overflow: elide;
