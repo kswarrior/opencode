@@ -610,6 +610,15 @@ export component AppWindow inherits Window {
 
     in property <string> app-version: "1.0.0";
 
+    // Bottom space reserved for the system navigation bar or the on-screen keyboard,
+    // whichever is taller. The Android backend reports the keyboard rectangle in
+    // window coordinates through `virtual-keyboard-size`; shifting the content bottom
+    // up by that amount moves the whole bottom section (input panel + bottom bar)
+    // above the keyboard.
+    property <length> bottom-inset: root.virtual-keyboard-size.height > root.safe-area-insets.bottom
+        ? root.virtual-keyboard-size.height
+        : root.safe-area-insets.bottom;
+
     // Callbacks into Rust
     callback open-sidebar();
     callback close-sidebar();
@@ -672,7 +681,7 @@ export component AppWindow inherits Window {
             // only the bottom navigation bar overlaps the window surface.
             y: 0px;
             width: root.width - root.safe-area-insets.left - root.safe-area-insets.right;
-            height: root.height - root.safe-area-insets.bottom;
+            height: root.height - root.bottom-inset;
             background: Theme.bg;
             clip: true;
 
