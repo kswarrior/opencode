@@ -41,6 +41,7 @@ export struct FileItem {
 export struct DetailRow {
     label: string,
     value: string,
+    loading: bool,
 }
 
 export struct BookmarkItem {
@@ -274,22 +275,30 @@ component SheetActionButton inherits Rectangle {
 
     HorizontalLayout {
         x: 0px;
-        y: 0px;
+        y: (parent.height - 18px) / 2;
         width: parent.width;
-        height: parent.height;
+        height: 18px;
         alignment: center;
         spacing: 6px;
         padding-left: 6px;
         padding-right: 6px;
 
-        Glyph {
+        Rectangle {
             width: 18px;
             height: 18px;
             vertical-stretch: 0;
-            d: root.icon;
-            color: root.destructive ? #ff7c7c : Theme.text;
+            background: transparent;
+            Glyph {
+                x: 0px;
+                y: 0px;
+                width: 18px;
+                height: 18px;
+                d: root.icon;
+                color: root.destructive ? #ff7c7c : Theme.text;
+            }
         }
         Text {
+            height: 18px;
             text: root.label;
             color: root.destructive ? #ff7c7c : Theme.text;
             font-size: 12.5px;
@@ -757,12 +766,14 @@ export component AppWindow inherits Window {
     in property <string> selected-icon: "";
     in property <color> selected-icon-color: #bcbcbc;
     in property <string> selected-subtitle: "";
+    in property <bool> selected-subtitle-loading: false;
     in property <bool> selected-is-dir: false;
     in property <bool> selected-bookmarked: false;
     in property <bool> selected-has-thumb: false;
     in property <image> selected-thumbnail;
     in property <bool> selected-show-play: false;
     in-out property <bool> action-sheet-open: false;
+    in property <bool> detail-loading: false;
 
     // Dialogs
     in-out property <bool> rename-open: false;
@@ -855,7 +866,7 @@ export component AppWindow inherits Window {
 
     Timer {
         interval: 650ms;
-        running: root.category-loading;
+        running: root.category-loading || root.detail-loading;
         triggered => { root.skeleton-pulse = !root.skeleton-pulse; }
     }
 
@@ -3340,7 +3351,17 @@ export component AppWindow inherits Window {
                                     font-weight: 600;
                                     overflow: elide;
                                 }
-                                Text {
+                                if root.selected-subtitle-loading: Rectangle {
+                                    width: 124px;
+                                    height: 9px;
+                                    border-radius: 4.5px;
+                                    horizontal-stretch: 0;
+                                    vertical-stretch: 0;
+                                    background: Theme.skeleton;
+                                    opacity: root.skeleton-pulse ? 0.45 : 1.0;
+                                    animate opacity { duration: 450ms; }
+                                }
+                                if !root.selected-subtitle-loading: Text {
                                     text: root.selected-subtitle;
                                     color: Theme.muted;
                                     font-size: 11px;
@@ -3369,7 +3390,17 @@ export component AppWindow inherits Window {
                                         vertical-alignment: center;
                                         overflow: elide;
                                     }
-                                    Text {
+                                    if row.loading: Rectangle {
+                                        x: 2px;
+                                        y: 23px;
+                                        width: 132px;
+                                        height: 10px;
+                                        border-radius: 5px;
+                                        background: Theme.skeleton;
+                                        opacity: root.skeleton-pulse ? 0.45 : 1.0;
+                                        animate opacity { duration: 450ms; }
+                                    }
+                                    if !row.loading: Text {
                                         x: 2px;
                                         y: 19px;
                                         width: parent.width - 4px;

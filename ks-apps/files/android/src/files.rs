@@ -6,6 +6,7 @@
 use std::fs::{self, File};
 use std::io::Read;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::UNIX_EPOCH;
 
 /// How entries are ordered inside a directory listing.
@@ -75,38 +76,40 @@ pub struct FolderSummary {
     pub complete: bool,
 }
 
-/// Summarizes a folder's contents. The traversal is bounded so opening the
-/// action sheet stays responsive even for very large folders.
+const FOLDER_SUMMARY_BUDGET: usize = 20_000;
+const FOLDER_SUMMARY_MAX_DEPTH: usize = 32;
+
+/// Summarizes a folder's contents. The traversal is bounded and parallel so
+/// very large folders finish quickly without blocking the caller.
 pub fn folder_summary(dir: &Path) -> Option<FolderSummary> {
+    folder_summary_cancellable(dir, &|| false)
+}
+
+/// Same as [`folder_summary`], but stops early when `cancelled` returns true.
+/// Used by the UI so a stale action-sheet scan does not keep using storage I/O.
+pub fn folder_summary_cancellable(
+    dir: &Path,
+    cancelled: &(dyn Fn() -> bool + Sync),
+) -> Option<FolderSummary> {
     if !fs::metadata(dir).ok()?.is_dir() {
         return None;
     }
     let mut summary = FolderSummary { complete: true, ..Default::default() };
-    let mut budget: usize = 2000;
-    scan_folder_summary(dir, &mut summary, &mut budget, 0);
-    Some(summary)
-}
-
-fn scan_folder_summary(
-    dir: &Path,
-    summary: &mut FolderSummary,
-    budget: &mut usize,
-    depth: usize,
-) {
-    if depth > 24 || *budget == 0 {
-        summary.complete = false;
-        return;
-    }
+    let budget = AtomicUsize::new(FOLDER_SUMMARY_BUDGET);
     let Ok(reader) = fs::read_dir(dir) else {
-        summary.complete = false;
-        return;
+        return Some(FolderSummary { complete: false, ..Default::default() });
     };
+
+    let mut subdirs: Vec<PathBuf> = Vec::new();
     for item in reader.flatten() {
-        if *budget == 0 {
+        if cancelled() {
             summary.complete = false;
-            return;
+            return Some(summary);
         }
-        *budget -= 1;
+        if !take_summary_budget(&budget) {
+            summary.complete = false;
+            break;
+        }
         let Ok(file_type) = item.file_type() else {
             continue;
         };
@@ -114,11 +117,111 @@ fn scan_folder_summary(
             summary.files = summary.files.saturating_add(1);
         } else if file_type.is_dir() {
             summary.folders = summary.folders.saturating_add(1);
-            scan_folder_summary(&item.path(), summary, budget, depth + 1);
+            subdirs.push(item.path());
         } else {
             summary.files = summary.files.saturating_add(1);
             if let Ok(meta) = item.metadata() {
                 summary.total_size = summary.total_size.saturating_add(meta.len());
+            }
+        }
+    }
+
+    if subdirs.is_empty() || budget.load(Ordering::Relaxed) == 0 {
+        if budget.load(Ordering::Relaxed) == 0 {
+            summary.complete = false;
+        }
+        return Some(summary);
+    }
+
+    let workers = subdirs.len().min(8);
+    let mut chunks: Vec<Vec<PathBuf>> = (0..workers).map(|_| Vec::new()).collect();
+    for (index, subdir) in subdirs.into_iter().enumerate() {
+        chunks[index % workers].push(subdir);
+    }
+    let partial = std::thread::scope(|scope| {
+        let handles: Vec<_> = chunks
+            .into_iter()
+            .filter(|chunk| !chunk.is_empty())
+            .map(|chunk| {
+                let budget = &budget;
+                scope.spawn(move || {
+                    let mut local = FolderSummary { complete: true, ..Default::default() };
+                    for subdir in chunk {
+                        scan_folder_contents(&subdir, &mut local, budget, cancelled);
+                        if cancelled() || budget.load(Ordering::Relaxed) == 0 {
+                            break;
+                        }
+                    }
+                    local
+                })
+            })
+            .collect();
+        handles.into_iter().filter_map(|handle| handle.join().ok()).collect::<Vec<_>>()
+    });
+
+    for part in partial {
+        summary.folders = summary.folders.saturating_add(part.folders);
+        summary.files = summary.files.saturating_add(part.files);
+        summary.total_size = summary.total_size.saturating_add(part.total_size);
+        if !part.complete {
+            summary.complete = false;
+        }
+    }
+    if cancelled() {
+        summary.complete = false;
+    }
+    Some(summary)
+}
+
+fn take_summary_budget(budget: &AtomicUsize) -> bool {
+    budget
+        .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |value| value.checked_sub(1))
+        .is_ok()
+}
+
+/// Iteratively scans the contents of one already-counted top-level folder.
+fn scan_folder_contents(
+    dir: &Path,
+    summary: &mut FolderSummary,
+    budget: &AtomicUsize,
+    cancelled: &(dyn Fn() -> bool + Sync),
+) {
+    let mut stack: Vec<(PathBuf, usize)> = vec![(dir.to_path_buf(), 1)];
+    while let Some((current, depth)) = stack.pop() {
+        if cancelled() {
+            summary.complete = false;
+            return;
+        }
+        let Ok(reader) = fs::read_dir(&current) else {
+            summary.complete = false;
+            continue;
+        };
+        for item in reader.flatten() {
+            if cancelled() {
+                summary.complete = false;
+                return;
+            }
+            if !take_summary_budget(budget) {
+                summary.complete = false;
+                return;
+            }
+            let Ok(file_type) = item.file_type() else {
+                continue;
+            };
+            if file_type.is_symlink() {
+                summary.files = summary.files.saturating_add(1);
+            } else if file_type.is_dir() {
+                summary.folders = summary.folders.saturating_add(1);
+                if depth >= FOLDER_SUMMARY_MAX_DEPTH {
+                    summary.complete = false;
+                } else {
+                    stack.push((item.path(), depth + 1));
+                }
+            } else {
+                summary.files = summary.files.saturating_add(1);
+                if let Ok(meta) = item.metadata() {
+                    summary.total_size = summary.total_size.saturating_add(meta.len());
+                }
             }
         }
     }

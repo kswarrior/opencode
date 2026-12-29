@@ -17,6 +17,12 @@ use crate::{AppWindow, BookmarkItem, DetailRow, FileItem};
 
 pub type SharedState = Rc<RefCell<State>>;
 
+/// Background work needed to finish the action-sheet detail rows.
+enum DetailComputation {
+    Folder { row_index: usize },
+    Image { row_index: usize, description: String, size_text: String },
+}
+
 pub struct State {
     window: Rc<AppWindow>,
     root: PathBuf,
@@ -745,12 +751,17 @@ impl State {
         self.selected = Some(entry.clone());
         let kind = files::file_kind(&entry.name, entry.is_dir);
         let (icon, icon_color) = file_visual(kind);
-        let subtitle = entry_card_subtitle(&entry);
+        let initial_subtitle = if entry.is_dir {
+            String::new()
+        } else {
+            entry_card_subtitle(&entry)
+        };
         self.window.set_selected_name(entry.name.clone().into());
         self.window.set_selected_path(entry.path.to_string_lossy().into_owned().into());
         self.window.set_selected_icon(icon.into());
         self.window.set_selected_icon_color(icon_color);
-        self.window.set_selected_subtitle(subtitle.into());
+        self.window.set_selected_subtitle(initial_subtitle.into());
+        self.window.set_selected_subtitle_loading(entry.is_dir);
         self.window.set_selected_is_dir(entry.is_dir);
         self.window.set_selected_show_play(kind == "VID");
         self.window.set_selected_has_thumb(false);
@@ -760,8 +771,82 @@ impl State {
             self.window.set_selected_thumbnail(image);
         }
         self.window.set_selected_bookmarked(entry.is_dir && self.bookmarks.contains(&entry.path));
-        self.populate_detail_rows(&entry);
+
+        // Build the static rows immediately and let the slow values (recursive
+        // folder size, image dimensions) fill in from a background thread.
+        let computation = self.populate_detail_rows(&entry);
+        let generation = DETAIL_GENERATION.fetch_add(1, Ordering::SeqCst) + 1;
         self.window.set_action_sheet_open(true);
+        self.window.set_detail_loading(computation.is_some());
+
+        let Some(computation) = computation else {
+            return;
+        };
+        let path = entry.path.clone();
+        let path_text = entry.path.to_string_lossy().into_owned();
+        let weak = self.window.as_weak();
+        match computation {
+            DetailComputation::Folder { row_index } => {
+                std::thread::spawn(move || {
+                    let cancelled = || DETAIL_GENERATION.load(Ordering::Relaxed) != generation;
+                    let summary = files::folder_summary_cancellable(&path, &cancelled);
+                    let text = summary
+                        .as_ref()
+                        .map(format_folder_summary)
+                        .unwrap_or_else(|| "Folder".to_string());
+                    let subtitle = text.clone();
+                    let value = if summary.is_some() { text } else { "—".to_string() };
+                    let _ = slint::invoke_from_event_loop(move || {
+                        if DETAIL_GENERATION.load(Ordering::SeqCst) != generation {
+                            return;
+                        }
+                        let Some(window) = weak.upgrade() else {
+                            return;
+                        };
+                        if !window.get_action_sheet_open()
+                            || window.get_selected_path().as_str() != path_text.as_str()
+                        {
+                            return;
+                        }
+                        update_detail_row(&window, row_index, value);
+                        window.set_selected_subtitle(subtitle.into());
+                        window.set_selected_subtitle_loading(false);
+                        window.set_detail_loading(false);
+                    });
+                });
+            }
+            DetailComputation::Image { row_index, description, size_text } => {
+                std::thread::spawn(move || {
+                    let dims = files::image_dimensions(&path);
+                    if DETAIL_GENERATION.load(Ordering::Relaxed) != generation {
+                        return;
+                    }
+                    let (value, subtitle) = match dims {
+                        Some((width, height)) => (
+                            format!("{width} × {height}"),
+                            format!("{description} · {width} × {height} · {size_text}"),
+                        ),
+                        None => ("—".to_string(), format!("{description} · {size_text}")),
+                    };
+                    let _ = slint::invoke_from_event_loop(move || {
+                        if DETAIL_GENERATION.load(Ordering::SeqCst) != generation {
+                            return;
+                        }
+                        let Some(window) = weak.upgrade() else {
+                            return;
+                        };
+                        if !window.get_action_sheet_open()
+                            || window.get_selected_path().as_str() != path_text.as_str()
+                        {
+                            return;
+                        }
+                        update_detail_row(&window, row_index, value);
+                        window.set_selected_subtitle(subtitle.into());
+                        window.set_detail_loading(false);
+                    });
+                });
+            }
+        }
     }
 
     // ------------------------------------------------------------ file actions
@@ -816,7 +901,10 @@ impl State {
     }
 
     fn close_action_sheet(&mut self) {
+        DETAIL_GENERATION.fetch_add(1, Ordering::SeqCst);
         self.window.set_action_sheet_open(false);
+        self.window.set_detail_loading(false);
+        self.window.set_selected_subtitle_loading(false);
     }
 
     fn action_open(&mut self) {
@@ -878,39 +966,51 @@ impl State {
         }
     }
 
-    fn populate_detail_rows(&self, entry: &FileEntry) {
+    fn populate_detail_rows(&self, entry: &FileEntry) -> Option<DetailComputation> {
         let mut rows: Vec<DetailRow> = Vec::new();
+        let mut computation = None;
         rows.push(DetailRow {
             label: "Name".into(),
             value: entry.name.clone().into(),
+            loading: false,
         });
         rows.push(DetailRow {
             label: "Type".into(),
             value: files::type_label(&entry.name, entry.is_dir).into(),
+            loading: false,
         });
-        let size_value = if entry.is_dir {
-            match files::folder_summary(&entry.path) {
-                Some(summary) => format_folder_summary(&summary),
-                None => "—".to_string(),
-            }
+        if entry.is_dir {
+            let row_index = rows.len();
+            rows.push(DetailRow {
+                label: "Contents".into(),
+                value: "".into(),
+                loading: true,
+            });
+            computation = Some(DetailComputation::Folder { row_index });
         } else {
-            format!("{} ({} bytes)", files::format_size(entry.size), entry.size)
-        };
-        rows.push(DetailRow {
-            label: if entry.is_dir { "Contents".into() } else { "Size".into() },
-            value: size_value.into(),
-        });
-        if !entry.is_dir && files::file_kind(&entry.name, false) == "IMG" {
-            if let Some((width, height)) = files::image_dimensions(&entry.path) {
+            rows.push(DetailRow {
+                label: "Size".into(),
+                value: format!("{} ({} bytes)", files::format_size(entry.size), entry.size).into(),
+                loading: false,
+            });
+            if files::file_kind(&entry.name, false) == "IMG" {
+                let row_index = rows.len();
                 rows.push(DetailRow {
                     label: "Dimensions".into(),
-                    value: format!("{width} × {height}").into(),
+                    value: "".into(),
+                    loading: true,
+                });
+                computation = Some(DetailComputation::Image {
+                    row_index,
+                    description: files::file_description(&entry.name),
+                    size_text: files::format_size(entry.size),
                 });
             }
         }
         rows.push(DetailRow {
             label: "Modified".into(),
             value: entry.date_text().into(),
+            loading: false,
         });
         let location = entry
             .path
@@ -920,12 +1020,15 @@ impl State {
         rows.push(DetailRow {
             label: "Location".into(),
             value: location.into(),
+            loading: false,
         });
         rows.push(DetailRow {
             label: "Full path".into(),
             value: entry.path.to_string_lossy().into_owned().into(),
+            loading: false,
         });
         self.window.set_detail_rows(ModelRc::new(VecModel::from(rows)));
+        computation
     }
 
     fn confirm_rename(&mut self, value: String) {
@@ -1554,6 +1657,7 @@ struct ThumbJob {
 }
 
 static THUMB_GENERATION: AtomicU64 = AtomicU64::new(0);
+static DETAIL_GENERATION: AtomicU64 = AtomicU64::new(0);
 static THUMB_TX: OnceLock<mpsc::Sender<ThumbJob>> = OnceLock::new();
 static THUMB_PENDING: OnceLock<Mutex<HashSet<PathBuf>>> = OnceLock::new();
 static THUMB_MISSING: OnceLock<Mutex<HashSet<PathBuf>>> = OnceLock::new();
@@ -1703,21 +1807,22 @@ fn format_folder_summary(summary: &files::FolderSummary) -> String {
     parts.join(" · ")
 }
 
-/// Builds the type-aware subtitle shown on the action sheet card.
+fn update_detail_row(window: &AppWindow, row_index: usize, value: String) {
+    let model = window.get_detail_rows();
+    if let Some(mut row) = model.row_data(row_index) {
+        row.value = value.into();
+        row.loading = false;
+        model.set_row_data(row_index, row);
+    }
+}
+
+/// Builds the immediate subtitle shown on the action sheet card. Image
+/// dimensions and recursive folder summaries are filled in asynchronously.
 fn entry_card_subtitle(entry: &FileEntry) -> String {
     if entry.is_dir {
-        return files::folder_summary(&entry.path)
-            .map(|summary| format_folder_summary(&summary))
-            .unwrap_or_else(|| entry.size_text());
+        return "Folder".to_string();
     }
-    let mut parts = vec![files::file_description(&entry.name)];
-    if files::file_kind(&entry.name, false) == "IMG" {
-        if let Some((width, height)) = files::image_dimensions(&entry.path) {
-            parts.push(format!("{width} × {height}"));
-        }
-    }
-    parts.push(files::format_size(entry.size));
-    parts.join(" · ")
+    format!("{} · {}", files::file_description(&entry.name), files::format_size(entry.size))
 }
 
 /// Maps a file kind to its list icon path and accent color.
