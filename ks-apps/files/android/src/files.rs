@@ -363,6 +363,37 @@ pub struct TextPreview {
 }
 
 pub const MAX_TEXT_PREVIEW_BYTES: u64 = 64 * 1024;
+pub const MAX_EDITABLE_TEXT_BYTES: u64 = 2 * 1024 * 1024;
+
+/// Original line-ending style of a text file. The editor works with `\n` and
+/// restores this style when saving.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LineEnding {
+    Lf,
+    Crlf,
+    Cr,
+}
+
+impl LineEnding {
+    pub fn detect(text: &str) -> Self {
+        if text.contains("\r\n") {
+            LineEnding::Crlf
+        } else if text.contains('\r') {
+            LineEnding::Cr
+        } else {
+            LineEnding::Lf
+        }
+    }
+}
+
+/// Full contents of a text file loaded for editing.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct EditableText {
+    /// UTF-8 text normalized to `\n` line endings.
+    pub text: String,
+    pub has_bom: bool,
+    pub line_ending: LineEnding,
+}
 
 /// Lists a directory. Entries that can no longer be stat'ed are skipped instead
 /// of failing the whole listing (this happens for system folders with restricted
@@ -723,6 +754,92 @@ pub fn read_text_preview(path: &Path, max_bytes: u64) -> Result<TextPreview, Str
         text = stripped.to_string();
     }
     Ok(TextPreview { text, truncated })
+}
+
+/// Whether a file of this name and size can be opened in the text editor.
+pub fn is_text_editable(name: &str, size: u64) -> bool {
+    matches!(preview_kind(name), PreviewKind::Text) && size <= MAX_EDITABLE_TEXT_BYTES
+}
+
+/// Loads a complete UTF-8 text file for editing. Binary data, invalid UTF-8
+/// and files above `max_bytes` are rejected so saving can never corrupt or
+/// silently replace parts of the original file.
+pub fn read_text_file(path: &Path, max_bytes: u64) -> Result<EditableText, String> {
+    let meta = fs::metadata(path).map_err(|e| io_error("open", path, &e))?;
+    if meta.is_dir() {
+        return Err("Folders can't be edited".to_string());
+    }
+    if meta.len() > max_bytes {
+        return Err(format!(
+            "File is too large to edit (limit {})",
+            format_size(max_bytes)
+        ));
+    }
+    let bytes = fs::read(path).map_err(|e| io_error("read", path, &e))?;
+    if bytes.len() as u64 > max_bytes {
+        return Err(format!(
+            "File is too large to edit (limit {})",
+            format_size(max_bytes)
+        ));
+    }
+    let (has_bom, content) = if bytes.starts_with(&[0xEF, 0xBB, 0xBF]) {
+        (true, &bytes[3..])
+    } else {
+        (false, &bytes[..])
+    };
+    if content.contains(&0) {
+        return Err("Binary files can't be edited as text".to_string());
+    }
+    let decoded = std::str::from_utf8(content)
+        .map_err(|_| "This file isn't UTF-8 text and can't be edited".to_string())?;
+    Ok(EditableText {
+        text: normalize_line_endings(decoded),
+        has_bom,
+        line_ending: LineEnding::detect(decoded),
+    })
+}
+
+/// Saves editor text back to an existing file, preserving the original UTF-8
+/// BOM and line-ending style.
+pub fn write_text_file(
+    path: &Path,
+    text: &str,
+    has_bom: bool,
+    line_ending: LineEnding,
+) -> Result<u64, String> {
+    let meta = fs::metadata(path).map_err(|e| io_error("open", path, &e))?;
+    if meta.is_dir() {
+        return Err("Folders can't be edited".to_string());
+    }
+    let normalized = normalize_line_endings(text);
+    let encoded = match line_ending {
+        LineEnding::Lf => normalized,
+        LineEnding::Crlf => normalized.replace('\n', "\r\n"),
+        LineEnding::Cr => normalized.replace('\n', "\r"),
+    };
+    let mut bytes = Vec::with_capacity(encoded.len() + if has_bom { 3 } else { 0 });
+    if has_bom {
+        bytes.extend_from_slice(&[0xEF, 0xBB, 0xBF]);
+    }
+    bytes.extend_from_slice(encoded.as_bytes());
+    fs::write(path, &bytes).map_err(|e| io_error("save", path, &e))?;
+    Ok(bytes.len() as u64)
+}
+
+fn normalize_line_endings(text: &str) -> String {
+    let mut result = String::with_capacity(text.len());
+    let mut chars = text.chars().peekable();
+    while let Some(ch) = chars.next() {
+        if ch == '\r' {
+            if chars.peek() == Some(&'\n') {
+                chars.next();
+            }
+            result.push('\n');
+        } else {
+            result.push(ch);
+        }
+    }
+    result
 }
 
 /// Maps common extensions to a MIME type for ACTION_VIEW / ACTION_SEND.
