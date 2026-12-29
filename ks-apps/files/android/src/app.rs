@@ -257,6 +257,7 @@ impl State {
         self.window.set_browser_menu_open(false);
         self.back_stack.clear();
         self.forward_stack.clear();
+        self.window.set_browser_can_back(false);
         self.window.set_browser_can_forward(false);
         self.refresh_home_stats();
     }
@@ -283,6 +284,7 @@ impl State {
         self.window.set_browser_menu_open(false);
         self.back_stack.clear();
         self.forward_stack.clear();
+        self.window.set_browser_can_back(false);
         self.window.set_browser_can_forward(false);
         self.entries.clear();
         self.visible.clear();
@@ -318,7 +320,7 @@ impl State {
         self.window.set_quick_create_open(false);
         self.window.set_quick_create_error("".into());
         self.window.set_browser_menu_open(false);
-        self.window.set_browser_can_forward(!self.forward_stack.is_empty());
+        self.sync_browser_navigation();
         self.reload_list();
     }
 
@@ -436,6 +438,18 @@ impl State {
         self.window.set_browser_path(path_text.into());
     }
 
+    fn sync_browser_navigation(&self) {
+        let can_back = !self.back_stack.is_empty()
+            || (self.current_dir != self.browser_root
+                && self
+                    .current_dir
+                    .parent()
+                    .map(|parent| parent.starts_with(&self.browser_root))
+                    .unwrap_or(false));
+        self.window.set_browser_can_back(can_back);
+        self.window.set_browser_can_forward(!self.forward_stack.is_empty());
+    }
+
     fn browser_back(&mut self) {
         if self.screen != 1 {
             return;
@@ -446,7 +460,6 @@ impl State {
             return;
         }
         if self.current_dir == self.browser_root {
-            self.go_home();
             return;
         }
         let parent = match self.current_dir.parent() {
@@ -456,8 +469,14 @@ impl State {
         if let Some(parent) = parent {
             self.forward_stack.push(self.current_dir.clone());
             self.navigate_to_raw(parent);
-        } else {
+        }
+    }
+
+    fn browser_back_or_home(&mut self) {
+        if self.current_dir == self.browser_root && self.back_stack.is_empty() {
             self.go_home();
+        } else {
+            self.browser_back();
         }
     }
 
@@ -884,7 +903,7 @@ impl State {
                 true
             }
             1 => {
-                self.browser_back();
+                self.browser_back_or_home();
                 true
             }
             _ => false,
