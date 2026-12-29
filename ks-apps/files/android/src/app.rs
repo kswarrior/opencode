@@ -130,9 +130,11 @@ impl State {
     // ---------------------------------------------------------------- home
 
     fn refresh_home_stats(&mut self) {
+        let mut used_ratio = 0.0_f32;
         match files::storage_stats(&self.root) {
             Some(stats) if stats.total > 0 => {
                 let ratio = stats.used_ratio();
+                used_ratio = ratio;
                 self.window.set_storage_used_text(files::format_size(stats.used).into());
                 self.window.set_storage_total_text(files::format_size(stats.total).into());
                 self.window.set_storage_free_text(files::format_size(stats.available).into());
@@ -172,12 +174,12 @@ impl State {
                 let sizes = files::scan_category_sizes(&root);
                 let _ = slint::invoke_from_event_loop(move || {
                     if let Some(window) = weak.upgrade() {
-                        apply_category_sizes(&window, sizes);
+                        apply_category_sizes(&window, sizes, used_ratio);
                     }
                 });
             });
         } else {
-            apply_category_sizes(&self.window, files::CategorySizes::default());
+            apply_category_sizes(&self.window, files::CategorySizes::default(), used_ratio);
         }
     }
 
@@ -667,34 +669,41 @@ impl State {
     }
 }
 
-fn apply_category_sizes(window: &AppWindow, sizes: files::CategorySizes) {
+fn apply_category_sizes(window: &AppWindow, sizes: files::CategorySizes, used_ratio: f32) {
     window.set_image_size_text(files::format_size(sizes.images).into());
     window.set_video_size_text(files::format_size(sizes.videos).into());
     window.set_audio_size_text(files::format_size(sizes.audio).into());
     window.set_files_size_text(files::format_size(sizes.files).into());
 
-    // The ring is filled completely with the category breakdown: each segment's
-    // arc length is proportional to that category's share of scanned files.
+    let used = used_ratio.clamp(0.0, 1.0) as f64;
     let total = sizes.total();
-    if total == 0 {
+    let mut start = 0.0_f64;
+
+    // Category segments together occupy the used fraction of the ring, split in
+    // proportion to each category's size.
+    if total > 0 && used > 0.0 {
+        let total = total as f64;
+        let mut segment = |value: u64| -> String {
+            let span = value as f64 / total * used;
+            let path = ring_arc_commands(start, start + span);
+            start += span;
+            path
+        };
+        window.set_ring_images_commands(segment(sizes.images).into());
+        window.set_ring_videos_commands(segment(sizes.videos).into());
+        window.set_ring_audio_commands(segment(sizes.audio).into());
+        window.set_ring_files_commands(segment(sizes.files).into());
+    } else {
         window.set_ring_images_commands("".into());
         window.set_ring_videos_commands("".into());
         window.set_ring_audio_commands("".into());
         window.set_ring_files_commands("".into());
-        return;
     }
-    let total = total as f64;
-    let mut start = 0.0_f64;
-    let mut segment = |value: u64| -> String {
-        let span = value as f64 / total;
-        let path = ring_arc_commands(start, start + span);
-        start += span;
-        path
-    };
-    window.set_ring_images_commands(segment(sizes.images).into());
-    window.set_ring_videos_commands(segment(sizes.videos).into());
-    window.set_ring_audio_commands(segment(sizes.audio).into());
-    window.set_ring_files_commands(segment(sizes.files).into());
+
+    // Remaining part of the ring is empty/free space. When no categories have
+    // been scanned yet, draw the free fraction directly.
+    let free_start = if total > 0 { start } else { used };
+    window.set_ring_free_commands(ring_arc_commands(free_start, 1.0).into());
 }
 
 /// 0 = green (plenty free), 1 = yellow (getting full), 2 = red (almost full).
