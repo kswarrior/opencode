@@ -29,6 +29,30 @@ struct ListResult {
     result: Result<Vec<FileEntry>, String>,
 }
 
+/// Snapshot of the search/filter settings used by a background view update.
+#[derive(Clone)]
+struct FilterParams {
+    query: String,
+    content_query: String,
+    recursive_search: bool,
+    filter: i32,
+    size_filter: i32,
+    date_filter: i32,
+    size_bounds: Option<SizeBounds>,
+    time_bounds: Option<TimeBounds>,
+    show_hidden: bool,
+    sort: SortKey,
+    current_dir: PathBuf,
+}
+
+/// Result of filtering/searching a folder in the background.
+struct ViewResult {
+    generation: u64,
+    filtered: Vec<FileEntry>,
+    recursive_search: bool,
+    count_text: String,
+}
+
 pub struct State {
     window: Rc<AppWindow>,
     root: PathBuf,
@@ -66,11 +90,15 @@ pub struct State {
     /// Prevents overlapping background category scans.
     category_scan_running: Arc<AtomicBool>,
 
-    /// True while the current folder listing is being read in the background.
-    list_loading: bool,
+    /// True while the directory listing itself is being read off-thread.
+    listing_in_progress: bool,
+    /// True while either listing or filtering/searching is running.
+    browser_busy: bool,
     /// Most recent background listing result (guarded by `LIST_GENERATION`).
     pending_list: Arc<Mutex<Option<ListResult>>>,
-    /// Polls `pending_list` on the UI thread while a folder is loading.
+    /// Most recent background filtered view (guarded by `FILTER_GENERATION`).
+    pending_filter: Arc<Mutex<Option<ViewResult>>>,
+    /// Polls background browser work on the UI thread while it is running.
     list_timer: slint::Timer,
     /// Weak handle used by the timer callback to reach this state.
     self_ref: Option<Weak<RefCell<State>>>,
@@ -121,8 +149,10 @@ impl State {
             rename_target: None,
             category_cache: Arc::new(Mutex::new(cached_categories)),
             category_scan_running: Arc::new(AtomicBool::new(false)),
-            list_loading: false,
+            listing_in_progress: false,
+            browser_busy: false,
             pending_list: Arc::new(Mutex::new(None)),
+            pending_filter: Arc::new(Mutex::new(None)),
             list_timer: slint::Timer::default(),
             self_ref: None,
         }
@@ -293,10 +323,7 @@ impl State {
     }
 
     fn go_home(&mut self) {
-        LIST_GENERATION.fetch_add(1, Ordering::SeqCst);
-        self.list_loading = false;
-        self.window.set_browser_loading(false);
-        self.list_timer.stop();
+        self.cancel_browser_tasks();
         self.screen = 0;
         self.window.set_screen(0);
         self.window.set_sidebar_open(false);
@@ -356,13 +383,10 @@ impl State {
         self.window.set_entries(ModelRc::new(VecModel::from(Vec::<FileItem>::new())));
 
         if self.permission != PermissionState::Granted {
-            LIST_GENERATION.fetch_add(1, Ordering::SeqCst);
-            self.list_loading = false;
-            self.list_timer.stop();
+            self.cancel_browser_tasks();
             self.current_dir = path;
             self.window.set_entries(ModelRc::new(VecModel::from(Vec::<FileItem>::new())));
             self.window.set_entry_count_text("".into());
-            self.window.set_browser_loading(false);
             self.update_location_props();
             self.toast("Storage access needed");
             return;
@@ -1785,6 +1809,7 @@ struct ThumbJob {
 static THUMB_GENERATION: AtomicU64 = AtomicU64::new(0);
 static DETAIL_GENERATION: AtomicU64 = AtomicU64::new(0);
 static LIST_GENERATION: AtomicU64 = AtomicU64::new(0);
+static FILTER_GENERATION: AtomicU64 = AtomicU64::new(0);
 static THUMB_TX: OnceLock<mpsc::Sender<ThumbJob>> = OnceLock::new();
 static THUMB_PENDING: OnceLock<Mutex<HashSet<PathBuf>>> = OnceLock::new();
 static THUMB_MISSING: OnceLock<Mutex<HashSet<PathBuf>>> = OnceLock::new();
