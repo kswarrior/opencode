@@ -13,7 +13,9 @@ use slint::{ComponentHandle, Image, Model, ModelRc, SharedString, VecModel};
 
 use crate::files::{self, FileEntry, PreviewKind, SortKey};
 use crate::platform::{self, PermissionState};
-use crate::{AppWindow, BookmarkItem, DetailRow, FileItem};
+use crate::{AppWindow, BookmarkItem, DetailRow, FileItem, RecentItem};
+
+const MAX_RECENT_ITEMS: usize = 20;
 
 pub type SharedState = Rc<RefCell<State>>;
 
@@ -81,6 +83,8 @@ pub struct State {
     custom_time: String,
     show_hidden: bool,
     bookmarks: Vec<PathBuf>,
+    recent: Vec<PathBuf>,
+    viewer_return_screen: i32,
 
     selected: Option<FileEntry>,
     rename_target: Option<PathBuf>,
@@ -145,6 +149,8 @@ impl State {
             custom_time: String::new(),
             show_hidden: false,
             bookmarks: Vec::new(),
+            recent: Vec::new(),
+            viewer_return_screen: 1,
             selected: None,
             rename_target: None,
             category_cache: Arc::new(Mutex::new(cached_categories)),
@@ -166,6 +172,8 @@ impl State {
         self.window.set_show_hidden(self.show_hidden);
         self.bookmarks = platform::load_bookmarks();
         self.sync_bookmarks_ui();
+        self.recent = platform::load_recent();
+        self.prune_recent();
         self.refresh_permission();
         let first_launch = !platform::load_onboarding_done();
         self.window.set_onboarding_open(first_launch);

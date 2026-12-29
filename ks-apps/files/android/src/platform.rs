@@ -243,3 +243,38 @@ pub fn save_bookmarks(bookmarks: &[PathBuf]) {
         .join("\n");
     let _ = std::fs::write(path, content);
 }
+
+fn recent_file() -> PathBuf {
+    app_data_file("recent.txt")
+}
+
+pub fn load_recent() -> Vec<PathBuf> {
+    let Ok(text) = std::fs::read_to_string(recent_file()) else {
+        return Vec::new();
+    };
+    let mut recent: Vec<PathBuf> = Vec::new();
+    for line in text.lines() {
+        let line = line.trim();
+        if line.is_empty() {
+            continue;
+        }
+        let path = PathBuf::from(line);
+        if !recent.contains(&path) {
+            recent.push(path);
+        }
+    }
+    recent
+}
+
+pub fn save_recent(recent: &[PathBuf]) {
+    let path = recent_file();
+    if let Some(parent) = path.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    let content = recent
+        .iter()
+        .map(|item| item.to_string_lossy())
+        .collect::<Vec<_>>()
+        .join("\n");
+    let _ = std::fs::write(path, content);
+}

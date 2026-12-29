@@ -50,6 +50,15 @@ export struct BookmarkItem {
     subtitle: string,
 }
 
+export struct RecentItem {
+    name: string,
+    path: string,
+    subtitle: string,
+    is-dir: bool,
+    icon: string,
+    icon-color: color,
+}
+
 // ---------------------------------------------------------------- primitives
 
 component Glyph inherits Path {
@@ -760,7 +769,11 @@ export component AppWindow inherits Window {
     in property <bool> show-hidden: false;
     in-out property <bool> bookmark-panel-open: false;
     in property <[BookmarkItem]> bookmarks: [];
+    in property <[RecentItem]> recent-items: [];
     in property <bool> current-bookmarked: false;
+    property <length> recent-card-width: (root.width - root.safe-area-insets.left - root.safe-area-insets.right - 44px) / 2;
+    property <length> recent-content-width: root.recent-items.length * root.recent-card-width
+        + (root.recent-items.length > 1 ? (root.recent-items.length - 1) * 12px : 0px);
 
     // Selected entry / action sheet
     in property <string> selected-name: "";
@@ -847,6 +860,7 @@ export component AppWindow inherits Window {
     callback toggle-bookmark();
     callback open-bookmark(string);
     callback remove-bookmark(string);
+    callback open-recent(string);
     callback refresh();
     callback search-edited(string);
     callback search-content-edited(string);
@@ -1601,6 +1615,132 @@ export component AppWindow inherits Window {
                                     width: parent.width - 44px;
                                     height: parent.height;
                                     clicked => { root.open-bookmark(bookmark.path); }
+                                }
+                            }
+                        }
+
+                        Text {
+                            text: "RECENT";
+                            color: Theme.faint;
+                            font-size: 11px;
+                            font-weight: 700;
+                            height: 16px;
+                            vertical-stretch: 0;
+                        }
+
+                        if root.recent-items.length == 0: Rectangle {
+                            height: 64px;
+                            vertical-stretch: 0;
+                            border-radius: 10px;
+                            background: #090909;
+                            border-width: 1px;
+                            border-color: #1b1b1b;
+
+                            Glyph {
+                                x: 16px;
+                                y: 20px;
+                                width: 24px;
+                                height: 24px;
+                                d: "M 12 4 A 8 8 0 1 1 12 20 A 8 8 0 1 1 12 4 M 12 8 L 12 12 L 15 14";
+                                color: #5e5e5e;
+                            }
+                            Text {
+                                x: 54px;
+                                y: 12px;
+                                width: parent.width - 70px;
+                                height: 20px;
+                                text: "No recent items yet";
+                                color: Theme.muted;
+                                font-size: 14px;
+                                font-weight: 500;
+                                vertical-alignment: center;
+                                overflow: elide;
+                            }
+                            Text {
+                                x: 54px;
+                                y: 34px;
+                                width: parent.width - 70px;
+                                height: 18px;
+                                text: "Open a file or folder to see it here";
+                                color: Theme.faint;
+                                font-size: 11px;
+                                vertical-alignment: center;
+                                overflow: elide;
+                            }
+                        }
+
+                        // Two cards fit across a normal phone screen; the row
+                        // scrolls horizontally one card at a time.
+                        if root.recent-items.length > 0: ScrollView {
+                            height: 108px;
+                            vertical-stretch: 0;
+                            content-width: root.recent-content-width;
+                            content-height: 104px;
+                            content-y: 0px;
+                            vertical-scrollbar-policy: ScrollBarPolicy.always-off;
+                            horizontal-scrollbar-policy: ScrollBarPolicy.always-off;
+
+                            HorizontalLayout {
+                                width: root.recent-content-width;
+                                height: 104px;
+                                spacing: 12px;
+
+                                for recent in root.recent-items : Rectangle {
+                                    width: root.recent-card-width;
+                                    height: 104px;
+                                    vertical-stretch: 0;
+                                    horizontal-stretch: 0;
+                                    border-radius: 12px;
+                                    background: recent-touch.pressed ? #171717 : #0e0e0e;
+                                    border-width: 1px;
+                                    border-color: #252525;
+
+                                    Rectangle {
+                                        x: 12px;
+                                        y: 12px;
+                                        width: 38px;
+                                        height: 38px;
+                                        border-radius: 11px;
+                                        background: #191919;
+                                        Glyph {
+                                            x: 8px;
+                                            y: 8px;
+                                            width: 22px;
+                                            height: 22px;
+                                            color: recent.icon-color;
+                                            d: recent.icon;
+                                        }
+                                    }
+                                    Text {
+                                        x: 12px;
+                                        y: 57px;
+                                        width: parent.width - 24px;
+                                        height: 20px;
+                                        text: recent.name;
+                                        color: Theme.text;
+                                        font-size: 13px;
+                                        font-weight: 600;
+                                        vertical-alignment: center;
+                                        overflow: elide;
+                                    }
+                                    Text {
+                                        x: 12px;
+                                        y: 79px;
+                                        width: parent.width - 24px;
+                                        height: 16px;
+                                        text: recent.subtitle;
+                                        color: Theme.muted;
+                                        font-size: 10.5px;
+                                        vertical-alignment: center;
+                                        overflow: elide;
+                                    }
+                                    recent-touch := TouchArea {
+                                        x: 0px;
+                                        y: 0px;
+                                        width: parent.width;
+                                        height: parent.height;
+                                        clicked => { root.open-recent(recent.path); }
+                                    }
                                 }
                             }
                         }
