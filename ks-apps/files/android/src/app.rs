@@ -294,6 +294,7 @@ impl State {
         self.window.set_search_open(false);
         self.window.set_quick_create_open(false);
         self.window.set_quick_create_error("".into());
+        self.window.set_browser_menu_open(false);
         self.reload_list();
     }
 
@@ -426,6 +427,7 @@ impl State {
     }
 
     fn entry_clicked(&mut self, index: i32) {
+        self.window.set_browser_menu_open(false);
         let Some(entry) = self.visible.get(index as usize).cloned() else {
             return;
         };
@@ -437,6 +439,7 @@ impl State {
     }
 
     fn entry_menu(&mut self, index: i32) {
+        self.window.set_browser_menu_open(false);
         let Some(entry) = self.visible.get(index as usize).cloned() else {
             return;
         };
@@ -699,7 +702,6 @@ impl State {
         self.sort = SortKey::from_index(mode);
         platform::save_sort_key(self.sort);
         self.window.set_sort_mode(self.sort.index());
-        self.window.set_browser_menu_open(false);
         if self.screen == 1 && self.permission == PermissionState::Granted {
             self.reload_list();
         }
@@ -708,7 +710,6 @@ impl State {
     fn set_filter(&mut self, mode: i32) {
         self.filter = mode.clamp(0, 6);
         self.window.set_filter_mode(self.filter);
-        self.window.set_browser_menu_open(false);
         if self.screen == 1 && self.permission == PermissionState::Granted {
             self.apply_filter_and_show();
         }

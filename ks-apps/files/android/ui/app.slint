@@ -1641,6 +1641,145 @@ export component AppWindow inherits Window {
                     }
                 }
 
+                // Sort & filter panel: expands above the bottom bar, like search and quick-create.
+                Rectangle {
+                    height: root.browser-menu-open ? 236px : 0px;
+                    vertical-stretch: 0;
+                    clip: true;
+                    background: #070707;
+                    animate height { duration: 160ms; easing: ease-out; }
+
+                    Rectangle {
+                        x: 0px;
+                        y: 0px;
+                        width: parent.width;
+                        height: 1px;
+                        background: #1c1c1c;
+                    }
+
+                    Text {
+                        x: 14px;
+                        y: 10px;
+                        width: parent.width - 28px;
+                        height: 16px;
+                        text: "SORT BY";
+                        color: Theme.faint;
+                        font-size: 10px;
+                        font-weight: 700;
+                        vertical-alignment: center;
+                    }
+                    HorizontalLayout {
+                        x: 12px;
+                        y: 28px;
+                        width: parent.width - 24px;
+                        height: 36px;
+                        spacing: 8px;
+                        FilterChip {
+                            label: "Name A–Z";
+                            selected: root.sort-mode == 0;
+                            clicked => { root.set-sort(0); }
+                        }
+                        FilterChip {
+                            label: "Newest";
+                            selected: root.sort-mode == 1;
+                            clicked => { root.set-sort(1); }
+                        }
+                        FilterChip {
+                            label: "Largest";
+                            selected: root.sort-mode == 2;
+                            clicked => { root.set-sort(2); }
+                        }
+                    }
+
+                    Text {
+                        x: 14px;
+                        y: 72px;
+                        width: parent.width - 28px;
+                        height: 16px;
+                        text: "FILTER";
+                        color: Theme.faint;
+                        font-size: 10px;
+                        font-weight: 700;
+                        vertical-alignment: center;
+                    }
+                    HorizontalLayout {
+                        x: 12px;
+                        y: 90px;
+                        width: parent.width - 24px;
+                        height: 36px;
+                        spacing: 8px;
+                        FilterChip {
+                            label: "All";
+                            selected: root.filter-mode == 0;
+                            clicked => { root.set-filter(0); }
+                        }
+                        FilterChip {
+                            label: "Folders";
+                            selected: root.filter-mode == 1;
+                            clicked => { root.set-filter(1); }
+                        }
+                        FilterChip {
+                            label: "Files";
+                            selected: root.filter-mode == 2;
+                            clicked => { root.set-filter(2); }
+                        }
+                        FilterChip {
+                            label: "Images";
+                            selected: root.filter-mode == 3;
+                            clicked => { root.set-filter(3); }
+                        }
+                    }
+                    HorizontalLayout {
+                        x: 12px;
+                        y: 132px;
+                        width: parent.width - 24px;
+                        height: 36px;
+                        spacing: 8px;
+                        FilterChip {
+                            label: "Videos";
+                            selected: root.filter-mode == 4;
+                            clicked => { root.set-filter(4); }
+                        }
+                        FilterChip {
+                            label: "Audio";
+                            selected: root.filter-mode == 5;
+                            clicked => { root.set-filter(5); }
+                        }
+                        FilterChip {
+                            label: "Docs";
+                            selected: root.filter-mode == 6;
+                            clicked => { root.set-filter(6); }
+                        }
+                    }
+
+                    Rectangle {
+                        x: 12px;
+                        y: 176px;
+                        width: parent.width - 24px;
+                        height: 1px;
+                        background: #1c1c1c;
+                    }
+                    HorizontalLayout {
+                        x: 12px;
+                        y: 186px;
+                        width: parent.width - 24px;
+                        height: 38px;
+                        spacing: 8px;
+                        SheetActionButton {
+                            label: "New folder";
+                            height: 38px;
+                            icon: "M 3 7 C 3 5.9 3.9 5 5 5 L 9.5 5 L 11.5 7.5 L 19 7.5 C 20.1 7.5 21 8.4 21 9.5 L 21 18 C 21 19.1 20.1 20 19 20 L 5 20 C 3.9 20 3 19.1 3 18 Z M 12 10 L 12 16 M 9 13 L 15 13";
+                            clicked => { root.open-new-folder(); }
+                        }
+                        SheetActionButton {
+                            label: "Refresh";
+                            height: 38px;
+                            icon: "M 20 12 A 8 8 0 1 1 17.6 6.6 M 17.6 3 L 17.6 6.6 L 14 6.6";
+                            clicked => { root.refresh(); }
+                        }
+                    }
+                }
+
                 BottomBar {
                     search-open: root.search-open;
                     create-open: root.quick-create-open;
@@ -1684,10 +1823,23 @@ export component AppWindow inherits Window {
                         }
                     }
                     sort => {
-                        root.quick-create-open = false;
-                        root.quick-create-value = "";
-                        root.quick-create-error = "";
-                        root.browser-menu-open = true;
+                        if (root.browser-menu-open) {
+                            root.browser-menu-open = false;
+                            key-handler.focus();
+                        } else {
+                            root.quick-create-open = false;
+                            root.quick-create-value = "";
+                            root.quick-create-error = "";
+                            if (root.search-open) {
+                                root.search-open = false;
+                                if (root.search-query != "") {
+                                    root.search-query = "";
+                                    root.search-edited("");
+                                }
+                            }
+                            root.browser-menu-open = true;
+                            key-handler.focus();
+                        }
                     }
                 }
             }
@@ -1996,7 +2148,7 @@ export component AppWindow inherits Window {
                 x: 20px;
                 y: parent.height - self.height - 74px
                     - (root.screen == 1 ? 62px : 0px)
-                    - (root.quick-create-open ? 132px : (root.search-open ? 56px : 0px));
+                    - (root.quick-create-open ? 132px : (root.search-open ? 56px : (root.browser-menu-open ? 236px : 0px)));
                 width: parent.width - 40px;
                 height: 42px;
                 border-radius: 13px;
@@ -2200,144 +2352,6 @@ export component AppWindow inherits Window {
                                 icon: "M 12 15 L 12 3 M 8 7 L 12 3 L 16 7 M 5 13 L 5 20 L 19 20 L 19 13";
                                 clicked => { root.action-share(); }
                             }
-                        }
-                    }
-                }
-            }
-
-            // ================================================== BROWSER MENU SHEET
-            if root.browser-menu-open: Rectangle {
-                x: 0px;
-                y: 0px;
-                width: parent.width;
-                height: parent.height;
-                background: #000000a8;
-                TouchArea { clicked => { root.browser-menu-open = false; } }
-
-                Rectangle {
-                    x: 0px;
-                    y: parent.height - self.height;
-                    width: parent.width;
-                    height: parent.height < 550px ? parent.height - 40px : 500px;
-                    background: Theme.bg;
-                    border-top-left-radius: 12px;
-                    border-top-right-radius: 12px;
-                    border-width: 1px;
-                    border-color: #242424;
-                    TouchArea { }
-
-                    VerticalLayout {
-                        width: parent.width;
-                        height: parent.height;
-                        padding: 12px;
-                        spacing: 1px;
-
-                        Text {
-                            height: 38px;
-                            vertical-stretch: 0;
-                            text: "Sort & filter";
-                            color: Theme.text;
-                            font-size: 15px;
-                            font-weight: 700;
-                            vertical-alignment: center;
-                        }
-                        Text {
-                            height: 22px;
-                            vertical-stretch: 0;
-                            text: "SORT BY";
-                            color: Theme.faint;
-                            font-size: 10px;
-                            font-weight: 700;
-                            vertical-alignment: center;
-                        }
-                        ActionRow {
-                            label: "Name (A–Z)";
-                            icon: "M 4 7 L 16 7 M 4 12 L 13 12 M 4 17 L 10 17";
-                            selected: root.sort-mode == 0;
-                            clicked => { root.set-sort(0); }
-                        }
-                        ActionRow {
-                            label: "Date (newest first)";
-                            icon: "M 4 6 L 20 6 L 20 20 L 4 20 Z M 4 10 L 20 10 M 8 3 L 8 7 M 16 3 L 16 7";
-                            selected: root.sort-mode == 1;
-                            clicked => { root.set-sort(1); }
-                        }
-                        ActionRow {
-                            label: "Size (largest first)";
-                            icon: "M 5 20 L 5 13 M 12 20 L 12 9 M 19 20 L 19 4 M 3 20 L 21 20";
-                            selected: root.sort-mode == 2;
-                            clicked => { root.set-sort(2); }
-                        }
-                        Rectangle { height: 7px; vertical-stretch: 0; background: transparent; }
-                        Rectangle { height: 1px; vertical-stretch: 0; background: #1c1c1c; }
-                        Rectangle { height: 7px; vertical-stretch: 0; background: transparent; }
-                        Text {
-                            height: 22px;
-                            vertical-stretch: 0;
-                            text: "FILTER";
-                            color: Theme.faint;
-                            font-size: 10px;
-                            font-weight: 700;
-                            vertical-alignment: center;
-                        }
-                        HorizontalLayout {
-                            height: 36px;
-                            vertical-stretch: 0;
-                            spacing: 8px;
-                            FilterChip {
-                                label: "All";
-                                selected: root.filter-mode == 0;
-                                clicked => { root.set-filter(0); }
-                            }
-                            FilterChip {
-                                label: "Folders";
-                                selected: root.filter-mode == 1;
-                                clicked => { root.set-filter(1); }
-                            }
-                            FilterChip {
-                                label: "Files";
-                                selected: root.filter-mode == 2;
-                                clicked => { root.set-filter(2); }
-                            }
-                            FilterChip {
-                                label: "Images";
-                                selected: root.filter-mode == 3;
-                                clicked => { root.set-filter(3); }
-                            }
-                        }
-                        Rectangle { height: 8px; vertical-stretch: 0; background: transparent; }
-                        HorizontalLayout {
-                            height: 36px;
-                            vertical-stretch: 0;
-                            spacing: 8px;
-                            FilterChip {
-                                label: "Videos";
-                                selected: root.filter-mode == 4;
-                                clicked => { root.set-filter(4); }
-                            }
-                            FilterChip {
-                                label: "Audio";
-                                selected: root.filter-mode == 5;
-                                clicked => { root.set-filter(5); }
-                            }
-                            FilterChip {
-                                label: "Docs";
-                                selected: root.filter-mode == 6;
-                                clicked => { root.set-filter(6); }
-                            }
-                        }
-                        Rectangle { height: 7px; vertical-stretch: 0; background: transparent; }
-                        Rectangle { height: 1px; vertical-stretch: 0; background: #1c1c1c; }
-                        Rectangle { height: 7px; vertical-stretch: 0; background: transparent; }
-                        ActionRow {
-                            label: "New folder";
-                            icon: "M 3 7 C 3 5.9 3.9 5 5 5 L 9.5 5 L 11.5 7.5 L 19 7.5 C 20.1 7.5 21 8.4 21 9.5 L 21 18 C 21 19.1 20.1 20 19 20 L 5 20 C 3.9 20 3 19.1 3 18 Z M 12 10 L 12 16 M 9 13 L 15 13";
-                            clicked => { root.open-new-folder(); }
-                        }
-                        ActionRow {
-                            label: "Refresh";
-                            icon: "M 20 12 A 8 8 0 1 1 17.6 6.6 M 17.6 3 L 17.6 6.6 L 14 6.6";
-                            clicked => { root.refresh(); }
                         }
                     }
                 }
