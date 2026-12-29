@@ -825,7 +825,7 @@ fn thumbnail_sender() -> &'static mpsc::Sender<ThumbJob> {
 /// generated in the background and returns `None` so the glyph icon is shown.
 fn prepare_thumbnail(window: &AppWindow, entry: &FileEntry) -> Option<Image> {
     let kind = files::file_kind(&entry.name, entry.is_dir);
-    if kind != "IMG" && kind != "VID" {
+    if kind != "IMG" && kind != "VID" && kind != "APK" {
         return None;
     }
     let out_path = platform::thumbnail_path(&entry.path, entry.modified, entry.size);

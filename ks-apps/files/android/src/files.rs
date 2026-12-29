@@ -425,7 +425,7 @@ pub fn file_kind(name: &str, is_dir: bool) -> &'static str {
         | "scss" | "c" | "h" | "cpp" | "hpp" | "java" | "kt" | "kts" | "go" | "rb"
         | "php" | "sh" | "bash" => "CODE",
         "zip" | "rar" | "7z" | "tar" | "gz" | "bz2" | "xz" => "ZIP",
-        "apk" | "apks" => "APK",
+        "apk" | "apks" | "apkx" | "xapk" | "apkm" => "APK",
         _ => "FILE",
     }
 }
@@ -622,7 +622,9 @@ pub fn mime_for_name(name: &str) -> &'static str {
         "7z" => "application/x-7z-compressed",
         "tar" => "application/x-tar",
         "gz" => "application/gzip",
-        "apk" => "application/vnd.android.package-archive",
+        "apk" | "apks" | "apkx" | "xapk" | "apkm" => {
+            "application/vnd.android.package-archive"
+        }
         "doc" => "application/msword",
         "docx" => "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
         "xls" => "application/vnd.ms-excel",

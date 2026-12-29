@@ -65,14 +65,16 @@ pub fn generate_thumbnail(input: &Path, output: &Path, max_size: i32) -> bool {
         return false;
     };
     with_env(|env| {
+        let act = activity();
         let input_js = env.new_string(input.to_string_lossy().as_ref())?;
         let output_js = env.new_string(output.to_string_lossy().as_ref())?;
         let result = env
             .call_static_method(
                 class,
                 "create",
-                "(Ljava/lang/String;Ljava/lang/String;I)Z",
+                "(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;I)Z",
                 &[
+                    JValue::Object(&act),
                     JValue::Object(&input_js),
                     JValue::Object(&output_js),
                     JValue::Int(max_size),
