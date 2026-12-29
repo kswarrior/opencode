@@ -28,7 +28,8 @@ export struct FileItem {
     name: string,
     path: string,
     is-dir: bool,
-    kind: string,
+    icon: string,
+    icon-color: color,
     size-text: string,
     date-text: string,
 }
@@ -91,16 +92,17 @@ component MoreButton inherits Rectangle {
 }
 
 component AppHeader inherits Rectangle {
+    in property <bool> show-menu: true;
     callback menu;
     height: 62px;
     vertical-stretch: 0;
     background: Theme.bg;
 
-    MenuButton { x: 10px; y: 9px; clicked => { root.menu(); } }
+    if root.show-menu: MenuButton { x: 10px; y: 9px; clicked => { root.menu(); } }
     Text {
-        x: 62px;
+        x: root.show-menu ? 62px : 20px;
         y: 0px;
-        width: parent.width - 62px - 60px;
+        width: parent.width - (root.show-menu ? 62px : 20px) - 60px;
         height: parent.height;
         text: "KS Files";
         color: Theme.text;
@@ -261,22 +263,18 @@ component FileRow inherits Rectangle {
             viewbox-width: 40;
             viewbox-height: 40;
             commands: "M 11.72 0 L 28.28 0 L 40 11.72 L 40 28.28 L 28.28 40 L 11.72 40 L 0 28.28 L 0 11.72 Z";
-            fill: root.item.is-dir ? #181818 : #101010;
-            stroke: root.item.is-dir ? #303030 : #222222;
+            fill: root.item.is-dir ? #171717 : #101010;
+            stroke: root.item.is-dir ? #323232 : #242424;
             stroke-width: 1px;
             stroke-line-join: miter;
         }
-        Text {
-            x: 0px;
-            y: 0px;
-            width: parent.width;
-            height: parent.height;
-            text: root.item.kind;
-            color: root.item.is-dir ? #ffffff : #bcbcbc;
-            font-size: 10px;
-            font-weight: 700;
-            horizontal-alignment: center;
-            vertical-alignment: center;
+        Glyph {
+            x: 8px;
+            y: 8px;
+            width: 24px;
+            height: 24px;
+            d: root.item.icon;
+            color: root.item.icon-color;
         }
     }
 
@@ -426,7 +424,9 @@ export component AppWindow inherits Window {
 
     // Selected entry / action sheet
     in property <string> selected-name: "";
-    in property <string> selected-kind: "";
+    in property <string> selected-icon: "";
+    in property <color> selected-icon-color: #bcbcbc;
+    in property <string> selected-subtitle: "";
     in property <bool> selected-is-dir: false;
     in-out property <bool> action-sheet-open: false;
 
@@ -1168,7 +1168,7 @@ export component AppWindow inherits Window {
                 height: parent.height;
                 spacing: 0px;
 
-                AppHeader { menu => { key-handler.focus(); root.open-sidebar(); } }
+                AppHeader { show-menu: false; menu => { key-handler.focus(); root.open-sidebar(); } }
 
                 Rectangle {
                     height: 46px;
@@ -1692,17 +1692,28 @@ export component AppWindow inherits Window {
                                 width: 40px;
                                 height: 40px;
                                 vertical-stretch: 0;
-                                border-radius: 11px;
-                                background: root.selected-is-dir ? #181818 : #101010;
-                                border-width: 1px;
-                                border-color: root.selected-is-dir ? #303030 : #222222;
-                                Text {
-                                    text: root.selected-kind;
-                                    color: root.selected-is-dir ? #ffffff : #bcbcbc;
-                                    font-size: 10px;
-                                    font-weight: 700;
-                                    horizontal-alignment: center;
-                                    vertical-alignment: center;
+                                background: transparent;
+
+                                Path {
+                                    x: 0px;
+                                    y: 0px;
+                                    width: 40px;
+                                    height: 40px;
+                                    viewbox-width: 40;
+                                    viewbox-height: 40;
+                                    commands: "M 11.72 0 L 28.28 0 L 40 11.72 L 40 28.28 L 28.28 40 L 11.72 40 L 0 28.28 L 0 11.72 Z";
+                                    fill: root.selected-is-dir ? #171717 : #101010;
+                                    stroke: root.selected-is-dir ? #323232 : #242424;
+                                    stroke-width: 1px;
+                                    stroke-line-join: miter;
+                                }
+                                Glyph {
+                                    x: 8px;
+                                    y: 8px;
+                                    width: 24px;
+                                    height: 24px;
+                                    d: root.selected-icon;
+                                    color: root.selected-icon-color;
                                 }
                             }
                             VerticalLayout {
@@ -1718,7 +1729,7 @@ export component AppWindow inherits Window {
                                     overflow: elide;
                                 }
                                 Text {
-                                    text: root.selected-is-dir ? "Folder" : "File";
+                                    text: root.selected-subtitle;
                                     color: Theme.muted;
                                     font-size: 11px;
                                     overflow: elide;
