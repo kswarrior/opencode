@@ -82,8 +82,11 @@ impl State {
         self.sort = platform::load_sort_key();
         self.window.set_sort_mode(self.sort.index());
         self.refresh_permission();
-        self.window.set_show_permission_gate(false);
-        self.refresh_home_stats();
+        let first_launch = !platform::load_onboarding_done();
+        self.window.set_onboarding_open(first_launch);
+        if !first_launch {
+            self.refresh_home_stats();
+        }
     }
 
     // ------------------------------------------------------------ permissions
@@ -97,42 +100,43 @@ impl State {
         });
     }
 
-    fn grant_permission(&mut self) {
-        if let Err(err) = platform::request_permission() {
-            self.toast(err);
-        }
+    fn finish_onboarding(&mut self) {
+        platform::save_onboarding_done();
+        self.window.set_onboarding_open(false);
+        self.go_home();
     }
 
-    fn check_permission(&mut self) {
+    fn grant_permission(&mut self) {
         self.refresh_permission();
-        let missing = self.permission != PermissionState::Granted;
-        if self.screen == 1 {
-            self.window.set_show_permission_gate(missing);
-            if !missing {
-                self.reload_list();
-                self.toast("Storage access granted");
-            }
+        if self.permission == PermissionState::Granted {
+            self.finish_onboarding();
+            return;
         }
-        self.refresh_home_stats();
-        if missing {
-            self.toast("Storage access is still not granted");
+        if let Err(err) = platform::request_permission() {
+            self.toast(err);
         }
     }
 
     /// Called whenever the Android activity resumes (also after returning from
     /// the all-files-access settings page or the runtime permission dialog).
     pub fn on_resume(&mut self) {
-        let was_gate = self.window.get_show_permission_gate();
         let previous = self.permission;
         self.refresh_permission();
-        let missing = self.permission != PermissionState::Granted;
-        if self.screen == 1 {
-            self.window.set_show_permission_gate(missing);
-            if !missing {
-                self.reload_list();
+        if self.window.get_onboarding_open() {
+            // Only advance automatically when the user just granted access from
+            // the onboarding button flow. If permission was already granted,
+            // keep the welcome page visible until the button is tapped.
+            if previous != PermissionState::Granted
+                && self.permission == PermissionState::Granted
+            {
+                self.finish_onboarding();
             }
+            return;
         }
-        if previous != PermissionState::Granted && !missing && was_gate {
+        if self.screen == 1 && self.permission == PermissionState::Granted {
+            self.reload_list();
+        }
+        if previous != PermissionState::Granted && self.permission == PermissionState::Granted {
             self.toast("Storage access granted");
         }
         self.refresh_home_stats();
@@ -237,7 +241,6 @@ impl State {
         self.screen = 0;
         self.window.set_screen(0);
         self.window.set_sidebar_open(false);
-        self.window.set_show_permission_gate(false);
         self.refresh_home_stats();
     }
 
@@ -260,14 +263,13 @@ impl State {
 
         if self.permission != PermissionState::Granted {
             self.current_dir = self.browser_root.clone();
-            self.window.set_show_permission_gate(true);
             self.window.set_entries(ModelRc::new(VecModel::from(Vec::<FileItem>::new())));
             self.window.set_entry_count_text("".into());
             self.update_location_props();
+            self.toast("Storage access needed");
             return;
         }
 
-        self.window.set_show_permission_gate(false);
         self.current_dir = self.browser_root.clone();
         self.reload_list();
     }
@@ -368,10 +370,6 @@ impl State {
 
     fn browser_back(&mut self) {
         if self.screen != 1 {
-            return;
-        }
-        if self.window.get_show_permission_gate() {
-            self.go_home();
             return;
         }
         if self.current_dir == self.browser_root {
@@ -847,9 +845,7 @@ fn wire_callbacks(window: &AppWindow, state: &SharedState) {
     window.on_refresh(move || s.borrow_mut().refresh_browser());
     on_str!(on_search_edited, search_edited);
     let s = state.clone();
-    window.on_permission_grant(move || s.borrow_mut().grant_permission());
-    let s = state.clone();
-    window.on_permission_check(move || s.borrow_mut().check_permission());
+    window.on_onboarding_grant(move || s.borrow_mut().grant_permission());
     let s = state.clone();
     window.on_viewer_back(move || s.borrow_mut().viewer_back());
     let s = state.clone();

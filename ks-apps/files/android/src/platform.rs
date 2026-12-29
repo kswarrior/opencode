@@ -94,6 +94,25 @@ fn category_cache_file() -> PathBuf {
     app_data_file("category-cache.txt")
 }
 
+/// Marker file recording that the first-launch onboarding page has been finished.
+fn onboarding_file() -> PathBuf {
+    app_data_file("onboarding.txt")
+}
+
+pub fn load_onboarding_done() -> bool {
+    std::fs::read_to_string(onboarding_file())
+        .map(|text| text.trim() == "done")
+        .unwrap_or(false)
+}
+
+pub fn save_onboarding_done() {
+    let path = onboarding_file();
+    if let Some(parent) = path.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    let _ = std::fs::write(path, "done");
+}
+
 pub fn load_category_cache() -> Option<CategorySizes> {
     let text = std::fs::read_to_string(category_cache_file()).ok()?;
     let values: Vec<u64> = text
