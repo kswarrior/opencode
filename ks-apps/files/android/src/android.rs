@@ -427,6 +427,68 @@ pub fn open_file(path: &Path, mime: &str) -> Result<(), String> {
     .map_err(|_| "No app found to open this file".to_string())
 }
 
+/// Opens a file with a system chooser listing every compatible app.
+pub fn open_file_with(path: &Path, mime: &str) -> Result<(), String> {
+    with_env(|env| {
+        let uri = content_uri_for(env, path)?;
+        let action = env.new_string("android.intent.action.VIEW")?;
+        let intent = env.new_object(
+            "android/content/Intent",
+            "(Ljava/lang/String;)V",
+            &[JValue::Object(&action)],
+        )?;
+        let mime_js = env.new_string(mime)?;
+        env.call_method(
+            &intent,
+            "setDataAndType",
+            "(Landroid/net/Uri;Ljava/lang/String;)Landroid/content/Intent;",
+            &[JValue::Object(&uri), JValue::Object(&mime_js)],
+        )?;
+        // FLAG_GRANT_READ_URI_PERMISSION
+        env.call_method(
+            &intent,
+            "addFlags",
+            "(I)Landroid/content/Intent;",
+            &[JValue::Int(1)],
+        )?;
+        // Grant access to the URI through ClipData as well.
+        let label = env.new_string("KS Files")?;
+        let clip = env
+            .call_static_method(
+                "android/content/ClipData",
+                "newRawUri",
+                "(Ljava/lang/CharSequence;Landroid/net/Uri;)Landroid/content/ClipData;",
+                &[JValue::Object(&label), JValue::Object(&uri)],
+            )?
+            .l()?;
+        env.call_method(
+            &intent,
+            "setClipData",
+            "(Landroid/content/ClipData;)Landroid/content/Intent;",
+            &[JValue::Object(&clip)],
+        )?;
+
+        let title = env.new_string("Open with")?;
+        let chooser = env
+            .call_static_method(
+                "android/content/Intent",
+                "createChooser",
+                "(Landroid/content/Intent;Ljava/lang/CharSequence;)Landroid/content/Intent;",
+                &[JValue::Object(&intent), JValue::Object(&title)],
+            )?
+            .l()?;
+        let act = activity();
+        env.call_method(
+            &act,
+            "startActivity",
+            "(Landroid/content/Intent;)V",
+            &[JValue::Object(&chooser)],
+        )?;
+        Ok(())
+    })
+    .map_err(|_| "No app found to open this file".to_string())
+}
+
 /// Shares a file through the Android share sheet.
 pub fn share_file(path: &Path, mime: &str) -> Result<(), String> {
     with_env(|env| {

@@ -23,7 +23,7 @@ pub enum PermissionState {
 #[cfg(target_os = "android")]
 pub use crate::android::{
     external_storage_dir, generate_thumbnail, init_logging, media_category_sizes, open_file,
-    permission_state, request_permission, share_file,
+    open_file_with, permission_state, request_permission, share_file,
 };
 
 #[cfg(not(target_os = "android"))]
@@ -56,6 +56,11 @@ pub fn request_permission() -> Result<(), String> {
 
 #[cfg(not(target_os = "android"))]
 pub fn open_file(_path: &std::path::Path, _mime: &str) -> Result<(), String> {
+    Err("Opening files with other apps is only available on Android".to_string())
+}
+
+#[cfg(not(target_os = "android"))]
+pub fn open_file_with(_path: &std::path::Path, _mime: &str) -> Result<(), String> {
     Err("Opening files with other apps is only available on Android".to_string())
 }
 
