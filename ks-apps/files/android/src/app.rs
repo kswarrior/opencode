@@ -4,10 +4,10 @@
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
-use std::rc::Rc;
+use std::rc::{Rc, Weak};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{mpsc, Arc, Mutex, OnceLock};
-use std::time::{Instant, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use slint::{ComponentHandle, Image, Model, ModelRc, SharedString, VecModel};
 
@@ -21,6 +21,12 @@ pub type SharedState = Rc<RefCell<State>>;
 enum DetailComputation {
     Folder { row_index: usize },
     Image { row_index: usize, description: String, size_text: String },
+}
+
+/// Result of a background directory listing.
+struct ListResult {
+    generation: u64,
+    result: Result<Vec<FileEntry>, String>,
 }
 
 pub struct State {
@@ -59,6 +65,15 @@ pub struct State {
     category_cache: Arc<Mutex<Option<files::CategorySizes>>>,
     /// Prevents overlapping background category scans.
     category_scan_running: Arc<AtomicBool>,
+
+    /// True while the current folder listing is being read in the background.
+    list_loading: bool,
+    /// Most recent background listing result (guarded by `LIST_GENERATION`).
+    pending_list: Arc<Mutex<Option<ListResult>>>,
+    /// Polls `pending_list` on the UI thread while a folder is loading.
+    list_timer: slint::Timer,
+    /// Weak handle used by the timer callback to reach this state.
+    self_ref: Option<Weak<RefCell<State>>>,
 }
 
 /// Creates the window, wires all callbacks and loads the initial state.
@@ -66,6 +81,7 @@ pub struct State {
 pub fn create_app() -> Result<(Rc<AppWindow>, SharedState), slint::PlatformError> {
     let window = Rc::new(AppWindow::new()?);
     let state = Rc::new(RefCell::new(State::new(window.clone())));
+    state.borrow_mut().self_ref = Some(Rc::downgrade(&state));
     wire_callbacks(&window, &state);
     state.borrow_mut().init();
     Ok((window, state))
@@ -105,6 +121,10 @@ impl State {
             rename_target: None,
             category_cache: Arc::new(Mutex::new(cached_categories)),
             category_scan_running: Arc::new(AtomicBool::new(false)),
+            list_loading: false,
+            pending_list: Arc::new(Mutex::new(None)),
+            list_timer: slint::Timer::default(),
+            self_ref: None,
         }
     }
 
