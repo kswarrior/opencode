@@ -190,3 +190,21 @@ pub fn save_sort_key(key: SortKey) {
     }
     let _ = std::fs::write(path, value);
 }
+
+fn show_hidden_file() -> PathBuf {
+    app_data_file("show-hidden.txt")
+}
+
+pub fn load_show_hidden() -> bool {
+    std::fs::read_to_string(show_hidden_file())
+        .map(|text| matches!(text.trim(), "true" | "1" | "yes"))
+        .unwrap_or(false)
+}
+
+pub fn save_show_hidden(show: bool) {
+    let path = show_hidden_file();
+    if let Some(parent) = path.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    let _ = std::fs::write(path, if show { "true" } else { "false" });
+}

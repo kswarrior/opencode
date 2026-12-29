@@ -458,6 +458,28 @@ component BottomBar inherits Rectangle {
     }
 }
 
+component ToggleSwitch inherits Rectangle {
+    in property <bool> checked: false;
+    callback toggled;
+    width: 44px;
+    height: 24px;
+    border-radius: 12px;
+    background: root.checked ? #ffffff : #1c1c1c;
+    border-width: 1px;
+    border-color: root.checked ? transparent : #333333;
+
+    Rectangle {
+        x: root.checked ? 22px : 2px;
+        y: 2px;
+        width: 18px;
+        height: 18px;
+        border-radius: 9px;
+        background: root.checked ? #000000 : #8c8c8c;
+        animate x { duration: 120ms; easing: ease-out; }
+    }
+    touch := TouchArea { clicked => { root.toggled(); } }
+}
+
 component FilterChip inherits Rectangle {
     in property <string> label;
     in property <bool> selected: false;
@@ -694,6 +716,7 @@ export component AppWindow inherits Window {
     in-out property <string> quick-create-value: "";
     in-out property <string> quick-create-error: "";
     in-out property <int> filter-mode: 0;
+    in property <bool> show-hidden: false;
 
     // Selected entry / action sheet
     in property <string> selected-name: "";
@@ -763,6 +786,7 @@ export component AppWindow inherits Window {
     callback confirm-new-folder(string);
     callback set-sort(int);
     callback set-filter(int);
+    callback set-hidden-files(bool);
     callback refresh();
     callback search-edited(string);
     callback create-quick-file(string);
@@ -1722,7 +1746,7 @@ export component AppWindow inherits Window {
 
                 // Sort & filter panel: expands above the bottom bar, like search and quick-create.
                 Rectangle {
-                    height: root.browser-menu-open ? 236px : 0px;
+                    height: root.browser-menu-open ? 286px : 0px;
                     vertical-stretch: 0;
                     clip: true;
                     background: #070707;
@@ -1833,14 +1857,43 @@ export component AppWindow inherits Window {
 
                     Rectangle {
                         x: 12px;
-                        y: 176px;
+                        y: 178px;
+                        width: parent.width - 24px;
+                        height: 38px;
+                        border-radius: 10px;
+                        background: #0e0e0e;
+                        border-width: 1px;
+                        border-color: #202020;
+
+                        Text {
+                            x: 12px;
+                            y: 0px;
+                            width: parent.width - 72px;
+                            height: parent.height;
+                            text: "Show hidden files";
+                            color: Theme.text;
+                            font-size: 13px;
+                            vertical-alignment: center;
+                            overflow: elide;
+                        }
+                        ToggleSwitch {
+                            x: parent.width - 56px;
+                            y: 7px;
+                            checked: root.show-hidden;
+                            toggled => { root.set-hidden-files(!root.show-hidden); }
+                        }
+                    }
+
+                    Rectangle {
+                        x: 12px;
+                        y: 226px;
                         width: parent.width - 24px;
                         height: 1px;
                         background: #1c1c1c;
                     }
                     HorizontalLayout {
                         x: 12px;
-                        y: 186px;
+                        y: 236px;
                         width: parent.width - 24px;
                         height: 38px;
                         spacing: 8px;
@@ -1863,7 +1916,7 @@ export component AppWindow inherits Window {
                     search-open: root.search-open;
                     create-open: root.quick-create-open;
                     sort-open: root.browser-menu-open;
-                    filter-active: root.filter-mode != 0;
+                    filter-active: root.filter-mode != 0 || root.show-hidden;
                     can-forward: root.browser-can-forward;
                     back => { key-handler.focus(); root.browser-back(); }
                     home => { key-handler.focus(); root.nav-home(); }
@@ -2231,7 +2284,7 @@ export component AppWindow inherits Window {
                 x: 20px;
                 y: parent.height - self.height - 74px
                     - (root.screen == 1 ? 62px : 0px)
-                    - (root.quick-create-open ? 132px : (root.search-open ? 56px : (root.browser-menu-open ? 236px : 0px)));
+                    - (root.quick-create-open ? 132px : (root.search-open ? 56px : (root.browser-menu-open ? 286px : 0px)));
                 width: parent.width - 40px;
                 height: 42px;
                 border-radius: 13px;

@@ -36,6 +36,7 @@ pub struct State {
     sort: SortKey,
     search: String,
     filter: i32,
+    show_hidden: bool,
 
     selected: Option<FileEntry>,
     rename_target: Option<PathBuf>,
@@ -77,6 +78,7 @@ impl State {
             sort: SortKey::Name,
             search: String::new(),
             filter: 0,
+            show_hidden: false,
             selected: None,
             rename_target: None,
             category_cache: Arc::new(Mutex::new(cached_categories)),
@@ -88,6 +90,8 @@ impl State {
         self.window.set_app_version(env!("CARGO_PKG_VERSION").into());
         self.sort = platform::load_sort_key();
         self.window.set_sort_mode(self.sort.index());
+        self.show_hidden = platform::load_show_hidden();
+        self.window.set_show_hidden(self.show_hidden);
         self.refresh_permission();
         let first_launch = !platform::load_onboarding_done();
         self.window.set_onboarding_open(first_launch);
@@ -346,11 +350,13 @@ impl State {
     fn apply_filter_and_show(&mut self) {
         let query = self.search.trim().to_lowercase();
         let filter = self.filter;
+        let show_hidden = self.show_hidden;
         let filtered: Vec<FileEntry> = self
             .entries
             .iter()
             .filter(|entry| {
-                (query.is_empty() || entry.name.to_lowercase().contains(&query))
+                (show_hidden || !entry.name.starts_with('.'))
+                    && (query.is_empty() || entry.name.to_lowercase().contains(&query))
                     && matches_filter(entry, filter)
             })
             .cloned()
@@ -749,6 +755,15 @@ impl State {
     fn set_filter(&mut self, mode: i32) {
         self.filter = mode.clamp(0, 6);
         self.window.set_filter_mode(self.filter);
+        if self.screen == 1 && self.permission == PermissionState::Granted {
+            self.apply_filter_and_show();
+        }
+    }
+
+    fn set_show_hidden(&mut self, show: bool) {
+        self.show_hidden = show;
+        platform::save_show_hidden(show);
+        self.window.set_show_hidden(show);
         if self.screen == 1 && self.permission == PermissionState::Granted {
             self.apply_filter_and_show();
         }
@@ -1238,6 +1253,10 @@ fn wire_callbacks(window: &AppWindow, state: &SharedState) {
     on_str!(on_confirm_new_folder, confirm_new_folder);
     on_arg!(on_set_sort, set_sort, i32);
     on_arg!(on_set_filter, set_filter, i32);
+    let s = state.clone();
+    window.on_set_hidden_files(move |value: bool| {
+        s.borrow_mut().set_show_hidden(value);
+    });
     let s = state.clone();
     window.on_refresh(move || s.borrow_mut().refresh_browser());
     on_str!(on_search_edited, search_edited);
