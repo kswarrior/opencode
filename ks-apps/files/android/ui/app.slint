@@ -1756,61 +1756,6 @@ export component AppWindow inherits Window {
                             }
                         }
 
-                        // Empty placeholder card for future categories
-                        Rectangle {
-                            height: 78px;
-                            vertical-stretch: 0;
-                            border-radius: 10px;
-                            background: #070707;
-                            border-width: 1px;
-                            border-color: #1b1b1b;
-
-                            Glyph {
-                                x: 18px;
-                                y: 25px;
-                                width: 26px;
-                                height: 26px;
-                                d: "M 12 5 L 12 19 M 5 12 L 19 12";
-                                color: #5b5b5b;
-                            }
-                            Text {
-                                x: 60px;
-                                y: 17px;
-                                width: parent.width - 134px;
-                                text: "More categories";
-                                color: #9a9a9a;
-                                font-size: 14px;
-                                font-weight: 500;
-                                overflow: elide;
-                            }
-                            Text {
-                                x: 60px;
-                                y: 40px;
-                                width: parent.width - 134px;
-                                text: "Even more categories — soon";
-                                color: #5c5c5c;
-                                font-size: 11px;
-                                overflow: elide;
-                            }
-                            Rectangle {
-                                x: parent.width - 62px;
-                                y: 27px;
-                                width: 46px;
-                                height: 24px;
-                                border-radius: 8px;
-                                background: #121212;
-                                border-width: 1px;
-                                border-color: #252525;
-                                Text {
-                                    text: "SOON";
-                                    color: #777777;
-                                    font-size: 9px;
-                                    font-weight: 700;
-                                    horizontal-alignment: center;
-                                    vertical-alignment: center;
-                                }
-                            }
-                        }
                     }
                 }
             }
