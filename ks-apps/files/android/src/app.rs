@@ -1829,6 +1829,11 @@ fn thumbnail_sender() -> &'static mpsc::Sender<ThumbJob> {
                             set.insert(job.out_path.clone());
                         }
                     }
+                    if job.cached {
+                        // Pace cached decodes so a folder with many thumbnails
+                        // does not flood the UI event loop all at once.
+                        std::thread::sleep(Duration::from_millis(6));
+                    }
                 }
                 if let Some(pending) = THUMB_PENDING.get() {
                     if let Ok(mut set) = pending.lock() {
