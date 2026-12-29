@@ -704,6 +704,69 @@ component FeatureCard inherits Rectangle {
     }
 }
 
+component HighlightCard inherits Rectangle {
+    in property <string> title;
+    in property <string> subtitle;
+    in property <string> icon;
+    in property <color> icon-color: Theme.text;
+    in property <bool> icon-filled: false;
+    callback clicked;
+    height: 86px;
+    vertical-stretch: 0;
+    border-radius: 12px;
+    background: touch.pressed ? #171717 : #0e0e0e;
+    border-width: 1px;
+    border-color: #252525;
+
+    Rectangle {
+        x: 12px;
+        y: 20px;
+        width: 46px;
+        height: 46px;
+        border-radius: 13px;
+        background: #191919;
+        Glyph {
+            x: 11px;
+            y: 11px;
+            width: 24px;
+            height: 24px;
+            color: root.icon-color;
+            outline: !root.icon-filled;
+            d: root.icon;
+        }
+    }
+    Text {
+        x: 70px;
+        y: 21px;
+        width: parent.width - 82px;
+        height: 19px;
+        text: root.title;
+        color: Theme.text;
+        font-size: 14px;
+        font-weight: 600;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    Text {
+        x: 70px;
+        y: 43px;
+        width: parent.width - 82px;
+        height: 17px;
+        text: root.subtitle;
+        color: Theme.muted;
+        font-size: 10.5px;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    touch := TouchArea {
+        x: 0px;
+        y: 0px;
+        width: parent.width;
+        height: parent.height;
+        clicked => { root.clicked(); }
+    }
+}
+
 // -------------------------------------------------------------------- window
 
 export component AppWindow inherits Window {
@@ -834,6 +897,8 @@ export component AppWindow inherits Window {
     callback nav-home();
     callback nav-all-files();
     callback nav-downloads();
+    callback nav-images();
+    callback nav-videos();
     callback browser-home();
     callback browser-back();
     callback browser-forward();
@@ -1383,7 +1448,7 @@ export component AppWindow inherits Window {
                         }
 
                         Text {
-                            text: "BROWSE";
+                            text: "HIGHLIGHTED";
                             color: Theme.faint;
                             font-size: 11px;
                             font-weight: 700;
@@ -1391,110 +1456,56 @@ export component AppWindow inherits Window {
                             vertical-stretch: 0;
                         }
 
-                        HorizontalLayout {
-                            height: 146px;
+                        // Four compact cards in a responsive two-by-two grid.
+                        VerticalLayout {
+                            height: 182px;
                             vertical-stretch: 0;
-                            spacing: 12px;
+                            spacing: 10px;
 
-                            // All Files card
-                            Rectangle {
-                                horizontal-stretch: 1;
-                                border-radius: 10px;
-                                background: touch-all.pressed ? #151515 : #0e0e0e;
-                                border-width: 1px;
-                                border-color: #252525;
+                            HorizontalLayout {
+                                height: 86px;
+                                vertical-stretch: 0;
+                                spacing: 12px;
 
-                                VerticalLayout {
-                                    padding: 14px;
-                                    spacing: 6px;
-
-                                    HorizontalLayout {
-                                        height: 40px;
-                                        vertical-stretch: 0;
-                                        Rectangle {
-                                            width: 40px;
-                                            height: 40px;
-                                            border-radius: 12px;
-                                            background: #191919;
-                                            Glyph {
-                                                x: 9px;
-                                                y: 9px;
-                                                width: 22px;
-                                                height: 22px;
-                                                outline: false;
-                                                d: "M 3 6 C 3 4.9 3.9 4 5 4 L 9.5 4 L 11.5 6.5 L 19 6.5 C 20.1 6.5 21 7.4 21 8.5 L 21 18 C 21 19.1 20.1 20 19 20 L 5 20 C 3.9 20 3 19.1 3 18 Z";
-                                            }
-                                        }
-                                        Rectangle { background: transparent; }
-                                    }
-                                    Rectangle { vertical-stretch: 1; }
-                                    Text {
-                                        text: "All Files";
-                                        color: Theme.text;
-                                        font-size: 15px;
-                                        font-weight: 600;
-                                        vertical-stretch: 0;
-                                        overflow: elide;
-                                    }
-                                    Text {
-                                        text: "Internal storage";
-                                        color: Theme.muted;
-                                        font-size: 11px;
-                                        vertical-stretch: 0;
-                                        overflow: elide;
-                                    }
+                                HighlightCard {
+                                    horizontal-stretch: 1;
+                                    title: "All Files";
+                                    subtitle: "Internal storage";
+                                    icon: "M 3 6 C 3 4.9 3.9 4 5 4 L 9.5 4 L 11.5 6.5 L 19 6.5 C 20.1 6.5 21 7.4 21 8.5 L 21 18 C 21 19.1 20.1 20 19 20 L 5 20 C 3.9 20 3 19.1 3 18 Z";
+                                    icon-color: #ffc857;
+                                    icon-filled: true;
+                                    clicked => { root.nav-all-files(); }
                                 }
-                                touch-all := TouchArea { clicked => { root.nav-all-files(); } }
+                                HighlightCard {
+                                    horizontal-stretch: 1;
+                                    title: "Downloads";
+                                    subtitle: root.downloads-summary;
+                                    icon: "M 12 3 L 12 15 M 7 10 L 12 15 L 17 10 M 4 20 L 20 20";
+                                    clicked => { root.nav-downloads(); }
+                                }
                             }
 
-                            // Downloads card
-                            Rectangle {
-                                horizontal-stretch: 1;
-                                border-radius: 10px;
-                                background: touch-dl.pressed ? #151515 : #0e0e0e;
-                                border-width: 1px;
-                                border-color: #252525;
+                            HorizontalLayout {
+                                height: 86px;
+                                vertical-stretch: 0;
+                                spacing: 12px;
 
-                                VerticalLayout {
-                                    padding: 14px;
-                                    spacing: 6px;
-
-                                    HorizontalLayout {
-                                        height: 40px;
-                                        vertical-stretch: 0;
-                                        Rectangle {
-                                            width: 40px;
-                                            height: 40px;
-                                            border-radius: 12px;
-                                            background: #191919;
-                                            Glyph {
-                                                x: 9px;
-                                                y: 9px;
-                                                width: 22px;
-                                                height: 22px;
-                                                d: "M 12 3 L 12 15 M 7 10 L 12 15 L 17 10 M 4 20 L 20 20";
-                                            }
-                                        }
-                                        Rectangle { background: transparent; }
-                                    }
-                                    Rectangle { vertical-stretch: 1; }
-                                    Text {
-                                        text: "Downloads";
-                                        color: Theme.text;
-                                        font-size: 15px;
-                                        font-weight: 600;
-                                        vertical-stretch: 0;
-                                        overflow: elide;
-                                    }
-                                    Text {
-                                        text: root.downloads-summary;
-                                        color: Theme.muted;
-                                        font-size: 11px;
-                                        vertical-stretch: 0;
-                                        overflow: elide;
-                                    }
+                                HighlightCard {
+                                    horizontal-stretch: 1;
+                                    title: "Images";
+                                    subtitle: root.category-loading ? "Scanning…" : root.image-size-text;
+                                    icon: "M 4 5 L 20 5 L 20 19 L 4 19 Z M 4.5 16.5 L 9.5 11.5 L 13 15 L 15.5 12.5 L 19.5 16.5 M 16 7.5 A 1.5 1.5 0 1 1 16 10.5 A 1.5 1.5 0 1 1 16 7.5 Z";
+                                    icon-color: Theme.media-image;
+                                    clicked => { root.nav-images(); }
                                 }
-                                touch-dl := TouchArea { clicked => { root.nav-downloads(); } }
+                                HighlightCard {
+                                    horizontal-stretch: 1;
+                                    title: "Videos";
+                                    subtitle: root.category-loading ? "Scanning…" : root.video-size-text;
+                                    icon: "M 4 7 C 4 6.2 4.7 5.5 5.5 5.5 L 14 5.5 C 14.8 5.5 15.5 6.2 15.5 7 L 15.5 17 C 15.5 17.8 14.8 18.5 14 18.5 L 5.5 18.5 C 4.7 18.5 4 17.8 4 17 Z M 15.5 10.5 L 20 8 L 20 16 L 15.5 13.5 Z";
+                                    icon-color: Theme.media-video;
+                                    clicked => { root.nav-videos(); }
+                                }
                             }
                         }
 
