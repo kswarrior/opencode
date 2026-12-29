@@ -859,7 +859,7 @@ export component AppWindow inherits Window {
     property <length> recent-content-width: root.recent-items.length * root.recent-card-width
         + (root.recent-items.length > 1 ? (root.recent-items.length - 1) * 12px : 0px);
     property <length> bookmark-card-width: (root.home-content-width - 12px) / 2;
-    property <int> bookmark-pages: max(1, (root.bookmarks.length + 5) / 6);
+    property <int> bookmark-pages: max(1, floor((root.bookmarks.length + 5) / 6));
     property <length> bookmark-content-width: root.bookmark-pages * root.home-content-width
         + (root.bookmark-pages - 1) * 12px;
 
@@ -1606,9 +1606,9 @@ export component AppWindow inherits Window {
                                 height: 190px;
 
                                 for bookmark[idx] in root.bookmarks : Rectangle {
-                                    x: (idx / 6) * (root.home-content-width + 12px)
+                                    x: floor(idx / 6) * (root.home-content-width + 12px)
                                         + mod(idx, 2) * (root.bookmark-card-width + 12px);
-                                    y: ((idx / 2) - (idx / 6) * 3) * (58px + 8px);
+                                    y: (floor(idx / 2) - floor(idx / 6) * 3) * (58px + 8px);
                                     width: root.bookmark-card-width;
                                     height: 58px;
                                     border-radius: 10px;
