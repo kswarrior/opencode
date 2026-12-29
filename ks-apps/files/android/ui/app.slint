@@ -688,7 +688,7 @@ export component AppWindow inherits Window {
                     vertical-stretch: 0;
                     background: Theme.bg;
 
-                    BackButton { x: 8px; y: 9px; clicked => { search-input.clear-focus(); root.browser-back(); } }
+                    BackButton { x: 8px; y: 9px; clicked => { key-handler.focus(); root.browser-back(); } }
                     VerticalLayout {
                         x: 58px;
                         y: 0px;
@@ -714,7 +714,7 @@ export component AppWindow inherits Window {
                     MoreButton {
                         x: parent.width - 52px;
                         y: 9px;
-                        clicked => { search-input.clear-focus(); root.browser-menu-open = true; }
+                        clicked => { key-handler.focus(); root.browser-menu-open = true; }
                     }
                 }
 
@@ -823,7 +823,7 @@ export component AppWindow inherits Window {
                                 clicked => {
                                     root.search-query = "";
                                     root.search-edited("");
-                                    search-input.clear-focus();
+                                    key-handler.focus();
                                 }
                             }
                         }
@@ -859,7 +859,7 @@ export component AppWindow inherits Window {
                             font-size: 12px;
                             vertical-alignment: center;
                         }
-                        sort-chip := TouchArea { clicked => { search-input.clear-focus(); root.browser-menu-open = true; } }
+                        sort-chip := TouchArea { clicked => { key-handler.focus(); root.browser-menu-open = true; } }
                     }
                 }
 
@@ -897,8 +897,8 @@ export component AppWindow inherits Window {
                     vertical-stretch: 1;
                     for item[idx] in root.entries : FileRow {
                         item: item;
-                        open => { search-input.clear-focus(); root.entry-clicked(idx); }
-                        menu => { search-input.clear-focus(); root.entry-menu(idx); }
+                        open => { key-handler.focus(); root.entry-clicked(idx); }
+                        menu => { key-handler.focus(); root.entry-menu(idx); }
                     }
                 }
             }
