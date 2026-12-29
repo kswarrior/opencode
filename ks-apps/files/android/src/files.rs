@@ -384,6 +384,21 @@ pub fn create_folder(parent: &Path, name: &str) -> Result<PathBuf, String> {
     Ok(target)
 }
 
+/// Creates a new empty file and returns its path.
+pub fn create_file(parent: &Path, name: &str) -> Result<PathBuf, String> {
+    let name = validate_name(name)?;
+    let target = parent.join(name);
+    if fs::symlink_metadata(&target).is_ok() {
+        return Err("A file or folder with that name already exists".to_string());
+    }
+    fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&target)
+        .map_err(|e| io_error("create file", &target, &e))?;
+    Ok(target)
+}
+
 /// Picks a non-existing "New folder" style name for the create-folder dialog.
 pub fn suggest_new_folder_name(parent: &Path) -> String {
     let base = "New folder";
@@ -1011,6 +1026,18 @@ mod tests {
         create_folder(&dir, "New folder (2)").unwrap();
         assert_eq!(suggest_new_folder_name(&dir), "New folder (3)");
         assert!(create_folder(&dir, "New folder").is_err());
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn create_file_and_conflict_detection() {
+        let dir = temp_dir("create-file");
+        let created = create_file(&dir, "notes.txt").unwrap();
+        assert!(created.is_file());
+        assert_eq!(fs::metadata(&created).unwrap().len(), 0);
+        assert!(create_file(&dir, "notes.txt").is_err());
+        assert!(create_file(&dir, "folder/name.txt").is_err());
+        assert!(create_file(&dir, "   ").is_err());
         fs::remove_dir_all(&dir).unwrap();
     }
 

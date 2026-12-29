@@ -33,6 +33,7 @@ pub struct State {
     visible: Vec<FileEntry>,
     sort: SortKey,
     search: String,
+    filter: i32,
 
     selected: Option<FileEntry>,
     rename_target: Option<PathBuf>,
@@ -71,6 +72,7 @@ impl State {
             visible: Vec::new(),
             sort: SortKey::Name,
             search: String::new(),
+            filter: 0,
             selected: None,
             rename_target: None,
             category_cache: Arc::new(Mutex::new(cached_categories)),
@@ -242,6 +244,9 @@ impl State {
         self.screen = 0;
         self.window.set_screen(0);
         self.window.set_sidebar_open(false);
+        self.window.set_search_open(false);
+        self.window.set_quick_create_open(false);
+        self.window.set_browser_menu_open(false);
         self.refresh_home_stats();
     }
 
@@ -257,7 +262,14 @@ impl State {
         self.window.set_browser_origin(if downloads_origin { 1 } else { 0 });
         self.window.set_sidebar_open(false);
         self.search.clear();
+        self.filter = 0;
+        self.window.set_filter_mode(0);
         self.window.set_search_query("".into());
+        self.window.set_search_open(false);
+        self.window.set_quick_create_open(false);
+        self.window.set_quick_create_value("".into());
+        self.window.set_quick_create_error("".into());
+        self.window.set_browser_menu_open(false);
         self.entries.clear();
         self.visible.clear();
         self.window.set_entries(ModelRc::new(VecModel::from(Vec::<FileItem>::new())));
@@ -279,6 +291,9 @@ impl State {
         self.current_dir = path;
         self.search.clear();
         self.window.set_search_query("".into());
+        self.window.set_search_open(false);
+        self.window.set_quick_create_open(false);
+        self.window.set_quick_create_error("".into());
         self.reload_list();
     }
 
@@ -309,10 +324,14 @@ impl State {
 
     fn apply_filter_and_show(&mut self) {
         let query = self.search.trim().to_lowercase();
+        let filter = self.filter;
         let filtered: Vec<FileEntry> = self
             .entries
             .iter()
-            .filter(|entry| query.is_empty() || entry.name.to_lowercase().contains(&query))
+            .filter(|entry| {
+                (query.is_empty() || entry.name.to_lowercase().contains(&query))
+                    && matches_filter(entry, filter)
+            })
             .cloned()
             .collect();
 
@@ -351,7 +370,7 @@ impl State {
         let count = filtered.len();
         let total = self.entries.len();
         self.window.set_entries(ModelRc::new(VecModel::from(items)));
-        let count_text = if query.is_empty() {
+        let count_text = if query.is_empty() && filter == 0 {
             format!("{count} {}", if count == 1 { "item" } else { "items" })
         } else {
             format!("{count} of {total} items")
@@ -676,6 +695,45 @@ impl State {
         }
     }
 
+    fn set_filter(&mut self, mode: i32) {
+        self.filter = mode.clamp(0, 6);
+        self.window.set_filter_mode(self.filter);
+        self.window.set_browser_menu_open(false);
+        if self.screen == 1 && self.permission == PermissionState::Granted {
+            self.apply_filter_and_show();
+        }
+    }
+
+    fn create_quick_file(&mut self, value: String) {
+        let result = files::create_file(&self.current_dir, &value);
+        self.finish_quick_create(result);
+    }
+
+    fn create_quick_folder(&mut self, value: String) {
+        let result = files::create_folder(&self.current_dir, &value);
+        self.finish_quick_create(result);
+    }
+
+    fn finish_quick_create(&mut self, result: Result<PathBuf, String>) {
+        match result {
+            Ok(new_path) => {
+                let name = new_path
+                    .file_name()
+                    .map(|n| n.to_string_lossy().into_owned())
+                    .unwrap_or_default();
+                self.window.set_quick_create_open(false);
+                self.window.set_quick_create_value("".into());
+                self.window.set_quick_create_error("".into());
+                self.reload_list();
+                self.refresh_home_stats();
+                self.toast(format!("Created \"{name}\""));
+            }
+            Err(err) => {
+                self.window.set_quick_create_error(err.into());
+            }
+        }
+    }
+
     fn refresh_browser(&mut self) {
         self.window.set_browser_menu_open(false);
         if self.screen == 1 && self.permission == PermissionState::Granted {
@@ -740,6 +798,21 @@ impl State {
             self.window.set_browser_menu_open(false);
             return true;
         }
+        if self.window.get_quick_create_open() {
+            self.window.set_quick_create_open(false);
+            self.window.set_quick_create_value("".into());
+            self.window.set_quick_create_error("".into());
+            return true;
+        }
+        if self.window.get_search_open() {
+            self.window.set_search_open(false);
+            self.search.clear();
+            self.window.set_search_query("".into());
+            if self.screen == 1 && self.permission == PermissionState::Granted {
+                self.apply_filter_and_show();
+            }
+            return true;
+        }
         if self.window.get_sidebar_open() {
             self.window.set_sidebar_open(false);
             return true;
@@ -755,6 +828,25 @@ impl State {
             }
             _ => false,
         }
+    }
+}
+
+/// Applies the bottom-bar file type filter to a directory entry.
+fn matches_filter(entry: &FileEntry, filter: i32) -> bool {
+    match filter {
+        1 => entry.is_dir,
+        2 => !entry.is_dir,
+        3 => !entry.is_dir && files::file_kind(&entry.name, false) == "IMG",
+        4 => !entry.is_dir && files::file_kind(&entry.name, false) == "VID",
+        5 => !entry.is_dir && files::file_kind(&entry.name, false) == "AUD",
+        6 => {
+            !entry.is_dir
+                && matches!(
+                    files::file_kind(&entry.name, false),
+                    "PDF" | "DOC" | "XLS" | "PPT" | "TXT" | "CODE" | "BOOK"
+                )
+        }
+        _ => true,
     }
 }
 
@@ -1097,9 +1189,12 @@ fn wire_callbacks(window: &AppWindow, state: &SharedState) {
     window.on_open_new_folder(move || s.borrow_mut().open_new_folder());
     on_str!(on_confirm_new_folder, confirm_new_folder);
     on_arg!(on_set_sort, set_sort, i32);
+    on_arg!(on_set_filter, set_filter, i32);
     let s = state.clone();
     window.on_refresh(move || s.borrow_mut().refresh_browser());
     on_str!(on_search_edited, search_edited);
+    on_str!(on_create_quick_file, create_quick_file);
+    on_str!(on_create_quick_folder, create_quick_folder);
     let s = state.clone();
     window.on_onboarding_grant(move || s.borrow_mut().grant_permission());
     let s = state.clone();
