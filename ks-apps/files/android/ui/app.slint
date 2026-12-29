@@ -662,14 +662,28 @@ export component AppWindow inherits Window {
                                         animate opacity { duration: 450ms; }
                                     }
                                     Text {
-                                        x: 18px;
+                                        x: 26px;
                                         y: 0px;
-                                        width: parent.width - 18px;
+                                        width: parent.width - 26px - 84px;
                                         height: 24px;
-                                        text: root.category-loading ? "Images" : "Images  " + root.image-size-text;
+                                        text: "Images";
                                         color: Theme.media-image;
                                         font-size: 11px;
                                         font-weight: 600;
+                                        vertical-alignment: center;
+                                        overflow: elide;
+                                    }
+                                    Text {
+                                        visible: !root.category-loading;
+                                        x: 0px;
+                                        y: 0px;
+                                        width: parent.width;
+                                        height: 24px;
+                                        text: root.image-size-text;
+                                        color: Theme.media-image;
+                                        font-size: 11px;
+                                        font-weight: 600;
+                                        horizontal-alignment: right;
                                         vertical-alignment: center;
                                         overflow: elide;
                                     }
@@ -702,14 +716,28 @@ export component AppWindow inherits Window {
                                         animate opacity { duration: 450ms; }
                                     }
                                     Text {
-                                        x: 18px;
+                                        x: 26px;
                                         y: 0px;
-                                        width: parent.width - 18px;
+                                        width: parent.width - 26px - 84px;
                                         height: 24px;
-                                        text: root.category-loading ? "Videos" : "Videos  " + root.video-size-text;
+                                        text: "Videos";
                                         color: Theme.media-video;
                                         font-size: 11px;
                                         font-weight: 600;
+                                        vertical-alignment: center;
+                                        overflow: elide;
+                                    }
+                                    Text {
+                                        visible: !root.category-loading;
+                                        x: 0px;
+                                        y: 0px;
+                                        width: parent.width;
+                                        height: 24px;
+                                        text: root.video-size-text;
+                                        color: Theme.media-video;
+                                        font-size: 11px;
+                                        font-weight: 600;
+                                        horizontal-alignment: right;
                                         vertical-alignment: center;
                                         overflow: elide;
                                     }
@@ -742,14 +770,28 @@ export component AppWindow inherits Window {
                                         animate opacity { duration: 450ms; }
                                     }
                                     Text {
-                                        x: 18px;
+                                        x: 26px;
                                         y: 0px;
-                                        width: parent.width - 18px;
+                                        width: parent.width - 26px - 84px;
                                         height: 24px;
-                                        text: root.category-loading ? "Music" : "Music  " + root.audio-size-text;
+                                        text: "Music";
                                         color: Theme.media-audio;
                                         font-size: 11px;
                                         font-weight: 600;
+                                        vertical-alignment: center;
+                                        overflow: elide;
+                                    }
+                                    Text {
+                                        visible: !root.category-loading;
+                                        x: 0px;
+                                        y: 0px;
+                                        width: parent.width;
+                                        height: 24px;
+                                        text: root.audio-size-text;
+                                        color: Theme.media-audio;
+                                        font-size: 11px;
+                                        font-weight: 600;
+                                        horizontal-alignment: right;
                                         vertical-alignment: center;
                                         overflow: elide;
                                     }
@@ -782,14 +824,28 @@ export component AppWindow inherits Window {
                                         animate opacity { duration: 450ms; }
                                     }
                                     Text {
-                                        x: 18px;
+                                        x: 26px;
                                         y: 0px;
-                                        width: parent.width - 18px;
+                                        width: parent.width - 26px - 84px;
                                         height: 24px;
-                                        text: root.category-loading ? "Files" : "Files  " + root.files-size-text;
+                                        text: "Files";
                                         color: Theme.media-files;
                                         font-size: 11px;
                                         font-weight: 600;
+                                        vertical-alignment: center;
+                                        overflow: elide;
+                                    }
+                                    Text {
+                                        visible: !root.category-loading;
+                                        x: 0px;
+                                        y: 0px;
+                                        width: parent.width;
+                                        height: 24px;
+                                        text: root.files-size-text;
+                                        color: Theme.media-files;
+                                        font-size: 11px;
+                                        font-weight: 600;
+                                        horizontal-alignment: right;
                                         vertical-alignment: center;
                                         overflow: elide;
                                     }
@@ -822,14 +878,28 @@ export component AppWindow inherits Window {
                                         animate opacity { duration: 450ms; }
                                     }
                                     Text {
-                                        x: 18px;
+                                        x: 26px;
                                         y: 0px;
-                                        width: parent.width - 18px;
+                                        width: parent.width - 26px - 84px;
                                         height: 24px;
-                                        text: root.category-loading ? "Free" : "Free  " + root.storage-free-text;
+                                        text: "Free";
                                         color: Theme.media-free;
                                         font-size: 11px;
                                         font-weight: 600;
+                                        vertical-alignment: center;
+                                        overflow: elide;
+                                    }
+                                    Text {
+                                        visible: !root.category-loading;
+                                        x: 0px;
+                                        y: 0px;
+                                        width: parent.width;
+                                        height: 24px;
+                                        text: root.storage-free-text;
+                                        color: Theme.media-free;
+                                        font-size: 11px;
+                                        font-weight: 600;
+                                        horizontal-alignment: right;
                                         vertical-alignment: center;
                                         overflow: elide;
                                     }
