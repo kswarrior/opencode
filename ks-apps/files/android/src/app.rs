@@ -2,7 +2,7 @@
 //! the platform bridge.
 
 use std::cell::RefCell;
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -336,6 +336,16 @@ impl State {
                 size_text: entry.size_text().into(),
                 date_text: entry.date_text().into(),
             });
+        }
+
+        {
+            let index_map = THUMB_ROW_INDEX.get_or_init(|| Mutex::new(HashMap::new()));
+            if let Ok(mut map) = index_map.lock() {
+                map.clear();
+                for (index, entry) in filtered.iter().enumerate() {
+                    map.insert(entry.path.clone(), index);
+                }
+            }
         }
 
         let count = filtered.len();
@@ -762,6 +772,7 @@ struct ThumbJob {
 static THUMB_GENERATION: AtomicU64 = AtomicU64::new(0);
 static THUMB_TX: OnceLock<mpsc::Sender<ThumbJob>> = OnceLock::new();
 static THUMB_PENDING: OnceLock<Mutex<HashSet<PathBuf>>> = OnceLock::new();
+static THUMB_ROW_INDEX: OnceLock<Mutex<HashMap<PathBuf, usize>>> = OnceLock::new();
 
 /// Invalidates queued thumbnail work when the folder listing changes.
 fn bump_thumbnail_generation() {
@@ -777,6 +788,11 @@ fn thumbnail_sender() -> &'static mpsc::Sender<ThumbJob> {
     THUMB_TX.get_or_init(|| {
         let (tx, rx) = mpsc::channel::<ThumbJob>();
         std::thread::spawn(move || {
+            // Keep thumbnail decoding at a lower priority so scrolling stays responsive.
+            #[cfg(unix)]
+            unsafe {
+                libc::setpriority(libc::PRIO_PROCESS, 0, 10);
+            }
             while let Ok(job) = rx.recv() {
                 if job.generation == THUMB_GENERATION.load(Ordering::SeqCst) {
                     let generated =
@@ -841,18 +857,17 @@ fn prepare_thumbnail(window: &AppWindow, entry: &FileEntry) -> Option<Image> {
 /// Applies a finished thumbnail to the matching list row and open action sheet.
 fn update_thumbnail_in_ui(window: &AppWindow, path: &Path, image: Image) {
     let path_text = path.to_string_lossy();
-    let model = window.get_entries();
-    for index in 0..model.row_count() {
-        let Some(mut item) = model.row_data(index) else {
-            continue;
-        };
-        if item.path.as_str() == path_text.as_ref() {
-            if !item.has_thumb {
+    let index = THUMB_ROW_INDEX
+        .get()
+        .and_then(|map| map.lock().ok()?.get(path).copied());
+    if let Some(index) = index {
+        let model = window.get_entries();
+        if let Some(mut item) = model.row_data(index) {
+            if item.path.as_str() == path_text.as_ref() && !item.has_thumb {
                 item.has_thumb = true;
                 item.thumbnail = image.clone();
                 model.set_row_data(index, item);
             }
-            break;
         }
     }
     if window.get_selected_path().as_str() == path_text.as_ref() {

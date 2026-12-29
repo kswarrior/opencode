@@ -262,9 +262,7 @@ component FileRow inherits Rectangle {
             width: 40px;
             height: 40px;
             border-radius: 11px;
-            background: #101010;
-            border-width: 1px;
-            border-color: #2a2a2a;
+            background: transparent;
             clip: true;
             Image {
                 x: 0px;
@@ -294,20 +292,6 @@ component FileRow inherits Rectangle {
                 stroke: transparent;
             }
         }
-        if !root.item.has-thumb: Path {
-            // Regular octagon (all eight sides equal), used as the file icon badge.
-            x: 0px;
-            y: 0px;
-            width: 40px;
-            height: 40px;
-            viewbox-width: 40;
-            viewbox-height: 40;
-            commands: "M 11.72 0 L 28.28 0 L 40 11.72 L 40 28.28 L 28.28 40 L 11.72 40 L 0 28.28 L 0 11.72 Z";
-            fill: root.item.is-dir ? #171717 : #101010;
-            stroke: root.item.is-dir ? #323232 : #242424;
-            stroke-width: 1px;
-            stroke-line-join: miter;
-        }
         if !root.item.has-thumb: Glyph {
             x: 8px;
             y: 8px;
@@ -318,28 +302,29 @@ component FileRow inherits Rectangle {
         }
     }
 
-    VerticalLayout {
+    // Fixed-position texts keep per-row layout work minimal while scrolling.
+    Text {
         x: 68px;
-        y: 0px;
+        y: 15px;
         width: parent.width - 68px - 54px;
-        height: parent.height;
-        alignment: center;
-        spacing: 3px;
-        padding-right: 2px;
-
-        Text {
-            text: root.item.name;
-            color: Theme.text;
-            font-size: 15px;
-            font-weight: 500;
-            overflow: elide;
-        }
-        Text {
-            text: root.item.size-text + "  ·  " + root.item.date-text;
-            color: Theme.muted;
-            font-size: 12px;
-            overflow: elide;
-        }
+        height: 20px;
+        text: root.item.name;
+        color: Theme.text;
+        font-size: 15px;
+        font-weight: 500;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    Text {
+        x: 68px;
+        y: 36px;
+        width: parent.width - 68px - 54px;
+        height: 17px;
+        text: root.item.size-text + "  ·  " + root.item.date-text;
+        color: Theme.muted;
+        font-size: 12px;
+        vertical-alignment: center;
+        overflow: elide;
     }
 
     Rectangle {
@@ -1744,9 +1729,7 @@ export component AppWindow inherits Window {
                                     width: 40px;
                                     height: 40px;
                                     border-radius: 11px;
-                                    background: #101010;
-                                    border-width: 1px;
-                                    border-color: #2a2a2a;
+                                    background: transparent;
                                     clip: true;
                                     Image {
                                         x: 0px;
@@ -1775,19 +1758,6 @@ export component AppWindow inherits Window {
                                         fill: #ffffff;
                                         stroke: transparent;
                                     }
-                                }
-                                if !root.selected-has-thumb: Path {
-                                    x: 0px;
-                                    y: 0px;
-                                    width: 40px;
-                                    height: 40px;
-                                    viewbox-width: 40;
-                                    viewbox-height: 40;
-                                    commands: "M 11.72 0 L 28.28 0 L 40 11.72 L 40 28.28 L 28.28 40 L 11.72 40 L 0 28.28 L 0 11.72 Z";
-                                    fill: root.selected-is-dir ? #171717 : #101010;
-                                    stroke: root.selected-is-dir ? #323232 : #242424;
-                                    stroke-width: 1px;
-                                    stroke-line-join: miter;
                                 }
                                 if !root.selected-has-thumb: Glyph {
                                     x: 8px;
