@@ -743,6 +743,8 @@ export component AppWindow inherits Window {
     in-out property <int> filter-mode: 0;
     in-out property <int> size-filter-mode: 0;
     in-out property <int> date-filter-mode: 0;
+    in-out property <string> custom-size-query: "";
+    in-out property <string> custom-time-query: "";
     in-out property <bool> sort-dropdown-open: false;
     in property <bool> show-hidden: false;
     in-out property <bool> bookmark-panel-open: false;
@@ -796,6 +798,11 @@ export component AppWindow inherits Window {
         ? root.virtual-keyboard-size.height
         : root.safe-area-insets.bottom;
 
+    property <length> options-panel-height: 386px
+        + (root.sort-dropdown-open ? 128px : 0px)
+        + (root.size-filter-mode == 4 ? 48px : 0px)
+        + (root.date-filter-mode == 5 ? 48px : 0px);
+
     // Callbacks into Rust
     callback open-sidebar();
     callback close-sidebar();
@@ -821,6 +828,8 @@ export component AppWindow inherits Window {
     callback set-filter(int);
     callback set-size-filter(int);
     callback set-date-filter(int);
+    callback custom-size-edited(string);
+    callback custom-time-edited(string);
     callback set-hidden-files(bool);
     callback toggle-bookmark();
     callback open-bookmark(string);
@@ -1764,10 +1773,7 @@ export component AppWindow inherits Window {
                         y: 8px;
                         width: parent.width - 24px;
                         height: 40px;
-                        border-radius: 12px;
-                        background: #101010;
-                        border-width: 1px;
-                        border-color: search-input.has-focus ? #4a4a4a : #232323;
+                        background: transparent;
 
                         Glyph {
                             x: 11px;
@@ -1828,6 +1834,13 @@ export component AppWindow inherits Window {
                                     }
                                 }
                             }
+                        }
+                        Rectangle {
+                            x: 0px;
+                            y: parent.height - 1px;
+                            width: parent.width;
+                            height: 1px;
+                            background: #ffffff;
                         }
                     }
 
@@ -1915,10 +1928,7 @@ export component AppWindow inherits Window {
                         y: 100px;
                         width: parent.width - 24px;
                         height: 40px;
-                        border-radius: 12px;
-                        background: #101010;
-                        border-width: 1px;
-                        border-color: content-search-input.has-focus ? #4a4a4a : #232323;
+                        background: transparent;
 
                         Glyph {
                             x: 11px;
@@ -1973,6 +1983,13 @@ export component AppWindow inherits Window {
                                 }
                             }
                         }
+                        Rectangle {
+                            x: 0px;
+                            y: parent.height - 1px;
+                            width: parent.width;
+                            height: 1px;
+                            background: #ffffff;
+                        }
                     }
                 }
 
@@ -1996,10 +2013,7 @@ export component AppWindow inherits Window {
                         y: 10px;
                         width: parent.width - 24px;
                         height: 44px;
-                        border-radius: 12px;
-                        background: #101010;
-                        border-width: 1px;
-                        border-color: quick-input.has-focus ? #4a4a4a : #232323;
+                        background: transparent;
                         quick-input := TextInput {
                             x: 12px;
                             y: 0px;
@@ -2023,6 +2037,13 @@ export component AppWindow inherits Window {
                             font-size: 14px;
                             vertical-alignment: center;
                             overflow: elide;
+                        }
+                        Rectangle {
+                            x: 0px;
+                            y: parent.height - 1px;
+                            width: parent.width;
+                            height: 1px;
+                            background: #ffffff;
                         }
                     }
                     Text {
@@ -2060,9 +2081,7 @@ export component AppWindow inherits Window {
 
                 // Options panel: expands above the bottom bar, like search and quick-create.
                 Rectangle {
-                    height: root.browser-menu-open
-                        ? (root.sort-dropdown-open ? 494px : 366px)
-                        : 0px;
+                    height: root.browser-menu-open ? root.options-panel-height : 0px;
                     vertical-stretch: 0;
                     clip: true;
                     background: #070707;
@@ -2355,14 +2374,41 @@ export component AppWindow inherits Window {
                             vertical-stretch: 0;
                             spacing: 6px;
 
-                            Text {
-                                height: 14px;
+                            HorizontalLayout {
+                                height: 24px;
                                 vertical-stretch: 0;
-                                text: "SIZE";
-                                color: Theme.faint;
-                                font-size: 10px;
-                                font-weight: 700;
-                                vertical-alignment: center;
+                                horizontal-stretch: 1;
+
+                                Text {
+                                    text: "SIZE";
+                                    color: Theme.faint;
+                                    font-size: 10px;
+                                    font-weight: 700;
+                                    vertical-alignment: center;
+                                    horizontal-stretch: 1;
+                                }
+                                Rectangle {
+                                    width: 62px;
+                                    height: 22px;
+                                    vertical-stretch: 0;
+                                    border-radius: 8px;
+                                    background: root.size-filter-mode == 4 ? #ffffff : #141414;
+                                    border-width: 1px;
+                                    border-color: root.size-filter-mode == 4 ? transparent : #2b2b2b;
+                                    Text {
+                                        text: "Custom";
+                                        color: root.size-filter-mode == 4 ? #000000 : #d2d2d2;
+                                        font-size: 10px;
+                                        font-weight: 600;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                    }
+                                    TouchArea {
+                                        clicked => {
+                                            root.set-size-filter(root.size-filter-mode == 4 ? 0 : 4);
+                                        }
+                                    }
+                                }
                             }
                             HorizontalLayout {
                                 height: 36px;
@@ -2390,6 +2436,43 @@ export component AppWindow inherits Window {
                                     clicked => { root.set-size-filter(3); }
                                 }
                             }
+                            if root.size-filter-mode == 4: Rectangle {
+                                height: 40px;
+                                vertical-stretch: 0;
+                                horizontal-stretch: 1;
+                                background: transparent;
+
+                                custom-size-input := TextInput {
+                                    x: 0px;
+                                    y: 0px;
+                                    width: parent.width;
+                                    height: parent.height - 1px;
+                                    text <=> root.custom-size-query;
+                                    color: Theme.text;
+                                    font-size: 13px;
+                                    vertical-alignment: center;
+                                    single-line: true;
+                                    edited => { root.custom-size-edited(root.custom-size-query); }
+                                }
+                                if root.custom-size-query == "": Text {
+                                    x: 0px;
+                                    y: 0px;
+                                    width: parent.width;
+                                    height: parent.height - 1px;
+                                    text: "Custom size (e.g. >5MB or 1MB-10MB)";
+                                    color: Theme.faint;
+                                    font-size: 13px;
+                                    vertical-alignment: center;
+                                    overflow: elide;
+                                }
+                                Rectangle {
+                                    x: 0px;
+                                    y: parent.height - 1px;
+                                    width: parent.width;
+                                    height: 1px;
+                                    background: #ffffff;
+                                }
+                            }
                         }
 
                         // Time / date filter
@@ -2397,14 +2480,41 @@ export component AppWindow inherits Window {
                             vertical-stretch: 0;
                             spacing: 6px;
 
-                            Text {
-                                height: 14px;
+                            HorizontalLayout {
+                                height: 24px;
                                 vertical-stretch: 0;
-                                text: "TIME / DATE";
-                                color: Theme.faint;
-                                font-size: 10px;
-                                font-weight: 700;
-                                vertical-alignment: center;
+                                horizontal-stretch: 1;
+
+                                Text {
+                                    text: "TIME / DATE";
+                                    color: Theme.faint;
+                                    font-size: 10px;
+                                    font-weight: 700;
+                                    vertical-alignment: center;
+                                    horizontal-stretch: 1;
+                                }
+                                Rectangle {
+                                    width: 62px;
+                                    height: 22px;
+                                    vertical-stretch: 0;
+                                    border-radius: 8px;
+                                    background: root.date-filter-mode == 5 ? #ffffff : #141414;
+                                    border-width: 1px;
+                                    border-color: root.date-filter-mode == 5 ? transparent : #2b2b2b;
+                                    Text {
+                                        text: "Custom";
+                                        color: root.date-filter-mode == 5 ? #000000 : #d2d2d2;
+                                        font-size: 10px;
+                                        font-weight: 600;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                    }
+                                    TouchArea {
+                                        clicked => {
+                                            root.set-date-filter(root.date-filter-mode == 5 ? 0 : 5);
+                                        }
+                                    }
+                                }
                             }
                             HorizontalLayout {
                                 height: 36px;
@@ -2435,6 +2545,43 @@ export component AppWindow inherits Window {
                                     label: "Year";
                                     selected: root.date-filter-mode == 4;
                                     clicked => { root.set-date-filter(4); }
+                                }
+                            }
+                            if root.date-filter-mode == 5: Rectangle {
+                                height: 40px;
+                                vertical-stretch: 0;
+                                horizontal-stretch: 1;
+                                background: transparent;
+
+                                custom-time-input := TextInput {
+                                    x: 0px;
+                                    y: 0px;
+                                    width: parent.width;
+                                    height: parent.height - 1px;
+                                    text <=> root.custom-time-query;
+                                    color: Theme.text;
+                                    font-size: 13px;
+                                    vertical-alignment: center;
+                                    single-line: true;
+                                    edited => { root.custom-time-edited(root.custom-time-query); }
+                                }
+                                if root.custom-time-query == "": Text {
+                                    x: 0px;
+                                    y: 0px;
+                                    width: parent.width;
+                                    height: parent.height - 1px;
+                                    text: "Custom time (e.g. 7d, 24h or 2026-01-01)";
+                                    color: Theme.faint;
+                                    font-size: 13px;
+                                    vertical-alignment: center;
+                                    overflow: elide;
+                                }
+                                Rectangle {
+                                    x: 0px;
+                                    y: parent.height - 1px;
+                                    width: parent.width;
+                                    height: 1px;
+                                    background: #ffffff;
                                 }
                             }
                         }
@@ -3073,7 +3220,7 @@ export component AppWindow inherits Window {
                 x: 20px;
                 y: parent.height - self.height - 74px
                     - (root.screen == 1 ? 62px : 0px)
-                    - (root.quick-create-open ? 132px : (root.search-open ? (root.search-content-mode ? 148px : 100px) : (root.browser-menu-open ? (root.sort-dropdown-open ? 494px : 366px) : (root.bookmark-panel-open ? 248px : 0px))));
+                    - (root.quick-create-open ? 132px : (root.search-open ? (root.search-content-mode ? 148px : 100px) : (root.browser-menu-open ? root.options-panel-height : (root.bookmark-panel-open ? 248px : 0px))));
                 width: parent.width - 40px;
                 height: 42px;
                 border-radius: 13px;
@@ -3330,10 +3477,7 @@ export component AppWindow inherits Window {
                         Rectangle {
                             height: 48px;
                             vertical-stretch: 0;
-                            border-radius: 12px;
-                            background: #070707;
-                            border-width: 1px;
-                            border-color: rename-input.has-focus ? #6a6a6a : #2c2c2c;
+                            background: transparent;
                             rename-input := TextInput {
                                 x: 12px;
                                 y: 0px;
@@ -3345,6 +3489,13 @@ export component AppWindow inherits Window {
                                 vertical-alignment: center;
                                 single-line: true;
                                 accepted => { root.confirm-rename(root.rename-value); }
+                            }
+                            Rectangle {
+                                x: 0px;
+                                y: parent.height - 1px;
+                                width: parent.width;
+                                height: 1px;
+                                background: #ffffff;
                             }
                         }
                         Text {
@@ -3425,10 +3576,7 @@ export component AppWindow inherits Window {
                         Rectangle {
                             height: 48px;
                             vertical-stretch: 0;
-                            border-radius: 12px;
-                            background: #070707;
-                            border-width: 1px;
-                            border-color: folder-input.has-focus ? #6a6a6a : #2c2c2c;
+                            background: transparent;
                             folder-input := TextInput {
                                 x: 12px;
                                 y: 0px;
@@ -3440,6 +3588,13 @@ export component AppWindow inherits Window {
                                 vertical-alignment: center;
                                 single-line: true;
                                 accepted => { root.confirm-new-folder(root.new-folder-value); }
+                            }
+                            Rectangle {
+                                x: 0px;
+                                y: parent.height - 1px;
+                                width: parent.width;
+                                height: 1px;
+                                background: #ffffff;
                             }
                         }
                         Text {

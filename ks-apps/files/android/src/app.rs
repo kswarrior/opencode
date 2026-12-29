@@ -41,6 +41,8 @@ pub struct State {
     filter: i32,
     size_filter: i32,
     date_filter: i32,
+    custom_size: String,
+    custom_time: String,
     show_hidden: bool,
     bookmarks: Vec<PathBuf>,
 
@@ -89,6 +91,8 @@ impl State {
             filter: 0,
             size_filter: 0,
             date_filter: 0,
+            custom_size: String::new(),
+            custom_time: String::new(),
             show_hidden: false,
             bookmarks: Vec::new(),
             selected: None,
@@ -298,9 +302,13 @@ impl State {
         self.filter = 0;
         self.size_filter = 0;
         self.date_filter = 0;
+        self.custom_size.clear();
+        self.custom_time.clear();
         self.window.set_filter_mode(0);
         self.window.set_size_filter_mode(0);
         self.window.set_date_filter_mode(0);
+        self.window.set_custom_size_query("".into());
+        self.window.set_custom_time_query("".into());
         self.window.set_sort_dropdown_open(false);
         self.window.set_search_query("".into());
         self.window.set_search_open(false);
@@ -434,6 +442,16 @@ impl State {
         let filter = self.filter;
         let size_filter = self.size_filter;
         let date_filter = self.date_filter;
+        let custom_size = if size_filter == 4 {
+            parse_custom_size(&self.custom_size)
+        } else {
+            None
+        };
+        let custom_time = if date_filter == 5 {
+            parse_custom_time(&self.custom_time)
+        } else {
+            None
+        };
         let show_hidden = self.show_hidden;
         let mut filtered: Vec<FileEntry> = Vec::new();
         let mut content_checked = 0usize;
@@ -446,8 +464,8 @@ impl State {
                 continue;
             }
             if !matches_filter(entry, filter)
-                || !matches_size_filter(entry, size_filter)
-                || !matches_date_filter(entry, date_filter)
+                || !matches_size_filter(entry, size_filter, custom_size)
+                || !matches_date_filter(entry, date_filter, custom_time)
             {
                 continue;
             }
@@ -1009,7 +1027,7 @@ impl State {
     }
 
     fn set_size_filter(&mut self, mode: i32) {
-        self.size_filter = mode.clamp(0, 3);
+        self.size_filter = mode.clamp(0, 4);
         self.window.set_size_filter_mode(self.size_filter);
         if self.screen == 1 && self.permission == PermissionState::Granted {
             self.apply_filter_and_show();
@@ -1017,8 +1035,22 @@ impl State {
     }
 
     fn set_date_filter(&mut self, mode: i32) {
-        self.date_filter = mode.clamp(0, 4);
+        self.date_filter = mode.clamp(0, 5);
         self.window.set_date_filter_mode(self.date_filter);
+        if self.screen == 1 && self.permission == PermissionState::Granted {
+            self.apply_filter_and_show();
+        }
+    }
+
+    fn custom_size_edited(&mut self, text: String) {
+        self.custom_size = text;
+        if self.screen == 1 && self.permission == PermissionState::Granted {
+            self.apply_filter_and_show();
+        }
+    }
+
+    fn custom_time_edited(&mut self, text: String) {
+        self.custom_time = text;
         if self.screen == 1 && self.permission == PermissionState::Granted {
             self.apply_filter_and_show();
         }
@@ -1199,13 +1231,253 @@ fn file_contains_text(entry: &FileEntry, needle: &str) -> bool {
     }
 }
 
+#[derive(Clone, Copy, Debug, Default)]
+struct SizeBounds {
+    min: Option<u64>,
+    max: Option<u64>,
+}
+
+#[derive(Clone, Copy, Debug, Default)]
+struct TimeBounds {
+    after: Option<u64>,
+    before: Option<u64>,
+}
+
+fn now_epoch_secs() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|duration| duration.as_secs())
+        .unwrap_or(0)
+}
+
+fn parse_size_number(part: &str) -> Option<u64> {
+    let compact: String = part
+        .chars()
+        .filter(|c| !c.is_whitespace())
+        .collect::<String>()
+        .to_lowercase();
+    if compact.is_empty() {
+        return None;
+    }
+    let split = compact
+        .find(|c: char| !(c.is_ascii_digit() || c == '.'))
+        .unwrap_or(compact.len());
+    let (number, unit) = compact.split_at(split);
+    let value: f64 = number.parse().ok()?;
+    if !value.is_finite() || value < 0.0 {
+        return None;
+    }
+    let multiplier: f64 = match unit {
+        "" | "m" | "mb" => 1024.0 * 1024.0,
+        "b" => 1.0,
+        "k" | "kb" => 1024.0,
+        "g" | "gb" => 1024.0 * 1024.0 * 1024.0,
+        "t" | "tb" => 1024.0_f64.powi(4),
+        _ => return None,
+    };
+    let bytes = (value * multiplier).round();
+    if bytes < 0.0 || bytes > u64::MAX as f64 {
+        return None;
+    }
+    Some(bytes as u64)
+}
+
+fn parse_custom_size(text: &str) -> Option<SizeBounds> {
+    let trimmed = text.trim().to_lowercase();
+    if trimmed.is_empty() {
+        return None;
+    }
+    let compact: String = trimmed.chars().filter(|c| !c.is_whitespace()).collect();
+    if let Some((left, right)) = compact.split_once("..").or_else(|| compact.split_once('-')) {
+        let right_value = parse_size_number(right)?;
+        let left_value = parse_size_number(left).or_else(|| {
+            let right_unit: String = right
+                .trim_start_matches(|c: char| c.is_ascii_digit() || c == '.')
+                .to_string();
+            if right_unit.is_empty() {
+                parse_size_number(&format!("{left}mb"))
+            } else {
+                parse_size_number(&format!("{left}{right_unit}"))
+            }
+        })?;
+        let (min, max) = if left_value <= right_value {
+            (left_value, right_value)
+        } else {
+            (right_value, left_value)
+        };
+        return Some(SizeBounds { min: Some(min), max: Some(max) });
+    }
+    if let Some(rest) = compact.strip_prefix(">=").or_else(|| compact.strip_prefix('>')) {
+        return Some(SizeBounds { min: Some(parse_size_number(rest)?), max: None });
+    }
+    if let Some(rest) = compact.strip_prefix("<=").or_else(|| compact.strip_prefix('<')) {
+        return Some(SizeBounds { min: None, max: Some(parse_size_number(rest)?) });
+    }
+    if let Some(rest) = compact.strip_prefix('=') {
+        let value = parse_size_number(rest)?;
+        return Some(SizeBounds { min: Some(value), max: Some(value) });
+    }
+    if let Some(rest) = compact.strip_suffix('+') {
+        return Some(SizeBounds { min: Some(parse_size_number(rest)?), max: None });
+    }
+    Some(SizeBounds { min: Some(parse_size_number(&compact)?), max: None })
+}
+
+fn days_from_civil(year: i64, month: u32, day: u32) -> Option<i64> {
+    if month == 0 || month > 12 || day == 0 {
+        return None;
+    }
+    let leap = (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;
+    let days_in_month = match month {
+        1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
+        4 | 6 | 9 | 11 => 30,
+        2 => {
+            if leap {
+                29
+            } else {
+                28
+            }
+        }
+        _ => return None,
+    };
+    if day > days_in_month {
+        return None;
+    }
+    let y = year - if month <= 2 { 1 } else { 0 };
+    let era = if y >= 0 { y } else { y - 399 } / 400;
+    let yoe = y - era * 400;
+    let mp = month as i64 + if month > 2 { -3 } else { 9 };
+    let doy = (153 * mp + 2) / 5 + day as i64 - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    Some(era * 146097 + doe - 719468)
+}
+
+fn parse_iso_day(text: &str) -> Option<(u64, u64)> {
+    let parts: Vec<&str> = text.split('-').collect();
+    if parts.len() != 3 {
+        return None;
+    }
+    let year: i64 = parts[0].parse().ok()?;
+    let month: u32 = parts[1].parse().ok()?;
+    let day: u32 = parts[2].parse().ok()?;
+    if year < 1970 || year > 9999 {
+        return None;
+    }
+    let days = days_from_civil(year, month, day)?;
+    if days < 0 {
+        return None;
+    }
+    let start = (days as u64) * 86_400;
+    Some((start, start + 86_399))
+}
+
+fn parse_duration_secs(text: &str) -> Option<u64> {
+    if text.is_empty() {
+        return None;
+    }
+    let split = text
+        .find(|c: char| c.is_ascii_alphabetic())
+        .unwrap_or(text.len());
+    let (number, unit) = text.split_at(split);
+    let value: f64 = number.parse().ok()?;
+    if !value.is_finite() || value < 0.0 {
+        return None;
+    }
+    let multiplier: f64 = match unit {
+        "" | "d" | "day" | "days" => 86_400.0,
+        "h" | "hr" | "hour" | "hours" => 3_600.0,
+        "min" | "mins" | "minute" | "minutes" => 60.0,
+        "s" | "sec" | "secs" | "second" | "seconds" => 1.0,
+        "w" | "week" | "weeks" => 7.0 * 86_400.0,
+        "mo" | "month" | "months" => 30.0 * 86_400.0,
+        "y" | "yr" | "year" | "years" => 365.0 * 86_400.0,
+        _ => return None,
+    };
+    let seconds = (value * multiplier).round();
+    if seconds < 0.0 || seconds > u64::MAX as f64 {
+        return None;
+    }
+    Some(seconds as u64)
+}
+
+fn parse_custom_time(text: &str) -> Option<TimeBounds> {
+    let lower = text.trim().to_lowercase();
+    if lower.is_empty() {
+        return None;
+    }
+    let compact: String = lower.chars().filter(|c| !c.is_whitespace()).collect();
+    if compact.is_empty() {
+        return None;
+    }
+    if let Some((left, right)) = compact.split_once("..") {
+        let (_, left_end) = parse_iso_day(left)?;
+        let (right_start, _) = parse_iso_day(right)?;
+        return Some(TimeBounds { after: Some(left_end - 86_399), before: Some(right_start + 86_399) });
+    }
+    let mut mode = "within";
+    let mut body = compact.as_str();
+    for (prefix, prefix_mode) in [
+        (">=", "after"),
+        (">", "after"),
+        ("<=", "before"),
+        ("<", "before"),
+        ("olderthan", "before"),
+        ("older", "before"),
+        ("before", "before"),
+        ("after", "after"),
+        ("newerthan", "after"),
+        ("newer", "after"),
+        ("within", "within"),
+        ("last", "within"),
+    ] {
+        if let Some(rest) = body.strip_prefix(prefix) {
+            if !rest.is_empty() {
+                mode = prefix_mode;
+                body = rest;
+                break;
+            }
+        }
+    }
+    if let Some((start, end)) = parse_iso_day(body) {
+        return match mode {
+            "after" => Some(TimeBounds { after: Some(start), before: None }),
+            "before" => Some(TimeBounds { after: None, before: Some(end) }),
+            _ => Some(TimeBounds { after: Some(start), before: Some(end) }),
+        };
+    }
+    if let Some(cutoff) = parse_duration_secs(body) {
+        let threshold = now_epoch_secs().saturating_sub(cutoff);
+        return match mode {
+            "before" => Some(TimeBounds { after: None, before: Some(threshold) }),
+            _ => Some(TimeBounds { after: Some(threshold), before: None }),
+        };
+    }
+    None
+}
+
 /// Applies the Options panel size filter to a directory entry.
-fn matches_size_filter(entry: &FileEntry, filter: i32) -> bool {
+fn matches_size_filter(entry: &FileEntry, filter: i32, custom: Option<SizeBounds>) -> bool {
     if filter <= 0 {
         return true;
     }
     if entry.is_dir {
         return false;
+    }
+    if filter == 4 {
+        let Some(bounds) = custom else {
+            return true;
+        };
+        if let Some(min) = bounds.min {
+            if entry.size < min {
+                return false;
+            }
+        }
+        if let Some(max) = bounds.max {
+            if entry.size > max {
+                return false;
+            }
+        }
+        return true;
     }
     const KB: u64 = 1024;
     const MB: u64 = 1024 * KB;
@@ -1218,18 +1490,30 @@ fn matches_size_filter(entry: &FileEntry, filter: i32) -> bool {
 }
 
 /// Applies the Options panel time/date filter to a directory entry.
-fn matches_date_filter(entry: &FileEntry, filter: i32) -> bool {
+fn matches_date_filter(entry: &FileEntry, filter: i32, custom: Option<TimeBounds>) -> bool {
     if filter <= 0 {
         return true;
     }
     let Some(modified) = entry.modified else {
         return false;
     };
-    let now = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|duration| duration.as_secs())
-        .unwrap_or(0);
-    let age = now.saturating_sub(modified);
+    if filter == 5 {
+        let Some(bounds) = custom else {
+            return true;
+        };
+        if let Some(after) = bounds.after {
+            if modified < after {
+                return false;
+            }
+        }
+        if let Some(before) = bounds.before {
+            if modified > before {
+                return false;
+            }
+        }
+        return true;
+    }
+    let age = now_epoch_secs().saturating_sub(modified);
     match filter {
         1 => age < 24 * 60 * 60,
         2 => age < 7 * 24 * 60 * 60,
@@ -1610,6 +1894,8 @@ fn wire_callbacks(window: &AppWindow, state: &SharedState) {
     on_arg!(on_set_filter, set_filter, i32);
     on_arg!(on_set_size_filter, set_size_filter, i32);
     on_arg!(on_set_date_filter, set_date_filter, i32);
+    on_str!(on_custom_size_edited, custom_size_edited);
+    on_str!(on_custom_time_edited, custom_time_edited);
     let s = state.clone();
     window.on_set_hidden_files(move |value: bool| {
         s.borrow_mut().set_show_hidden(value);
