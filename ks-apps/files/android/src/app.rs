@@ -2,13 +2,14 @@
 //! the platform bridge.
 
 use std::cell::RefCell;
-use std::path::PathBuf;
+use std::collections::HashSet;
+use std::path::{Path, PathBuf};
 use std::rc::Rc;
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::{mpsc, Arc, Mutex, OnceLock};
 use std::time::Instant;
 
-use slint::{ComponentHandle, Image, ModelRc, SharedString, VecModel};
+use slint::{ComponentHandle, Image, Model, ModelRc, SharedString, VecModel};
 
 use crate::files::{self, FileEntry, PreviewKind, SortKey};
 use crate::platform::{self, PermissionState};
@@ -301,6 +302,7 @@ impl State {
                 self.toast(err);
             }
         }
+        bump_thumbnail_generation();
         self.apply_filter_and_show();
         self.update_location_props();
     }
@@ -314,22 +316,27 @@ impl State {
             .cloned()
             .collect();
 
-        let items: Vec<FileItem> = filtered
-            .iter()
-            .map(|entry| {
-                let (icon, icon_color) =
-                    file_visual(files::file_kind(&entry.name, entry.is_dir));
-                FileItem {
-                    name: entry.name.clone().into(),
-                    path: entry.path.to_string_lossy().into_owned().into(),
-                    is_dir: entry.is_dir,
-                    icon: icon.into(),
-                    icon_color,
-                    size_text: entry.size_text().into(),
-                    date_text: entry.date_text().into(),
-                }
-            })
-            .collect();
+        let mut items: Vec<FileItem> = Vec::with_capacity(filtered.len());
+        for entry in &filtered {
+            let kind = files::file_kind(&entry.name, entry.is_dir);
+            let (icon, icon_color) = file_visual(kind);
+            let (has_thumb, thumbnail) = match prepare_thumbnail(&self.window, entry) {
+                Some(image) => (true, image),
+                None => (false, Image::default()),
+            };
+            items.push(FileItem {
+                name: entry.name.clone().into(),
+                path: entry.path.to_string_lossy().into_owned().into(),
+                is_dir: entry.is_dir,
+                icon: icon.into(),
+                icon_color,
+                has_thumb,
+                thumbnail,
+                show_play: kind == "VID",
+                size_text: entry.size_text().into(),
+                date_text: entry.date_text().into(),
+            });
+        }
 
         let count = filtered.len();
         let total = self.entries.len();
@@ -405,13 +412,22 @@ impl State {
             return;
         };
         self.selected = Some(entry.clone());
-        let (icon, icon_color) = file_visual(files::file_kind(&entry.name, entry.is_dir));
+        let kind = files::file_kind(&entry.name, entry.is_dir);
+        let (icon, icon_color) = file_visual(kind);
         let subtitle = entry_card_subtitle(&entry);
         self.window.set_selected_name(entry.name.clone().into());
+        self.window.set_selected_path(entry.path.to_string_lossy().into_owned().into());
         self.window.set_selected_icon(icon.into());
         self.window.set_selected_icon_color(icon_color);
         self.window.set_selected_subtitle(subtitle.into());
         self.window.set_selected_is_dir(entry.is_dir);
+        self.window.set_selected_show_play(kind == "VID");
+        self.window.set_selected_has_thumb(false);
+        self.window.set_selected_thumbnail(Image::default());
+        if let Some(image) = prepare_thumbnail(&self.window, &entry) {
+            self.window.set_selected_has_thumb(true);
+            self.window.set_selected_thumbnail(image);
+        }
         self.window.set_action_sheet_open(true);
     }
 
@@ -729,6 +745,119 @@ impl State {
             }
             _ => false,
         }
+    }
+}
+
+// ------------------------------------------------------------- thumbnails
+
+const THUMB_MAX_SIZE: i32 = 128;
+
+struct ThumbJob {
+    path: PathBuf,
+    out_path: PathBuf,
+    generation: u64,
+    weak: slint::Weak<AppWindow>,
+}
+
+static THUMB_GENERATION: AtomicU64 = AtomicU64::new(0);
+static THUMB_TX: OnceLock<mpsc::Sender<ThumbJob>> = OnceLock::new();
+static THUMB_PENDING: OnceLock<Mutex<HashSet<PathBuf>>> = OnceLock::new();
+
+/// Invalidates queued thumbnail work when the folder listing changes.
+fn bump_thumbnail_generation() {
+    THUMB_GENERATION.fetch_add(1, Ordering::SeqCst);
+    if let Some(pending) = THUMB_PENDING.get() {
+        if let Ok(mut set) = pending.lock() {
+            set.clear();
+        }
+    }
+}
+
+fn thumbnail_sender() -> &'static mpsc::Sender<ThumbJob> {
+    THUMB_TX.get_or_init(|| {
+        let (tx, rx) = mpsc::channel::<ThumbJob>();
+        std::thread::spawn(move || {
+            while let Ok(job) = rx.recv() {
+                if job.generation == THUMB_GENERATION.load(Ordering::SeqCst) {
+                    let generated =
+                        platform::generate_thumbnail(&job.path, &job.out_path, THUMB_MAX_SIZE);
+                    if generated {
+                        let path = job.path.clone();
+                        let out_path = job.out_path.clone();
+                        let weak = job.weak.clone();
+                        let _ = slint::invoke_from_event_loop(move || {
+                            if let Some(window) = weak.upgrade() {
+                                if let Ok(image) = Image::load_from_path(&out_path) {
+                                    update_thumbnail_in_ui(&window, &path, image);
+                                }
+                            }
+                        });
+                    }
+                }
+                if let Some(pending) = THUMB_PENDING.get() {
+                    if let Ok(mut set) = pending.lock() {
+                        set.remove(&job.path);
+                    }
+                }
+            }
+        });
+        tx
+    })
+}
+
+/// Returns a cached thumbnail for an image/video entry, or queues one to be
+/// generated in the background and returns `None` so the glyph icon is shown.
+fn prepare_thumbnail(window: &AppWindow, entry: &FileEntry) -> Option<Image> {
+    let kind = files::file_kind(&entry.name, entry.is_dir);
+    if kind != "IMG" && kind != "VID" {
+        return None;
+    }
+    let out_path = platform::thumbnail_path(&entry.path, entry.modified, entry.size);
+    if let Ok(image) = Image::load_from_path(&out_path) {
+        return Some(image);
+    }
+    let pending = THUMB_PENDING.get_or_init(|| Mutex::new(HashSet::new()));
+    let inserted = pending
+        .lock()
+        .map(|mut set| set.insert(entry.path.clone()))
+        .unwrap_or(false);
+    if !inserted {
+        return None;
+    }
+    let job = ThumbJob {
+        path: entry.path.clone(),
+        out_path,
+        generation: THUMB_GENERATION.load(Ordering::SeqCst),
+        weak: window.as_weak(),
+    };
+    if thumbnail_sender().send(job).is_err() {
+        if let Ok(mut set) = pending.lock() {
+            set.remove(&entry.path);
+        }
+    }
+    None
+}
+
+/// Applies a finished thumbnail to the matching list row and open action sheet.
+fn update_thumbnail_in_ui(window: &AppWindow, path: &Path, image: Image) {
+    let path_text = path.to_string_lossy();
+    let model = window.get_entries();
+    for index in 0..model.row_count() {
+        let Some(mut item) = model.row_data(index) else {
+            continue;
+        };
+        if item.path.as_str() == path_text.as_ref() {
+            if !item.has_thumb {
+                item.has_thumb = true;
+                item.thumbnail = image.clone();
+                model.set_row_data(index, item);
+            }
+            break;
+        }
+    }
+    if window.get_selected_path().as_str() == path_text.as_ref() {
+        window.set_selected_has_thumb(true);
+        window.set_selected_thumbnail(image);
     }
 }
 

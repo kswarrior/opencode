@@ -30,6 +30,9 @@ export struct FileItem {
     is-dir: bool,
     icon: string,
     icon-color: color,
+    has-thumb: bool,
+    thumbnail: image,
+    show-play: bool,
     size-text: string,
     date-text: string,
 }
@@ -253,8 +256,46 @@ component FileRow inherits Rectangle {
         height: 40px;
         background: transparent;
 
-        // Regular octagon (all eight sides equal), used as the file icon badge.
-        Path {
+        if root.item.has-thumb: Rectangle {
+            x: 0px;
+            y: 0px;
+            width: 40px;
+            height: 40px;
+            border-radius: 11px;
+            background: #101010;
+            border-width: 1px;
+            border-color: #2a2a2a;
+            clip: true;
+            Image {
+                x: 0px;
+                y: 0px;
+                width: parent.width;
+                height: parent.height;
+                source: root.item.thumbnail;
+                image-fit: cover;
+            }
+        }
+        if root.item.has-thumb && root.item.show-play: Rectangle {
+            x: 12px;
+            y: 12px;
+            width: 16px;
+            height: 16px;
+            border-radius: 8px;
+            background: #000000b8;
+            Path {
+                x: 5px;
+                y: 4px;
+                width: 8px;
+                height: 8px;
+                viewbox-width: 24;
+                viewbox-height: 24;
+                commands: "M 4 2 L 20 12 L 4 22 Z";
+                fill: #ffffff;
+                stroke: transparent;
+            }
+        }
+        if !root.item.has-thumb: Path {
+            // Regular octagon (all eight sides equal), used as the file icon badge.
             x: 0px;
             y: 0px;
             width: 40px;
@@ -267,7 +308,7 @@ component FileRow inherits Rectangle {
             stroke-width: 1px;
             stroke-line-join: miter;
         }
-        Glyph {
+        if !root.item.has-thumb: Glyph {
             x: 8px;
             y: 8px;
             width: 24px;
@@ -423,10 +464,14 @@ export component AppWindow inherits Window {
 
     // Selected entry / action sheet
     in property <string> selected-name: "";
+    in property <string> selected-path: "";
     in property <string> selected-icon: "";
     in property <color> selected-icon-color: #bcbcbc;
     in property <string> selected-subtitle: "";
     in property <bool> selected-is-dir: false;
+    in property <bool> selected-has-thumb: false;
+    in property <image> selected-thumbnail;
+    in property <bool> selected-show-play: false;
     in-out property <bool> action-sheet-open: false;
 
     // Dialogs
@@ -1693,7 +1738,45 @@ export component AppWindow inherits Window {
                                 vertical-stretch: 0;
                                 background: transparent;
 
-                                Path {
+                                if root.selected-has-thumb: Rectangle {
+                                    x: 0px;
+                                    y: 0px;
+                                    width: 40px;
+                                    height: 40px;
+                                    border-radius: 11px;
+                                    background: #101010;
+                                    border-width: 1px;
+                                    border-color: #2a2a2a;
+                                    clip: true;
+                                    Image {
+                                        x: 0px;
+                                        y: 0px;
+                                        width: parent.width;
+                                        height: parent.height;
+                                        source: root.selected-thumbnail;
+                                        image-fit: cover;
+                                    }
+                                }
+                                if root.selected-has-thumb && root.selected-show-play: Rectangle {
+                                    x: 12px;
+                                    y: 12px;
+                                    width: 16px;
+                                    height: 16px;
+                                    border-radius: 8px;
+                                    background: #000000b8;
+                                    Path {
+                                        x: 5px;
+                                        y: 4px;
+                                        width: 8px;
+                                        height: 8px;
+                                        viewbox-width: 24;
+                                        viewbox-height: 24;
+                                        commands: "M 4 2 L 20 12 L 4 22 Z";
+                                        fill: #ffffff;
+                                        stroke: transparent;
+                                    }
+                                }
+                                if !root.selected-has-thumb: Path {
                                     x: 0px;
                                     y: 0px;
                                     width: 40px;
@@ -1706,7 +1789,7 @@ export component AppWindow inherits Window {
                                     stroke-width: 1px;
                                     stroke-line-join: miter;
                                 }
-                                Glyph {
+                                if !root.selected-has-thumb: Glyph {
                                     x: 8px;
                                     y: 8px;
                                     width: 24px;
