@@ -37,8 +37,8 @@ component Glyph inherits Path {
     in property <bool> outline: true;
     width: 24px;
     height: 24px;
-    viewbox-width: 24px;
-    viewbox-height: 24px;
+    viewbox-width: 24;
+    viewbox-height: 24;
     commands: root.d;
     fill: root.outline ? transparent : root.color;
     stroke: root.outline ? root.color : transparent;
@@ -1011,8 +1011,8 @@ export component AppWindow inherits Window {
                 width: root.width < 380px ? root.width * 0.84 : 302px;
                 height: parent.height;
                 background: #090909;
-                border-right-width: 1px;
-                border-right-color: #202020;
+                border-width: 1px;
+                border-color: #202020;
                 animate x { duration: 190ms; easing: ease-out; }
 
                 VerticalLayout {
@@ -1201,7 +1201,7 @@ export component AppWindow inherits Window {
 
                 Rectangle {
                     x: 0px;
-                    y: parent.height - height;
+                    y: parent.height - self.height;
                     width: parent.width;
                     height: 88px + 52px * (root.selected-is-dir ? 4 : 5) + 52px + 16px;
                     background: #0c0c0c;
@@ -1286,7 +1286,7 @@ export component AppWindow inherits Window {
 
                 Rectangle {
                     x: 0px;
-                    y: parent.height - height;
+                    y: parent.height - self.height;
                     width: parent.width;
                     height: 392px;
                     background: #0c0c0c;
@@ -1346,7 +1346,7 @@ export component AppWindow inherits Window {
 
                 Rectangle {
                     x: 20px;
-                    y: (parent.height - height) / 2;
+                    y: (parent.height - self.height) / 2;
                     width: parent.width - 40px;
                     height: 252px;
                     border-radius: 20px;
@@ -1441,7 +1441,7 @@ export component AppWindow inherits Window {
 
                 Rectangle {
                     x: 20px;
-                    y: (parent.height - height) / 2;
+                    y: (parent.height - self.height) / 2;
                     width: parent.width - 40px;
                     height: 252px;
                     border-radius: 20px;
@@ -1536,7 +1536,7 @@ export component AppWindow inherits Window {
 
                 Rectangle {
                     x: 20px;
-                    y: (parent.height - height) / 2;
+                    y: (parent.height - self.height) / 2;
                     width: parent.width - 40px;
                     height: 226px;
                     border-radius: 20px;
@@ -1605,7 +1605,7 @@ export component AppWindow inherits Window {
 
                 Rectangle {
                     x: 20px;
-                    y: (parent.height - height) / 2;
+                    y: (parent.height - self.height) / 2;
                     width: parent.width - 40px;
                     height: root.height < 560px ? root.height - 60px : 440px;
                     border-radius: 20px;
@@ -1681,7 +1681,7 @@ export component AppWindow inherits Window {
 
                 Rectangle {
                     x: 20px;
-                    y: (parent.height - height) / 2;
+                    y: (parent.height - self.height) / 2;
                     width: parent.width - 40px;
                     height: 372px;
                     border-radius: 20px;
