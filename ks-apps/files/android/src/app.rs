@@ -140,7 +140,6 @@ impl State {
                 self.window
                     .set_storage_percent_text(format!("{}%", (ratio * 100.0).round() as i32).into());
                 self.window.set_storage_level(storage_level(ratio));
-                self.window.set_storage_ring_commands(storage_ring_path(ratio).into());
             }
             _ => {
                 self.window.set_storage_used_text("—".into());
@@ -149,7 +148,6 @@ impl State {
                 self.window.set_storage_ratio(0.0);
                 self.window.set_storage_percent_text("—".into());
                 self.window.set_storage_level(0);
-                self.window.set_storage_ring_commands("".into());
             }
         }
 
@@ -670,22 +668,33 @@ impl State {
 }
 
 fn apply_category_sizes(window: &AppWindow, sizes: files::CategorySizes) {
-    let total = sizes.total();
-    let fraction = |value: u64| -> f32 {
-        if total == 0 {
-            0.0
-        } else {
-            (value as f64 / total as f64) as f32
-        }
-    };
-    window.set_image_ratio(fraction(sizes.images));
-    window.set_video_ratio(fraction(sizes.videos));
-    window.set_audio_ratio(fraction(sizes.audio));
-    window.set_files_ratio(fraction(sizes.files));
     window.set_image_size_text(files::format_size(sizes.images).into());
     window.set_video_size_text(files::format_size(sizes.videos).into());
     window.set_audio_size_text(files::format_size(sizes.audio).into());
     window.set_files_size_text(files::format_size(sizes.files).into());
+
+    // The ring is filled completely with the category breakdown: each segment's
+    // arc length is proportional to that category's share of scanned files.
+    let total = sizes.total();
+    if total == 0 {
+        window.set_ring_images_commands("".into());
+        window.set_ring_videos_commands("".into());
+        window.set_ring_audio_commands("".into());
+        window.set_ring_files_commands("".into());
+        return;
+    }
+    let total = total as f64;
+    let mut start = 0.0_f64;
+    let mut segment = |value: u64| -> String {
+        let span = value as f64 / total;
+        let path = ring_arc_commands(start, start + span);
+        start += span;
+        path
+    };
+    window.set_ring_images_commands(segment(sizes.images).into());
+    window.set_ring_videos_commands(segment(sizes.videos).into());
+    window.set_ring_audio_commands(segment(sizes.audio).into());
+    window.set_ring_files_commands(segment(sizes.files).into());
 }
 
 /// 0 = green (plenty free), 1 = yellow (getting full), 2 = red (almost full).
@@ -699,22 +708,29 @@ fn storage_level(ratio: f32) -> i32 {
     }
 }
 
-/// SVG path for a circular progress arc in a 100x100 viewbox, starting at the top
-/// and moving clockwise for `ratio` of a full turn.
-fn storage_ring_path(ratio: f32) -> String {
-    let ratio = ratio.clamp(0.0, 1.0);
-    if ratio <= 0.001 {
+/// SVG path for a circular arc in a 100x100 viewbox, starting at the top and
+/// moving clockwise from `start` to `end` (fractions of a full turn).
+fn ring_arc_commands(start: f64, end: f64) -> String {
+    let start = start.clamp(0.0, 1.0);
+    let end = end.clamp(start, 1.0);
+    let span = end - start;
+    if span <= 0.0005 {
         return String::new();
     }
-    if ratio >= 0.999 {
-        return "M 50 10 A 40 40 0 0 1 50 90 A 40 40 0 0 1 50 10".to_string();
+    let point = |fraction: f64| -> (f64, f64) {
+        let angle = fraction * std::f64::consts::TAU;
+        (
+            50.0 + 40.0 * angle.sin(),
+            50.0 - 40.0 * angle.cos(),
+        )
+    };
+    if span >= 0.9995 {
+        return "M 50 10 A 40 40 0 1 1 50 90 A 40 40 0 1 1 50 10".to_string();
     }
-    let radius = 40.0;
-    let angle = ratio as f64 * std::f64::consts::TAU;
-    let end_x = 50.0 + radius * angle.sin();
-    let end_y = 50.0 - radius * angle.cos();
-    let large_arc = if ratio > 0.5 { 1 } else { 0 };
-    format!("M 50 10 A 40 40 0 {large_arc} 1 {end_x:.2} {end_y:.2}")
+    let (sx, sy) = point(start);
+    let (ex, ey) = point(end);
+    let large_arc = if span > 0.5 { 1 } else { 0 };
+    format!("M {sx:.2} {sy:.2} A 40 40 0 {large_arc} 1 {ex:.2} {ey:.2}")
 }
 
 fn wire_callbacks(window: &AppWindow, state: &SharedState) {
