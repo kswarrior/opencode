@@ -21,10 +21,22 @@ static ACTIVITY: OnceLock<usize> = OnceLock::new();
 /// looked up on the UI thread; native worker threads cannot use FindClass.
 static MEDIA_STATS_CLASS: OnceLock<GlobalRef> = OnceLock::new();
 
-/// Loads the MediaStore helper class while on the UI thread.
+/// Loads the MediaStore helper class via the activity's class loader.
 pub fn init_media_stats() {
     let _ = with_env(|env| {
-        let class = env.find_class("com/ks/android/files/KsFilesMediaStats")?;
+        let act = activity();
+        let loader = env
+            .call_method(&act, "getClassLoader", "()Ljava/lang/ClassLoader;", &[])?
+            .l()?;
+        let name = env.new_string("com.ks.android.files.KsFilesMediaStats")?;
+        let class = env
+            .call_method(
+                &loader,
+                "loadClass",
+                "(Ljava/lang/String;)Ljava/lang/Class;",
+                &[JValue::Object(&name)],
+            )?
+            .l()?;
         let global = env.new_global_ref(class)?;
         let _ = MEDIA_STATS_CLASS.set(global);
         Ok(())
