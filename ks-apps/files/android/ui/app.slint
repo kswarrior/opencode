@@ -381,6 +381,7 @@ component BottomBar inherits Rectangle {
     in property <bool> filter-active: false;
     in property <bool> can-back: false;
     in property <bool> can-forward: false;
+    in property <bool> read-only: false;
     callback search();
     callback create();
     callback sort;
@@ -446,15 +447,21 @@ component BottomBar inherits Rectangle {
         width: 48px;
         height: 48px;
         border-radius: 24px;
-        background: plus-touch.pressed ? #d9d9d9 : #ffffff;
+        background: root.read-only
+            ? #1a1a1a
+            : (plus-touch.pressed ? #d9d9d9 : #ffffff);
+        border-width: root.read-only ? 1px : 0px;
+        border-color: #333333;
 
         Glyph {
             x: 12px;
             y: 12px;
             width: 24px;
             height: 24px;
-            d: root.create-open ? "M 6 6 L 18 18 M 18 6 L 6 18" : "M 12 5 L 12 19 M 5 12 L 19 12";
-            color: #000000;
+            d: root.read-only
+                ? "M 7 11 L 7 8 C 7 5.2 9.2 3 12 3 C 14.8 3 17 5.2 17 8 L 17 11 M 5 11 L 19 11 L 19 21 L 5 21 Z"
+                : (root.create-open ? "M 6 6 L 18 18 M 18 6 L 6 18" : "M 12 5 L 12 19 M 5 12 L 19 12");
+            color: root.read-only ? Theme.muted : #000000;
         }
         plus-touch := TouchArea { clicked => { root.create(); } }
     }
@@ -818,7 +825,8 @@ export component AppWindow inherits Window {
     // Browser
     in property <string> browser-title: "All Files";
     in property <string> browser-path: "";
-    in property <int> browser-origin: 0; // 0 all files, 1 downloads
+    in property <int> browser-origin: 0; // 0 all files, 1 downloads, 2 root, 3 android
+    in property <bool> browser-read-only: false;
     in property <[FileItem]> entries: [];
     in-out property <string> search-query: "";
     in-out property <string> search-content-query: "";
@@ -918,8 +926,9 @@ export component AppWindow inherits Window {
     callback nav-home();
     callback nav-all-files();
     callback nav-downloads();
-    callback nav-images();
-    callback nav-videos();
+    callback nav-root();
+    callback nav-android();
+    callback read-only-blocked();
     callback browser-home();
     callback browser-back();
     callback browser-forward();
@@ -1513,19 +1522,20 @@ export component AppWindow inherits Window {
 
                                 HighlightCard {
                                     horizontal-stretch: 1;
-                                    title: "Images";
-                                    subtitle: root.category-loading ? "Scanning…" : root.image-size-text;
-                                    icon: "M 4 5 L 20 5 L 20 19 L 4 19 Z M 4.5 16.5 L 9.5 11.5 L 13 15 L 15.5 12.5 L 19.5 16.5 M 16 7.5 A 1.5 1.5 0 1 1 16 10.5 A 1.5 1.5 0 1 1 16 7.5 Z";
-                                    icon-color: Theme.media-image;
-                                    clicked => { root.nav-images(); }
+                                    title: "Root";
+                                    subtitle: "Read-only";
+                                    icon: "M 7 11 L 7 8 C 7 5.2 9.2 3 12 3 C 14.8 3 17 5.2 17 8 L 17 11 M 5 11 L 19 11 L 19 21 L 5 21 Z";
+                                    icon-color: #b8c4ff;
+                                    clicked => { root.nav-root(); }
                                 }
                                 HighlightCard {
                                     horizontal-stretch: 1;
-                                    title: "Videos";
-                                    subtitle: root.category-loading ? "Scanning…" : root.video-size-text;
-                                    icon: "M 4 7 C 4 6.2 4.7 5.5 5.5 5.5 L 14 5.5 C 14.8 5.5 15.5 6.2 15.5 7 L 15.5 17 C 15.5 17.8 14.8 18.5 14 18.5 L 5.5 18.5 C 4.7 18.5 4 17.8 4 17 Z M 15.5 10.5 L 20 8 L 20 16 L 15.5 13.5 Z";
-                                    icon-color: Theme.media-video;
-                                    clicked => { root.nav-videos(); }
+                                    title: "Android";
+                                    subtitle: "Internal storage";
+                                    icon: "M 5 11 C 5 8.8 6.8 7 9 7 L 15 7 C 17.2 7 19 8.8 19 11 L 19 18 C 19 19.1 18.1 20 17 20 L 7 20 C 5.9 20 5 19.1 5 18 Z M 7.5 4.5 L 9 6.5 M 16.5 4.5 L 15 6.5 M 9 12.5 L 9 13.5 M 15 12.5 L 15 13.5";
+                                    icon-color: #3ddc84;
+                                    icon-filled: true;
+                                    clicked => { root.nav-android(); }
                                 }
                             }
                         }
@@ -2881,6 +2891,7 @@ export component AppWindow inherits Window {
                     x: 0px;
                     y: parent.height - 62px;
                     width: parent.width;
+                    read-only: root.browser-read-only;
                     search-open: root.search-open;
                     create-open: root.quick-create-open;
                     sort-open: root.browser-menu-open;
@@ -2943,7 +2954,9 @@ export component AppWindow inherits Window {
                         }
                     }
                     create => {
-                        if (root.quick-create-open) {
+                        if (root.browser-read-only) {
+                            root.read-only-blocked();
+                        } else if (root.quick-create-open) {
                             root.quick-create-open = false;
                             root.quick-create-value = "";
                             root.quick-create-error = "";
@@ -3687,17 +3700,17 @@ export component AppWindow inherits Window {
                         }
 
                         HorizontalLayout {
-                            height: 58px;
+                            height: (root.browser-read-only && root.selected-is-dir) ? 0px : 58px;
                             vertical-stretch: 0;
                             spacing: 8px;
 
-                            SheetActionButton {
+                            if !root.browser-read-only: SheetActionButton {
                                 label: "Delete";
                                 icon: "M 5 7 L 19 7 M 9 7 L 9 4 L 15 4 L 15 7 M 7 7 L 7 20 L 17 20 L 17 7 M 10.5 11 L 10.5 16 M 13.5 11 L 13.5 16";
                                 destructive: true;
                                 clicked => { root.action-delete(); }
                             }
-                            SheetActionButton {
+                            if !root.browser-read-only: SheetActionButton {
                                 label: "Rename";
                                 icon: "M 4 20 L 4 16 L 16 4 L 20 8 L 8 20 Z M 13.5 6.5 L 17.5 10.5";
                                 clicked => { root.action-rename(); }

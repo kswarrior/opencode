@@ -2614,7 +2614,9 @@ fn wire_callbacks(window: &AppWindow, state: &SharedState) {
     let s = state.clone();
     window.on_nav_android(move || s.borrow_mut().open_android_folder());
     let s = state.clone();
-    window.on_read_only_blocked(move || s.borrow_mut().block_if_read_only());
+    window.on_read_only_blocked(move || {
+        s.borrow_mut().block_if_read_only();
+    });
     let s = state.clone();
     window.on_browser_home(move || s.borrow_mut().browser_home());
     let s = state.clone();
