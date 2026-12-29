@@ -1161,6 +1161,7 @@ mod tests {
         let dir = temp_dir("categories");
         fs::create_dir_all(dir.join("DCIM/Camera")).unwrap();
         fs::create_dir_all(dir.join("Music")).unwrap();
+        fs::create_dir_all(dir.join("Download")).unwrap();
         fs::create_dir_all(dir.join("Android/data")).unwrap();
         fs::create_dir_all(dir.join(".thumbnails")).unwrap();
         write_file(&dir.join("DCIM/Camera/a.jpg"), &vec![1u8; 100]);
