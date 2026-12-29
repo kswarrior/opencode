@@ -13,7 +13,7 @@ use slint::{ComponentHandle, Image, Model, ModelRc, SharedString, VecModel};
 
 use crate::files::{self, FileEntry, PreviewKind, SortKey};
 use crate::platform::{self, PermissionState};
-use crate::{AppWindow, DetailRow, FileItem};
+use crate::{AppWindow, BookmarkItem, DetailRow, FileItem};
 
 pub type SharedState = Rc<RefCell<State>>;
 
@@ -37,6 +37,7 @@ pub struct State {
     search: String,
     filter: i32,
     show_hidden: bool,
+    bookmarks: Vec<PathBuf>,
 
     selected: Option<FileEntry>,
     rename_target: Option<PathBuf>,
@@ -79,6 +80,7 @@ impl State {
             search: String::new(),
             filter: 0,
             show_hidden: false,
+            bookmarks: Vec::new(),
             selected: None,
             rename_target: None,
             category_cache: Arc::new(Mutex::new(cached_categories)),
@@ -92,6 +94,8 @@ impl State {
         self.window.set_sort_mode(self.sort.index());
         self.show_hidden = platform::load_show_hidden();
         self.window.set_show_hidden(self.show_hidden);
+        self.bookmarks = platform::load_bookmarks();
+        self.sync_bookmarks_ui();
         self.refresh_permission();
         let first_launch = !platform::load_onboarding_done();
         self.window.set_onboarding_open(first_launch);
@@ -255,6 +259,7 @@ impl State {
         self.window.set_search_open(false);
         self.window.set_quick_create_open(false);
         self.window.set_browser_menu_open(false);
+        self.window.set_bookmark_panel_open(false);
         self.back_stack.clear();
         self.forward_stack.clear();
         self.window.set_browser_can_back(false);
@@ -265,10 +270,14 @@ impl State {
     // ------------------------------------------------------------- browsing
 
     fn open_browser(&mut self, downloads_origin: bool) {
+        let path = if downloads_origin { self.downloads.clone() } else { self.root.clone() };
+        self.open_browser_at(path, downloads_origin);
+    }
+
+    fn open_browser_at(&mut self, path: PathBuf, downloads_origin: bool) {
         self.refresh_permission();
         self.origin_all_files = !downloads_origin;
-        self.browser_root =
-            if downloads_origin { self.downloads.clone() } else { self.root.clone() };
+        self.browser_root = if downloads_origin { self.downloads.clone() } else { self.root.clone() };
         self.screen = 1;
         self.window.set_screen(1);
         self.window.set_browser_origin(if downloads_origin { 1 } else { 0 });
@@ -282,6 +291,7 @@ impl State {
         self.window.set_quick_create_value("".into());
         self.window.set_quick_create_error("".into());
         self.window.set_browser_menu_open(false);
+        self.window.set_bookmark_panel_open(false);
         self.back_stack.clear();
         self.forward_stack.clear();
         self.window.set_browser_can_back(false);
@@ -291,7 +301,7 @@ impl State {
         self.window.set_entries(ModelRc::new(VecModel::from(Vec::<FileItem>::new())));
 
         if self.permission != PermissionState::Granted {
-            self.current_dir = self.browser_root.clone();
+            self.current_dir = path;
             self.window.set_entries(ModelRc::new(VecModel::from(Vec::<FileItem>::new())));
             self.window.set_entry_count_text("".into());
             self.update_location_props();
@@ -299,7 +309,10 @@ impl State {
             return;
         }
 
-        self.current_dir = self.browser_root.clone();
+        if !path.starts_with(&self.browser_root) {
+            self.browser_root = path.clone();
+        }
+        self.current_dir = path;
         self.reload_list();
     }
 
@@ -320,6 +333,7 @@ impl State {
         self.window.set_quick_create_open(false);
         self.window.set_quick_create_error("".into());
         self.window.set_browser_menu_open(false);
+        self.window.set_bookmark_panel_open(false);
         self.sync_browser_navigation();
         self.reload_list();
     }
@@ -436,6 +450,89 @@ impl State {
 
         self.window.set_browser_title(title.into());
         self.window.set_browser_path(path_text.into());
+        self.window.set_current_bookmarked(self.bookmarks.contains(&self.current_dir));
+    }
+
+    fn bookmark_label(path: &Path) -> (String, String) {
+        let name = if path.file_name().is_none() || path == Path::new("/") {
+            path.to_string_lossy().into_owned()
+        } else {
+            path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()
+        };
+        let subtitle = path.to_string_lossy().into_owned();
+        (name, subtitle)
+    }
+
+    fn sync_bookmarks_ui(&self) {
+        let items: Vec<BookmarkItem> = self
+            .bookmarks
+            .iter()
+            .map(|path| {
+                let (name, subtitle) = Self::bookmark_label(path);
+                BookmarkItem {
+                    name: name.into(),
+                    path: path.to_string_lossy().into_owned().into(),
+                    subtitle: subtitle.into(),
+                }
+            })
+            .collect();
+        self.window.set_bookmarks(ModelRc::new(VecModel::from(items)));
+        self.window.set_current_bookmarked(self.bookmarks.contains(&self.current_dir));
+        let selected_bookmarked = self
+            .selected
+            .as_ref()
+            .map(|entry| entry.is_dir && self.bookmarks.contains(&entry.path))
+            .unwrap_or(false);
+        self.window.set_selected_bookmarked(selected_bookmarked);
+    }
+
+    fn toggle_bookmark(&mut self) {
+        let path = self.current_dir.clone();
+        if let Some(position) = self.bookmarks.iter().position(|item| item == &path) {
+            self.bookmarks.remove(position);
+            self.toast("Bookmark removed");
+        } else {
+            self.bookmarks.push(path);
+            self.toast("Folder bookmarked");
+        }
+        platform::save_bookmarks(&self.bookmarks);
+        self.sync_bookmarks_ui();
+    }
+
+    fn remove_bookmark(&mut self, path_text: String) {
+        let path = PathBuf::from(path_text);
+        let before = self.bookmarks.len();
+        self.bookmarks.retain(|item| item != &path);
+        if self.bookmarks.len() != before {
+            platform::save_bookmarks(&self.bookmarks);
+            self.sync_bookmarks_ui();
+            self.toast("Bookmark removed");
+        }
+    }
+
+    fn open_bookmark(&mut self, path_text: String) {
+        let path = PathBuf::from(path_text);
+        let downloads_origin = path.starts_with(&self.downloads);
+        self.open_browser_at(path, downloads_origin);
+    }
+
+    fn action_bookmark(&mut self) {
+        self.close_action_sheet();
+        let Some(entry) = self.selected.clone() else {
+            return;
+        };
+        if !entry.is_dir {
+            return;
+        }
+        if let Some(position) = self.bookmarks.iter().position(|item| item == &entry.path) {
+            self.bookmarks.remove(position);
+            self.toast("Bookmark removed");
+        } else {
+            self.bookmarks.push(entry.path.clone());
+            self.toast("Folder bookmarked");
+        }
+        platform::save_bookmarks(&self.bookmarks);
+        self.sync_bookmarks_ui();
     }
 
     fn sync_browser_navigation(&self) {
@@ -492,6 +589,7 @@ impl State {
 
     fn entry_clicked(&mut self, index: i32) {
         self.window.set_browser_menu_open(false);
+        self.window.set_bookmark_panel_open(false);
         let Some(entry) = self.visible.get(index as usize).cloned() else {
             return;
         };
@@ -504,6 +602,7 @@ impl State {
 
     fn entry_menu(&mut self, index: i32) {
         self.window.set_browser_menu_open(false);
+        self.window.set_bookmark_panel_open(false);
         let Some(entry) = self.visible.get(index as usize).cloned() else {
             return;
         };
@@ -524,6 +623,7 @@ impl State {
             self.window.set_selected_has_thumb(true);
             self.window.set_selected_thumbnail(image);
         }
+        self.window.set_selected_bookmarked(entry.is_dir && self.bookmarks.contains(&entry.path));
         self.populate_detail_rows(&entry);
         self.window.set_action_sheet_open(true);
     }
@@ -706,6 +806,11 @@ impl State {
                 self.window.set_rename_open(false);
                 self.window.set_rename_error("".into());
                 self.rename_target = None;
+                if let Some(position) = self.bookmarks.iter().position(|item| item == &target) {
+                    self.bookmarks[position] = new_path.clone();
+                    platform::save_bookmarks(&self.bookmarks);
+                    self.sync_bookmarks_ui();
+                }
                 self.reload_list();
                 self.refresh_home_stats();
                 self.toast(format!("Renamed to \"{new_name}\""));
@@ -724,6 +829,12 @@ impl State {
         self.window.set_delete_open(false);
         match files::delete_entry(&entry.path) {
             Ok(()) => {
+                let before = self.bookmarks.len();
+                self.bookmarks.retain(|item| item != &entry.path);
+                if self.bookmarks.len() != before {
+                    platform::save_bookmarks(&self.bookmarks);
+                    self.sync_bookmarks_ui();
+                }
                 self.selected = None;
                 self.reload_list();
                 self.refresh_home_stats();
@@ -820,6 +931,7 @@ impl State {
 
     fn refresh_browser(&mut self) {
         self.window.set_browser_menu_open(false);
+        self.window.set_bookmark_panel_open(false);
         if self.screen == 1 && self.permission == PermissionState::Granted {
             self.reload_list();
         }
@@ -876,6 +988,10 @@ impl State {
         }
         if self.window.get_browser_menu_open() {
             self.window.set_browser_menu_open(false);
+            return true;
+        }
+        if self.window.get_bookmark_panel_open() {
+            self.window.set_bookmark_panel_open(false);
             return true;
         }
         if self.window.get_quick_create_open() {
@@ -1258,6 +1374,14 @@ fn wire_callbacks(window: &AppWindow, state: &SharedState) {
     window.on_action_open(move || s.borrow_mut().action_open());
     let s = state.clone();
     window.on_action_open_with(move || s.borrow_mut().action_open_with());
+    let s = state.clone();
+    window.on_action_bookmark(move || s.borrow_mut().action_bookmark());
+    let s = state.clone();
+    window.on_toggle_bookmark(move || s.borrow_mut().toggle_bookmark());
+    let s = state.clone();
+    window.on_open_bookmark(move |path| s.borrow_mut().open_bookmark(path.to_string()));
+    let s = state.clone();
+    window.on_remove_bookmark(move |path| s.borrow_mut().remove_bookmark(path.to_string()));
     let s = state.clone();
     window.on_action_share(move || s.borrow_mut().action_share());
     let s = state.clone();

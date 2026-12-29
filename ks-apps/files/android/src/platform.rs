@@ -208,3 +208,38 @@ pub fn save_show_hidden(show: bool) {
     }
     let _ = std::fs::write(path, if show { "true" } else { "false" });
 }
+
+fn bookmarks_file() -> PathBuf {
+    app_data_file("bookmarks.txt")
+}
+
+pub fn load_bookmarks() -> Vec<PathBuf> {
+    let Ok(text) = std::fs::read_to_string(bookmarks_file()) else {
+        return Vec::new();
+    };
+    let mut bookmarks: Vec<PathBuf> = Vec::new();
+    for line in text.lines() {
+        let line = line.trim();
+        if line.is_empty() {
+            continue;
+        }
+        let path = PathBuf::from(line);
+        if !bookmarks.contains(&path) {
+            bookmarks.push(path);
+        }
+    }
+    bookmarks
+}
+
+pub fn save_bookmarks(bookmarks: &[PathBuf]) {
+    let path = bookmarks_file();
+    if let Some(parent) = path.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    let content = bookmarks
+        .iter()
+        .map(|bookmark| bookmark.to_string_lossy())
+        .collect::<Vec<_>>()
+        .join("\n");
+    let _ = std::fs::write(path, content);
+}
