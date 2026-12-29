@@ -65,6 +65,166 @@ impl FileEntry {
     }
 }
 
+/// Recursive contents summary for a folder, shown on the selected-item card.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct FolderSummary {
+    pub folders: u64,
+    pub files: u64,
+    pub total_size: u64,
+    /// False when the scan hit its entry budget or an unreadable subfolder.
+    pub complete: bool,
+}
+
+/// Summarizes a folder's contents. The traversal is bounded so opening the
+/// action sheet stays responsive even for very large folders.
+pub fn folder_summary(dir: &Path) -> Option<FolderSummary> {
+    if !fs::metadata(dir).ok()?.is_dir() {
+        return None;
+    }
+    let mut summary = FolderSummary { complete: true, ..Default::default() };
+    let mut budget: usize = 2000;
+    scan_folder_summary(dir, &mut summary, &mut budget, 0);
+    Some(summary)
+}
+
+fn scan_folder_summary(
+    dir: &Path,
+    summary: &mut FolderSummary,
+    budget: &mut usize,
+    depth: usize,
+) {
+    if depth > 24 || *budget == 0 {
+        summary.complete = false;
+        return;
+    }
+    let Ok(reader) = fs::read_dir(dir) else {
+        summary.complete = false;
+        return;
+    };
+    for item in reader.flatten() {
+        if *budget == 0 {
+            summary.complete = false;
+            return;
+        }
+        *budget -= 1;
+        let Ok(file_type) = item.file_type() else {
+            continue;
+        };
+        if file_type.is_symlink() {
+            summary.files = summary.files.saturating_add(1);
+        } else if file_type.is_dir() {
+            summary.folders = summary.folders.saturating_add(1);
+            scan_folder_summary(&item.path(), summary, budget, depth + 1);
+        } else {
+            summary.files = summary.files.saturating_add(1);
+            if let Ok(meta) = item.metadata() {
+                summary.total_size = summary.total_size.saturating_add(meta.len());
+            }
+        }
+    }
+}
+
+/// Reads the pixel dimensions of common image formats from the file header.
+pub fn image_dimensions(path: &Path) -> Option<(u32, u32)> {
+    let file = File::open(path).ok()?;
+    let mut data = Vec::new();
+    file.take(512 * 1024).read_to_end(&mut data).ok()?;
+    parse_image_dimensions(&data)
+}
+
+fn parse_image_dimensions(data: &[u8]) -> Option<(u32, u32)> {
+    let be32 = |b: &[u8], i: usize| -> u32 {
+        u32::from_be_bytes([b[i], b[i + 1], b[i + 2], b[i + 3]])
+    };
+    let le16 = |b: &[u8], i: usize| -> u32 { u16::from_le_bytes([b[i], b[i + 1]]) as u32 };
+    let le24 = |b: &[u8], i: usize| -> u32 {
+        b[i] as u32 | ((b[i + 1] as u32) << 8) | ((b[i + 2] as u32) << 16)
+    };
+    let le32 = |b: &[u8], i: usize| -> u32 {
+        u32::from_le_bytes([b[i], b[i + 1], b[i + 2], b[i + 3]])
+    };
+    let valid = |w: u32, h: u32| if w > 0 && h > 0 { Some((w, h)) } else { None };
+
+    if data.len() >= 24 && data[..8] == [0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A] {
+        return valid(be32(data, 16), be32(data, 20));
+    }
+    if data.len() >= 10 && (&data[..6] == b"GIF87a" || &data[..6] == b"GIF89a") {
+        return valid(le16(data, 6), le16(data, 8));
+    }
+    if data.len() >= 26 && data[0] == b'B' && data[1] == b'M' {
+        let w = le32(data, 18) as i32;
+        let h = le32(data, 22) as i32;
+        if w > 0 && h != 0 {
+            return Some((w as u32, h.unsigned_abs()));
+        }
+    }
+    if data.len() >= 4 && data[0] == 0xFF && data[1] == 0xD8 {
+        let mut i = 2usize;
+        while i + 9 < data.len() {
+            if data[i] != 0xFF {
+                i += 1;
+                continue;
+            }
+            let mut m = i + 1;
+            while m < data.len() && data[m] == 0xFF {
+                m += 1;
+            }
+            if m >= data.len() {
+                break;
+            }
+            let marker = data[m];
+            if marker == 0xD8 || marker == 0xD9 || (0xD0..=0xD7).contains(&marker) {
+                i = m + 1;
+                continue;
+            }
+            if marker == 0x01 {
+                i = m + 1;
+                continue;
+            }
+            if m + 2 >= data.len() {
+                break;
+            }
+            let len = u16::from_be_bytes([data[m + 1], data[m + 2]]) as usize;
+            if (0xC0..=0xCF).contains(&marker)
+                && marker != 0xC4
+                && marker != 0xC8
+                && marker != 0xCC
+                && m + 7 < data.len()
+            {
+                let h = u16::from_be_bytes([data[m + 4], data[m + 5]]) as u32;
+                let w = u16::from_be_bytes([data[m + 6], data[m + 7]]) as u32;
+                return valid(w, h);
+            }
+            if len < 2 {
+                break;
+            }
+            i = m + 1 + len;
+        }
+    }
+    if data.len() >= 30 && &data[..4] == b"RIFF" && &data[8..12] == b"WEBP" {
+        match &data[12..16] {
+            b"VP8 " => {
+                if &data[23..26] == [0x9D, 0x01, 0x2A] {
+                    let w = le16(data, 26) & 0x3FFF;
+                    let h = le16(data, 28) & 0x3FFF;
+                    return valid(w, h);
+                }
+            }
+            b"VP8L" => {
+                if data[20] == 0x2F {
+                    let bits = le32(data, 21);
+                    return valid((bits & 0x3FFF) + 1, ((bits >> 14) & 0x3FFF) + 1);
+                }
+            }
+            b"VP8X" => {
+                return valid(le24(data, 24) + 1, le24(data, 27) + 1);
+            }
+            _ => {}
+        }
+    }
+    None
+}
+
 /// Storage usage numbers for the overview card.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct StorageStats {
@@ -252,16 +412,18 @@ pub fn file_kind(name: &str, is_dir: bool) -> &'static str {
     }
     let ext = extension_lower(name);
     match ext.as_str() {
-        "jpg" | "jpeg" | "png" | "gif" | "webp" | "bmp" | "heic" | "heif" | "ico" => "IMG",
+        "jpg" | "jpeg" | "png" | "gif" | "webp" | "bmp" | "heic" | "heif" | "ico" | "svg" => "IMG",
         "mp4" | "mkv" | "avi" | "mov" | "webm" | "3gp" | "m4v" | "flv" | "m2ts" => "VID",
         "mp3" | "wav" | "flac" | "aac" | "ogg" | "m4a" | "opus" | "wma" => "AUD",
         "pdf" => "PDF",
         "doc" | "docx" | "odt" | "rtf" => "DOC",
         "xls" | "xlsx" | "ods" | "csv" | "tsv" => "XLS",
         "ppt" | "pptx" | "odp" => "PPT",
-        "txt" | "md" | "markdown" | "log" | "json" | "xml" | "ini" | "conf" | "yml"
-        | "yaml" | "toml" | "rs" | "py" | "js" | "ts" | "html" | "htm" | "css" | "c"
-        | "h" | "cpp" | "hpp" | "java" | "kt" | "sh" | "svg" => "TXT",
+        "txt" | "md" | "markdown" | "log" | "json" | "xml" | "ini" | "conf" | "cfg"
+        | "properties" | "yml" | "yaml" | "toml" | "srt" => "TXT",
+        "rs" | "py" | "js" | "mjs" | "ts" | "tsx" | "jsx" | "html" | "htm" | "css"
+        | "scss" | "c" | "h" | "cpp" | "hpp" | "java" | "kt" | "kts" | "go" | "rb"
+        | "php" | "sh" | "bash" => "CODE",
         "zip" | "rar" | "7z" | "tar" | "gz" | "bz2" | "xz" => "ZIP",
         "apk" | "apks" => "APK",
         _ => "FILE",
@@ -281,16 +443,99 @@ pub fn type_label(name: &str, is_dir: bool) -> String {
         "DOC" => "Document",
         "XLS" => "Spreadsheet",
         "PPT" => "Presentation",
-        "TXT" => "Text file",
+        "TXT" => "Text",
+        "CODE" => "Code",
         "ZIP" => "Archive",
         "APK" => "Android app",
-        _ => "File",
+        _ => "Unknown",
     };
     let ext = extension_lower(name);
     if ext.is_empty() {
         label.to_string()
     } else {
         format!("{label} (.{ext})")
+    }
+}
+
+/// Describes a file's type for the selected-item card, tailored to its format.
+pub fn file_description(name: &str) -> String {
+    let ext = extension_lower(name);
+    let upper = ext.to_uppercase();
+    match file_kind(name, false) {
+        "IMG" => {
+            if ext == "svg" {
+                "SVG image".to_string()
+            } else {
+                format!("{upper} image")
+            }
+        }
+        "VID" => format!("{upper} video"),
+        "AUD" => format!("{upper} audio"),
+        "PDF" => "PDF document".to_string(),
+        "DOC" => match ext.as_str() {
+            "doc" | "docx" => "Word document".to_string(),
+            "odt" => "ODT document".to_string(),
+            "rtf" => "RTF document".to_string(),
+            _ => "Document".to_string(),
+        },
+        "XLS" => match ext.as_str() {
+            "csv" => "CSV spreadsheet".to_string(),
+            "tsv" => "TSV spreadsheet".to_string(),
+            "ods" => "ODS spreadsheet".to_string(),
+            _ => "Excel spreadsheet".to_string(),
+        },
+        "PPT" => match ext.as_str() {
+            "ppt" | "pptx" => "PowerPoint presentation".to_string(),
+            "odp" => "ODP presentation".to_string(),
+            _ => "Presentation".to_string(),
+        },
+        "TXT" => match ext.as_str() {
+            "txt" => "Plain text".to_string(),
+            "md" | "markdown" => "Markdown document".to_string(),
+            "json" => "JSON data".to_string(),
+            "xml" => "XML document".to_string(),
+            "log" => "Log text".to_string(),
+            "srt" => "Subtitles".to_string(),
+            "yml" | "yaml" => "YAML config".to_string(),
+            "toml" => "TOML config".to_string(),
+            "ini" | "conf" | "cfg" | "properties" => "Config text".to_string(),
+            _ => "Text".to_string(),
+        },
+        "CODE" => match ext.as_str() {
+            "rs" => "Rust source".to_string(),
+            "py" => "Python script".to_string(),
+            "js" | "mjs" | "jsx" => "JavaScript".to_string(),
+            "ts" | "tsx" => "TypeScript".to_string(),
+            "html" | "htm" => "HTML page".to_string(),
+            "css" | "scss" => "Stylesheet".to_string(),
+            "c" | "h" => "C source".to_string(),
+            "cpp" | "hpp" => "C++ source".to_string(),
+            "java" => "Java source".to_string(),
+            "kt" | "kts" => "Kotlin source".to_string(),
+            "go" => "Go source".to_string(),
+            "rb" => "Ruby script".to_string(),
+            "php" => "PHP script".to_string(),
+            "sh" | "bash" => "Shell script".to_string(),
+            _ => format!("{upper} source"),
+        },
+        "ZIP" => match ext.as_str() {
+            "zip" => "ZIP archive".to_string(),
+            "rar" => "RAR archive".to_string(),
+            "7z" => "7Z archive".to_string(),
+            "tar" => "TAR archive".to_string(),
+            "gz" => "GZip archive".to_string(),
+            "bz2" => "BZip2 archive".to_string(),
+            "xz" => "XZ archive".to_string(),
+            _ => "Archive".to_string(),
+        },
+        "APK" => "Android app".to_string(),
+        _ => {
+            if upper.is_empty() {
+                "Unknown type".to_string()
+            } else {
+                format!("{upper} data")
+            }
+        }
     }
 }
 
