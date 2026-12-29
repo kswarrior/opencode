@@ -250,6 +250,111 @@ component ActionRow inherits Rectangle {
     touch := TouchArea { clicked => { root.clicked(); } }
 }
 
+component BottomIconButton inherits Rectangle {
+    in property <string> icon;
+    in property <bool> active: false;
+    callback clicked;
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    background: touch.pressed ? #1b1b1b : (root.active ? #161616 : transparent);
+
+    Glyph {
+        x: 12px;
+        y: 12px;
+        width: 24px;
+        height: 24px;
+        d: root.icon;
+        color: root.active ? #ffffff : #c2c2c2;
+    }
+    touch := TouchArea { clicked => { root.clicked(); } }
+}
+
+component BottomBar inherits Rectangle {
+    in property <bool> search-open: false;
+    in property <bool> create-open: false;
+    in property <bool> sort-open: false;
+    in property <bool> filter-active: false;
+    callback search();
+    callback create();
+    callback sort;
+    height: 62px;
+    vertical-stretch: 0;
+    background: Theme.bg;
+    border-top-width: 1px;
+    border-color: #1b1b1b;
+
+    BottomIconButton {
+        x: parent.width * 0.25 - 24px;
+        y: 7px;
+        icon: "M 10.5 4 A 6.5 6.5 0 1 1 10.5 17 A 6.5 6.5 0 1 1 10.5 4 Z M 15.5 15.5 L 21 21";
+        active: root.search-open;
+        clicked => { root.search(); }
+    }
+
+    Rectangle {
+        x: (parent.width - 48px) / 2;
+        y: 7px;
+        width: 48px;
+        height: 48px;
+        border-radius: 24px;
+        background: plus-touch.pressed ? #d9d9d9 : #ffffff;
+
+        Glyph {
+            x: 12px;
+            y: 12px;
+            width: 24px;
+            height: 24px;
+            d: root.create-open ? "M 6 6 L 18 18 M 18 6 L 6 18" : "M 12 5 L 12 19 M 5 12 L 19 12";
+            color: #000000;
+        }
+        plus-touch := TouchArea { clicked => { root.create(); } }
+    }
+
+    BottomIconButton {
+        x: parent.width * 0.75 - 24px;
+        y: 7px;
+        icon: "M 4 7 L 20 7 M 4 12 L 20 12 M 4 17 L 20 17 M 8 4 L 8 10 M 16 9 L 16 15 M 10 14 L 10 20";
+        active: root.filter-active || root.sort-open;
+        clicked => { root.sort(); }
+    }
+    if root.filter-active: Rectangle {
+        x: parent.width * 0.75 + 8px;
+        y: 11px;
+        width: 8px;
+        height: 8px;
+        border-radius: 4px;
+        background: #ffffff;
+        border-width: 1px;
+        border-color: Theme.bg;
+    }
+}
+
+component FilterChip inherits Rectangle {
+    in property <string> label;
+    in property <bool> selected: false;
+    callback clicked;
+    height: 36px;
+    width: label-text.preferred-width + 26px;
+    border-radius: 10px;
+    background: root.selected ? #ffffff : (touch.pressed ? #1c1c1c : #121212);
+    border-width: 1px;
+    border-color: root.selected ? transparent : #2b2b2b;
+
+    label-text := Text {
+        x: 12px;
+        y: 0px;
+        width: self.preferred-width;
+        height: parent.height;
+        text: root.label;
+        color: root.selected ? #000000 : #d2d2d2;
+        font-size: 12px;
+        font-weight: root.selected ? 600 : 400;
+        vertical-alignment: center;
+    }
+    touch := TouchArea { clicked => { root.clicked(); } }
+}
+
 component FileRow inherits Rectangle {
     in property <FileItem> item;
     callback open;
@@ -455,6 +560,11 @@ export component AppWindow inherits Window {
     in property <string> entry-count-text: "";
     in property <int> sort-mode: 0;
     in-out property <bool> browser-menu-open: false;
+    in-out property <bool> search-open: false;
+    in-out property <bool> quick-create-open: false;
+    in-out property <string> quick-create-value: "";
+    in-out property <string> quick-create-error: "";
+    in-out property <int> filter-mode: 0;
 
     // Selected entry / action sheet
     in property <string> selected-name: "";
@@ -514,8 +624,11 @@ export component AppWindow inherits Window {
     callback open-new-folder();
     callback confirm-new-folder(string);
     callback set-sort(int);
+    callback set-filter(int);
     callback refresh();
     callback search-edited(string);
+    callback create-quick-file(string);
+    callback create-quick-folder(string);
     callback onboarding-grant();
     callback viewer-back();
     callback handle-back() -> bool;
@@ -1208,71 +1321,11 @@ export component AppWindow inherits Window {
 
                 AppHeader { menu => { key-handler.focus(); root.open-sidebar(); } }
 
-                Rectangle {
-                    height: 46px;
-                    vertical-stretch: 0;
-                    background: Theme.bg;
-
-                    Rectangle {
-                        x: 16px;
-                        y: 2px;
-                        width: parent.width - 32px;
-                        height: 40px;
-                        border-radius: 12px;
-                        background: #0f0f0f;
-                        border-width: 1px;
-                        border-color: search-input.has-focus ? #4a4a4a : #1f1f1f;
-
-                        Glyph {
-                            x: 11px;
-                            y: 11px;
-                            width: 18px;
-                            height: 18px;
-                            color: Theme.muted;
-                            d: "M 10.5 4 A 6.5 6.5 0 1 1 10.5 17 A 6.5 6.5 0 1 1 10.5 4 Z M 15.5 15.5 L 21 21";
-                        }
-                        search-input := TextInput {
-                            x: 38px;
-                            y: 0px;
-                            width: parent.width - 38px - (root.search-query != "" ? 40px : 12px);
-                            height: parent.height;
-                            text <=> root.search-query;
-                            color: Theme.text;
-                            font-size: 14px;
-                            vertical-alignment: center;
-                            single-line: true;
-                            edited => { root.search-edited(root.search-query); }
-                        }
-                        if root.search-query != "": Rectangle {
-                            x: parent.width - 38px;
-                            y: 5px;
-                            width: 32px;
-                            height: 30px;
-                            border-radius: 9px;
-                            background: clear-search.pressed ? #222222 : transparent;
-                            Text {
-                                text: "×";
-                                color: Theme.muted;
-                                font-size: 18px;
-                                horizontal-alignment: center;
-                                vertical-alignment: center;
-                            }
-                            clear-search := TouchArea {
-                                clicked => {
-                                    root.search-query = "";
-                                    root.search-edited("");
-                                    key-handler.focus();
-                                }
-                            }
-                        }
-                    }
-                }
-
                 HorizontalLayout {
-                    height: 38px;
+                    height: 40px;
                     vertical-stretch: 0;
                     padding-left: 8px;
-                    padding-right: 12px;
+                    padding-right: 14px;
                     spacing: 4px;
 
                     HorizontalLayout {
@@ -1283,6 +1336,7 @@ export component AppWindow inherits Window {
                         Rectangle {
                             width: 32px;
                             height: 32px;
+                            vertical-stretch: 0;
                             border-radius: 9px;
                             background: path-back.pressed ? #171717 : transparent;
                             Glyph {
@@ -1306,24 +1360,14 @@ export component AppWindow inherits Window {
                             horizontal-stretch: 1;
                             overflow: elide;
                         }
-                    }
-
-                    Rectangle {
-                        height: 30px;
-                        width: sortLabel.preferred-width + 22px;
-                        border-radius: 9px;
-                        background: sort-chip.pressed ? #1b1b1b : transparent;
-                        sortLabel := Text {
-                            x: 11px;
-                            y: 0px;
-                            width: self.preferred-width;
-                            height: parent.height;
-                            text: "Sort: " + (root.sort-mode == 0 ? "Name" : (root.sort-mode == 1 ? "Date" : "Size"));
-                            color: #b5b5b5;
-                            font-size: 12px;
+                        Text {
+                            text: root.entry-count-text;
+                            color: Theme.faint;
+                            font-size: 11px;
                             vertical-alignment: center;
+                            vertical-stretch: 0;
+                            overflow: elide;
                         }
-                        sort-chip := TouchArea { clicked => { key-handler.focus(); root.browser-menu-open = true; } }
                     }
                 }
 
@@ -1343,14 +1387,18 @@ export component AppWindow inherits Window {
                         }
                     }
                     Text {
-                        text: root.search-query != "" ? "No matches" : "This folder is empty";
+                        text: root.search-query != ""
+                            ? "No matches"
+                            : (root.filter-mode != 0 ? "No matching files" : "This folder is empty");
                         color: Theme.text;
                         font-size: 16px;
                         font-weight: 600;
                         horizontal-alignment: center;
                     }
                     Text {
-                        text: root.search-query != "" ? "Try a different search term." : "Nothing here yet.";
+                        text: root.search-query != ""
+                            ? "Try a different search term."
+                            : (root.filter-mode != 0 ? "Try another filter or choose All." : "Nothing here yet.");
                         color: Theme.muted;
                         font-size: 13px;
                         horizontal-alignment: center;
@@ -1363,6 +1411,192 @@ export component AppWindow inherits Window {
                         item: item;
                         open => { key-handler.focus(); root.entry-clicked(idx); }
                         menu => { key-handler.focus(); root.entry-menu(idx); }
+                    }
+                }
+
+                // Search bar expands just above the bottom bar when the search icon is tapped.
+                Rectangle {
+                    height: root.search-open ? 56px : 0px;
+                    vertical-stretch: 0;
+                    clip: true;
+                    background: #070707;
+                    border-top-width: root.search-open ? 1px : 0px;
+                    border-color: #1c1c1c;
+                    animate height { duration: 160ms; easing: ease-out; }
+
+                    Rectangle {
+                        x: 12px;
+                        y: 8px;
+                        width: parent.width - 24px;
+                        height: 40px;
+                        border-radius: 12px;
+                        background: #101010;
+                        border-width: 1px;
+                        border-color: search-input.has-focus ? #4a4a4a : #232323;
+
+                        Glyph {
+                            x: 11px;
+                            y: 11px;
+                            width: 18px;
+                            height: 18px;
+                            color: Theme.muted;
+                            d: "M 10.5 4 A 6.5 6.5 0 1 1 10.5 17 A 6.5 6.5 0 1 1 10.5 4 Z M 15.5 15.5 L 21 21";
+                        }
+                        search-input := TextInput {
+                            x: 38px;
+                            y: 0px;
+                            width: parent.width - 38px - 38px;
+                            height: parent.height;
+                            text <=> root.search-query;
+                            placeholder-text: "Search this folder";
+                            color: Theme.text;
+                            font-size: 14px;
+                            vertical-alignment: center;
+                            single-line: true;
+                            edited => { root.search-edited(root.search-query); }
+                        }
+                        Rectangle {
+                            x: parent.width - 36px;
+                            y: 5px;
+                            width: 30px;
+                            height: 30px;
+                            border-radius: 9px;
+                            background: clear-search.pressed ? #222222 : transparent;
+                            Text {
+                                text: "×";
+                                color: Theme.muted;
+                                font-size: 18px;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                            }
+                            clear-search := TouchArea {
+                                clicked => {
+                                    if (root.search-query != "") {
+                                        root.search-query = "";
+                                        root.search-edited("");
+                                        search-input.focus();
+                                    } else {
+                                        root.search-open = false;
+                                        key-handler.focus();
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Quick create panel: name input + Create file / Create folder buttons.
+                Rectangle {
+                    height: root.quick-create-open ? 132px : 0px;
+                    vertical-stretch: 0;
+                    clip: true;
+                    background: #070707;
+                    border-top-width: root.quick-create-open ? 1px : 0px;
+                    border-color: #1c1c1c;
+                    animate height { duration: 160ms; easing: ease-out; }
+
+                    Rectangle {
+                        x: 12px;
+                        y: 10px;
+                        width: parent.width - 24px;
+                        height: 44px;
+                        border-radius: 12px;
+                        background: #101010;
+                        border-width: 1px;
+                        border-color: quick-input.has-focus ? #4a4a4a : #232323;
+                        quick-input := TextInput {
+                            x: 12px;
+                            y: 0px;
+                            width: parent.width - 24px;
+                            height: parent.height;
+                            text <=> root.quick-create-value;
+                            placeholder-text: "Enter name (e.g. notes.txt)";
+                            color: Theme.text;
+                            font-size: 14px;
+                            vertical-alignment: center;
+                            single-line: true;
+                            edited => { root.quick-create-error = ""; }
+                            accepted => { root.create-quick-file(root.quick-create-value); }
+                        }
+                    }
+                    Text {
+                        x: 16px;
+                        y: 56px;
+                        width: parent.width - 32px;
+                        height: 14px;
+                        text: root.quick-create-error;
+                        color: Theme.danger;
+                        font-size: 11px;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+                    HorizontalLayout {
+                        x: 12px;
+                        y: 74px;
+                        width: parent.width - 24px;
+                        height: 42px;
+                        spacing: 8px;
+                        PillButton {
+                            label: "Create file";
+                            horizontal-stretch: 1;
+                            height: 42px;
+                            clicked => { root.create-quick-file(root.quick-create-value); }
+                        }
+                        PillButton {
+                            label: "Create folder";
+                            primary: true;
+                            horizontal-stretch: 1;
+                            height: 42px;
+                            clicked => { root.create-quick-folder(root.quick-create-value); }
+                        }
+                    }
+                }
+
+                BottomBar {
+                    search-open: root.search-open;
+                    create-open: root.quick-create-open;
+                    sort-open: root.browser-menu-open;
+                    filter-active: root.filter-mode != 0;
+                    search => {
+                        if (root.search-open) {
+                            root.search-open = false;
+                            if (root.search-query != "") {
+                                root.search-query = "";
+                                root.search-edited("");
+                            }
+                            key-handler.focus();
+                        } else {
+                            root.quick-create-open = false;
+                            root.quick-create-error = "";
+                            root.browser-menu-open = false;
+                            root.search-open = true;
+                            search-input.focus();
+                        }
+                    }
+                    create => {
+                        if (root.quick-create-open) {
+                            root.quick-create-open = false;
+                            root.quick-create-value = "";
+                            root.quick-create-error = "";
+                            key-handler.focus();
+                        } else {
+                            if (root.search-open) {
+                                root.search-open = false;
+                                if (root.search-query != "") {
+                                    root.search-query = "";
+                                    root.search-edited("");
+                                }
+                            }
+                            root.browser-menu-open = false;
+                            root.quick-create-open = true;
+                            root.quick-create-error = "";
+                            quick-input.focus();
+                        }
+                    }
+                    sort => {
+                        root.quick-create-open = false;
+                        root.quick-create-error = "";
+                        root.browser-menu-open = true;
                     }
                 }
             }
@@ -1669,7 +1903,9 @@ export component AppWindow inherits Window {
             // ================================================== TOAST
             if root.toast-visible: Rectangle {
                 x: 20px;
-                y: parent.height - self.height - 74px;
+                y: parent.height - self.height - 74px
+                    - (root.screen == 1 ? 62px : 0px)
+                    - (root.quick-create-open ? 132px : (root.search-open ? 56px : 0px));
                 width: parent.width - 40px;
                 height: 42px;
                 border-radius: 13px;
@@ -1847,10 +2083,10 @@ export component AppWindow inherits Window {
                     x: 0px;
                     y: parent.height - self.height;
                     width: parent.width;
-                    height: 392px;
-                    background: #0c0c0c;
-                    border-top-left-radius: 22px;
-                    border-top-right-radius: 22px;
+                    height: parent.height < 550px ? parent.height - 40px : 500px;
+                    background: Theme.bg;
+                    border-top-left-radius: 12px;
+                    border-top-right-radius: 12px;
                     border-width: 1px;
                     border-color: #242424;
                     TouchArea { }
@@ -1864,20 +2100,12 @@ export component AppWindow inherits Window {
                         Text {
                             height: 38px;
                             vertical-stretch: 0;
-                            text: "Folder options";
+                            text: "Sort & filter";
                             color: Theme.text;
                             font-size: 15px;
                             font-weight: 700;
                             vertical-alignment: center;
                         }
-                        ActionRow {
-                            label: "New folder";
-                            icon: "M 3 7 C 3 5.9 3.9 5 5 5 L 9.5 5 L 11.5 7.5 L 19 7.5 C 20.1 7.5 21 8.4 21 9.5 L 21 18 C 21 19.1 20.1 20 19 20 L 5 20 C 3.9 20 3 19.1 3 18 Z M 12 10 L 12 16 M 9 13 L 15 13";
-                            clicked => { root.open-new-folder(); }
-                        }
-                        Rectangle { height: 7px; vertical-stretch: 0; background: transparent; }
-                        Rectangle { height: 1px; vertical-stretch: 0; background: #1c1c1c; }
-                        Rectangle { height: 7px; vertical-stretch: 0; background: transparent; }
                         Text {
                             height: 22px;
                             vertical-stretch: 0;
@@ -1908,6 +2136,69 @@ export component AppWindow inherits Window {
                         Rectangle { height: 7px; vertical-stretch: 0; background: transparent; }
                         Rectangle { height: 1px; vertical-stretch: 0; background: #1c1c1c; }
                         Rectangle { height: 7px; vertical-stretch: 0; background: transparent; }
+                        Text {
+                            height: 22px;
+                            vertical-stretch: 0;
+                            text: "FILTER";
+                            color: Theme.faint;
+                            font-size: 10px;
+                            font-weight: 700;
+                            vertical-alignment: center;
+                        }
+                        HorizontalLayout {
+                            height: 36px;
+                            vertical-stretch: 0;
+                            spacing: 8px;
+                            FilterChip {
+                                label: "All";
+                                selected: root.filter-mode == 0;
+                                clicked => { root.set-filter(0); }
+                            }
+                            FilterChip {
+                                label: "Folders";
+                                selected: root.filter-mode == 1;
+                                clicked => { root.set-filter(1); }
+                            }
+                            FilterChip {
+                                label: "Files";
+                                selected: root.filter-mode == 2;
+                                clicked => { root.set-filter(2); }
+                            }
+                            FilterChip {
+                                label: "Images";
+                                selected: root.filter-mode == 3;
+                                clicked => { root.set-filter(3); }
+                            }
+                        }
+                        Rectangle { height: 8px; vertical-stretch: 0; background: transparent; }
+                        HorizontalLayout {
+                            height: 36px;
+                            vertical-stretch: 0;
+                            spacing: 8px;
+                            FilterChip {
+                                label: "Videos";
+                                selected: root.filter-mode == 4;
+                                clicked => { root.set-filter(4); }
+                            }
+                            FilterChip {
+                                label: "Audio";
+                                selected: root.filter-mode == 5;
+                                clicked => { root.set-filter(5); }
+                            }
+                            FilterChip {
+                                label: "Docs";
+                                selected: root.filter-mode == 6;
+                                clicked => { root.set-filter(6); }
+                            }
+                        }
+                        Rectangle { height: 7px; vertical-stretch: 0; background: transparent; }
+                        Rectangle { height: 1px; vertical-stretch: 0; background: #1c1c1c; }
+                        Rectangle { height: 7px; vertical-stretch: 0; background: transparent; }
+                        ActionRow {
+                            label: "New folder";
+                            icon: "M 3 7 C 3 5.9 3.9 5 5 5 L 9.5 5 L 11.5 7.5 L 19 7.5 C 20.1 7.5 21 8.4 21 9.5 L 21 18 C 21 19.1 20.1 20 19 20 L 5 20 C 3.9 20 3 19.1 3 18 Z M 12 10 L 12 16 M 9 13 L 15 13";
+                            clicked => { root.open-new-folder(); }
+                        }
                         ActionRow {
                             label: "Refresh";
                             icon: "M 20 12 A 8 8 0 1 1 17.6 6.6 M 17.6 3 L 17.6 6.6 L 14 6.6";
