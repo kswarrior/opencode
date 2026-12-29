@@ -1,0 +1,37 @@
+[package]
+name = "ks-files"
+version = "1.0.0"
+edition = "2021"
+description = "KS Files - a fast, simple file manager for Android built with Rust and Slint"
+license = "MIT"
+build = "build.rs"
+
+[lib]
+name = "ks_files"
+crate-type = ["cdylib", "rlib"]
+
+[[bin]]
+name = "ks-files"
+path = "src/main.rs"
+
+[dependencies]
+slint = { version = "1.19.1", features = ["backend-android-activity-06"] }
+log = "0.4"
+
+[target.'cfg(target_os = "android")'.dependencies]
+jni = "0.21"
+ndk-context = "0.1"
+android_logger = "0.15"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[build-dependencies]
+slint-build = "1.19.1"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
