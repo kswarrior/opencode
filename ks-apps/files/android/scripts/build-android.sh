@@ -6,7 +6,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
 SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
-NDK="${ANDROID_NDK_HOME:-$SDK/ndk/30.0.16248370}"
+NDK="${KS_NDK:-$SDK/ndk/30.0.16248370}"
 BT="${KS_BUILD_TOOLS:-$SDK/build-tools/35.0.1}"
 PLATFORM="${KS_PLATFORM:-$SDK/platforms/android-34}"
 ANDROID_JAR="$PLATFORM/android.jar"
