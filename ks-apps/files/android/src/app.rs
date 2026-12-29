@@ -99,6 +99,8 @@ pub struct State {
     pending_recent_scan: Arc<Mutex<Option<Vec<platform::RecentEntry>>>>,
     recent_timer: slint::Timer,
     viewer_return_screen: i32,
+    viewer_entry: Option<FileEntry>,
+    viewer_read_only: bool,
 
     selected: Option<FileEntry>,
     rename_target: Option<PathBuf>,
@@ -171,6 +173,8 @@ impl State {
             pending_recent_scan: Arc::new(Mutex::new(None)),
             recent_timer: slint::Timer::default(),
             viewer_return_screen: 1,
+            viewer_entry: None,
+            viewer_read_only: false,
             selected: None,
             rename_target: None,
             category_cache: Arc::new(Mutex::new(cached_categories)),
@@ -897,7 +901,14 @@ impl State {
     }
 
     fn block_if_read_only(&mut self) -> bool {
-        if self.screen == 1 && self.read_only {
+        let locked = if self.screen == 2 {
+            self.viewer_read_only
+        } else if self.screen == 1 {
+            self.read_only
+        } else {
+            false
+        };
+        if locked {
             self.toast("Root folder is read-only");
             true
         } else {
@@ -1437,6 +1448,34 @@ impl State {
     // ------------------------------------------------------------ file actions
 
     fn open_entry(&mut self, entry: &FileEntry) {
+        let kind = files::file_kind(&entry.name, false);
+        let (icon, icon_color) = file_visual(kind);
+        let type_label = files::type_label(&entry.name, false);
+        if self.screen != 2 {
+            self.viewer_return_screen = self.screen;
+            self.viewer_read_only = if self.screen == 1 {
+                self.read_only
+            } else {
+                !entry.path.starts_with(&self.root)
+            };
+        }
+        self.viewer_entry = Some(entry.clone());
+        self.window.set_viewer_menu_open(false);
+        self.window.set_viewer_read_only(self.viewer_read_only);
+        self.window.set_viewer_title(entry.name.clone().into());
+        self.window.set_viewer_icon(icon.into());
+        self.window.set_viewer_icon_color(icon_color);
+        self.window.set_viewer_type_label(type_label.into());
+        self.window.set_viewer_text("".into());
+        self.window.set_viewer_image(Image::default());
+        self.window.set_viewer_message("".into());
+
+        let icon_note = format!(
+            "{} · {}",
+            files::format_size(entry.size),
+            entry.date_text()
+        );
+
         match files::preview_kind(&entry.name) {
             PreviewKind::Text => match files::read_text_preview(&entry.path, files::MAX_TEXT_PREVIEW_BYTES)
             {
@@ -1450,34 +1489,34 @@ impl State {
                     } else {
                         String::new()
                     };
-                    self.viewer_return_screen = self.screen;
-                    self.screen = 2;
-                    self.window.set_viewer_title(entry.name.clone().into());
                     self.window.set_viewer_kind(0);
                     self.window.set_viewer_text(preview.text.into());
                     self.window.set_viewer_note(note.into());
-                    self.window.set_viewer_message("".into());
-                    self.window.set_screen(2);
                 }
-                // Not really text (binary file with a text extension): try a system app.
-                Err(_) => self.open_externally(entry),
+                Err(_) => {
+                    self.window.set_viewer_kind(2);
+                    self.window.set_viewer_note(icon_note.into());
+                }
             },
             PreviewKind::Image => match Image::load_from_path(&entry.path) {
                 Ok(image) => {
                     let note = format!("{} · {}", entry.size_text(), entry.date_text());
-                    self.viewer_return_screen = self.screen;
-                    self.screen = 2;
-                    self.window.set_viewer_title(entry.name.clone().into());
                     self.window.set_viewer_kind(1);
                     self.window.set_viewer_image(image);
-                    self.window.set_viewer_text("".into());
                     self.window.set_viewer_note(note.into());
-                    self.window.set_screen(2);
                 }
-                Err(_) => self.open_externally(entry),
+                Err(_) => {
+                    self.window.set_viewer_kind(2);
+                    self.window.set_viewer_note(icon_note.into());
+                }
             },
-            PreviewKind::None => self.open_externally(entry),
+            PreviewKind::None => {
+                self.window.set_viewer_kind(2);
+                self.window.set_viewer_note(icon_note.into());
+            }
         }
+        self.screen = 2;
+        self.window.set_screen(2);
     }
 
     fn open_externally(&mut self, entry: &FileEntry) {
@@ -1669,6 +1708,22 @@ impl State {
                     platform::save_recent(&self.recent);
                     self.sync_recent_ui();
                 }
+                let mut viewer_renamed = false;
+                if let Some(viewer) = self.viewer_entry.as_mut() {
+                    if viewer.path == target {
+                        viewer.path = new_path.clone();
+                        viewer.name = new_name.clone();
+                        viewer_renamed = true;
+                    }
+                }
+                if viewer_renamed && self.screen == 2 {
+                    let kind = files::file_kind(&new_name, false);
+                    let (icon, icon_color) = file_visual(kind);
+                    self.window.set_viewer_title(new_name.clone().into());
+                    self.window.set_viewer_icon(icon.into());
+                    self.window.set_viewer_icon_color(icon_color);
+                    self.window.set_viewer_type_label(files::type_label(&new_name, false).into());
+                }
                 if self.screen == 1 {
                     self.reload_list();
                 }
@@ -1709,7 +1764,16 @@ impl State {
                     platform::save_recent(&self.recent);
                     self.sync_recent_ui();
                 }
+                let viewing_deleted = self.screen == 2
+                    && self
+                        .viewer_entry
+                        .as_ref()
+                        .map(|viewer| viewer.path == entry.path)
+                        .unwrap_or(false);
                 self.selected = None;
+                if viewing_deleted {
+                    self.viewer_back();
+                }
                 if self.screen == 1 {
                     self.reload_list();
                 }
@@ -1884,6 +1948,21 @@ impl State {
         self.start_filter_task();
     }
 
+    fn clear_viewer_preview(&mut self) {
+        self.viewer_entry = None;
+        self.viewer_read_only = false;
+        self.window.set_viewer_menu_open(false);
+        self.window.set_viewer_read_only(false);
+        self.window.set_viewer_title("".into());
+        self.window.set_viewer_kind(0);
+        self.window.set_viewer_image(Image::default());
+        self.window.set_viewer_text("".into());
+        self.window.set_viewer_note("".into());
+        self.window.set_viewer_message("".into());
+        self.window.set_viewer_icon("".into());
+        self.window.set_viewer_type_label("".into());
+    }
+
     fn viewer_back(&mut self) {
         if self.screen != 2 {
             return;
@@ -1891,13 +1970,95 @@ impl State {
         let target = if self.viewer_return_screen == 0 { 0 } else { 1 };
         self.screen = target;
         self.window.set_screen(target);
-        // Drop the preview data so large text/image buffers can be freed.
-        self.window.set_viewer_image(Image::default());
-        self.window.set_viewer_text("".into());
-        self.window.set_viewer_note("".into());
+        self.clear_viewer_preview();
         if target == 0 {
             self.prune_recent();
         }
+    }
+
+    fn viewer_open(&mut self) {
+        self.window.set_viewer_menu_open(false);
+        let Some(entry) = self.viewer_entry.clone() else {
+            return;
+        };
+        self.record_recent(&entry.path);
+        self.open_externally(&entry);
+    }
+
+    fn viewer_open_with(&mut self) {
+        self.window.set_viewer_menu_open(false);
+        let Some(entry) = self.viewer_entry.clone() else {
+            return;
+        };
+        let mime = files::mime_for_name(&entry.name);
+        if let Err(err) = platform::open_file_with(&entry.path, mime) {
+            self.toast(err);
+        }
+    }
+
+    fn viewer_share(&mut self) {
+        self.window.set_viewer_menu_open(false);
+        let Some(entry) = self.viewer_entry.clone() else {
+            return;
+        };
+        let mime = files::mime_for_name(&entry.name);
+        if let Err(err) = platform::share_file(&entry.path, mime) {
+            self.toast(err);
+        }
+    }
+
+    fn viewer_open_location(&mut self) {
+        self.window.set_viewer_menu_open(false);
+        let Some(entry) = self.viewer_entry.clone() else {
+            return;
+        };
+        let Some(parent) = entry.path.parent() else {
+            self.toast("Folder no longer exists");
+            return;
+        };
+        let parent = if parent.as_os_str().is_empty() {
+            PathBuf::from("/")
+        } else {
+            parent.to_path_buf()
+        };
+        if !parent.is_dir() {
+            self.toast("Folder no longer exists");
+            return;
+        }
+        let origin = self.origin_for_path(&parent);
+        self.clear_viewer_preview();
+        self.open_browser_at(parent, origin);
+    }
+
+    fn viewer_rename(&mut self) {
+        self.window.set_viewer_menu_open(false);
+        if self.block_if_read_only() {
+            return;
+        }
+        let Some(entry) = self.viewer_entry.clone() else {
+            return;
+        };
+        self.selected = Some(entry.clone());
+        self.rename_target = Some(entry.path.clone());
+        self.window.set_selected_name(entry.name.clone().into());
+        self.window.set_selected_is_dir(false);
+        self.window.set_rename_value(entry.name.into());
+        self.window.set_rename_error("".into());
+        self.window.set_rename_open(true);
+    }
+
+    fn viewer_delete(&mut self) {
+        self.window.set_viewer_menu_open(false);
+        if self.block_if_read_only() {
+            return;
+        }
+        let Some(entry) = self.viewer_entry.clone() else {
+            return;
+        };
+        self.selected = Some(entry.clone());
+        self.window.set_selected_name(entry.name.into());
+        self.window.set_selected_is_dir(false);
+        self.window.set_delete_open(true);
     }
 
     fn toast(&mut self, message: impl Into<SharedString>) {
@@ -1919,6 +2080,10 @@ impl State {
         }
         if self.window.get_delete_open() {
             self.window.set_delete_open(false);
+            return true;
+        }
+        if self.window.get_viewer_menu_open() {
+            self.window.set_viewer_menu_open(false);
             return true;
         }
         if self.window.get_recent_menu_open() {
@@ -2802,6 +2967,18 @@ fn wire_callbacks(window: &AppWindow, state: &SharedState) {
     window.on_onboarding_grant(move || s.borrow_mut().grant_permission());
     let s = state.clone();
     window.on_viewer_back(move || s.borrow_mut().viewer_back());
+    let s = state.clone();
+    window.on_viewer_open(move || s.borrow_mut().viewer_open());
+    let s = state.clone();
+    window.on_viewer_open_with(move || s.borrow_mut().viewer_open_with());
+    let s = state.clone();
+    window.on_viewer_open_location(move || s.borrow_mut().viewer_open_location());
+    let s = state.clone();
+    window.on_viewer_share(move || s.borrow_mut().viewer_share());
+    let s = state.clone();
+    window.on_viewer_rename(move || s.borrow_mut().viewer_rename());
+    let s = state.clone();
+    window.on_viewer_delete(move || s.borrow_mut().viewer_delete());
     let s = state.clone();
     window.on_handle_back(move || s.borrow_mut().handle_back());
 }
