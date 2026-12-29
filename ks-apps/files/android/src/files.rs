@@ -49,7 +49,12 @@ pub struct FileEntry {
 impl FileEntry {
     pub fn size_text(&self) -> String {
         if self.is_dir {
-            "Folder".to_string()
+            match count_children(&self.path) {
+                Some(0) => "Empty".to_string(),
+                Some(1) => "1 item".to_string(),
+                Some(n) => format!("{n} items"),
+                None => "—".to_string(),
+            }
         } else {
             format_size(self.size)
         }
