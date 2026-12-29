@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{mpsc, Arc, Mutex, OnceLock};
-use std::time::Instant;
+use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
 use slint::{ComponentHandle, Image, Model, ModelRc, SharedString, VecModel};
 
@@ -36,6 +36,8 @@ pub struct State {
     sort: SortKey,
     search: String,
     filter: i32,
+    size_filter: i32,
+    date_filter: i32,
     show_hidden: bool,
     bookmarks: Vec<PathBuf>,
 
@@ -79,6 +81,8 @@ impl State {
             sort: SortKey::Name,
             search: String::new(),
             filter: 0,
+            size_filter: 0,
+            date_filter: 0,
             show_hidden: false,
             bookmarks: Vec::new(),
             selected: None,
@@ -284,7 +288,12 @@ impl State {
         self.window.set_sidebar_open(false);
         self.search.clear();
         self.filter = 0;
+        self.size_filter = 0;
+        self.date_filter = 0;
         self.window.set_filter_mode(0);
+        self.window.set_size_filter_mode(0);
+        self.window.set_date_filter_mode(0);
+        self.window.set_sort_dropdown_open(false);
         self.window.set_search_query("".into());
         self.window.set_search_open(false);
         self.window.set_quick_create_open(false);
@@ -366,6 +375,8 @@ impl State {
     fn apply_filter_and_show(&mut self) {
         let query = self.search.trim().to_lowercase();
         let filter = self.filter;
+        let size_filter = self.size_filter;
+        let date_filter = self.date_filter;
         let show_hidden = self.show_hidden;
         let filtered: Vec<FileEntry> = self
             .entries
@@ -374,6 +385,8 @@ impl State {
                 (show_hidden || !entry.name.starts_with('.'))
                     && (query.is_empty() || entry.name.to_lowercase().contains(&query))
                     && matches_filter(entry, filter)
+                    && matches_size_filter(entry, size_filter)
+                    && matches_date_filter(entry, date_filter)
             })
             .cloned()
             .collect();
@@ -413,7 +426,11 @@ impl State {
         let count = filtered.len();
         let total = self.entries.len();
         self.window.set_entries(ModelRc::new(VecModel::from(items)));
-        let count_text = if query.is_empty() && filter == 0 {
+        let count_text = if query.is_empty()
+            && filter == 0
+            && size_filter == 0
+            && date_filter == 0
+        {
             format!("{count} {}", if count == 1 { "item" } else { "items" })
         } else {
             format!("{count} of {total} items")
@@ -904,6 +921,22 @@ impl State {
         }
     }
 
+    fn set_size_filter(&mut self, mode: i32) {
+        self.size_filter = mode.clamp(0, 3);
+        self.window.set_size_filter_mode(self.size_filter);
+        if self.screen == 1 && self.permission == PermissionState::Granted {
+            self.apply_filter_and_show();
+        }
+    }
+
+    fn set_date_filter(&mut self, mode: i32) {
+        self.date_filter = mode.clamp(0, 4);
+        self.window.set_date_filter_mode(self.date_filter);
+        if self.screen == 1 && self.permission == PermissionState::Granted {
+            self.apply_filter_and_show();
+        }
+    }
+
     fn set_show_hidden(&mut self, show: bool) {
         self.show_hidden = show;
         platform::save_show_hidden(show);
@@ -1038,6 +1071,46 @@ impl State {
             }
             _ => false,
         }
+    }
+}
+
+/// Applies the Options panel size filter to a directory entry.
+fn matches_size_filter(entry: &FileEntry, filter: i32) -> bool {
+    if filter <= 0 {
+        return true;
+    }
+    if entry.is_dir {
+        return false;
+    }
+    const KB: u64 = 1024;
+    const MB: u64 = 1024 * KB;
+    match filter {
+        1 => entry.size < 100 * KB,
+        2 => entry.size >= 100 * KB && entry.size < 10 * MB,
+        3 => entry.size >= 10 * MB,
+        _ => true,
+    }
+}
+
+/// Applies the Options panel time/date filter to a directory entry.
+fn matches_date_filter(entry: &FileEntry, filter: i32) -> bool {
+    if filter <= 0 {
+        return true;
+    }
+    let Some(modified) = entry.modified else {
+        return false;
+    };
+    let now = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|duration| duration.as_secs())
+        .unwrap_or(0);
+    let age = now.saturating_sub(modified);
+    match filter {
+        1 => age < 24 * 60 * 60,
+        2 => age < 7 * 24 * 60 * 60,
+        3 => age < 30 * 24 * 60 * 60,
+        4 => age < 365 * 24 * 60 * 60,
+        _ => true,
     }
 }
 
@@ -1410,6 +1483,8 @@ fn wire_callbacks(window: &AppWindow, state: &SharedState) {
     on_str!(on_confirm_new_folder, confirm_new_folder);
     on_arg!(on_set_sort, set_sort, i32);
     on_arg!(on_set_filter, set_filter, i32);
+    on_arg!(on_set_size_filter, set_size_filter, i32);
+    on_arg!(on_set_date_filter, set_date_filter, i32);
     let s = state.clone();
     window.on_set_hidden_files(move |value: bool| {
         s.borrow_mut().set_show_hidden(value);
