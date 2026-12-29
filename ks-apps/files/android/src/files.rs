@@ -412,14 +412,15 @@ pub fn file_kind(name: &str, is_dir: bool) -> &'static str {
     }
     let ext = extension_lower(name);
     match ext.as_str() {
-        "jpg" | "jpeg" | "png" | "gif" | "webp" | "bmp" | "heic" | "heif" | "ico" | "svg" => "IMG",
+        "jpg" | "jpeg" | "jfif" | "png" | "gif" | "webp" | "bmp" | "heic" | "heif"
+        | "avif" | "ico" | "svg" => "IMG",
         "mp4" | "mkv" | "avi" | "mov" | "webm" | "3gp" | "m4v" | "flv" | "m2ts" => "VID",
         "mp3" | "wav" | "flac" | "aac" | "ogg" | "m4a" | "m4b" | "opus" | "wma" | "amr"
         | "mid" | "midi" => "AUD",
         "pdf" => "PDF",
-        "doc" | "docx" | "odt" | "rtf" => "DOC",
-        "xls" | "xlsx" | "ods" | "csv" | "tsv" => "XLS",
-        "ppt" | "pptx" | "odp" => "PPT",
+        "doc" | "docx" | "docm" | "dot" | "dotx" | "dotm" | "odt" | "odg" | "rtf" => "DOC",
+        "xls" | "xlsx" | "xlsm" | "xlsb" | "ods" | "csv" | "tsv" => "XLS",
+        "ppt" | "pptx" | "pptm" | "pps" | "ppsx" | "ppsm" | "potx" | "potm" | "odp" => "PPT",
         "txt" | "md" | "markdown" | "log" | "json" | "xml" | "ini" | "conf" | "cfg"
         | "properties" | "yml" | "yaml" | "toml" | "srt" => "TXT",
         "rs" | "py" | "js" | "mjs" | "ts" | "tsx" | "jsx" | "html" | "htm" | "css"
@@ -427,7 +428,7 @@ pub fn file_kind(name: &str, is_dir: bool) -> &'static str {
         | "php" | "sh" | "bash" => "CODE",
         "zip" | "rar" | "7z" | "tar" | "gz" | "bz2" | "xz" => "ZIP",
         "apk" | "apks" | "apkx" | "xapk" | "apkm" => "APK",
-        "epub" | "cbz" | "cbr" | "mobi" | "azw" | "azw3" | "fb2" => "BOOK",
+        "epub" | "cbz" | "cbr" | "mobi" | "azw" | "azw3" | "prc" | "fb2" => "BOOK",
         "ttf" | "otf" | "ttc" | "woff" | "woff2" => "FONT",
         _ => "FILE",
     }
@@ -537,7 +538,7 @@ pub fn file_description(name: &str) -> String {
         "BOOK" => match ext.as_str() {
             "epub" => "EPUB e-book".to_string(),
             "cbz" | "cbr" => "Comic archive".to_string(),
-            "mobi" | "azw" | "azw3" => "Kindle e-book".to_string(),
+            "mobi" | "azw" | "azw3" | "prc" => "Kindle e-book".to_string(),
             "fb2" => "FictionBook".to_string(),
             _ => "E-book".to_string(),
         },
@@ -649,12 +650,22 @@ pub fn mime_for_name(name: &str) -> &'static str {
         "docx" => "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
         "xls" => "application/vnd.ms-excel",
         "xlsx" => "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        "ppt" => "application/vnd.ms-powerpoint",
-        "pptx" => "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+        "ppt" | "pps" => "application/vnd.ms-powerpoint",
+        "pptx" | "ppsx" | "potx" => "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+        "pptm" | "ppsm" | "potm" => "application/vnd.ms-powerpoint.presentation.macroEnabled.12",
+        "docm" | "dotm" => "application/vnd.ms-word.document.macroEnabled.12",
+        "dotx" => "application/vnd.openxmlformats-officedocument.wordprocessingml.template",
+        "dot" => "application/msword",
+        "xlsm" => "application/vnd.ms-excel.sheet.macroEnabled.12",
+        "xlsb" => "application/vnd.ms-excel.sheet.binary.macroEnabled.12",
+        "odt" => "application/vnd.oasis.opendocument.text",
+        "ods" => "application/vnd.oasis.opendocument.spreadsheet",
+        "odp" => "application/vnd.oasis.opendocument.presentation",
+        "odg" => "application/vnd.oasis.opendocument.graphics",
         "epub" => "application/epub+zip",
         "cbz" => "application/vnd.comicbook+zip",
         "cbr" => "application/vnd.comicbook-rar",
-        "mobi" | "azw" | "azw3" => "application/x-mobipocket-ebook",
+        "mobi" | "azw" | "azw3" | "prc" => "application/x-mobipocket-ebook",
         "fb2" => "application/x-fictionbook+xml",
         "ttf" => "font/ttf",
         "otf" => "font/otf",

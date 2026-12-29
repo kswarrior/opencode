@@ -772,6 +772,7 @@ struct ThumbJob {
 static THUMB_GENERATION: AtomicU64 = AtomicU64::new(0);
 static THUMB_TX: OnceLock<mpsc::Sender<ThumbJob>> = OnceLock::new();
 static THUMB_PENDING: OnceLock<Mutex<HashSet<PathBuf>>> = OnceLock::new();
+static THUMB_MISSING: OnceLock<Mutex<HashSet<PathBuf>>> = OnceLock::new();
 static THUMB_ROW_INDEX: OnceLock<Mutex<HashMap<PathBuf, usize>>> = OnceLock::new();
 
 /// Invalidates queued thumbnail work when the folder listing changes.
@@ -808,6 +809,10 @@ fn thumbnail_sender() -> &'static mpsc::Sender<ThumbJob> {
                                 }
                             }
                         });
+                    } else if let Some(missing) = THUMB_MISSING.get() {
+                        if let Ok(mut set) = missing.lock() {
+                            set.insert(job.out_path.clone());
+                        }
                     }
                 }
                 if let Some(pending) = THUMB_PENDING.get() {
@@ -821,16 +826,33 @@ fn thumbnail_sender() -> &'static mpsc::Sender<ThumbJob> {
     })
 }
 
-/// Returns a cached thumbnail for an image/video entry, or queues one to be
-/// generated in the background and returns `None` so the glyph icon is shown.
+/// Whether a file kind can carry its own icon, cover art or preview frame.
+fn thumbnail_supported(kind: &str) -> bool {
+    matches!(
+        kind,
+        "IMG" | "VID" | "APK" | "AUD" | "PDF" | "DOC" | "XLS" | "PPT" | "BOOK"
+    )
+}
+
+/// Returns a cached thumbnail for an entry that carries its own icon/cover, or
+/// queues one to be generated in the background and returns `None` so the glyph
+/// icon is shown meanwhile. Failed attempts are remembered for this session so
+/// folders full of files without artwork do not retry on every reload.
 fn prepare_thumbnail(window: &AppWindow, entry: &FileEntry) -> Option<Image> {
     let kind = files::file_kind(&entry.name, entry.is_dir);
-    if kind != "IMG" && kind != "VID" && kind != "APK" {
+    if !thumbnail_supported(kind) {
         return None;
     }
     let out_path = platform::thumbnail_path(&entry.path, entry.modified, entry.size);
     if let Ok(image) = Image::load_from_path(&out_path) {
         return Some(image);
+    }
+    if let Some(missing) = THUMB_MISSING.get() {
+        if let Ok(set) = missing.lock() {
+            if set.contains(&out_path) {
+                return None;
+            }
+        }
     }
     let pending = THUMB_PENDING.get_or_init(|| Mutex::new(HashSet::new()));
     let inserted = pending
@@ -927,6 +949,8 @@ fn file_visual(kind: &str) -> (&'static str, slint::Color) {
     const CODE: &str = "M 9 7 L 4 12 L 9 17 M 15 7 L 20 12 L 15 17 M 13.5 5 L 10.5 19";
     const ARCHIVE: &str = "M 4 8 L 12 4 L 20 8 L 20 18 L 12 22 L 4 18 Z M 4 8 L 12 11.5 L 20 8 M 12 11.5 L 12 22";
     const ANDROID_APP: &str = "M 5 11 C 5 8.8 6.8 7 9 7 L 15 7 C 17.2 7 19 8.8 19 11 L 19 18 C 19 19.1 18.1 20 17 20 L 7 20 C 5.9 20 5 19.1 5 18 Z M 7.5 4.5 L 9 6.5 M 16.5 4.5 L 15 6.5 M 9 12.5 L 9 13.5 M 15 12.5 L 15 13.5";
+    const BOOK: &str = "M 12 6 C 10 4.5 7.5 4 4.5 4.5 L 4.5 18.5 C 7.5 18 10 18.5 12 20 C 14 18.5 16.5 18 19.5 18.5 L 19.5 4.5 C 16.5 4 14 4.5 12 6 Z M 12 6 L 12 20";
+    const FONT: &str = "M 5 20 L 11 4 L 13 4 L 19 20 M 7.5 14 L 16.5 14 M 4 20 L 8 20 M 16 20 L 20 20";
     const GENERIC: &str = "M 6 3 L 14 3 L 19 8 L 19 21 L 6 21 Z M 14 3 L 14 8 L 19 8 M 9 13 L 16 13 M 9 17 L 14 17";
 
     let color = |r, g, b| slint::Color::from_rgb_u8(r, g, b);
@@ -943,6 +967,8 @@ fn file_visual(kind: &str) -> (&'static str, slint::Color) {
         "CODE" => (CODE, color(126, 186, 255)),
         "ZIP" => (ARCHIVE, color(214, 178, 107)),
         "APK" => (ANDROID_APP, color(61, 220, 132)),
+        "BOOK" => (BOOK, color(240, 168, 104)),
+        "FONT" => (FONT, color(196, 154, 255)),
         _ => (GENERIC, color(160, 168, 180)),
     }
 }
