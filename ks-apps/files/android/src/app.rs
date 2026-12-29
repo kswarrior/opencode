@@ -430,19 +430,42 @@ impl State {
         self.reload_list();
     }
 
+    fn cancel_browser_tasks(&mut self) {
+        LIST_GENERATION.fetch_add(1, Ordering::SeqCst);
+        FILTER_GENERATION.fetch_add(1, Ordering::SeqCst);
+        self.listing_in_progress = false;
+        self.browser_busy = false;
+        self.window.set_browser_loading(false);
+        self.list_timer.stop();
+    }
+
+    fn set_browser_loading(&mut self, loading: bool) {
+        let was_busy = self.browser_busy;
+        self.browser_busy = loading;
+        if loading {
+            if !was_busy {
+                self.window.set_loading_bar_shift(false);
+                self.start_browser_timer();
+            }
+            self.window.set_browser_loading(true);
+        } else {
+            self.window.set_browser_loading(false);
+            if !self.listing_in_progress {
+                self.list_timer.stop();
+            }
+        }
+    }
+
     fn reload_list(&mut self) {
         if self.permission != PermissionState::Granted {
-            LIST_GENERATION.fetch_add(1, Ordering::SeqCst);
-            self.list_loading = false;
-            self.list_timer.stop();
-            self.window.set_browser_loading(false);
+            self.cancel_browser_tasks();
             return;
         }
         let generation = LIST_GENERATION.fetch_add(1, Ordering::SeqCst) + 1;
-        self.list_loading = true;
-        self.window.set_loading_bar_shift(false);
-        self.window.set_browser_loading(true);
-        self.start_list_timer();
+        // Any older search/filter result is no longer valid for the new listing.
+        FILTER_GENERATION.fetch_add(1, Ordering::SeqCst);
+        self.listing_in_progress = true;
+        self.set_browser_loading(true);
 
         let dir = self.current_dir.clone();
         let downloads = self.downloads.clone();
@@ -468,7 +491,7 @@ impl State {
         });
     }
 
-    fn start_list_timer(&mut self) {
+    fn start_browser_timer(&mut self) {
         let Some(weak) = self.self_ref.clone() else {
             return;
         };
@@ -477,10 +500,18 @@ impl State {
             Duration::from_millis(16),
             move || {
                 if let Some(state) = weak.upgrade() {
-                    state.borrow_mut().poll_list_result();
+                    state.borrow_mut().poll_browser_tasks();
                 }
             },
         );
+    }
+
+    fn poll_browser_tasks(&mut self) {
+        self.poll_list_result();
+        self.poll_filter_result();
+        if !self.browser_busy && !self.listing_in_progress {
+            self.list_timer.stop();
+        }
     }
 
     fn poll_list_result(&mut self) {
@@ -500,13 +531,10 @@ impl State {
             }
         };
         let Some(result) = result else {
-            if !self.list_loading {
-                self.list_timer.stop();
-            }
             return;
         };
 
-        self.list_loading = false;
+        self.listing_in_progress = false;
         match result.result {
             Ok(entries) => {
                 self.entries = entries;
@@ -517,49 +545,12 @@ impl State {
             }
         }
         bump_thumbnail_generation();
-        self.apply_filter_and_show();
-        self.update_location_props();
-        // Keep the loading bar up until the rows have been built and handed to
-        // the UI, then hide it and stop polling.
-        self.window.set_browser_loading(false);
-        self.list_timer.stop();
+        // Filtering/searching runs in the background too, with the loading bar
+        // staying visible until the new rows are handed to the UI.
+        self.start_filter_task_internal();
     }
 
-    fn collect_recursive_entries(&self) -> Vec<FileEntry> {
-        const MAX_SEARCH_ENTRIES: usize = 5000;
-        let show_hidden = self.show_hidden;
-        let mut result: Vec<FileEntry> = Vec::new();
-        let mut stack: Vec<PathBuf> = vec![self.current_dir.clone()];
-        while let Some(dir) = stack.pop() {
-            if result.len() >= MAX_SEARCH_ENTRIES {
-                break;
-            }
-            let Ok(entries) = files::list_dir(&dir, self.sort) else {
-                continue;
-            };
-            for entry in entries.into_iter().rev() {
-                if result.len() >= MAX_SEARCH_ENTRIES {
-                    break;
-                }
-                if !show_hidden && entry.name.starts_with('.') {
-                    continue;
-                }
-                let descend = entry.is_dir
-                    && !std::fs::symlink_metadata(&entry.path)
-                        .map(|meta| meta.file_type().is_symlink())
-                        .unwrap_or(false);
-                let is_dir = entry.is_dir;
-                let path = entry.path.clone();
-                result.push(entry);
-                if descend && is_dir {
-                    stack.push(path);
-                }
-            }
-        }
-        result
-    }
-
-    fn apply_filter_and_show(&mut self) {
+    fn filter_params(&self) -> FilterParams {
         let query = self.search.trim().to_lowercase();
         let content_query = if self.search_content_mode {
             self.search_content.trim().to_lowercase()
@@ -568,59 +559,108 @@ impl State {
         };
         let recursive_search =
             self.search_recursive && (!query.is_empty() || !content_query.is_empty());
-        let recursive_entries = if recursive_search {
-            Some(self.collect_recursive_entries())
-        } else {
-            None
-        };
-        let base_entries: &[FileEntry] =
-            recursive_entries.as_deref().unwrap_or(self.entries.as_slice());
-
-        let filter = self.filter;
-        let size_filter = self.size_filter;
-        let date_filter = self.date_filter;
-        let custom_size = if size_filter == 4 {
-            parse_custom_size(&self.custom_size)
-        } else {
-            None
-        };
-        let custom_time = if date_filter == 5 {
-            parse_custom_time(&self.custom_time)
-        } else {
-            None
-        };
-        let show_hidden = self.show_hidden;
-        let mut filtered: Vec<FileEntry> = Vec::new();
-        let mut content_checked = 0usize;
-        const MAX_CONTENT_SEARCH_FILES: usize = 2000;
-        for entry in base_entries {
-            if !show_hidden && entry.name.starts_with('.') {
-                continue;
-            }
-            if !query.is_empty() && !entry.name.to_lowercase().contains(&query) {
-                continue;
-            }
-            if !matches_filter(entry, filter)
-                || !matches_size_filter(entry, size_filter, custom_size)
-                || !matches_date_filter(entry, date_filter, custom_time)
-            {
-                continue;
-            }
-            if !content_query.is_empty() {
-                if entry.is_dir || content_checked >= MAX_CONTENT_SEARCH_FILES {
-                    continue;
-                }
-                content_checked += 1;
-                if !file_contains_text(entry, &content_query) {
-                    continue;
-                }
-            }
-            filtered.push(entry.clone());
+        FilterParams {
+            query,
+            content_query,
+            recursive_search,
+            filter: self.filter,
+            size_filter: self.size_filter,
+            date_filter: self.date_filter,
+            size_bounds: if self.size_filter == 4 {
+                parse_custom_size(&self.custom_size)
+            } else {
+                None
+            },
+            time_bounds: if self.date_filter == 5 {
+                parse_custom_time(&self.custom_time)
+            } else {
+                None
+            },
+            show_hidden: self.show_hidden,
+            sort: self.sort,
+            current_dir: self.current_dir.clone(),
         }
-        if recursive_search {
-            files::sort_entries(&mut filtered, self.sort);
-        }
+    }
 
+    fn start_filter_task(&mut self) {
+        if self.screen != 1 || self.permission != PermissionState::Granted {
+            return;
+        }
+        if self.listing_in_progress {
+            // The listing worker will filter using the latest settings as soon
+            // as it finishes, so the loading bar stays active in the meantime.
+            self.set_browser_loading(true);
+            return;
+        }
+        self.start_filter_task_internal();
+    }
+
+    fn start_filter_task_internal(&mut self) {
+        let generation = FILTER_GENERATION.fetch_add(1, Ordering::SeqCst) + 1;
+        self.set_browser_loading(true);
+        let entries = self.entries.clone();
+        let params = self.filter_params();
+        let pending = self.pending_filter.clone();
+        std::thread::spawn(move || {
+            let filtered = compute_filtered(&entries, &params);
+            let count = filtered.len();
+            let total = entries.len();
+            let simple_view = params.query.is_empty()
+                && params.content_query.is_empty()
+                && params.filter == 0
+                && params.size_filter == 0
+                && params.date_filter == 0;
+            let count_text = if simple_view {
+                format!("{count} {}", if count == 1 { "item" } else { "items" })
+            } else {
+                format!("{count} of {total} items")
+            };
+            let result = ViewResult {
+                generation,
+                filtered,
+                recursive_search: params.recursive_search,
+                count_text,
+            };
+            if let Ok(mut guard) = pending.lock() {
+                let should_store = guard
+                    .as_ref()
+                    .map(|current: &ViewResult| generation >= current.generation)
+                    .unwrap_or(true);
+                if should_store {
+                    *guard = Some(result);
+                }
+            }
+        });
+    }
+
+    fn poll_filter_result(&mut self) {
+        let current_generation = FILTER_GENERATION.load(Ordering::SeqCst);
+        let result = {
+            let Ok(mut guard) = self.pending_filter.lock() else {
+                return;
+            };
+            match guard.as_ref() {
+                Some(entry) if entry.generation == current_generation => guard.take(),
+                Some(entry) if entry.generation < current_generation => {
+                    guard.take();
+                    None
+                }
+                _ => None,
+            }
+        };
+        let Some(result) = result else {
+            return;
+        };
+        if self.listing_in_progress {
+            return;
+        }
+        self.apply_view_result(result);
+        self.set_browser_loading(false);
+    }
+
+    fn apply_view_result(&mut self, result: ViewResult) {
+        let filtered = result.filtered;
+        let recursive_search = result.recursive_search;
         let mut items: Vec<FileItem> = Vec::with_capacity(filtered.len());
         for entry in &filtered {
             let kind = files::file_kind(&entry.name, entry.is_dir);
@@ -667,21 +707,8 @@ impl State {
             }
         }
 
-        let count = filtered.len();
-        let total = base_entries.len();
-        drop(recursive_entries);
         self.window.set_entries(ModelRc::new(VecModel::from(items)));
-        let count_text = if query.is_empty()
-            && content_query.is_empty()
-            && filter == 0
-            && size_filter == 0
-            && date_filter == 0
-        {
-            format!("{count} {}", if count == 1 { "item" } else { "items" })
-        } else {
-            format!("{count} of {total} items")
-        };
-        self.window.set_entry_count_text(count_text.into());
+        self.window.set_entry_count_text(result.count_text.into());
         self.visible = filtered;
     }
 
@@ -1471,6 +1498,88 @@ impl State {
             _ => false,
         }
     }
+}
+
+/// Walks subfolders for recursive search. Runs on a background thread for view
+/// updates so a huge tree never blocks the UI.
+fn collect_recursive_entries(dir: &Path, sort: SortKey, show_hidden: bool) -> Vec<FileEntry> {
+    const MAX_SEARCH_ENTRIES: usize = 5000;
+    let mut result: Vec<FileEntry> = Vec::new();
+    let mut stack: Vec<PathBuf> = vec![dir.to_path_buf()];
+    while let Some(current) = stack.pop() {
+        if result.len() >= MAX_SEARCH_ENTRIES {
+            break;
+        }
+        let Ok(entries) = files::list_dir(&current, sort) else {
+            continue;
+        };
+        for entry in entries.into_iter().rev() {
+            if result.len() >= MAX_SEARCH_ENTRIES {
+                break;
+            }
+            if !show_hidden && entry.name.starts_with('.') {
+                continue;
+            }
+            let descend = entry.is_dir
+                && !std::fs::symlink_metadata(&entry.path)
+                    .map(|meta| meta.file_type().is_symlink())
+                    .unwrap_or(false);
+            let is_dir = entry.is_dir;
+            let path = entry.path.clone();
+            result.push(entry);
+            if descend && is_dir {
+                stack.push(path);
+            }
+        }
+    }
+    result
+}
+
+/// Applies the current search and filter settings to a folder snapshot.
+fn compute_filtered(base_entries: &[FileEntry], params: &FilterParams) -> Vec<FileEntry> {
+    let recursive_entries = if params.recursive_search {
+        Some(collect_recursive_entries(
+            &params.current_dir,
+            params.sort,
+            params.show_hidden,
+        ))
+    } else {
+        None
+    };
+    let entries: &[FileEntry] = recursive_entries
+        .as_deref()
+        .unwrap_or(base_entries);
+    let mut filtered: Vec<FileEntry> = Vec::new();
+    let mut content_checked = 0usize;
+    const MAX_CONTENT_SEARCH_FILES: usize = 2000;
+    for entry in entries {
+        if !params.show_hidden && entry.name.starts_with('.') {
+            continue;
+        }
+        if !params.query.is_empty() && !entry.name.to_lowercase().contains(&params.query) {
+            continue;
+        }
+        if !matches_filter(entry, params.filter)
+            || !matches_size_filter(entry, params.size_filter, params.size_bounds)
+            || !matches_date_filter(entry, params.date_filter, params.time_bounds)
+        {
+            continue;
+        }
+        if !params.content_query.is_empty() {
+            if entry.is_dir || content_checked >= MAX_CONTENT_SEARCH_FILES {
+                continue;
+            }
+            content_checked += 1;
+            if !file_contains_text(entry, &params.content_query) {
+                continue;
+            }
+        }
+        filtered.push(entry.clone());
+    }
+    if params.recursive_search {
+        files::sort_entries(&mut filtered, params.sort);
+    }
+    filtered
 }
 
 /// Case-insensitive text search inside a file (bounded to keep searches responsive).
