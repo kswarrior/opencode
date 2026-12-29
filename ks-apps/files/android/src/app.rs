@@ -1299,48 +1299,36 @@ impl State {
     fn set_filter(&mut self, mode: i32) {
         self.filter = mode.clamp(0, 6);
         self.window.set_filter_mode(self.filter);
-        if self.screen == 1 && self.permission == PermissionState::Granted {
-            self.apply_filter_and_show();
-        }
+        self.start_filter_task();
     }
 
     fn set_size_filter(&mut self, mode: i32) {
         self.size_filter = mode.clamp(0, 4);
         self.window.set_size_filter_mode(self.size_filter);
-        if self.screen == 1 && self.permission == PermissionState::Granted {
-            self.apply_filter_and_show();
-        }
+        self.start_filter_task();
     }
 
     fn set_date_filter(&mut self, mode: i32) {
         self.date_filter = mode.clamp(0, 5);
         self.window.set_date_filter_mode(self.date_filter);
-        if self.screen == 1 && self.permission == PermissionState::Granted {
-            self.apply_filter_and_show();
-        }
+        self.start_filter_task();
     }
 
     fn custom_size_edited(&mut self, text: String) {
         self.custom_size = text;
-        if self.screen == 1 && self.permission == PermissionState::Granted {
-            self.apply_filter_and_show();
-        }
+        self.start_filter_task();
     }
 
     fn custom_time_edited(&mut self, text: String) {
         self.custom_time = text;
-        if self.screen == 1 && self.permission == PermissionState::Granted {
-            self.apply_filter_and_show();
-        }
+        self.start_filter_task();
     }
 
     fn set_show_hidden(&mut self, show: bool) {
         self.show_hidden = show;
         platform::save_show_hidden(show);
         self.window.set_show_hidden(show);
-        if self.screen == 1 && self.permission == PermissionState::Granted {
-            self.apply_filter_and_show();
-        }
+        self.start_filter_task();
     }
 
     fn create_quick_file(&mut self, value: String) {
@@ -1382,19 +1370,15 @@ impl State {
         self.refresh_home_stats();
     }
 
+    /// Called on each keystroke: just store the text so typing stays instant.
+    /// The search only runs when the Search button is tapped (or Enter is pressed).
     fn search_edited(&mut self, text: String) {
         self.search = text;
-        if self.screen == 1 && self.permission == PermissionState::Granted {
-            self.apply_filter_and_show();
-        }
     }
 
     fn set_search_recursive(&mut self, value: bool) {
         self.search_recursive = value;
         self.window.set_search_recursive(value);
-        if self.screen == 1 && self.permission == PermissionState::Granted {
-            self.apply_filter_and_show();
-        }
     }
 
     fn set_search_content_mode(&mut self, value: bool) {
@@ -1404,16 +1388,20 @@ impl State {
             self.search_content.clear();
             self.window.set_search_content_query("".into());
         }
-        if self.screen == 1 && self.permission == PermissionState::Granted {
-            self.apply_filter_and_show();
-        }
     }
 
     fn search_content_edited(&mut self, text: String) {
         self.search_content = text;
-        if self.screen == 1 && self.permission == PermissionState::Granted {
-            self.apply_filter_and_show();
+    }
+
+    fn run_search(&mut self) {
+        if self.screen != 1 || self.permission != PermissionState::Granted {
+            return;
         }
+        // Sync from the UI in case an edit event has not been delivered yet.
+        self.search = self.window.get_search_query().to_string();
+        self.search_content = self.window.get_search_content_query().to_string();
+        self.start_filter_task();
     }
 
     fn viewer_back(&mut self) {
@@ -1477,9 +1465,7 @@ impl State {
             self.search_content.clear();
             self.window.set_search_query("".into());
             self.window.set_search_content_query("".into());
-            if self.screen == 1 && self.permission == PermissionState::Granted {
-                self.apply_filter_and_show();
-            }
+            self.start_filter_task();
             return true;
         }
         if self.window.get_sidebar_open() {
@@ -2279,6 +2265,8 @@ fn wire_callbacks(window: &AppWindow, state: &SharedState) {
     let s = state.clone();
     window.on_refresh(move || s.borrow_mut().refresh_browser());
     on_str!(on_search_edited, search_edited);
+    let s = state.clone();
+    window.on_run_search(move || s.borrow_mut().run_search());
     let s = state.clone();
     window.on_set_search_recursive(move |value: bool| {
         s.borrow_mut().set_search_recursive(value);

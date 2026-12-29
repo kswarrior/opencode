@@ -850,6 +850,7 @@ export component AppWindow inherits Window {
     callback refresh();
     callback search-edited(string);
     callback search-content-edited(string);
+    callback run-search();
     callback set-search-recursive(bool);
     callback set-search-content-mode(bool);
     callback create-quick-file(string);
@@ -1824,7 +1825,7 @@ export component AppWindow inherits Window {
                         search-input := TextInput {
                             x: 38px;
                             y: 0px;
-                            width: parent.width - 38px - 38px;
+                            width: parent.width - 38px - 104px;
                             height: parent.height;
                             text <=> root.search-query;
                             color: Theme.text;
@@ -1832,11 +1833,12 @@ export component AppWindow inherits Window {
                             vertical-alignment: center;
                             single-line: true;
                             edited => { root.search-edited(root.search-query); }
+                            accepted => { key-handler.focus(); root.run-search(); }
                         }
                         if root.search-query == "": Text {
                             x: 38px;
                             y: 0px;
-                            width: parent.width - 38px - 38px;
+                            width: parent.width - 38px - 104px;
                             height: parent.height;
                             text: root.search-recursive ? "Search files & folders" : "Search this folder";
                             color: Theme.faint;
@@ -1845,9 +1847,9 @@ export component AppWindow inherits Window {
                             overflow: elide;
                         }
                         Rectangle {
-                            x: parent.width - 36px;
+                            x: parent.width - 100px;
                             y: 5px;
-                            width: 30px;
+                            width: 32px;
                             height: 30px;
                             border-radius: 9px;
                             background: clear-search.pressed ? #222222 : transparent;
@@ -1863,13 +1865,37 @@ export component AppWindow inherits Window {
                                     if (root.search-query != "") {
                                         root.search-query = "";
                                         root.search-edited("");
+                                        root.run-search();
                                         search-input.focus();
                                     } else {
                                         root.search-content-query = "";
                                         root.search-content-edited("");
+                                        root.run-search();
                                         root.search-open = false;
                                         key-handler.focus();
                                     }
+                                }
+                            }
+                        }
+                        Rectangle {
+                            x: parent.width - 64px;
+                            y: 4px;
+                            width: 56px;
+                            height: 32px;
+                            border-radius: 9px;
+                            background: search-button.pressed ? #d9d9d9 : #ffffff;
+                            Text {
+                                text: "Search";
+                                color: #000000;
+                                font-size: 12px;
+                                font-weight: 700;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                            }
+                            search-button := TouchArea {
+                                clicked => {
+                                    key-handler.focus();
+                                    root.run-search();
                                 }
                             }
                         }
@@ -1987,6 +2013,7 @@ export component AppWindow inherits Window {
                             vertical-alignment: center;
                             single-line: true;
                             edited => { root.search-content-edited(root.search-content-query); }
+                            accepted => { key-handler.focus(); root.run-search(); }
                         }
                         if root.search-content-query == "": Text {
                             x: 38px;
@@ -2017,6 +2044,7 @@ export component AppWindow inherits Window {
                                 clicked => {
                                     root.search-content-query = "";
                                     root.search-content-edited("");
+                                    root.run-search();
                                     content-search-input.focus();
                                 }
                             }
@@ -2745,6 +2773,7 @@ export component AppWindow inherits Window {
                                         root.search-content-query = "";
                                         root.search-content-edited("");
                                     }
+                                root.run-search();
                             }
                             root.bookmark-panel-open = true;
                             key-handler.focus();
@@ -2789,6 +2818,7 @@ export component AppWindow inherits Window {
                                         root.search-content-query = "";
                                         root.search-content-edited("");
                                     }
+                                root.run-search();
                             }
                             root.browser-menu-open = false;
                             root.bookmark-panel-open = false;
@@ -2816,6 +2846,7 @@ export component AppWindow inherits Window {
                                         root.search-content-query = "";
                                         root.search-content-edited("");
                                     }
+                                root.run-search();
                             }
                             root.bookmark-panel-open = false;
                             root.sort-dropdown-open = false;
