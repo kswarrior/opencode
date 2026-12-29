@@ -897,7 +897,7 @@ impl State {
     }
 
     fn block_if_read_only(&mut self) -> bool {
-        if self.read_only {
+        if self.screen == 1 && self.read_only {
             self.toast("Root folder is read-only");
             true
         } else {
@@ -1060,6 +1060,22 @@ impl State {
                 .unwrap_or_else(|| path.to_string_lossy().into_owned());
             let kind = files::file_kind(&name, false);
             let (icon, icon_color) = file_visual(kind);
+            let type_label = match kind {
+                "APK" => "APK",
+                "IMG" => "IMG",
+                "VID" => "VID",
+                "AUD" => "AUD",
+                "PDF" => "PDF",
+                "DOC" => "DOC",
+                "XLS" => "XLS",
+                "PPT" => "PPT",
+                "TXT" => "TXT",
+                "CODE" => "CODE",
+                "ZIP" => "ZIP",
+                "BOOK" => "BOOK",
+                "FONT" => "FONT",
+                _ => "FILE",
+            };
             let subtitle = format!(
                 "{} · {}",
                 files::file_description(&name),
@@ -1069,6 +1085,7 @@ impl State {
                 name: name.into(),
                 path: path.to_string_lossy().into_owned().into(),
                 subtitle: subtitle.into(),
+                type_label: type_label.into(),
                 is_dir: false,
                 icon: icon.into(),
                 icon_color,
@@ -1147,6 +1164,88 @@ impl State {
             self.record_recent(&path);
             self.open_entry(&entry);
         }
+    }
+
+    fn file_entry_for_path(&self, path_text: &str) -> Option<FileEntry> {
+        let path = PathBuf::from(path_text);
+        let meta = std::fs::metadata(&path).ok()?;
+        if !meta.is_file() {
+            return None;
+        }
+        let name = path
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        let modified = meta
+            .modified()
+            .ok()
+            .and_then(|time| time.duration_since(UNIX_EPOCH).ok())
+            .map(|duration| duration.as_secs());
+        Some(FileEntry {
+            name,
+            path,
+            is_dir: false,
+            size: meta.len(),
+            modified,
+        })
+    }
+
+    fn open_recent_location(&mut self, path_text: String) {
+        let path = PathBuf::from(path_text);
+        let Some(parent) = path.parent() else {
+            self.toast("Folder no longer exists");
+            return;
+        };
+        let parent = if parent.as_os_str().is_empty() {
+            PathBuf::from("/")
+        } else {
+            parent.to_path_buf()
+        };
+        if !parent.is_dir() {
+            self.toast("Folder no longer exists");
+            return;
+        }
+        let origin = self.origin_for_path(&parent);
+        self.open_browser_at(parent, origin);
+    }
+
+    fn share_recent(&mut self, path_text: String) {
+        let Some(entry) = self.file_entry_for_path(&path_text) else {
+            self.toast("File no longer exists");
+            self.prune_recent();
+            return;
+        };
+        let mime = files::mime_for_name(&entry.name);
+        if let Err(err) = platform::share_file(&entry.path, mime) {
+            self.toast(err);
+        }
+    }
+
+    fn rename_recent(&mut self, path_text: String) {
+        let Some(entry) = self.file_entry_for_path(&path_text) else {
+            self.toast("File no longer exists");
+            self.prune_recent();
+            return;
+        };
+        self.selected = Some(entry.clone());
+        self.rename_target = Some(entry.path);
+        self.window.set_selected_name(entry.name.clone().into());
+        self.window.set_selected_is_dir(false);
+        self.window.set_rename_value(entry.name.into());
+        self.window.set_rename_error("".into());
+        self.window.set_rename_open(true);
+    }
+
+    fn delete_recent(&mut self, path_text: String) {
+        let Some(entry) = self.file_entry_for_path(&path_text) else {
+            self.toast("File no longer exists");
+            self.prune_recent();
+            return;
+        };
+        self.selected = Some(entry.clone());
+        self.window.set_selected_name(entry.name.into());
+        self.window.set_selected_is_dir(false);
+        self.window.set_delete_open(true);
     }
 
     fn sync_browser_navigation(&self) {
@@ -1570,7 +1669,9 @@ impl State {
                     platform::save_recent(&self.recent);
                     self.sync_recent_ui();
                 }
-                self.reload_list();
+                if self.screen == 1 {
+                    self.reload_list();
+                }
                 self.refresh_home_stats();
                 self.toast(format!("Renamed to \"{new_name}\""));
             }
@@ -1609,7 +1710,9 @@ impl State {
                     self.sync_recent_ui();
                 }
                 self.selected = None;
-                self.reload_list();
+                if self.screen == 1 {
+                    self.reload_list();
+                }
                 self.refresh_home_stats();
                 self.toast(format!("Deleted \"{}\"", entry.name));
             }
@@ -1816,6 +1919,12 @@ impl State {
         }
         if self.window.get_delete_open() {
             self.window.set_delete_open(false);
+            return true;
+        }
+        if self.window.get_recent_menu_open() {
+            self.window.set_recent_menu_open(false);
+            self.window.set_recent_menu_path("".into());
+            self.window.set_recent_menu_name("".into());
             return true;
         }
         if self.window.get_bookmark_delete_open() {
@@ -2641,6 +2750,16 @@ fn wire_callbacks(window: &AppWindow, state: &SharedState) {
     window.on_remove_bookmark(move |path| s.borrow_mut().remove_bookmark(path.to_string()));
     let s = state.clone();
     window.on_open_recent(move |path| s.borrow_mut().open_recent(path.to_string()));
+    let s = state.clone();
+    window.on_open_recent_location(move |path| {
+        s.borrow_mut().open_recent_location(path.to_string());
+    });
+    let s = state.clone();
+    window.on_share_recent(move |path| s.borrow_mut().share_recent(path.to_string()));
+    let s = state.clone();
+    window.on_rename_recent(move |path| s.borrow_mut().rename_recent(path.to_string()));
+    let s = state.clone();
+    window.on_delete_recent(move |path| s.borrow_mut().delete_recent(path.to_string()));
     let s = state.clone();
     window.on_action_share(move || s.borrow_mut().action_share());
     let s = state.clone();
