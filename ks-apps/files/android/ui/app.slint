@@ -460,318 +460,284 @@ export component AppWindow inherits Window {
                         padding-bottom: 28px;
                         spacing: 16px;
 
-                        // Storage overview: square card on the left with a circular gauge.
-                        HorizontalLayout {
-                            height: 176px;
+                        // Storage overview: full-width card with a category-colored ring and legend.
+                        Rectangle {
+                            horizontal-stretch: 1;
+                            height: 196px;
                             vertical-stretch: 0;
-                            spacing: 12px;
+                            border-radius: 12px;
+                            background: #0c0c0c;
+                            border-width: 1px;
+                            border-color: #202020;
 
+                            Text {
+                                x: 16px;
+                                y: 12px;
+                                width: parent.width - 32px;
+                                height: 16px;
+                                text: "Internal storage";
+                                color: Theme.text;
+                                font-size: 13px;
+                                font-weight: 600;
+                                vertical-alignment: center;
+                                overflow: elide;
+                            }
+
+                            // Circular gauge with colored segments for each file category
                             Rectangle {
-                                width: 176px;
-                                height: 176px;
-                                border-radius: 12px;
-                                background: #0c0c0c;
-                                border-width: 1px;
-                                border-color: #202020;
+                                x: 16px;
+                                y: 38px;
+                                width: 126px;
+                                height: 126px;
+                                background: transparent;
 
-                                Text {
+                                // Track ring
+                                Path {
                                     x: 0px;
-                                    y: 11px;
+                                    y: 0px;
                                     width: parent.width;
-                                    height: 14px;
-                                    text: "Internal storage";
-                                    color: Theme.muted;
-                                    font-size: 11px;
-                                    font-weight: 600;
-                                    horizontal-alignment: center;
-                                    vertical-alignment: center;
-                                    overflow: elide;
+                                    height: parent.height;
+                                    viewbox-width: 100;
+                                    viewbox-height: 100;
+                                    commands: "M 50 10 A 40 40 0 0 1 50 90 A 40 40 0 0 1 50 10";
+                                    fill: transparent;
+                                    stroke: #1e1e1e;
+                                    stroke-width: 9px;
                                 }
 
-                                Rectangle {
-                                    x: (parent.width - 108px) / 2;
-                                    y: 30px;
-                                    width: 108px;
-                                    height: 108px;
-                                    background: transparent;
-
-                                    // Track ring
-                                    Path {
-                                        x: 0px;
-                                        y: 0px;
-                                        width: parent.width;
-                                        height: parent.height;
-                                        viewbox-width: 100;
-                                        viewbox-height: 100;
-                                        commands: "M 50 10 A 40 40 0 0 1 50 90 A 40 40 0 0 1 50 10";
-                                        fill: transparent;
-                                        stroke: #1e1e1e;
-                                        stroke-width: 8px;
-                                    }
-
-                                    // Colored progress ring (green / yellow / red)
-                                    Path {
-                                        x: 0px;
-                                        y: 0px;
-                                        width: parent.width;
-                                        height: parent.height;
-                                        viewbox-width: 100;
-                                        viewbox-height: 100;
-                                        commands: root.storage-ring-commands;
-                                        fill: transparent;
-                                        stroke: root.storage-level == 0
-                                            ? Theme.storage-green
-                                            : (root.storage-level == 1 ? Theme.storage-yellow : Theme.storage-red);
-                                        stroke-width: 8px;
-                                        stroke-line-cap: round;
-                                    }
-
-                                    VerticalLayout {
-                                        x: 0px;
-                                        y: 0px;
-                                        width: parent.width;
-                                        height: parent.height;
-                                        alignment: center;
-                                        spacing: 0px;
-
-                                        Text {
-                                            text: root.storage-percent-text;
-                                            color: Theme.text;
-                                            font-size: 22px;
-                                            font-weight: 700;
-                                            horizontal-alignment: center;
-                                            vertical-stretch: 0;
-                                        }
-                                        Text {
-                                            text: "used";
-                                            color: Theme.muted;
-                                            font-size: 10px;
-                                            horizontal-alignment: center;
-                                            vertical-stretch: 0;
-                                        }
-                                    }
+                                // Images segment
+                                Path {
+                                    x: 0px;
+                                    y: 0px;
+                                    width: parent.width;
+                                    height: parent.height;
+                                    viewbox-width: 100;
+                                    viewbox-height: 100;
+                                    commands: root.ring-images-commands;
+                                    fill: transparent;
+                                    stroke: Theme.media-image;
+                                    stroke-width: 9px;
                                 }
 
-                                Text {
+                                // Videos segment
+                                Path {
                                     x: 0px;
-                                    y: 142px;
+                                    y: 0px;
                                     width: parent.width;
-                                    height: 15px;
-                                    text: root.storage-free-text + " free";
-                                    color: root.storage-level == 0
-                                        ? Theme.storage-green
-                                        : (root.storage-level == 1 ? Theme.storage-yellow : Theme.storage-red);
-                                    font-size: 11px;
-                                    font-weight: 600;
-                                    horizontal-alignment: center;
-                                    vertical-alignment: center;
-                                    overflow: elide;
+                                    height: parent.height;
+                                    viewbox-width: 100;
+                                    viewbox-height: 100;
+                                    commands: root.ring-videos-commands;
+                                    fill: transparent;
+                                    stroke: Theme.media-video;
+                                    stroke-width: 9px;
                                 }
 
-                                Text {
+                                // Music & audio segment
+                                Path {
                                     x: 0px;
-                                    y: 158px;
+                                    y: 0px;
                                     width: parent.width;
-                                    height: 12px;
-                                    text: root.storage-used-text + " of " + root.storage-total-text;
-                                    color: Theme.muted;
-                                    font-size: 9px;
-                                    horizontal-alignment: center;
-                                    vertical-alignment: center;
-                                    overflow: elide;
+                                    height: parent.height;
+                                    viewbox-width: 100;
+                                    viewbox-height: 100;
+                                    commands: root.ring-audio-commands;
+                                    fill: transparent;
+                                    stroke: Theme.media-audio;
+                                    stroke-width: 9px;
+                                }
+
+                                // Other files segment
+                                Path {
+                                    x: 0px;
+                                    y: 0px;
+                                    width: parent.width;
+                                    height: parent.height;
+                                    viewbox-width: 100;
+                                    viewbox-height: 100;
+                                    commands: root.ring-files-commands;
+                                    fill: transparent;
+                                    stroke: Theme.media-files;
+                                    stroke-width: 9px;
+                                }
+
+                                VerticalLayout {
+                                    x: 0px;
+                                    y: 0px;
+                                    width: parent.width;
+                                    height: parent.height;
+                                    alignment: center;
+                                    spacing: 0px;
+
+                                    Text {
+                                        text: root.storage-percent-text;
+                                        color: Theme.text;
+                                        font-size: 23px;
+                                        font-weight: 700;
+                                        horizontal-alignment: center;
+                                        vertical-stretch: 0;
+                                    }
+                                    Text {
+                                        text: "used";
+                                        color: Theme.muted;
+                                        font-size: 10px;
+                                        horizontal-alignment: center;
+                                        vertical-stretch: 0;
+                                    }
                                 }
                             }
 
-                            // Category cards stacked to match the storage card height (3 x 56 + 2 x 4 = 176)
-                            VerticalLayout {
-                                horizontal-stretch: 1;
-                                height: 176px;
-                                spacing: 4px;
+                            // Category legend, each row colored like its ring segment
+                            Rectangle {
+                                x: 158px;
+                                y: 42px;
+                                width: parent.width - 174px;
+                                height: 124px;
+                                background: transparent;
 
-                                // Images & Videos card
+                                // Images
                                 Rectangle {
-                                    height: 56px;
-                                    vertical-stretch: 0;
-                                    border-radius: 8px;
-                                    background: #0c0c0c;
-                                    border-width: 1px;
-                                    border-color: #202020;
-
-                                    Text {
-                                        x: 12px;
-                                        y: 6px;
-                                        width: parent.width - 24px;
-                                        height: 13px;
-                                        text: "Images & Videos";
-                                        color: Theme.text;
-                                        font-size: 11px;
-                                        font-weight: 600;
-                                        vertical-alignment: center;
-                                        overflow: elide;
-                                    }
-
+                                    x: 0px;
+                                    y: 0px;
+                                    width: parent.width;
+                                    height: 28px;
+                                    background: transparent;
                                     Rectangle {
-                                        x: 12px;
-                                        y: 24px;
-                                        width: parent.width - 24px;
-                                        height: 6px;
-                                        border-radius: 3px;
-                                        background: #1b1b1b;
-
-                                        // Images segment
-                                        Rectangle {
-                                            x: 0px;
-                                            y: 0px;
-                                            width: parent.width * root.image-ratio;
-                                            height: parent.height;
-                                            border-top-left-radius: 3px;
-                                            border-bottom-left-radius: 3px;
-                                            border-top-right-radius: root.video-ratio > 0.001 ? 0px : 3px;
-                                            border-bottom-right-radius: root.video-ratio > 0.001 ? 0px : 3px;
-                                            background: #4da3ff;
-                                        }
-                                        // Videos segment (touches the images segment)
-                                        Rectangle {
-                                            x: parent.width * root.image-ratio;
-                                            y: 0px;
-                                            width: parent.width * root.video-ratio;
-                                            height: parent.height;
-                                            border-top-left-radius: root.image-ratio > 0.001 ? 0px : 3px;
-                                            border-bottom-left-radius: root.image-ratio > 0.001 ? 0px : 3px;
-                                            border-top-right-radius: 3px;
-                                            border-bottom-right-radius: 3px;
-                                            background: #b07cff;
-                                        }
-                                    }
-
-                                    Text {
-                                        x: 12px;
-                                        y: 35px;
-                                        width: parent.width / 2 - 12px;
-                                        height: 12px;
-                                        text: "Images " + root.image-size-text;
-                                        color: #4da3ff;
-                                        font-size: 9px;
-                                        vertical-alignment: center;
-                                        overflow: elide;
+                                        x: 0px;
+                                        y: 9px;
+                                        width: 10px;
+                                        height: 10px;
+                                        border-radius: 5px;
+                                        background: Theme.media-image;
                                     }
                                     Text {
-                                        x: parent.width / 2;
-                                        y: 35px;
-                                        width: parent.width / 2 - 12px;
-                                        height: 12px;
-                                        text: "Videos " + root.video-size-text;
-                                        color: #b07cff;
-                                        font-size: 9px;
-                                        horizontal-alignment: right;
+                                        x: 18px;
+                                        y: 0px;
+                                        width: parent.width - 18px;
+                                        height: 28px;
+                                        text: "Images  " + root.image-size-text;
+                                        color: Theme.media-image;
+                                        font-size: 12px;
+                                        font-weight: 600;
                                         vertical-alignment: center;
                                         overflow: elide;
                                     }
                                 }
 
-                                // Music & audios card
+                                // Videos
                                 Rectangle {
-                                    height: 56px;
-                                    vertical-stretch: 0;
-                                    border-radius: 8px;
-                                    background: #0c0c0c;
-                                    border-width: 1px;
-                                    border-color: #202020;
-
-                                    Text {
-                                        x: 12px;
-                                        y: 12px;
-                                        width: parent.width - 79px;
-                                        height: 14px;
-                                        text: "Music & audios";
-                                        color: Theme.text;
-                                        font-size: 11px;
-                                        font-weight: 600;
-                                        vertical-alignment: center;
-                                        overflow: elide;
-                                    }
-                                    Text {
-                                        x: parent.width - 67px;
-                                        y: 12px;
-                                        width: 55px;
-                                        height: 14px;
-                                        text: root.audio-size-text;
-                                        color: #ffb347;
-                                        font-size: 11px;
-                                        font-weight: 600;
-                                        horizontal-alignment: right;
-                                        vertical-alignment: center;
-                                        overflow: elide;
-                                    }
+                                    x: 0px;
+                                    y: 32px;
+                                    width: parent.width;
+                                    height: 28px;
+                                    background: transparent;
                                     Rectangle {
-                                        x: 12px;
-                                        y: 34px;
-                                        width: parent.width - 24px;
-                                        height: 6px;
-                                        border-radius: 3px;
-                                        background: #1b1b1b;
-                                        Rectangle {
-                                            x: 0px;
-                                            y: 0px;
-                                            width: parent.width * root.audio-ratio;
-                                            height: parent.height;
-                                            border-radius: 3px;
-                                            background: #ffb347;
-                                        }
+                                        x: 0px;
+                                        y: 9px;
+                                        width: 10px;
+                                        height: 10px;
+                                        border-radius: 5px;
+                                        background: Theme.media-video;
+                                    }
+                                    Text {
+                                        x: 18px;
+                                        y: 0px;
+                                        width: parent.width - 18px;
+                                        height: 28px;
+                                        text: "Videos  " + root.video-size-text;
+                                        color: Theme.media-video;
+                                        font-size: 12px;
+                                        font-weight: 600;
+                                        vertical-alignment: center;
+                                        overflow: elide;
                                     }
                                 }
 
-                                // Files card
+                                // Music & audio
                                 Rectangle {
-                                    height: 56px;
-                                    vertical-stretch: 0;
-                                    border-radius: 8px;
-                                    background: #0c0c0c;
-                                    border-width: 1px;
-                                    border-color: #202020;
-
-                                    Text {
-                                        x: 12px;
-                                        y: 12px;
-                                        width: parent.width - 79px;
-                                        height: 14px;
-                                        text: "Files";
-                                        color: Theme.text;
-                                        font-size: 11px;
-                                        font-weight: 600;
-                                        vertical-alignment: center;
-                                        overflow: elide;
-                                    }
-                                    Text {
-                                        x: parent.width - 67px;
-                                        y: 12px;
-                                        width: 55px;
-                                        height: 14px;
-                                        text: root.files-size-text;
-                                        color: #35d07f;
-                                        font-size: 11px;
-                                        font-weight: 600;
-                                        horizontal-alignment: right;
-                                        vertical-alignment: center;
-                                        overflow: elide;
-                                    }
+                                    x: 0px;
+                                    y: 64px;
+                                    width: parent.width;
+                                    height: 28px;
+                                    background: transparent;
                                     Rectangle {
-                                        x: 12px;
-                                        y: 34px;
-                                        width: parent.width - 24px;
-                                        height: 6px;
-                                        border-radius: 3px;
-                                        background: #1b1b1b;
-                                        Rectangle {
-                                            x: 0px;
-                                            y: 0px;
-                                            width: parent.width * root.files-ratio;
-                                            height: parent.height;
-                                            border-radius: 3px;
-                                            background: #35d07f;
-                                        }
+                                        x: 0px;
+                                        y: 9px;
+                                        width: 10px;
+                                        height: 10px;
+                                        border-radius: 5px;
+                                        background: Theme.media-audio;
+                                    }
+                                    Text {
+                                        x: 18px;
+                                        y: 0px;
+                                        width: parent.width - 18px;
+                                        height: 28px;
+                                        text: "Music  " + root.audio-size-text;
+                                        color: Theme.media-audio;
+                                        font-size: 12px;
+                                        font-weight: 600;
+                                        vertical-alignment: center;
+                                        overflow: elide;
                                     }
                                 }
+
+                                // Other files
+                                Rectangle {
+                                    x: 0px;
+                                    y: 96px;
+                                    width: parent.width;
+                                    height: 28px;
+                                    background: transparent;
+                                    Rectangle {
+                                        x: 0px;
+                                        y: 9px;
+                                        width: 10px;
+                                        height: 10px;
+                                        border-radius: 5px;
+                                        background: Theme.media-files;
+                                    }
+                                    Text {
+                                        x: 18px;
+                                        y: 0px;
+                                        width: parent.width - 18px;
+                                        height: 28px;
+                                        text: "Files  " + root.files-size-text;
+                                        color: Theme.media-files;
+                                        font-size: 12px;
+                                        font-weight: 600;
+                                        vertical-alignment: center;
+                                        overflow: elide;
+                                    }
+                                }
+                            }
+
+                            Text {
+                                x: 16px;
+                                y: 173px;
+                                width: parent.width / 2 - 20px;
+                                height: 14px;
+                                text: root.storage-free-text + " free";
+                                color: root.storage-level == 0
+                                    ? Theme.storage-green
+                                    : (root.storage-level == 1 ? Theme.storage-yellow : Theme.storage-red);
+                                font-size: 10px;
+                                font-weight: 600;
+                                vertical-alignment: center;
+                                overflow: elide;
+                            }
+
+                            Text {
+                                x: parent.width / 2;
+                                y: 173px;
+                                width: parent.width / 2 - 16px;
+                                height: 14px;
+                                text: root.storage-used-text + " used of " + root.storage-total-text;
+                                color: Theme.muted;
+                                font-size: 10px;
+                                horizontal-alignment: right;
+                                vertical-alignment: center;
+                                overflow: elide;
                             }
                         }
 
