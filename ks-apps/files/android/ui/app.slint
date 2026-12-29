@@ -858,6 +858,10 @@ export component AppWindow inherits Window {
     in-out property <string> rename-value: "";
     in-out property <string> rename-error: "";
     in-out property <bool> delete-open: false;
+    in-out property <bool> bookmark-menu-open: false;
+    in-out property <bool> bookmark-delete-open: false;
+    in-out property <string> bookmark-menu-path: "";
+    in-out property <string> bookmark-menu-name: "";
     in property <[DetailRow]> detail-rows: [];
     in-out property <bool> new-folder-open: false;
     in-out property <string> new-folder-value: "";
@@ -1602,22 +1606,13 @@ export component AppWindow inherits Window {
                                     vertical-alignment: center;
                                     overflow: elide;
                                 }
-                                Rectangle {
-                                    x: parent.width - 40px;
-                                    y: 13px;
-                                    width: 30px;
-                                    height: 30px;
-                                    border-radius: 9px;
-                                    background: bookmark-remove.pressed ? #242424 : transparent;
-                                    Text {
-                                        text: "×";
-                                        color: Theme.muted;
-                                        font-size: 18px;
-                                        horizontal-alignment: center;
-                                        vertical-alignment: center;
-                                    }
-                                    bookmark-remove := TouchArea {
-                                        clicked => { root.remove-bookmark(bookmark.path); }
+                                MoreButton {
+                                    x: parent.width - 44px;
+                                    y: 7px;
+                                    clicked => {
+                                        root.bookmark-menu-path = bookmark.path;
+                                        root.bookmark-menu-name = bookmark.name;
+                                        root.bookmark-menu-open = true;
                                     }
                                 }
                                 bookmark-touch := TouchArea {
@@ -2827,28 +2822,19 @@ export component AppWindow inherits Window {
                                     vertical-alignment: center;
                                     overflow: elide;
                                 }
-                                Rectangle {
-                                    x: parent.width - 36px;
-                                    y: 8px;
-                                    width: 30px;
-                                    height: 30px;
-                                    border-radius: 9px;
-                                    background: panel-bm-remove.pressed ? #242424 : transparent;
-                                    Text {
-                                        text: "×";
-                                        color: Theme.muted;
-                                        font-size: 18px;
-                                        horizontal-alignment: center;
-                                        vertical-alignment: center;
-                                    }
-                                    panel-bm-remove := TouchArea {
-                                        clicked => { root.remove-bookmark(bookmark.path); }
+                                MoreButton {
+                                    x: parent.width - 44px;
+                                    y: 1px;
+                                    clicked => {
+                                        root.bookmark-menu-path = bookmark.path;
+                                        root.bookmark-menu-name = bookmark.name;
+                                        root.bookmark-menu-open = true;
                                     }
                                 }
                                 panel-bm := TouchArea {
                                     x: 0px;
                                     y: 0px;
-                                    width: parent.width - 40px;
+                                    width: parent.width - 44px;
                                     height: parent.height;
                                     clicked => { root.open-bookmark(bookmark.path); }
                                 }
@@ -3957,6 +3943,172 @@ export component AppWindow inherits Window {
                                 danger: true;
                                 horizontal-stretch: 1;
                                 clicked => { root.confirm-delete(); }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ================================================== BOOKMARK MENU
+            if root.bookmark-menu-open: Rectangle {
+                x: 0px;
+                y: 0px;
+                width: parent.width;
+                height: parent.height;
+                background: #000000b8;
+                TouchArea { clicked => { root.bookmark-menu-open = false; } }
+
+                Rectangle {
+                    x: 20px;
+                    y: (parent.height - self.height) / 2;
+                    width: parent.width - 40px;
+                    height: 208px;
+                    border-radius: 20px;
+                    background: #101010;
+                    border-width: 1px;
+                    border-color: #2c2c2c;
+
+                    VerticalLayout {
+                        width: parent.width;
+                        height: parent.height;
+                        padding: 18px;
+                        spacing: 8px;
+
+                        Text {
+                            height: 24px;
+                            vertical-stretch: 0;
+                            text: root.bookmark-menu-name;
+                            color: Theme.text;
+                            font-size: 17px;
+                            font-weight: 700;
+                            vertical-alignment: center;
+                            overflow: elide;
+                        }
+                        Text {
+                            height: 16px;
+                            vertical-stretch: 0;
+                            text: "Bookmark options";
+                            color: Theme.muted;
+                            font-size: 12px;
+                            vertical-alignment: center;
+                        }
+                        Rectangle {
+                            height: 1px;
+                            vertical-stretch: 0;
+                            background: #242424;
+                        }
+                        Rectangle {
+                            height: 46px;
+                            vertical-stretch: 0;
+                            horizontal-stretch: 1;
+                            border-radius: 12px;
+                            border-width: 1px;
+                            border-color: #6d2828;
+                            background: bookmark-delete-action.pressed ? #4a1b1b : #341414;
+
+                            Glyph {
+                                x: 14px;
+                                y: 13px;
+                                width: 20px;
+                                height: 20px;
+                                color: #ff7c7c;
+                                d: "M 5 7 L 19 7 M 9 7 L 9 4 L 15 4 L 15 7 M 7 7 L 7 20 L 17 20 L 17 7 M 10.5 11 L 10.5 16 M 13.5 11 L 13.5 16";
+                            }
+                            Text {
+                                x: 44px;
+                                y: 0px;
+                                width: parent.width - 56px;
+                                height: parent.height;
+                                text: "Delete bookmark";
+                                color: #ff7c7c;
+                                font-size: 14px;
+                                font-weight: 600;
+                                vertical-alignment: center;
+                                overflow: elide;
+                            }
+                            bookmark-delete-action := TouchArea {
+                                clicked => {
+                                    root.bookmark-menu-open = false;
+                                    root.bookmark-delete-open = true;
+                                }
+                            }
+                        }
+                        PillButton {
+                            label: "Cancel";
+                            height: 46px;
+                            vertical-stretch: 0;
+                            clicked => { root.bookmark-menu-open = false; }
+                        }
+                    }
+                }
+            }
+
+            // ================================================== BOOKMARK DELETE CONFIRM
+            if root.bookmark-delete-open: Rectangle {
+                x: 0px;
+                y: 0px;
+                width: parent.width;
+                height: parent.height;
+                background: #000000b8;
+                TouchArea { clicked => { root.bookmark-delete-open = false; } }
+
+                Rectangle {
+                    x: 20px;
+                    y: (parent.height - self.height) / 2;
+                    width: parent.width - 40px;
+                    height: 220px;
+                    border-radius: 20px;
+                    background: #101010;
+                    border-width: 1px;
+                    border-color: #2c2c2c;
+
+                    VerticalLayout {
+                        width: parent.width;
+                        height: parent.height;
+                        padding: 20px;
+                        spacing: 10px;
+
+                        Text {
+                            text: "Remove bookmark?";
+                            color: Theme.text;
+                            font-size: 18px;
+                            font-weight: 700;
+                            vertical-stretch: 0;
+                        }
+                        Text {
+                            text: "\"" + root.bookmark-menu-name + "\"";
+                            color: Theme.text;
+                            font-size: 14px;
+                            font-weight: 500;
+                            overflow: elide;
+                            vertical-stretch: 0;
+                        }
+                        Text {
+                            text: "This folder will be removed from your bookmarks. Your files won't be deleted.";
+                            color: Theme.muted;
+                            font-size: 12px;
+                            wrap: word-wrap;
+                            vertical-stretch: 1;
+                        }
+                        HorizontalLayout {
+                            height: 46px;
+                            vertical-stretch: 0;
+                            spacing: 10px;
+                            PillButton {
+                                label: "Cancel";
+                                horizontal-stretch: 1;
+                                clicked => { root.bookmark-delete-open = false; }
+                            }
+                            PillButton {
+                                label: "Remove";
+                                danger: true;
+                                horizontal-stretch: 1;
+                                clicked => {
+                                    root.remove-bookmark(root.bookmark-menu-path);
+                                    root.bookmark-delete-open = false;
+                                    root.bookmark-menu-path = "";
+                                    root.bookmark-menu-name = "";
+                                }
                             }
                         }
                     }
