@@ -819,6 +819,7 @@ export component AppWindow inherits Window {
     callback nav-home();
     callback nav-all-files();
     callback nav-downloads();
+    callback browser-home();
     callback browser-back();
     callback browser-forward();
     callback entry-clicked(int);
@@ -2696,7 +2697,7 @@ export component AppWindow inherits Window {
                     can-back: root.browser-can-back;
                     can-forward: root.browser-can-forward;
                     back => { key-handler.focus(); root.browser-back(); }
-                    home => { key-handler.focus(); root.nav-home(); }
+                    home => { key-handler.focus(); root.browser-home(); }
                     forward => { key-handler.focus(); root.browser-forward(); }
                     bookmark => {
                         if (root.bookmark-panel-open) {

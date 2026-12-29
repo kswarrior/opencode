@@ -689,6 +689,22 @@ impl State {
         self.window.set_browser_can_forward(!self.forward_stack.is_empty());
     }
 
+    fn browser_home(&mut self) {
+        if self.screen != 1 {
+            return;
+        }
+        let root = self.browser_root.clone();
+        if self.current_dir != root {
+            self.navigate_to(root);
+        } else {
+            self.window.set_browser_menu_open(false);
+            self.window.set_sort_dropdown_open(false);
+            self.window.set_bookmark_panel_open(false);
+            self.window.set_search_open(false);
+            self.window.set_quick_create_open(false);
+        }
+    }
+
     fn browser_back(&mut self) {
         if self.screen != 1 {
             return;
@@ -1963,6 +1979,8 @@ fn wire_callbacks(window: &AppWindow, state: &SharedState) {
     window.on_nav_all_files(move || s.borrow_mut().open_browser(false));
     let s = state.clone();
     window.on_nav_downloads(move || s.borrow_mut().open_browser(true));
+    let s = state.clone();
+    window.on_browser_home(move || s.borrow_mut().browser_home());
     let s = state.clone();
     window.on_browser_back(move || s.borrow_mut().browser_back());
     let s = state.clone();
