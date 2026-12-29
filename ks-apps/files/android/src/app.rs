@@ -457,6 +457,7 @@ impl State {
             self.window.set_selected_has_thumb(true);
             self.window.set_selected_thumbnail(image);
         }
+        self.populate_detail_rows(&entry);
         self.window.set_action_sheet_open(true);
     }
 
@@ -574,11 +575,7 @@ impl State {
         }
     }
 
-    fn action_details(&mut self) {
-        self.close_action_sheet();
-        let Some(entry) = self.selected.clone() else {
-            return;
-        };
+    fn populate_detail_rows(&self, entry: &FileEntry) {
         let mut rows: Vec<DetailRow> = Vec::new();
         rows.push(DetailRow {
             label: "Name".into(),
@@ -626,7 +623,6 @@ impl State {
             value: entry.path.to_string_lossy().into_owned().into(),
         });
         self.window.set_detail_rows(ModelRc::new(VecModel::from(rows)));
-        self.window.set_details_open(true);
     }
 
     fn confirm_rename(&mut self, value: String) {
@@ -794,10 +790,6 @@ impl State {
         }
         if self.window.get_delete_open() {
             self.window.set_delete_open(false);
-            return true;
-        }
-        if self.window.get_details_open() {
-            self.window.set_details_open(false);
             return true;
         }
         if self.window.get_about_open() {
@@ -1196,8 +1188,6 @@ fn wire_callbacks(window: &AppWindow, state: &SharedState) {
     window.on_action_rename(move || s.borrow_mut().action_rename());
     let s = state.clone();
     window.on_action_delete(move || s.borrow_mut().action_delete());
-    let s = state.clone();
-    window.on_action_details(move || s.borrow_mut().action_details());
     on_str!(on_confirm_rename, confirm_rename);
     let s = state.clone();
     window.on_confirm_delete(move || s.borrow_mut().confirm_delete());
