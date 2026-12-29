@@ -406,15 +406,7 @@ impl State {
         };
         self.selected = Some(entry.clone());
         let (icon, icon_color) = file_visual(files::file_kind(&entry.name, entry.is_dir));
-        let subtitle = if entry.is_dir {
-            entry.size_text()
-        } else {
-            format!(
-                "{} · {}",
-                files::type_label(&entry.name, false),
-                entry.size_text()
-            )
-        };
+        let subtitle = entry_card_subtitle(&entry);
         self.window.set_selected_name(entry.name.clone().into());
         self.window.set_selected_icon(icon.into());
         self.window.set_selected_icon_color(icon_color);
@@ -538,19 +530,25 @@ impl State {
             value: files::type_label(&entry.name, entry.is_dir).into(),
         });
         let size_value = if entry.is_dir {
-            match files::count_children(&entry.path) {
-                Some(0) => "Empty folder".to_string(),
-                Some(1) => "1 item".to_string(),
-                Some(n) => format!("{n} items"),
+            match files::folder_summary(&entry.path) {
+                Some(summary) => format_folder_summary(&summary),
                 None => "—".to_string(),
             }
         } else {
             format!("{} ({} bytes)", files::format_size(entry.size), entry.size)
         };
         rows.push(DetailRow {
-            label: "Size".into(),
+            label: if entry.is_dir { "Contents".into() } else { "Size".into() },
             value: size_value.into(),
         });
+        if !entry.is_dir && files::file_kind(&entry.name, false) == "IMG" {
+            if let Some((width, height)) = files::image_dimensions(&entry.path) {
+                rows.push(DetailRow {
+                    label: "Dimensions".into(),
+                    value: format!("{width} × {height}").into(),
+                });
+            }
+        }
         rows.push(DetailRow {
             label: "Modified".into(),
             value: entry.date_text().into(),
@@ -734,6 +732,44 @@ impl State {
     }
 }
 
+/// Formats a folder's contents summary for the selected-item card and details.
+fn format_folder_summary(summary: &files::FolderSummary) -> String {
+    if summary.folders == 0 && summary.files == 0 {
+        return "Empty folder".to_string();
+    }
+    let mut parts: Vec<String> = Vec::new();
+    if summary.folders > 0 {
+        let label = if summary.folders == 1 { "folder" } else { "folders" };
+        parts.push(format!("{} {label}", summary.folders));
+    }
+    if summary.files > 0 {
+        let label = if summary.files == 1 { "file" } else { "files" };
+        parts.push(format!("{} {label}", summary.files));
+    }
+    if summary.total_size > 0 {
+        let approx = if summary.complete { "" } else { "~" };
+        parts.push(format!("{approx}{}", files::format_size(summary.total_size)));
+    }
+    parts.join(" · ")
+}
+
+/// Builds the type-aware subtitle shown on the action sheet card.
+fn entry_card_subtitle(entry: &FileEntry) -> String {
+    if entry.is_dir {
+        return files::folder_summary(&entry.path)
+            .map(|summary| format_folder_summary(&summary))
+            .unwrap_or_else(|| entry.size_text());
+    }
+    let mut parts = vec![files::file_description(&entry.name)];
+    if files::file_kind(&entry.name, false) == "IMG" {
+        if let Some((width, height)) = files::image_dimensions(&entry.path) {
+            parts.push(format!("{width} × {height}"));
+        }
+    }
+    parts.push(files::format_size(entry.size));
+    parts.join(" · ")
+}
+
 /// Maps a file kind to its list icon path and accent color.
 fn file_visual(kind: &str) -> (&'static str, slint::Color) {
     const FOLDER: &str = "M 3 7 C 3 5.9 3.9 5 5 5 L 9.5 5 L 11.5 7.5 L 19 7.5 C 20.1 7.5 21 8.4 21 9.5 L 21 18 C 21 19.1 20.1 20 19 20 L 5 20 C 3.9 20 3 19.1 3 18 Z";
@@ -741,6 +777,7 @@ fn file_visual(kind: &str) -> (&'static str, slint::Color) {
     const VIDEO: &str = "M 4 7 C 4 6.2 4.7 5.5 5.5 5.5 L 14 5.5 C 14.8 5.5 15.5 6.2 15.5 7 L 15.5 17 C 15.5 17.8 14.8 18.5 14 18.5 L 5.5 18.5 C 4.7 18.5 4 17.8 4 17 Z M 15.5 10.5 L 20 8 L 20 16 L 15.5 13.5 Z";
     const AUDIO: &str = "M 9 18 V 6 L 19 4 V 16 M 9 18 A 2.5 2.5 0 1 1 4 18 A 2.5 2.5 0 1 1 9 18 M 19 16 A 2.5 2.5 0 1 1 14 16 A 2.5 2.5 0 1 1 19 16";
     const DOCUMENT: &str = "M 6 3 L 14 3 L 19 8 L 19 21 L 6 21 Z M 14 3 L 14 8 L 19 8 M 9 13 L 16 13 M 9 17 L 15 17";
+    const TEXT: &str = "M 6 3 L 14 3 L 19 8 L 19 21 L 6 21 Z M 14 3 L 14 8 L 19 8 M 9 12 L 16 12 M 9 15.5 L 16 15.5 M 9 19 L 13 19";
     const SPREADSHEET: &str = "M 4 5 L 20 5 L 20 19 L 4 19 Z M 4 10 L 20 10 M 4 14.5 L 20 14.5 M 9.5 5 L 9.5 19 M 15 5 L 15 19";
     const PRESENTATION: &str = "M 4 5 L 20 5 L 20 17 L 4 17 Z M 12 17 L 12 20 M 8 20 L 16 20 M 7.5 13.5 L 10.5 10.5 L 13 12.5 L 16.5 8.5";
     const CODE: &str = "M 9 7 L 4 12 L 9 17 M 15 7 L 20 12 L 15 17 M 13.5 5 L 10.5 19";
@@ -758,7 +795,8 @@ fn file_visual(kind: &str) -> (&'static str, slint::Color) {
         "DOC" => (DOCUMENT, color(107, 182, 255)),
         "XLS" => (SPREADSHEET, color(79, 209, 139)),
         "PPT" => (PRESENTATION, color(255, 158, 100)),
-        "TXT" => (CODE, color(100, 216, 203)),
+        "TXT" => (TEXT, color(100, 216, 203)),
+        "CODE" => (CODE, color(126, 186, 255)),
         "ZIP" => (ARCHIVE, color(214, 178, 107)),
         "APK" => (ANDROID_APP, color(61, 220, 132)),
         _ => (GENERIC, color(160, 168, 180)),

@@ -1014,10 +1014,75 @@ mod tests {
         assert_eq!(file_kind("song.mp3", false), "AUD");
         assert_eq!(file_kind("app.apk", false), "APK");
         assert_eq!(file_kind("notes.txt", false), "TXT");
+        assert_eq!(file_kind("Main.rs", false), "CODE");
         assert_eq!(file_kind("mystery.bin", false), "FILE");
         assert_eq!(mime_for_name("photo.jpeg"), "image/jpeg");
         assert_eq!(mime_for_name("doc.pdf"), "application/pdf");
         assert_eq!(mime_for_name("unknown.xyz"), "application/octet-stream");
+    }
+
+    #[test]
+    fn file_descriptions_are_type_specific() {
+        assert_eq!(file_description("photo.jpg"), "JPG image");
+        assert_eq!(file_description("clip.mp4"), "MP4 video");
+        assert_eq!(file_description("song.mp3"), "MP3 audio");
+        assert_eq!(file_description("paper.pdf"), "PDF document");
+        assert_eq!(file_description("report.xlsx"), "Excel spreadsheet");
+        assert_eq!(file_description("notes.txt"), "Plain text");
+        assert_eq!(file_description("Main.rs"), "Rust source");
+        assert_eq!(file_description("bundle.zip"), "ZIP archive");
+        assert_eq!(file_description("app.apk"), "Android app");
+        assert_eq!(file_description("mystery.bin"), "BIN data");
+    }
+
+    #[test]
+    fn folder_summary_counts_recursively() {
+        let dir = temp_dir("summary");
+        fs::create_dir_all(dir.join("a/b")).unwrap();
+        write_file(&dir.join("one.txt"), b"12345");
+        write_file(&dir.join("a/two.txt"), b"123");
+        write_file(&dir.join("a/b/three.txt"), b"12");
+
+        let summary = folder_summary(&dir).unwrap();
+        assert_eq!(summary.folders, 2);
+        assert_eq!(summary.files, 3);
+        assert_eq!(summary.total_size, 10);
+        assert!(summary.complete);
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn image_dimensions_reads_png_gif_bmp_jpeg() {
+        // Minimal PNG header: signature + IHDR chunk with 640x480.
+        let mut png = vec![0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A];
+        png.extend_from_slice(&[0, 0, 0, 13, b'I', b'H', b'D', b'R']);
+        png.extend_from_slice(&640u32.to_be_bytes());
+        png.extend_from_slice(&480u32.to_be_bytes());
+        assert_eq!(parse_image_dimensions(&png), Some((640, 480)));
+
+        let mut gif = b"GIF89a".to_vec();
+        gif.extend_from_slice(&320u16.to_le_bytes());
+        gif.extend_from_slice(&200u16.to_le_bytes());
+        assert_eq!(parse_image_dimensions(&gif), Some((320, 200)));
+
+        let mut bmp = vec![0u8; 26];
+        bmp[0] = b'B';
+        bmp[1] = b'M';
+        bmp[18..22].copy_from_slice(&1024i32.to_le_bytes());
+        bmp[22..26].copy_from_slice(&768i32.to_le_bytes());
+        assert_eq!(parse_image_dimensions(&bmp), Some((1024, 768)));
+
+        // JPEG with SOF0 marker carrying 800x600.
+        let jpeg = vec![
+            0xFF, 0xD8, 0xFF, 0xC0, 0x00, 0x11, 0x08, 0x02, 0x58, 0x03, 0x20, 0x00, 0x00,
+        ];
+        assert_eq!(parse_image_dimensions(&jpeg), Some((800, 600)));
+
+        let dir = temp_dir("dims");
+        let path = dir.join("pic.png");
+        write_file(&path, &png);
+        assert_eq!(image_dimensions(&path), Some((640, 480)));
+        fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]
