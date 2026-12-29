@@ -20,6 +20,7 @@ global Theme {
     out property <color> media-audio: #ffb347;
     out property <color> media-files: #35d07f;
     out property <color> media-free: #6f7887;
+    out property <color> skeleton: #2e2e34;
     out property <length> radius: 16px;
 }
 
@@ -304,6 +305,8 @@ export component AppWindow inherits Window {
     in property <string> video-size-text: "0 B";
     in property <string> audio-size-text: "0 B";
     in property <string> files-size-text: "0 B";
+    in property <bool> category-loading: false;
+    in-out property <bool> skeleton-pulse: false;
 
     // Browser
     in property <string> browser-title: "All Files";
@@ -380,6 +383,12 @@ export component AppWindow inherits Window {
         interval: 2400ms;
         running: root.toast-visible;
         triggered => { root.toast-visible = false; }
+    }
+
+    Timer {
+        interval: 650ms;
+        running: root.category-loading;
+        triggered => { root.skeleton-pulse = !root.skeleton-pulse; }
     }
 
     key-handler := FocusScope {
@@ -465,30 +474,17 @@ export component AppWindow inherits Window {
                         // Storage overview: full-width card with a category-colored ring and legend.
                         Rectangle {
                             horizontal-stretch: 1;
-                            height: 196px;
+                            height: 188px;
                             vertical-stretch: 0;
                             border-radius: 12px;
                             background: #0c0c0c;
                             border-width: 1px;
                             border-color: #202020;
 
-                            Text {
-                                x: 16px;
-                                y: 12px;
-                                width: parent.width - 32px;
-                                height: 16px;
-                                text: "Internal storage";
-                                color: Theme.text;
-                                font-size: 13px;
-                                font-weight: 600;
-                                vertical-alignment: center;
-                                overflow: elide;
-                            }
-
                             // Circular gauge with colored segments for each file category
                             Rectangle {
                                 x: 16px;
-                                y: 38px;
+                                y: 24px;
                                 width: 126px;
                                 height: 126px;
                                 background: transparent;
@@ -503,8 +499,12 @@ export component AppWindow inherits Window {
                                     viewbox-height: 100;
                                     commands: "M 50 10 A 40 40 0 0 1 50 90 A 40 40 0 0 1 50 10";
                                     fill: transparent;
-                                    stroke: #1e1e1e;
+                                    stroke: root.category-loading ? Theme.skeleton : #1e1e1e;
                                     stroke-width: 9px;
+                                    opacity: root.category-loading
+                                        ? (root.skeleton-pulse ? 0.45 : 1.0)
+                                        : 1.0;
+                                    animate opacity { duration: 450ms; }
                                 }
 
                                 // Images segment
@@ -519,6 +519,7 @@ export component AppWindow inherits Window {
                                     fill: transparent;
                                     stroke: Theme.media-image;
                                     stroke-width: 9px;
+                                    opacity: root.category-loading ? 0.0 : 1.0;
                                 }
 
                                 // Videos segment
@@ -533,6 +534,7 @@ export component AppWindow inherits Window {
                                     fill: transparent;
                                     stroke: Theme.media-video;
                                     stroke-width: 9px;
+                                    opacity: root.category-loading ? 0.0 : 1.0;
                                 }
 
                                 // Music & audio segment
@@ -547,6 +549,7 @@ export component AppWindow inherits Window {
                                     fill: transparent;
                                     stroke: Theme.media-audio;
                                     stroke-width: 9px;
+                                    opacity: root.category-loading ? 0.0 : 1.0;
                                 }
 
                                 // Other files segment
@@ -561,6 +564,7 @@ export component AppWindow inherits Window {
                                     fill: transparent;
                                     stroke: Theme.media-files;
                                     stroke-width: 9px;
+                                    opacity: root.category-loading ? 0.0 : 1.0;
                                 }
 
                                 // Empty / free space segment
@@ -575,6 +579,7 @@ export component AppWindow inherits Window {
                                     fill: transparent;
                                     stroke: Theme.media-free;
                                     stroke-width: 9px;
+                                    opacity: root.category-loading ? 0.0 : 1.0;
                                 }
 
                                 VerticalLayout {
@@ -606,7 +611,7 @@ export component AppWindow inherits Window {
                             // Category legend, each row colored like its ring segment
                             Rectangle {
                                 x: 158px;
-                                y: 40px;
+                                y: 26px;
                                 width: parent.width - 174px;
                                 height: 128px;
                                 background: transparent;
@@ -626,12 +631,23 @@ export component AppWindow inherits Window {
                                         border-radius: 5px;
                                         background: Theme.media-image;
                                     }
+                                    Rectangle {
+                                        visible: root.category-loading;
+                                        x: parent.width - 44px;
+                                        y: 8px;
+                                        width: 44px;
+                                        height: 8px;
+                                        border-radius: 4px;
+                                        background: Theme.skeleton;
+                                        opacity: root.skeleton-pulse ? 0.45 : 1.0;
+                                        animate opacity { duration: 450ms; }
+                                    }
                                     Text {
                                         x: 18px;
                                         y: 0px;
                                         width: parent.width - 18px;
                                         height: 24px;
-                                        text: "Images  " + root.image-size-text;
+                                        text: root.category-loading ? "Images" : "Images  " + root.image-size-text;
                                         color: Theme.media-image;
                                         font-size: 11px;
                                         font-weight: 600;
@@ -655,12 +671,23 @@ export component AppWindow inherits Window {
                                         border-radius: 5px;
                                         background: Theme.media-video;
                                     }
+                                    Rectangle {
+                                        visible: root.category-loading;
+                                        x: parent.width - 44px;
+                                        y: 8px;
+                                        width: 44px;
+                                        height: 8px;
+                                        border-radius: 4px;
+                                        background: Theme.skeleton;
+                                        opacity: root.skeleton-pulse ? 0.45 : 1.0;
+                                        animate opacity { duration: 450ms; }
+                                    }
                                     Text {
                                         x: 18px;
                                         y: 0px;
                                         width: parent.width - 18px;
                                         height: 24px;
-                                        text: "Videos  " + root.video-size-text;
+                                        text: root.category-loading ? "Videos" : "Videos  " + root.video-size-text;
                                         color: Theme.media-video;
                                         font-size: 11px;
                                         font-weight: 600;
@@ -684,12 +711,23 @@ export component AppWindow inherits Window {
                                         border-radius: 5px;
                                         background: Theme.media-audio;
                                     }
+                                    Rectangle {
+                                        visible: root.category-loading;
+                                        x: parent.width - 44px;
+                                        y: 8px;
+                                        width: 44px;
+                                        height: 8px;
+                                        border-radius: 4px;
+                                        background: Theme.skeleton;
+                                        opacity: root.skeleton-pulse ? 0.45 : 1.0;
+                                        animate opacity { duration: 450ms; }
+                                    }
                                     Text {
                                         x: 18px;
                                         y: 0px;
                                         width: parent.width - 18px;
                                         height: 24px;
-                                        text: "Music  " + root.audio-size-text;
+                                        text: root.category-loading ? "Music" : "Music  " + root.audio-size-text;
                                         color: Theme.media-audio;
                                         font-size: 11px;
                                         font-weight: 600;
@@ -713,12 +751,23 @@ export component AppWindow inherits Window {
                                         border-radius: 5px;
                                         background: Theme.media-files;
                                     }
+                                    Rectangle {
+                                        visible: root.category-loading;
+                                        x: parent.width - 44px;
+                                        y: 8px;
+                                        width: 44px;
+                                        height: 8px;
+                                        border-radius: 4px;
+                                        background: Theme.skeleton;
+                                        opacity: root.skeleton-pulse ? 0.45 : 1.0;
+                                        animate opacity { duration: 450ms; }
+                                    }
                                     Text {
                                         x: 18px;
                                         y: 0px;
                                         width: parent.width - 18px;
                                         height: 24px;
-                                        text: "Files  " + root.files-size-text;
+                                        text: root.category-loading ? "Files" : "Files  " + root.files-size-text;
                                         color: Theme.media-files;
                                         font-size: 11px;
                                         font-weight: 600;
@@ -742,12 +791,23 @@ export component AppWindow inherits Window {
                                         border-radius: 5px;
                                         background: Theme.media-free;
                                     }
+                                    Rectangle {
+                                        visible: root.category-loading;
+                                        x: parent.width - 44px;
+                                        y: 8px;
+                                        width: 44px;
+                                        height: 8px;
+                                        border-radius: 4px;
+                                        background: Theme.skeleton;
+                                        opacity: root.skeleton-pulse ? 0.45 : 1.0;
+                                        animate opacity { duration: 450ms; }
+                                    }
                                     Text {
                                         x: 18px;
                                         y: 0px;
                                         width: parent.width - 18px;
                                         height: 24px;
-                                        text: "Free  " + root.storage-free-text;
+                                        text: root.category-loading ? "Free" : "Free  " + root.storage-free-text;
                                         color: Theme.media-free;
                                         font-size: 11px;
                                         font-weight: 600;
@@ -759,7 +819,7 @@ export component AppWindow inherits Window {
 
                             Text {
                                 x: 16px;
-                                y: 173px;
+                                y: 164px;
                                 width: parent.width / 2 - 20px;
                                 height: 14px;
                                 text: root.storage-free-text + " free";
@@ -774,7 +834,7 @@ export component AppWindow inherits Window {
 
                             Text {
                                 x: parent.width / 2;
-                                y: 173px;
+                                y: 164px;
                                 width: parent.width / 2 - 16px;
                                 height: 14px;
                                 text: root.storage-used-text + " used of " + root.storage-total-text;
