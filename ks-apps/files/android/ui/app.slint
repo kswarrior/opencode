@@ -741,6 +741,8 @@ export component AppWindow inherits Window {
     in property <bool> search-recursive: false;
     in property <bool> search-content-mode: false;
     in property <string> entry-count-text: "";
+    in property <bool> browser-loading: false;
+    in-out property <bool> loading-bar-shift: false;
     in property <int> sort-mode: 0;
     in property <bool> browser-can-back: false;
     in property <bool> browser-can-forward: false;
@@ -868,6 +870,12 @@ export component AppWindow inherits Window {
         interval: 650ms;
         running: root.category-loading || root.detail-loading;
         triggered => { root.skeleton-pulse = !root.skeleton-pulse; }
+    }
+
+    Timer {
+        interval: 520ms;
+        running: root.browser-loading;
+        triggered => { root.loading-bar-shift = !root.loading-bar-shift; }
     }
 
     key-handler := FocusScope {
@@ -1715,7 +1723,26 @@ export component AppWindow inherits Window {
                     }
                 }
 
-                if root.entries.length == 0: VerticalLayout {
+                // Indeterminate loading bar at the top of the file list while a
+                // folder listing is read in the background.
+                Rectangle {
+                    height: 2px;
+                    vertical-stretch: 0;
+                    background: transparent;
+                    clip: true;
+
+                    if root.browser-loading: Rectangle {
+                        y: 0px;
+                        height: 2px;
+                        width: parent.width * 0.38;
+                        border-radius: 1px;
+                        background: #ffffff;
+                        x: root.loading-bar-shift ? parent.width * 0.62 : 0px;
+                        animate x { duration: 480ms; easing: ease-in-out; }
+                    }
+                }
+
+                if root.entries.length == 0 && !root.browser-loading: VerticalLayout {
                     vertical-stretch: 1;
                     alignment: center;
                     padding: 32px;

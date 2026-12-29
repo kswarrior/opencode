@@ -293,6 +293,10 @@ impl State {
     }
 
     fn go_home(&mut self) {
+        LIST_GENERATION.fetch_add(1, Ordering::SeqCst);
+        self.list_loading = false;
+        self.window.set_browser_loading(false);
+        self.list_timer.stop();
         self.screen = 0;
         self.window.set_screen(0);
         self.window.set_sidebar_open(false);
@@ -355,6 +359,7 @@ impl State {
             self.current_dir = path;
             self.window.set_entries(ModelRc::new(VecModel::from(Vec::<FileItem>::new())));
             self.window.set_entry_count_text("".into());
+            self.window.set_browser_loading(false);
             self.update_location_props();
             self.toast("Storage access needed");
             return;
@@ -387,22 +392,95 @@ impl State {
         self.window.set_quick_create_error("".into());
         self.window.set_browser_menu_open(false);
         self.window.set_bookmark_panel_open(false);
+        // Clear the previous folder right away so the new location feels instant;
+        // the loading bar stays visible until the background read completes.
+        self.entries.clear();
+        self.visible.clear();
+        self.window.set_entries(ModelRc::new(VecModel::from(Vec::<FileItem>::new())));
+        self.window.set_entry_count_text("".into());
         self.sync_browser_navigation();
+        self.update_location_props();
         self.reload_list();
     }
 
     fn reload_list(&mut self) {
         if self.permission != PermissionState::Granted {
+            self.list_loading = false;
+            self.window.set_browser_loading(false);
             return;
         }
-        let mut result = files::list_dir(&self.current_dir, self.sort);
-        // The public Download folder is missing on a few fresh devices; create it.
-        if result.is_err() && self.current_dir == self.downloads {
-            if std::fs::create_dir_all(&self.current_dir).is_ok() {
-                result = files::list_dir(&self.current_dir, self.sort);
+        let generation = LIST_GENERATION.fetch_add(1, Ordering::SeqCst) + 1;
+        self.list_loading = true;
+        self.window.set_loading_bar_shift(false);
+        self.window.set_browser_loading(true);
+        self.start_list_timer();
+
+        let dir = self.current_dir.clone();
+        let downloads = self.downloads.clone();
+        let sort = self.sort;
+        let pending = self.pending_list.clone();
+        std::thread::spawn(move || {
+            let mut result = files::list_dir(&dir, sort);
+            // The public Download folder is missing on a few fresh devices; create it.
+            if result.is_err() && dir == downloads {
+                if std::fs::create_dir_all(&dir).is_ok() {
+                    result = files::list_dir(&dir, sort);
+                }
             }
-        }
-        match result {
+            if let Ok(mut guard) = pending.lock() {
+                let should_store = guard
+                    .as_ref()
+                    .map(|current: &ListResult| generation >= current.generation)
+                    .unwrap_or(true);
+                if should_store {
+                    *guard = Some(ListResult { generation, result });
+                }
+            }
+        });
+    }
+
+    fn start_list_timer(&mut self) {
+        let Some(weak) = self.self_ref.clone() else {
+            return;
+        };
+        self.list_timer.start(
+            slint::TimerMode::Repeated,
+            Duration::from_millis(16),
+            move || {
+                if let Some(state) = weak.upgrade() {
+                    state.borrow_mut().poll_list_result();
+                }
+            },
+        );
+    }
+
+    fn poll_list_result(&mut self) {
+        let current_generation = LIST_GENERATION.load(Ordering::SeqCst);
+        let result = {
+            let Ok(mut guard) = self.pending_list.lock() else {
+                return;
+            };
+            match guard.as_ref() {
+                Some(entry) if entry.generation == current_generation => guard.take(),
+                Some(entry) if entry.generation < current_generation => {
+                    // Drop stale work and keep waiting for the newer listing.
+                    guard.take();
+                    None
+                }
+                _ => None,
+            }
+        };
+        let Some(result) = result else {
+            if !self.list_loading {
+                self.list_timer.stop();
+            }
+            return;
+        };
+
+        self.list_loading = false;
+        self.window.set_browser_loading(false);
+        self.list_timer.stop();
+        match result.result {
             Ok(entries) => {
                 self.entries = entries;
             }
@@ -537,7 +615,13 @@ impl State {
                 has_thumb,
                 thumbnail,
                 show_play: kind == "VID",
-                size_text: entry.size_text().into(),
+                // Reading subfolders just to count children made large folders
+                // slow to open, so list rows use a fixed folder label instead.
+                size_text: if entry.is_dir {
+                    "Folder".into()
+                } else {
+                    entry.size_text().into()
+                },
                 date_text: entry.date_text().into(),
                 location_text: location_text.into(),
             });
@@ -1694,6 +1778,7 @@ struct ThumbJob {
 
 static THUMB_GENERATION: AtomicU64 = AtomicU64::new(0);
 static DETAIL_GENERATION: AtomicU64 = AtomicU64::new(0);
+static LIST_GENERATION: AtomicU64 = AtomicU64::new(0);
 static THUMB_TX: OnceLock<mpsc::Sender<ThumbJob>> = OnceLock::new();
 static THUMB_PENDING: OnceLock<Mutex<HashSet<PathBuf>>> = OnceLock::new();
 static THUMB_MISSING: OnceLock<Mutex<HashSet<PathBuf>>> = OnceLock::new();
