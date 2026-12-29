@@ -899,11 +899,16 @@ export component AppWindow inherits Window {
 
     // Viewer
     in property <string> viewer-title: "";
-    in property <int> viewer-kind: 0; // 0 text, 1 image, 2 message
+    in property <int> viewer-kind: 0; // 0 text, 1 image, 2 icon
     in property <string> viewer-text: "";
     in property <string> viewer-message: "";
     in property <string> viewer-note: "";
     in property <image> viewer-image;
+    in property <string> viewer-icon: "";
+    in property <color> viewer-icon-color: #bcbcbc;
+    in property <string> viewer-type-label: "";
+    in property <bool> viewer-read-only: false;
+    in-out property <bool> viewer-menu-open: false;
 
     // Toast
     in-out property <bool> toast-visible: false;
@@ -974,6 +979,12 @@ export component AppWindow inherits Window {
     callback create-quick-folder(string);
     callback onboarding-grant();
     callback viewer-back();
+    callback viewer-open();
+    callback viewer-open-with();
+    callback viewer-open-location();
+    callback viewer-share();
+    callback viewer-rename();
+    callback viewer-delete();
     callback handle-back() -> bool;
 
     forward-focus: key-handler;
@@ -3170,43 +3181,47 @@ export component AppWindow inherits Window {
                 height: parent.height;
                 spacing: 0px;
 
-                AppHeader { menu => { key-handler.focus(); root.open-sidebar(); } }
-
+                // Top bar: file name on the left, 3-dot menu on the right.
                 Rectangle {
-                    height: 38px;
+                    height: 58px;
                     vertical-stretch: 0;
                     background: Theme.bg;
 
-                    Rectangle {
-                        x: 8px;
-                        y: 3px;
-                        width: 32px;
-                        height: 32px;
-                        border-radius: 9px;
-                        background: viewer-back-btn.pressed ? #171717 : transparent;
-                        Glyph {
-                            x: 6px;
-                            y: 6px;
-                            width: 20px;
-                            height: 20px;
-                            color: Theme.muted;
-                            d: "M 15 4 L 7 12 L 15 20";
-                        }
-                        viewer-back-btn := TouchArea {
-                            clicked => { key-handler.focus(); root.viewer-back(); }
-                        }
-                    }
                     Text {
-                        x: 44px;
+                        x: 16px;
                         y: 0px;
-                        width: parent.width - 44px - 16px;
+                        width: parent.width - 16px - 52px;
                         height: parent.height;
                         text: root.viewer-title;
                         color: Theme.text;
-                        font-size: 14px;
-                        font-weight: 600;
+                        font-size: 17px;
+                        font-weight: 700;
                         vertical-alignment: center;
                         overflow: elide;
+                    }
+                    Rectangle {
+                        x: parent.width - 48px;
+                        y: 11px;
+                        width: 36px;
+                        height: 36px;
+                        border-radius: 10px;
+                        background: viewer-menu-btn.pressed ? #1e1e1e : transparent;
+                        Rectangle { x: 16px; y: 8px; width: 4px; height: 4px; border-radius: 2px; background: Theme.text; }
+                        Rectangle { x: 16px; y: 16px; width: 4px; height: 4px; border-radius: 2px; background: Theme.text; }
+                        Rectangle { x: 16px; y: 24px; width: 4px; height: 4px; border-radius: 2px; background: Theme.text; }
+                        viewer-menu-btn := TouchArea {
+                            clicked => {
+                                key-handler.focus();
+                                root.viewer-menu-open = true;
+                            }
+                        }
+                    }
+                    Rectangle {
+                        x: 0px;
+                        y: parent.height - 1px;
+                        width: parent.width;
+                        height: 1px;
+                        background: #1c1c1c;
                     }
                 }
 
@@ -3271,17 +3286,55 @@ export component AppWindow inherits Window {
                     }
                 }
 
-                if root.viewer-kind == 2: VerticalLayout {
+                // Non-previewable files show a large icon/logo filling the
+                // remaining screen area.
+                if root.viewer-kind == 2: Rectangle {
                     vertical-stretch: 1;
-                    alignment: center;
-                    padding: 28px;
-                    spacing: 12px;
+                    background: #050505;
+
+                    Rectangle {
+                        x: (parent.width - 176px) / 2;
+                        y: (parent.height - 236px) / 2;
+                        width: 176px;
+                        height: 176px;
+                        border-radius: 44px;
+                        background: #0d0d0d;
+                        border-width: 1px;
+                        border-color: #202020;
+
+                        Glyph {
+                            x: 38px;
+                            y: 38px;
+                            width: 100px;
+                            height: 100px;
+                            color: root.viewer-icon-color;
+                            d: root.viewer-icon;
+                        }
+                    }
                     Text {
-                        text: root.viewer-message;
-                        color: Theme.muted;
+                        x: 24px;
+                        y: (parent.height - 236px) / 2 + 192px;
+                        width: parent.width - 48px;
+                        height: 20px;
+                        text: root.viewer-type-label;
+                        color: Theme.text;
                         font-size: 14px;
+                        font-weight: 600;
                         horizontal-alignment: center;
-                        wrap: word-wrap;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+                    Text {
+                        x: 24px;
+                        y: (parent.height - 236px) / 2 + 216px;
+                        width: parent.width - 48px;
+                        height: 16px;
+                        text: root.viewer-note;
+                        color: Theme.muted;
+                        font-size: 11px;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                        overflow: elide;
                     }
                 }
             }
@@ -4007,6 +4060,113 @@ export component AppWindow inherits Window {
                                 horizontal-stretch: 1;
                                 clicked => { root.confirm-delete(); }
                             }
+                        }
+                    }
+                }
+            }
+
+            // ================================================== VIEWER FILE MENU
+            if root.viewer-menu-open: Rectangle {
+                x: 0px;
+                y: 0px;
+                width: parent.width;
+                height: parent.height;
+                background: #000000b8;
+                TouchArea { clicked => { root.viewer-menu-open = false; } }
+
+                Rectangle {
+                    x: 20px;
+                    y: (parent.height - self.height) / 2;
+                    width: parent.width - 40px;
+                    height: root.viewer-read-only ? 396px : 506px;
+                    border-radius: 20px;
+                    background: #101010;
+                    border-width: 1px;
+                    border-color: #2c2c2c;
+
+                    VerticalLayout {
+                        width: parent.width;
+                        height: parent.height;
+                        padding: 18px;
+                        spacing: 8px;
+
+                        Text {
+                            height: 24px;
+                            vertical-stretch: 0;
+                            text: root.viewer-title;
+                            color: Theme.text;
+                            font-size: 17px;
+                            font-weight: 700;
+                            vertical-alignment: center;
+                            overflow: elide;
+                        }
+                        Text {
+                            height: 16px;
+                            vertical-stretch: 0;
+                            text: "File options";
+                            color: Theme.muted;
+                            font-size: 12px;
+                            vertical-alignment: center;
+                        }
+                        Rectangle {
+                            height: 1px;
+                            vertical-stretch: 0;
+                            background: #242424;
+                        }
+                        ActionRow {
+                            label: "Open location";
+                            icon: "M 3 7 C 3 5.9 3.9 5 5 5 L 9.5 5 L 11.5 7.5 L 19 7.5 C 20.1 7.5 21 8.4 21 9.5 L 21 18 C 21 19.1 20.1 20 19 20 L 5 20 C 3.9 20 3 19.1 3 18 Z";
+                            clicked => {
+                                root.viewer-menu-open = false;
+                                root.viewer-open-location();
+                            }
+                        }
+                        ActionRow {
+                            label: "Open";
+                            icon: "M 6 3 L 14 3 L 19 8 L 19 21 L 6 21 Z M 14 3 L 14 8 L 19 8 M 9 13 L 16 13 M 9 17 L 14 17";
+                            clicked => {
+                                root.viewer-menu-open = false;
+                                root.viewer-open();
+                            }
+                        }
+                        ActionRow {
+                            label: "Open with";
+                            icon: "M 14 4 L 20 4 L 20 10 M 20 4 L 11 13 M 10 5 L 6 5 C 4.9 5 4 5.9 4 7 L 4 18 C 4 19.1 4.9 20 6 20 L 17 20 C 18.1 20 19 19.1 19 18 L 19 14";
+                            clicked => {
+                                root.viewer-menu-open = false;
+                                root.viewer-open-with();
+                            }
+                        }
+                        ActionRow {
+                            label: "Share";
+                            icon: "M 12 15 L 12 3 M 8 7 L 12 3 L 16 7 M 5 13 L 5 20 L 19 20 L 19 13";
+                            clicked => {
+                                root.viewer-menu-open = false;
+                                root.viewer-share();
+                            }
+                        }
+                        if !root.viewer-read-only: ActionRow {
+                            label: "Rename";
+                            icon: "M 4 20 L 4 16 L 16 4 L 20 8 L 8 20 Z M 13.5 6.5 L 17.5 10.5";
+                            clicked => {
+                                root.viewer-menu-open = false;
+                                root.viewer-rename();
+                            }
+                        }
+                        if !root.viewer-read-only: ActionRow {
+                            label: "Delete";
+                            icon: "M 5 7 L 19 7 M 9 7 L 9 4 L 15 4 L 15 7 M 7 7 L 7 20 L 17 20 L 17 7 M 10.5 11 L 10.5 16 M 13.5 11 L 13.5 16";
+                            destructive: true;
+                            clicked => {
+                                root.viewer-menu-open = false;
+                                root.viewer-delete();
+                            }
+                        }
+                        PillButton {
+                            label: "Cancel";
+                            height: 46px;
+                            vertical-stretch: 0;
+                            clicked => { root.viewer-menu-open = false; }
                         }
                     }
                 }
