@@ -843,12 +843,13 @@ export component AppWindow inherits Window {
                     }
                     Rectangle {
                         height: 30px;
-                        width: sort-chip.preferred-width + 20px;
+                        width: sortLabel.preferred-width + 22px;
                         border-radius: 9px;
                         background: sort-chip.pressed ? #1b1b1b : transparent;
-                        Text {
-                            x: 10px;
+                        sortLabel := Text {
+                            x: 11px;
                             y: 0px;
+                            width: self.preferred-width;
                             height: parent.height;
                             text: "Sort: " + (root.sort-mode == 0 ? "Name" : (root.sort-mode == 1 ? "Date" : "Size"));
                             color: #b5b5b5;
