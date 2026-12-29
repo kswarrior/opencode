@@ -14,6 +14,13 @@ use crate::platform::{
     PermissionState, ANDROID_PACKAGE, ANDROID_PROVIDER_AUTHORITY,
 };
 
+/// Global JNI reference to the NativeActivity, captured in `android_main`.
+static ACTIVITY: OnceLock<usize> = OnceLock::new();
+
+pub fn set_activity(activity: *mut std::ffi::c_void) {
+    let _ = ACTIVITY.set(activity as usize);
+}
+
 pub fn init_logging() {
     android_logger::init_once(
         android_logger::Config::default()
@@ -32,9 +39,14 @@ fn android_vm() -> JavaVM {
 }
 
 fn activity() -> JObject<'static> {
+    if let Some(ptr) = ACTIVITY.get() {
+        // SAFETY: this is a global reference owned by android-activity and kept
+        // alive for the whole lifetime of the process. `JObject` does not delete
+        // the reference on drop, so wrapping it is safe.
+        return unsafe { JObject::from_raw(*ptr as jobject) };
+    }
     let ctx = ndk_context::android_context();
-    // SAFETY: this is a global reference owned by android-activity. `JObject` does
-    // not delete the reference on drop, so wrapping it is safe.
+    // Fallback: the Application context (enough for context APIs that don't need an Activity).
     unsafe { JObject::from_raw(ctx.context() as jobject) }
 }
 
@@ -49,11 +61,30 @@ where
     match f(&mut env) {
         Ok(value) => Ok(value),
         Err(err) => {
-            if let Ok(true) = env.exception_check() {
+            let mut java_message = None;
+            if let Ok(exception) = env.exception_occurred() {
+                let _ = env.exception_clear();
+                if let Ok(value) = env
+                    .call_method(&exception, "toString", "()Ljava/lang/String;", &[])
+                    .and_then(|v| v.l())
+                {
+                    if !value.as_raw().is_null() {
+                        java_message = jstring_value(&mut env, &value).ok();
+                    }
+                }
+            } else {
                 let _ = env.exception_clear();
             }
-            log::warn!("JNI call failed: {err}");
-            Err(format!("Android error: {err}"))
+            match java_message {
+                Some(msg) => {
+                    log::warn!("JNI call failed: {err}: {msg}");
+                    Err(format!("Android error: {msg}"))
+                }
+                None => {
+                    log::warn!("JNI call failed: {err}");
+                    Err(format!("Android error: {err}"))
+                }
+            }
         }
     }
 }

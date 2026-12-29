@@ -376,9 +376,11 @@ export component AppWindow inherits Window {
         // Main content, inset from system bars / display cutouts.
         content := Rectangle {
             x: root.safe-area-insets.left;
-            y: root.safe-area-insets.top;
+            // The Android window is already laid out below the status bar / cutout;
+            // only the bottom navigation bar overlaps the window surface.
+            y: 0px;
             width: root.width - root.safe-area-insets.left - root.safe-area-insets.right;
-            height: root.height - root.safe-area-insets.top - root.safe-area-insets.bottom;
+            height: root.height - root.safe-area-insets.bottom;
             background: Theme.bg;
             clip: true;
 

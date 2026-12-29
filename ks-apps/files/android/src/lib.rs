@@ -28,6 +28,7 @@ fn android_main(app: slint::android::AndroidApp) {
     type ResumeHook = Rc<RefCell<Option<app::SharedState>>>;
 
     platform::init_logging();
+    crate::android::set_activity(app.activity_as_ptr());
 
     // The activity resumes after the user returns from the permission screen.
     // The event listener receives lifecycle events on the UI thread.
