@@ -468,6 +468,84 @@ pub fn storage_stats(path: &Path) -> Option<StorageStats> {
     }
 }
 
+/// Total sizes of the media and file categories shown on the home screen.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct CategorySizes {
+    pub images: u64,
+    pub videos: u64,
+    pub audio: u64,
+    pub files: u64,
+}
+
+impl CategorySizes {
+    pub fn total(&self) -> u64 {
+        self.images
+            .saturating_add(self.videos)
+            .saturating_add(self.audio)
+            .saturating_add(self.files)
+    }
+}
+
+/// Walks shared storage and sums file sizes for each category.
+/// Unreadable entries and hidden folders are skipped. The `Android` folder is
+/// skipped at the storage root because it mostly contains app data.
+pub fn scan_category_sizes(root: &Path) -> CategorySizes {
+    let mut sizes = CategorySizes::default();
+    scan_category_dir(root, &mut sizes, 0);
+    sizes
+}
+
+fn scan_category_dir(dir: &Path, sizes: &mut CategorySizes, depth: usize) {
+    if depth > 32 {
+        return;
+    }
+    let Ok(reader) = fs::read_dir(dir) else {
+        return;
+    };
+    for item in reader.flatten() {
+        let name = item.file_name();
+        let name_text = name.to_string_lossy();
+        if name_text.starts_with('.') {
+            continue;
+        }
+        let Ok(file_type) = item.file_type() else {
+            continue;
+        };
+        if file_type.is_symlink() {
+            continue;
+        }
+        if file_type.is_dir() {
+            if depth == 0 && name_text.eq_ignore_ascii_case("Android") {
+                continue;
+            }
+            scan_category_dir(&item.path(), sizes, depth + 1);
+        } else if file_type.is_file() {
+            let Ok(meta) = item.metadata() else {
+                continue;
+            };
+            let len = meta.len();
+            let extension = extension_lower(&name_text);
+            match extension.as_str() {
+                "jpg" | "jpeg" | "png" | "gif" | "webp" | "bmp" | "heic" | "heif" | "svg"
+                | "ico" | "tif" | "tiff" => {
+                    sizes.images = sizes.images.saturating_add(len);
+                }
+                "mp4" | "mkv" | "mov" | "avi" | "webm" | "3gp" | "m4v" | "ts" | "flv"
+                | "wmv" | "mpg" | "mpeg" => {
+                    sizes.videos = sizes.videos.saturating_add(len);
+                }
+                "mp3" | "wav" | "flac" | "aac" | "m4a" | "ogg" | "opus" | "wma" | "amr"
+                | "mid" | "midi" => {
+                    sizes.audio = sizes.audio.saturating_add(len);
+                }
+                _ => {
+                    sizes.files = sizes.files.saturating_add(len);
+                }
+            }
+        }
+    }
+}
+
 /// Turns an I/O error into a short, user-facing message.
 fn io_error(action: &str, path: &Path, err: &std::io::Error) -> String {
     use std::io::ErrorKind;
@@ -702,5 +780,28 @@ mod tests {
         for key in [SortKey::Name, SortKey::Date, SortKey::Size] {
             assert_eq!(SortKey::from_index(key.index()), key);
         }
+    }
+
+    #[test]
+    fn category_scan_sums_media_and_files() {
+        let dir = temp_dir("categories");
+        fs::create_dir_all(dir.join("DCIM/Camera")).unwrap();
+        fs::create_dir_all(dir.join("Music")).unwrap();
+        fs::create_dir_all(dir.join("Android/data")).unwrap();
+        fs::create_dir_all(dir.join(".thumbnails")).unwrap();
+        write_file(&dir.join("DCIM/Camera/a.jpg"), &vec![1u8; 100]);
+        write_file(&dir.join("DCIM/Camera/b.MP4"), &vec![1u8; 300]);
+        write_file(&dir.join("Music/song.mp3"), &vec![1u8; 50]);
+        write_file(&dir.join("Download/doc.pdf"), &vec![1u8; 25]);
+        write_file(&dir.join("Android/data/ignored.bin"), &vec![1u8; 999]);
+        write_file(&dir.join(".thumbnails/ignored.png"), &vec![1u8; 999]);
+
+        let sizes = scan_category_sizes(&dir);
+        assert_eq!(
+            sizes,
+            CategorySizes { images: 100, videos: 300, audio: 50, files: 25 }
+        );
+        assert_eq!(sizes.total(), 475);
+        fs::remove_dir_all(&dir).unwrap();
     }
 }

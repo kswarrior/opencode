@@ -5,7 +5,7 @@ use std::cell::RefCell;
 use std::path::PathBuf;
 use std::rc::Rc;
 
-use slint::{Image, ModelRc, SharedString, VecModel};
+use slint::{ComponentHandle, Image, ModelRc, SharedString, VecModel};
 
 use crate::files::{self, FileEntry, PreviewKind, SortKey};
 use crate::platform::{self, PermissionState};
@@ -164,6 +164,23 @@ impl State {
             }
         };
         self.window.set_downloads_summary(downloads_summary.into());
+
+        // Category sizes are scanned on a worker thread so large folders do not
+        // block the UI thread.
+        if self.permission == PermissionState::Granted {
+            let root = self.root.clone();
+            let weak = self.window.as_weak();
+            std::thread::spawn(move || {
+                let sizes = files::scan_category_sizes(&root);
+                let _ = slint::invoke_from_event_loop(move || {
+                    if let Some(window) = weak.upgrade() {
+                        apply_category_sizes(&window, sizes);
+                    }
+                });
+            });
+        } else {
+            apply_category_sizes(&self.window, files::CategorySizes::default());
+        }
     }
 
     fn go_home(&mut self) {
@@ -650,6 +667,25 @@ impl State {
             _ => false,
         }
     }
+}
+
+fn apply_category_sizes(window: &AppWindow, sizes: files::CategorySizes) {
+    let total = sizes.total();
+    let fraction = |value: u64| -> f32 {
+        if total == 0 {
+            0.0
+        } else {
+            (value as f64 / total as f64) as f32
+        }
+    };
+    window.set_image_ratio(fraction(sizes.images));
+    window.set_video_ratio(fraction(sizes.videos));
+    window.set_audio_ratio(fraction(sizes.audio));
+    window.set_files_ratio(fraction(sizes.files));
+    window.set_image_size_text(files::format_size(sizes.images).into());
+    window.set_video_size_text(files::format_size(sizes.videos).into());
+    window.set_audio_size_text(files::format_size(sizes.audio).into());
+    window.set_files_size_text(files::format_size(sizes.files).into());
 }
 
 /// 0 = green (plenty free), 1 = yellow (getting full), 2 = red (almost full).
