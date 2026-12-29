@@ -343,6 +343,7 @@ impl State {
         self.forward_stack.clear();
         self.window.set_browser_can_back(false);
         self.window.set_browser_can_forward(false);
+        self.prune_recent();
         self.refresh_home_stats();
     }
 
@@ -825,6 +826,7 @@ impl State {
     fn open_bookmark(&mut self, path_text: String) {
         let path = PathBuf::from(path_text);
         let downloads_origin = path.starts_with(&self.downloads);
+        self.record_recent(&path);
         self.open_browser_at(path, downloads_origin);
     }
 
@@ -845,6 +847,99 @@ impl State {
         }
         platform::save_bookmarks(&self.bookmarks);
         self.sync_bookmarks_ui();
+    }
+
+    fn sync_recent_ui(&self) {
+        let items: Vec<RecentItem> = self
+            .recent
+            .iter()
+            .filter_map(|path| {
+                let meta = std::fs::metadata(path).ok()?;
+                let is_dir = meta.is_dir();
+                let name = if path == &self.root {
+                    "Internal storage".to_string()
+                } else {
+                    path.file_name()
+                        .map(|n| n.to_string_lossy().into_owned())
+                        .unwrap_or_else(|| path.to_string_lossy().into_owned())
+                };
+                let kind = files::file_kind(&name, is_dir);
+                let (icon, icon_color) = file_visual(kind);
+                let subtitle = if is_dir {
+                    self.bookmark_label(path).1
+                } else {
+                    format!(
+                        "{} · {}",
+                        files::file_description(&name),
+                        files::format_size(meta.len())
+                    )
+                };
+                Some(RecentItem {
+                    name: name.into(),
+                    path: path.to_string_lossy().into_owned().into(),
+                    subtitle: subtitle.into(),
+                    is_dir,
+                    icon: icon.into(),
+                    icon_color,
+                })
+            })
+            .collect();
+        self.window.set_recent_items(ModelRc::new(VecModel::from(items)));
+    }
+
+    fn prune_recent(&mut self) {
+        let before = self.recent.len();
+        self.recent.retain(|path| std::fs::metadata(path).is_ok());
+        if self.recent.len() != before {
+            platform::save_recent(&self.recent);
+        }
+        self.sync_recent_ui();
+    }
+
+    fn record_recent(&mut self, path: &Path) {
+        if std::fs::metadata(path).is_err() {
+            return;
+        }
+        self.recent.retain(|item| item != path);
+        self.recent.insert(0, path.to_path_buf());
+        self.recent.truncate(MAX_RECENT_ITEMS);
+        platform::save_recent(&self.recent);
+        self.sync_recent_ui();
+    }
+
+    fn open_recent(&mut self, path_text: String) {
+        let path = PathBuf::from(path_text);
+        let Ok(meta) = std::fs::metadata(&path) else {
+            self.recent.retain(|item| item != &path);
+            platform::save_recent(&self.recent);
+            self.sync_recent_ui();
+            self.toast("Item no longer exists");
+            return;
+        };
+        if meta.is_dir() {
+            let downloads_origin = path.starts_with(&self.downloads);
+            self.record_recent(&path);
+            self.open_browser_at(path, downloads_origin);
+        } else {
+            let name = path
+                .file_name()
+                .map(|n| n.to_string_lossy().into_owned())
+                .unwrap_or_default();
+            let modified = meta
+                .modified()
+                .ok()
+                .and_then(|time| time.duration_since(UNIX_EPOCH).ok())
+                .map(|duration| duration.as_secs());
+            let entry = FileEntry {
+                name,
+                path: path.clone(),
+                is_dir: false,
+                size: meta.len(),
+                modified,
+            };
+            self.record_recent(&path);
+            self.open_entry(&entry);
+        }
     }
 
     fn sync_browser_navigation(&self) {
@@ -921,6 +1016,7 @@ impl State {
         let Some(entry) = self.visible.get(index as usize).cloned() else {
             return;
         };
+        self.record_recent(&entry.path);
         if entry.is_dir {
             self.navigate_to(entry.path);
         } else {
@@ -1048,6 +1144,7 @@ impl State {
                     } else {
                         String::new()
                     };
+                    self.viewer_return_screen = self.screen;
                     self.screen = 2;
                     self.window.set_viewer_title(entry.name.clone().into());
                     self.window.set_viewer_kind(0);
@@ -1062,6 +1159,7 @@ impl State {
             PreviewKind::Image => match Image::load_from_path(&entry.path) {
                 Ok(image) => {
                     let note = format!("{} · {}", entry.size_text(), entry.date_text());
+                    self.viewer_return_screen = self.screen;
                     self.screen = 2;
                     self.window.set_viewer_title(entry.name.clone().into());
                     self.window.set_viewer_kind(1);
@@ -1095,6 +1193,7 @@ impl State {
         let Some(entry) = self.selected.clone() else {
             return;
         };
+        self.record_recent(&entry.path);
         if entry.is_dir {
             self.navigate_to(entry.path);
         } else {
@@ -1233,6 +1332,21 @@ impl State {
                     platform::save_bookmarks(&self.bookmarks);
                     self.sync_bookmarks_ui();
                 }
+                let mut recent_changed = false;
+                for item in &mut self.recent {
+                    if item == &target {
+                        *item = new_path.clone();
+                        recent_changed = true;
+                    } else if let Ok(relative) = item.strip_prefix(&target) {
+                        let updated = new_path.join(relative);
+                        *item = updated;
+                        recent_changed = true;
+                    }
+                }
+                if recent_changed {
+                    platform::save_recent(&self.recent);
+                    self.sync_recent_ui();
+                }
                 self.reload_list();
                 self.refresh_home_stats();
                 self.toast(format!("Renamed to \"{new_name}\""));
@@ -1256,6 +1370,12 @@ impl State {
                 if self.bookmarks.len() != before {
                     platform::save_bookmarks(&self.bookmarks);
                     self.sync_bookmarks_ui();
+                }
+                let recent_before = self.recent.len();
+                self.recent.retain(|item| item != &entry.path && !item.starts_with(&entry.path));
+                if self.recent.len() != recent_before {
+                    platform::save_recent(&self.recent);
+                    self.sync_recent_ui();
                 }
                 self.selected = None;
                 self.reload_list();
@@ -1416,12 +1536,16 @@ impl State {
         if self.screen != 2 {
             return;
         }
-        self.screen = 1;
-        self.window.set_screen(1);
+        let target = if self.viewer_return_screen == 0 { 0 } else { 1 };
+        self.screen = target;
+        self.window.set_screen(target);
         // Drop the preview data so large text/image buffers can be freed.
         self.window.set_viewer_image(Image::default());
         self.window.set_viewer_text("".into());
         self.window.set_viewer_note("".into());
+        if target == 0 {
+            self.prune_recent();
+        }
     }
 
     fn toast(&mut self, message: impl Into<SharedString>) {
@@ -2248,6 +2372,8 @@ fn wire_callbacks(window: &AppWindow, state: &SharedState) {
     window.on_open_bookmark(move |path| s.borrow_mut().open_bookmark(path.to_string()));
     let s = state.clone();
     window.on_remove_bookmark(move |path| s.borrow_mut().remove_bookmark(path.to_string()));
+    let s = state.clone();
+    window.on_open_recent(move |path| s.borrow_mut().open_recent(path.to_string()));
     let s = state.clone();
     window.on_action_share(move || s.borrow_mut().action_share());
     let s = state.clone();
