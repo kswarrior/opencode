@@ -83,7 +83,14 @@ pub struct State {
     custom_time: String,
     show_hidden: bool,
     bookmarks: Vec<PathBuf>,
-    recent: Vec<PathBuf>,
+    /// Files explicitly opened/created in the app (persisted with timestamps).
+    recent: Vec<platform::RecentEntry>,
+    /// Recently modified files found by the background storage scan.
+    recent_modified: Vec<platform::RecentEntry>,
+    last_recent_scan: Option<Instant>,
+    recent_scan_running: Arc<AtomicBool>,
+    pending_recent_scan: Arc<Mutex<Option<Vec<platform::RecentEntry>>>>,
+    recent_timer: slint::Timer,
     viewer_return_screen: i32,
 
     selected: Option<FileEntry>,
@@ -150,6 +157,11 @@ impl State {
             show_hidden: false,
             bookmarks: Vec::new(),
             recent: Vec::new(),
+            recent_modified: Vec::new(),
+            last_recent_scan: None,
+            recent_scan_running: Arc::new(AtomicBool::new(false)),
+            pending_recent_scan: Arc::new(Mutex::new(None)),
+            recent_timer: slint::Timer::default(),
             viewer_return_screen: 1,
             selected: None,
             rename_target: None,
@@ -285,6 +297,7 @@ impl State {
                 self.window.set_category_loading(true);
             }
             self.start_category_scan(used_ratio);
+            self.start_recent_scan();
         } else {
             self.window.set_category_loading(false);
             apply_category_sizes(&self.window, files::CategorySizes::default(), used_ratio);
@@ -328,6 +341,86 @@ impl State {
                 running.store(false, Ordering::SeqCst);
             }
         });
+    }
+
+    fn start_recent_scan(&mut self) {
+        if self.permission != PermissionState::Granted || self.recent_scan_running.load(Ordering::SeqCst) {
+            return;
+        }
+        let now = Instant::now();
+        if let Some(last) = self.last_recent_scan {
+            if now.duration_since(last) < Duration::from_secs(4) {
+                return;
+            }
+        }
+        self.last_recent_scan = Some(now);
+        if self.recent_scan_running.swap(true, Ordering::SeqCst) {
+            return;
+        }
+        let root = self.root.clone();
+        let pending = self.pending_recent_scan.clone();
+        let running = self.recent_scan_running.clone();
+        std::thread::spawn(move || {
+            let paths = files::scan_recent_files(&root, MAX_RECENT_ITEMS * 2);
+            let entries: Vec<platform::RecentEntry> = paths
+                .into_iter()
+                .filter_map(|path| {
+                    let meta = std::fs::metadata(&path).ok()?;
+                    if !meta.is_file() {
+                        return None;
+                    }
+                    let time = meta
+                        .modified()
+                        .ok()
+                        .and_then(|time| time.duration_since(UNIX_EPOCH).ok())
+                        .map(|duration| duration.as_secs())
+                        .unwrap_or(0);
+                    Some(platform::RecentEntry { path, time })
+                })
+                .collect();
+            if let Ok(mut guard) = pending.lock() {
+                *guard = Some(entries);
+            }
+            running.store(false, Ordering::SeqCst);
+        });
+        let Some(weak) = self.self_ref.clone() else {
+            return;
+        };
+        self.recent_timer.start(
+            slint::TimerMode::Repeated,
+            Duration::from_millis(120),
+            move || {
+                if let Some(state) = weak.upgrade() {
+                    state.borrow_mut().poll_recent_scan();
+                }
+            },
+        );
+    }
+
+    fn poll_recent_scan(&mut self) {
+        let pending = self
+            .pending_recent_scan
+            .lock()
+            .ok()
+            .and_then(|mut guard| guard.take());
+        if let Some(entries) = pending {
+            self.recent_modified = entries;
+            self.recent_timer.stop();
+            self.sync_recent_ui();
+            return;
+        }
+        if !self.recent_scan_running.load(Ordering::SeqCst) {
+            let pending = self
+                .pending_recent_scan
+                .lock()
+                .ok()
+                .and_then(|mut guard| guard.take());
+            if let Some(entries) = pending {
+                self.recent_modified = entries;
+                self.sync_recent_ui();
+            }
+            self.recent_timer.stop();
+        }
     }
 
     fn go_home(&mut self) {
@@ -832,7 +925,6 @@ impl State {
     fn open_bookmark(&mut self, path_text: String) {
         let path = PathBuf::from(path_text);
         let downloads_origin = path.starts_with(&self.downloads);
-        self.record_recent(&path);
         self.open_browser_at(path, downloads_origin);
     }
 
@@ -856,46 +948,88 @@ impl State {
     }
 
     fn sync_recent_ui(&self) {
-        let items: Vec<RecentItem> = self
-            .recent
-            .iter()
-            .filter_map(|path| {
-                let meta = std::fs::metadata(path).ok()?;
-                let is_dir = meta.is_dir();
-                let name = if path == &self.root {
-                    "Internal storage".to_string()
-                } else {
-                    path.file_name()
-                        .map(|n| n.to_string_lossy().into_owned())
-                        .unwrap_or_else(|| path.to_string_lossy().into_owned())
-                };
-                let kind = files::file_kind(&name, is_dir);
-                let (icon, icon_color) = file_visual(kind);
-                let subtitle = if is_dir {
-                    self.bookmark_label(path).1
-                } else {
-                    format!(
-                        "{} · {}",
-                        files::file_description(&name),
-                        files::format_size(meta.len())
-                    )
-                };
-                Some(RecentItem {
-                    name: name.into(),
-                    path: path.to_string_lossy().into_owned().into(),
-                    subtitle: subtitle.into(),
-                    is_dir,
-                    icon: icon.into(),
-                    icon_color,
-                })
-            })
-            .collect();
+        // Recent only shows files (never folders). Combine files opened in the
+        // app with files downloaded or edited recently anywhere in storage.
+        let mut merged: HashMap<PathBuf, u64> = HashMap::new();
+        for item in &self.recent {
+            let Ok(meta) = std::fs::metadata(&item.path) else {
+                continue;
+            };
+            if !meta.is_file() {
+                continue;
+            }
+            let modified = meta
+                .modified()
+                .ok()
+                .and_then(|time| time.duration_since(UNIX_EPOCH).ok())
+                .map(|duration| duration.as_secs())
+                .unwrap_or(0);
+            let time = item.time.max(modified);
+            merged
+                .entry(item.path.clone())
+                .and_modify(|existing| *existing = (*existing).max(time))
+                .or_insert(time);
+        }
+        for item in &self.recent_modified {
+            let Ok(meta) = std::fs::metadata(&item.path) else {
+                continue;
+            };
+            if !meta.is_file() {
+                continue;
+            }
+            let time = meta
+                .modified()
+                .ok()
+                .and_then(|time| time.duration_since(UNIX_EPOCH).ok())
+                .map(|duration| duration.as_secs())
+                .unwrap_or(item.time);
+            merged
+                .entry(item.path.clone())
+                .and_modify(|existing| *existing = (*existing).max(time))
+                .or_insert(time);
+        }
+        let mut candidates: Vec<(PathBuf, u64)> = merged.into_iter().collect();
+        candidates.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+        candidates.truncate(MAX_RECENT_ITEMS);
+
+        let mut items: Vec<RecentItem> = Vec::new();
+        for (path, _) in candidates {
+            let Ok(meta) = std::fs::metadata(&path) else {
+                continue;
+            };
+            if !meta.is_file() {
+                continue;
+            }
+            let name = path
+                .file_name()
+                .map(|n| n.to_string_lossy().into_owned())
+                .unwrap_or_else(|| path.to_string_lossy().into_owned());
+            let kind = files::file_kind(&name, false);
+            let (icon, icon_color) = file_visual(kind);
+            let subtitle = format!(
+                "{} · {}",
+                files::file_description(&name),
+                files::format_size(meta.len())
+            );
+            items.push(RecentItem {
+                name: name.into(),
+                path: path.to_string_lossy().into_owned().into(),
+                subtitle: subtitle.into(),
+                is_dir: false,
+                icon: icon.into(),
+                icon_color,
+            });
+        }
         self.window.set_recent_items(ModelRc::new(VecModel::from(items)));
     }
 
     fn prune_recent(&mut self) {
         let before = self.recent.len();
-        self.recent.retain(|path| std::fs::metadata(path).is_ok());
+        self.recent.retain(|item| {
+            std::fs::metadata(&item.path)
+                .map(|meta| meta.is_file())
+                .unwrap_or(false)
+        });
         if self.recent.len() != before {
             platform::save_recent(&self.recent);
         }
@@ -903,11 +1037,20 @@ impl State {
     }
 
     fn record_recent(&mut self, path: &Path) {
-        if std::fs::metadata(path).is_err() {
+        let Ok(meta) = std::fs::metadata(path) else {
+            return;
+        };
+        if !meta.is_file() {
             return;
         }
-        self.recent.retain(|item| item != path);
-        self.recent.insert(0, path.to_path_buf());
+        self.recent.retain(|item| item.path.as_path() != path);
+        self.recent.insert(
+            0,
+            platform::RecentEntry {
+                path: path.to_path_buf(),
+                time: now_epoch_secs(),
+            },
+        );
         self.recent.truncate(MAX_RECENT_ITEMS);
         platform::save_recent(&self.recent);
         self.sync_recent_ui();
@@ -916,15 +1059,19 @@ impl State {
     fn open_recent(&mut self, path_text: String) {
         let path = PathBuf::from(path_text);
         let Ok(meta) = std::fs::metadata(&path) else {
-            self.recent.retain(|item| item != &path);
+            self.recent.retain(|item| item.path.as_path() != path.as_path());
+            self.recent_modified
+                .retain(|item| item.path.as_path() != path.as_path());
             platform::save_recent(&self.recent);
             self.sync_recent_ui();
             self.toast("Item no longer exists");
             return;
         };
         if meta.is_dir() {
+            self.recent.retain(|item| item.path.as_path() != path.as_path());
+            platform::save_recent(&self.recent);
+            self.sync_recent_ui();
             let downloads_origin = path.starts_with(&self.downloads);
-            self.record_recent(&path);
             self.open_browser_at(path, downloads_origin);
         } else {
             let name = path
@@ -1339,14 +1486,20 @@ impl State {
                     self.sync_bookmarks_ui();
                 }
                 let mut recent_changed = false;
-                for item in &mut self.recent {
-                    if item == &target {
-                        *item = new_path.clone();
-                        recent_changed = true;
-                    } else if let Ok(relative) = item.strip_prefix(&target) {
-                        let updated = new_path.join(relative);
-                        *item = updated;
-                        recent_changed = true;
+                for list in [&mut self.recent, &mut self.recent_modified] {
+                    for item in list {
+                        let updated = if item.path == target {
+                            Some(new_path.clone())
+                        } else {
+                            item.path
+                                .strip_prefix(&target)
+                                .ok()
+                                .map(|relative| new_path.join(relative))
+                        };
+                        if let Some(updated) = updated {
+                            item.path = updated;
+                            recent_changed = true;
+                        }
                     }
                 }
                 if recent_changed {
@@ -1377,9 +1530,13 @@ impl State {
                     platform::save_bookmarks(&self.bookmarks);
                     self.sync_bookmarks_ui();
                 }
-                let recent_before = self.recent.len();
-                self.recent.retain(|item| item != &entry.path && !item.starts_with(&entry.path));
-                if self.recent.len() != recent_before {
+                let recent_before = self.recent.len() + self.recent_modified.len();
+                for list in [&mut self.recent, &mut self.recent_modified] {
+                    list.retain(|item| {
+                        item.path != entry.path && !item.path.starts_with(&entry.path)
+                    });
+                }
+                if self.recent.len() + self.recent_modified.len() != recent_before {
                     platform::save_recent(&self.recent);
                     self.sync_recent_ui();
                 }
@@ -1485,6 +1642,9 @@ impl State {
                 self.window.set_quick_create_open(false);
                 self.window.set_quick_create_value("".into());
                 self.window.set_quick_create_error("".into());
+                if new_path.is_file() {
+                    self.record_recent(&new_path);
+                }
                 self.reload_list();
                 self.refresh_home_stats();
                 self.toast(format!("Created \"{name}\""));
