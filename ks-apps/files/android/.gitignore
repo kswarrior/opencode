@@ -5,6 +5,7 @@
 .DS_Store
 /host-tests/fixtures/out/
 *.apk
+!release/*.apk
 !tests/fixtures/*.apk
 !platform/**/*.apk
 .gradle/
