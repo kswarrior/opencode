@@ -26,6 +26,7 @@ fi
 
 export ANDROID_HOME="$SDK"
 export ANDROID_SDK_ROOT="$SDK"
+export ANDROID_NDK="$NDK"
 export ANDROID_NDK_HOME="$NDK"
 export ANDROID_NDK_ROOT="$NDK"
 
@@ -34,10 +35,12 @@ OUT="build"
 APK_NAME="ks-files_${VERSION}.apk"
 
 # ABIs to build. Override with KS_ABIS="x86_64" for quick emulator builds.
+# (32-bit armv7 is not included because Skia's prebuilt Android binaries do not
+# cover it; arm64-v8a and x86_64 are available.)
 if [ -n "${KS_ABIS:-}" ]; then
   read -r -a ABIS <<< "$KS_ABIS"
 else
-  ABIS=(arm64 armv7 x86_64)
+  ABIS=(arm64 x86_64)
 fi
 
 rm -rf "$OUT/flat" "$OUT/classes" "$OUT/dex" "$OUT/apk"
@@ -50,16 +53,12 @@ for abi in "${ABIS[@]}"; do
       target="aarch64-linux-android"
       jni_abi="arm64-v8a"
       ;;
-    armv7)
-      target="armv7-linux-androideabi"
-      jni_abi="armeabi-v7a"
-      ;;
     x86_64)
       target="x86_64-linux-android"
       jni_abi="x86_64"
       ;;
     *)
-      echo "error: unknown ABI '$abi' (use arm64, armv7, x86_64)" >&2
+      echo "error: unknown ABI '$abi' (use arm64 or x86_64)" >&2
       exit 1
       ;;
   esac
