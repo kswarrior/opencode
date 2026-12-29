@@ -26,6 +26,8 @@ pub struct State {
     screen: i32,
     browser_root: PathBuf,
     current_dir: PathBuf,
+    back_stack: Vec<PathBuf>,
+    forward_stack: Vec<PathBuf>,
     origin_all_files: bool,
     /// All entries of the current folder.
     entries: Vec<FileEntry>,
@@ -67,6 +69,8 @@ impl State {
             screen: 0,
             browser_root: PathBuf::new(),
             current_dir: PathBuf::new(),
+            back_stack: Vec::new(),
+            forward_stack: Vec::new(),
             origin_all_files: true,
             entries: Vec::new(),
             visible: Vec::new(),
@@ -247,6 +251,9 @@ impl State {
         self.window.set_search_open(false);
         self.window.set_quick_create_open(false);
         self.window.set_browser_menu_open(false);
+        self.back_stack.clear();
+        self.forward_stack.clear();
+        self.window.set_browser_can_forward(false);
         self.refresh_home_stats();
     }
 
@@ -270,6 +277,9 @@ impl State {
         self.window.set_quick_create_value("".into());
         self.window.set_quick_create_error("".into());
         self.window.set_browser_menu_open(false);
+        self.back_stack.clear();
+        self.forward_stack.clear();
+        self.window.set_browser_can_forward(false);
         self.entries.clear();
         self.visible.clear();
         self.window.set_entries(ModelRc::new(VecModel::from(Vec::<FileItem>::new())));
@@ -288,6 +298,15 @@ impl State {
     }
 
     fn navigate_to(&mut self, path: PathBuf) {
+        if path == self.current_dir {
+            return;
+        }
+        self.back_stack.push(self.current_dir.clone());
+        self.forward_stack.clear();
+        self.navigate_to_raw(path);
+    }
+
+    fn navigate_to_raw(&mut self, path: PathBuf) {
         self.current_dir = path;
         self.search.clear();
         self.window.set_search_query("".into());
@@ -295,6 +314,7 @@ impl State {
         self.window.set_quick_create_open(false);
         self.window.set_quick_create_error("".into());
         self.window.set_browser_menu_open(false);
+        self.window.set_browser_can_forward(!self.forward_stack.is_empty());
         self.reload_list();
     }
 
@@ -414,15 +434,34 @@ impl State {
         if self.screen != 1 {
             return;
         }
+        if let Some(previous) = self.back_stack.pop() {
+            self.forward_stack.push(self.current_dir.clone());
+            self.navigate_to_raw(previous);
+            return;
+        }
         if self.current_dir == self.browser_root {
             self.go_home();
             return;
         }
-        match self.current_dir.parent() {
-            Some(parent) if parent.starts_with(&self.browser_root) => {
-                self.navigate_to(parent.to_path_buf());
-            }
-            _ => self.go_home(),
+        let parent = match self.current_dir.parent() {
+            Some(parent) if parent.starts_with(&self.browser_root) => Some(parent.to_path_buf()),
+            _ => None,
+        };
+        if let Some(parent) = parent {
+            self.forward_stack.push(self.current_dir.clone());
+            self.navigate_to_raw(parent);
+        } else {
+            self.go_home();
+        }
+    }
+
+    fn browser_forward(&mut self) {
+        if self.screen != 1 {
+            return;
+        }
+        if let Some(next) = self.forward_stack.pop() {
+            self.back_stack.push(self.current_dir.clone());
+            self.navigate_to_raw(next);
         }
     }
 
@@ -1175,6 +1214,8 @@ fn wire_callbacks(window: &AppWindow, state: &SharedState) {
     window.on_nav_downloads(move || s.borrow_mut().open_browser(true));
     let s = state.clone();
     window.on_browser_back(move || s.borrow_mut().browser_back());
+    let s = state.clone();
+    window.on_browser_forward(move || s.borrow_mut().browser_forward());
     on_arg!(on_entry_clicked, entry_clicked, i32);
     on_arg!(on_entry_menu, entry_menu, i32);
     let s = state.clone();

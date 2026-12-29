@@ -315,17 +315,47 @@ component BottomIconButton inherits Rectangle {
     touch := TouchArea { clicked => { root.clicked(); } }
 }
 
+component BottomNavButton inherits Rectangle {
+    in property <string> icon;
+    in property <bool> enabled: true;
+    callback clicked;
+    width: 44px;
+    height: 44px;
+    background: (touch.pressed && root.enabled) ? #1b1b1b : transparent;
+
+    Glyph {
+        x: 11px;
+        y: 11px;
+        width: 22px;
+        height: 22px;
+        d: root.icon;
+        color: root.enabled ? #c2c2c2 : #4a4a4a;
+    }
+    touch := TouchArea {
+        clicked => { if (root.enabled) { root.clicked(); } }
+    }
+}
+
 component BottomBar inherits Rectangle {
     in property <bool> search-open: false;
     in property <bool> create-open: false;
     in property <bool> sort-open: false;
     in property <bool> filter-active: false;
+    in property <bool> can-forward: false;
     callback search();
     callback create();
     callback sort;
+    callback back();
+    callback home();
+    callback forward();
     height: 62px;
     vertical-stretch: 0;
     background: Theme.bg;
+
+    property <length> plus-x: (root.width - 48px) / 2;
+    property <length> search-x: (root.plus-x - 100px) / 2;
+    property <length> sort-x: root.search-x + 52px;
+    property <length> nav-x: root.plus-x + 48px + ((root.width - root.plus-x - 48px - 132px) / 2);
 
     Rectangle {
         x: 0px;
@@ -336,15 +366,33 @@ component BottomBar inherits Rectangle {
     }
 
     BottomIconButton {
-        x: parent.width * 0.25 - 24px;
+        x: root.search-x;
         y: 7px;
         icon: "M 10.5 4 A 6.5 6.5 0 1 1 10.5 17 A 6.5 6.5 0 1 1 10.5 4 Z M 15.5 15.5 L 21 21";
         active: root.search-open;
         clicked => { root.search(); }
     }
 
+    BottomIconButton {
+        x: root.sort-x;
+        y: 7px;
+        icon: "M 4 7 L 20 7 M 4 12 L 20 12 M 4 17 L 20 17 M 8 4 L 8 10 M 16 9 L 16 15 M 10 14 L 10 20";
+        active: root.filter-active || root.sort-open;
+        clicked => { root.sort(); }
+    }
+    if root.filter-active: Rectangle {
+        x: root.sort-x + 32px;
+        y: 11px;
+        width: 8px;
+        height: 8px;
+        border-radius: 4px;
+        background: #ffffff;
+        border-width: 1px;
+        border-color: Theme.bg;
+    }
+
     Rectangle {
-        x: (parent.width - 48px) / 2;
+        x: root.plus-x;
         y: 7px;
         width: 48px;
         height: 48px;
@@ -362,22 +410,51 @@ component BottomBar inherits Rectangle {
         plus-touch := TouchArea { clicked => { root.create(); } }
     }
 
-    BottomIconButton {
-        x: parent.width * 0.75 - 24px;
-        y: 7px;
-        icon: "M 4 7 L 20 7 M 4 12 L 20 12 M 4 17 L 20 17 M 8 4 L 8 10 M 16 9 L 16 15 M 10 14 L 10 20";
-        active: root.filter-active || root.sort-open;
-        clicked => { root.sort(); }
-    }
-    if root.filter-active: Rectangle {
-        x: parent.width * 0.75 + 8px;
-        y: 11px;
-        width: 8px;
-        height: 8px;
-        border-radius: 4px;
-        background: #ffffff;
+    // Connected browser navigation group: back, home (square), forward.
+    Rectangle {
+        x: root.nav-x;
+        y: 9px;
+        width: 132px;
+        height: 44px;
+        border-radius: 12px;
+        background: #0e0e0e;
         border-width: 1px;
-        border-color: Theme.bg;
+        border-color: #2a2a2a;
+        clip: true;
+
+        BottomNavButton {
+            x: 0px;
+            y: 0px;
+            icon: "M 15 4 L 7 12 L 15 20";
+            clicked => { root.back(); }
+        }
+        Rectangle {
+            x: 44px;
+            y: 11px;
+            width: 1px;
+            height: 22px;
+            background: #262626;
+        }
+        BottomNavButton {
+            x: 44px;
+            y: 0px;
+            icon: "M 5 5 L 19 5 L 19 19 L 5 19 Z";
+            clicked => { root.home(); }
+        }
+        Rectangle {
+            x: 88px;
+            y: 11px;
+            width: 1px;
+            height: 22px;
+            background: #262626;
+        }
+        BottomNavButton {
+            x: 88px;
+            y: 0px;
+            icon: "M 9 4 L 17 12 L 9 20";
+            enabled: root.can-forward;
+            clicked => { root.forward(); }
+        }
     }
 }
 
@@ -610,6 +687,7 @@ export component AppWindow inherits Window {
     in-out property <string> search-query: "";
     in property <string> entry-count-text: "";
     in property <int> sort-mode: 0;
+    in property <bool> browser-can-forward: false;
     in-out property <bool> browser-menu-open: false;
     in-out property <bool> search-open: false;
     in-out property <bool> quick-create-open: false;
@@ -670,6 +748,7 @@ export component AppWindow inherits Window {
     callback nav-all-files();
     callback nav-downloads();
     callback browser-back();
+    callback browser-forward();
     callback entry-clicked(int);
     callback entry-menu(int);
     callback close-action-sheet();
@@ -1785,6 +1864,10 @@ export component AppWindow inherits Window {
                     create-open: root.quick-create-open;
                     sort-open: root.browser-menu-open;
                     filter-active: root.filter-mode != 0;
+                    can-forward: root.browser-can-forward;
+                    back => { key-handler.focus(); root.browser-back(); }
+                    home => { key-handler.focus(); root.nav-home(); }
+                    forward => { key-handler.focus(); root.browser-forward(); }
                     search => {
                         if (root.search-open) {
                             root.search-open = false;
