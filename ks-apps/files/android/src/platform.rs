@@ -22,13 +22,18 @@ pub enum PermissionState {
 
 #[cfg(target_os = "android")]
 pub use crate::android::{
-    external_storage_dir, init_logging, media_category_sizes, open_file, permission_state,
-    request_permission, share_file,
+    external_storage_dir, generate_thumbnail, init_logging, media_category_sizes, open_file,
+    permission_state, request_permission, share_file,
 };
 
 #[cfg(not(target_os = "android"))]
 pub fn media_category_sizes() -> Option<[u64; 4]> {
     None
+}
+
+#[cfg(not(target_os = "android"))]
+pub fn generate_thumbnail(_input: &std::path::Path, _output: &std::path::Path, _max: i32) -> bool {
+    false
 }
 
 #[cfg(not(target_os = "android"))]
@@ -92,6 +97,22 @@ pub fn settings_file() -> PathBuf {
 /// Cached category sizes so the home screen can show values immediately.
 fn category_cache_file() -> PathBuf {
     app_data_file("category-cache.txt")
+}
+
+/// Directory holding generated thumbnail files.
+fn thumbnail_cache_dir() -> PathBuf {
+    app_data_file("thumb-cache")
+}
+
+/// Stable cache path for a thumbnail of `path`, invalidated by size/mtime.
+pub fn thumbnail_path(path: &std::path::Path, modified: Option<u64>, size: u64) -> PathBuf {
+    use std::collections::hash_map::DefaultHasher;
+    use std::hash::{Hash, Hasher};
+    let mut hasher = DefaultHasher::new();
+    path.to_string_lossy().hash(&mut hasher);
+    modified.unwrap_or(0).hash(&mut hasher);
+    size.hash(&mut hasher);
+    thumbnail_cache_dir().join(format!("{:016x}.jpg", hasher.finish()))
 }
 
 /// Marker file recording that the first-launch onboarding page has been finished.

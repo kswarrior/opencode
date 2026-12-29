@@ -21,14 +21,16 @@ static ACTIVITY: OnceLock<usize> = OnceLock::new();
 /// looked up on the UI thread; native worker threads cannot use FindClass.
 static MEDIA_STATS_CLASS: OnceLock<GlobalRef> = OnceLock::new();
 
-/// Loads the MediaStore helper class via the activity's class loader.
-pub fn init_media_stats() {
-    let _ = with_env(|env| {
+/// Cached JNI class reference for the thumbnail helper.
+static THUMBNAIL_CLASS: OnceLock<GlobalRef> = OnceLock::new();
+
+fn load_app_class(class_name: &str) -> Option<GlobalRef> {
+    with_env(|env| {
         let act = activity();
         let loader = env
             .call_method(&act, "getClassLoader", "()Ljava/lang/ClassLoader;", &[])?
             .l()?;
-        let name = env.new_string("com.ks.android.files.KsFilesMediaStats")?;
+        let name = env.new_string(class_name)?;
         let class = env
             .call_method(
                 &loader,
@@ -37,10 +39,49 @@ pub fn init_media_stats() {
                 &[JValue::Object(&name)],
             )?
             .l()?;
-        let global = env.new_global_ref(class)?;
+        env.new_global_ref(class)
+    })
+    .ok()
+}
+
+/// Loads the MediaStore helper class via the activity's class loader.
+pub fn init_media_stats() {
+    if let Some(global) = load_app_class("com.ks.android.files.KsFilesMediaStats") {
         let _ = MEDIA_STATS_CLASS.set(global);
-        Ok(())
-    });
+    }
+}
+
+/// Loads the thumbnail helper class via the activity's class loader.
+pub fn init_thumbnails() {
+    if let Some(global) = load_app_class("com.ks.android.files.KsFilesThumbnails") {
+        let _ = THUMBNAIL_CLASS.set(global);
+    }
+}
+
+/// Generates a thumbnail JPEG for an image/GIF/video at `output`.
+/// Safe to call from a background thread.
+pub fn generate_thumbnail(input: &Path, output: &Path, max_size: i32) -> bool {
+    let Some(class) = THUMBNAIL_CLASS.get() else {
+        return false;
+    };
+    with_env(|env| {
+        let input_js = env.new_string(input.to_string_lossy().as_ref())?;
+        let output_js = env.new_string(output.to_string_lossy().as_ref())?;
+        let result = env
+            .call_static_method(
+                class,
+                "create",
+                "(Ljava/lang/String;Ljava/lang/String;I)Z",
+                &[
+                    JValue::Object(&input_js),
+                    JValue::Object(&output_js),
+                    JValue::Int(max_size),
+                ],
+            )?
+            .z()?;
+        Ok(result)
+    })
+    .unwrap_or(false)
 }
 
 /// Returns [images, videos, audio, files] sizes from MediaStore, or `None` if
