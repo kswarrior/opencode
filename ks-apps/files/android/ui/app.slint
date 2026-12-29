@@ -1665,12 +1665,22 @@ export component AppWindow inherits Window {
             }
 
             // ================================================== BROWSER SCREEN
-            if root.screen == 1: VerticalLayout {
+            // The bottom bar is anchored to the bottom of the screen container,
+            // outside the flexible content layout, so loading/filtering/empty-state
+            // transitions can never make it jump upward.
+            if root.screen == 1: Rectangle {
                 x: 0px;
                 y: 0px;
                 width: parent.width;
                 height: parent.height;
-                spacing: 0px;
+                background: Theme.bg;
+
+                VerticalLayout {
+                    x: 0px;
+                    y: 0px;
+                    width: parent.width;
+                    height: parent.height - 62px;
+                    spacing: 0px;
 
                 AppHeader { menu => { key-handler.focus(); root.open-sidebar(); } }
 
@@ -1747,6 +1757,7 @@ export component AppWindow inherits Window {
                 // loading with no rows, so the bottom bar never jumps upward.
                 Rectangle {
                     vertical-stretch: 1;
+                    horizontal-stretch: 1;
                     background: transparent;
                     clip: true;
 
@@ -2750,7 +2761,12 @@ export component AppWindow inherits Window {
                     }
                 }
 
+                }
+
                 BottomBar {
+                    x: 0px;
+                    y: parent.height - 62px;
+                    width: parent.width;
                     search-open: root.search-open;
                     create-open: root.quick-create-open;
                     sort-open: root.browser-menu-open;
