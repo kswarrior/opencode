@@ -296,7 +296,7 @@ jobs:
                 echo ""
                 echo "Verifying public Cloudflare URL..."
 
-                for check in $(seq 1 30); do
+                for check in $(seq 1 5); do
 
                   if health_check "$candidate_url"; then
                     ready=1
