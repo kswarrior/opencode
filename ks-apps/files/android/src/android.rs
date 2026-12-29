@@ -58,7 +58,7 @@ where
     }
 }
 
-fn jstring_value(env: &mut JNIEnv<'_>, obj: &JObject) -> jni::errors::Result<String> {
+fn jstring_value(env: &mut JNIEnv<'_>, obj: &JObject<'_>) -> jni::errors::Result<String> {
     let js = unsafe { JString::from_raw(obj.as_raw()) };
     let value: String = env.get_string(&js)?.into();
     Ok(value)
@@ -77,7 +77,10 @@ fn uri_encode(env: &mut JNIEnv<'_>, value: &str) -> jni::errors::Result<String> 
     jstring_value(env, &encoded)
 }
 
-fn content_uri_for(env: &mut JNIEnv<'_>, path: &Path) -> jni::errors::Result<JObject> {
+fn content_uri_for<'local>(
+    env: &mut JNIEnv<'local>,
+    path: &Path,
+) -> jni::errors::Result<JObject<'local>> {
     let path_str = path.to_string_lossy();
     let encoded = uri_encode(env, &path_str)?;
     let uri_text = format!("content://{ANDROID_PROVIDER_AUTHORITY}/file?path={encoded}");
