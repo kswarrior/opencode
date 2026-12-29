@@ -1743,6 +1743,13 @@ export component AppWindow inherits Window {
                     }
                 }
 
+                // Keep a flexible spacer in the layout while a folder loads so
+                // the bottom bar stays anchored at the bottom instead of jumping.
+                if root.entries.length == 0 && root.browser-loading: Rectangle {
+                    vertical-stretch: 1;
+                    background: transparent;
+                }
+
                 if root.entries.length == 0 && !root.browser-loading: VerticalLayout {
                     vertical-stretch: 1;
                     alignment: center;
