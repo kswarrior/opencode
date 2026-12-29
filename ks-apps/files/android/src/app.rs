@@ -17,6 +17,11 @@ use crate::{AppWindow, BookmarkItem, DetailRow, FileItem, RecentItem};
 
 const MAX_RECENT_ITEMS: usize = 20;
 
+const ORIGIN_ALL_FILES: i32 = 0;
+const ORIGIN_DOWNLOADS: i32 = 1;
+const ORIGIN_ROOT: i32 = 2;
+const ORIGIN_ANDROID: i32 = 3;
+
 pub type SharedState = Rc<RefCell<State>>;
 
 /// Background work needed to finish the action-sheet detail rows.
@@ -66,7 +71,9 @@ pub struct State {
     current_dir: PathBuf,
     back_stack: Vec<PathBuf>,
     forward_stack: Vec<PathBuf>,
-    origin_all_files: bool,
+    browser_origin: i32,
+    /// True when the current browser location is read-only (e.g. system root).
+    read_only: bool,
     /// All entries of the current folder.
     entries: Vec<FileEntry>,
     /// Entries currently shown (after search filtering).
@@ -141,7 +148,8 @@ impl State {
             current_dir: PathBuf::new(),
             back_stack: Vec::new(),
             forward_stack: Vec::new(),
-            origin_all_files: true,
+            browser_origin: ORIGIN_ALL_FILES,
+            read_only: false,
             entries: Vec::new(),
             visible: Vec::new(),
             sort: SortKey::Name,
@@ -443,23 +451,52 @@ impl State {
     // ------------------------------------------------------------- browsing
 
     fn open_browser(&mut self, downloads_origin: bool) {
-        let path = if downloads_origin { self.downloads.clone() } else { self.root.clone() };
-        self.open_browser_at(path, downloads_origin);
+        if downloads_origin {
+            self.open_browser_at(self.downloads.clone(), ORIGIN_DOWNLOADS);
+        } else {
+            self.open_browser_at(self.root.clone(), ORIGIN_ALL_FILES);
+        }
     }
 
-    /// Opens Internal storage pre-filtered to a media type (3 = images, 4 = videos).
-    fn open_category(&mut self, filter: i32) {
-        self.open_browser(false);
-        self.set_filter(filter);
+    fn open_root_folder(&mut self) {
+        self.open_browser_at(PathBuf::from("/"), ORIGIN_ROOT);
     }
 
-    fn open_browser_at(&mut self, path: PathBuf, downloads_origin: bool) {
+    fn open_android_folder(&mut self) {
+        let path = self.root.join("Android");
+        if let Err(err) = std::fs::metadata(&path) {
+            if err.kind() == std::io::ErrorKind::NotFound {
+                self.toast("Android folder not found");
+                return;
+            }
+        }
+        self.open_browser_at(path, ORIGIN_ANDROID);
+    }
+
+    fn origin_for_path(&self, path: &Path) -> i32 {
+        if path.starts_with(&self.downloads) {
+            ORIGIN_DOWNLOADS
+        } else if path.starts_with(&self.root) {
+            ORIGIN_ALL_FILES
+        } else {
+            ORIGIN_ROOT
+        }
+    }
+
+    fn open_browser_at(&mut self, path: PathBuf, origin: i32) {
         self.refresh_permission();
-        self.origin_all_files = !downloads_origin;
-        self.browser_root = if downloads_origin { self.downloads.clone() } else { self.root.clone() };
+        self.browser_origin = origin;
+        self.read_only = origin == ORIGIN_ROOT || !path.starts_with(&self.root);
+        self.browser_root = match origin {
+            ORIGIN_DOWNLOADS => self.downloads.clone(),
+            ORIGIN_ROOT => PathBuf::from("/"),
+            ORIGIN_ANDROID => self.root.join("Android"),
+            _ => self.root.clone(),
+        };
         self.screen = 1;
         self.window.set_screen(1);
-        self.window.set_browser_origin(if downloads_origin { 1 } else { 0 });
+        self.window.set_browser_origin(origin);
+        self.window.set_browser_read_only(self.read_only);
         self.window.set_sidebar_open(false);
         self.search.clear();
         self.search_content.clear();
@@ -821,7 +858,11 @@ impl State {
     }
 
     fn update_location_props(&mut self) {
-        let path_text = if let Ok(relative) = self.current_dir.strip_prefix(&self.root) {
+        let path_text = if self.current_dir == Path::new("/") {
+            "Read-only · /".to_string()
+        } else if self.read_only && !self.current_dir.starts_with(&self.root) {
+            format!("Read-only · {}", self.current_dir.to_string_lossy())
+        } else if let Ok(relative) = self.current_dir.strip_prefix(&self.root) {
             if relative.as_os_str().is_empty() {
                 "Internal storage".to_string()
             } else {
@@ -836,9 +877,13 @@ impl State {
         };
 
         let title = if self.current_dir == self.root {
-            if self.origin_all_files { "All Files".to_string() } else { "Downloads".to_string() }
-        } else if !self.origin_all_files && self.current_dir == self.downloads {
+            if self.browser_origin == ORIGIN_DOWNLOADS { "Downloads".to_string() } else { "All Files".to_string() }
+        } else if self.browser_origin == ORIGIN_DOWNLOADS && self.current_dir == self.downloads {
             "Downloads".to_string()
+        } else if self.current_dir == Path::new("/") {
+            "Root".to_string()
+        } else if self.browser_origin == ORIGIN_ANDROID && self.current_dir == self.root.join("Android") {
+            "Android".to_string()
         } else {
             self.current_dir
                 .file_name()
@@ -849,6 +894,15 @@ impl State {
         self.window.set_browser_title(title.into());
         self.window.set_browser_path(path_text.into());
         self.window.set_current_bookmarked(self.bookmarks.contains(&self.current_dir));
+    }
+
+    fn block_if_read_only(&mut self) -> bool {
+        if self.read_only {
+            self.toast("Root folder is read-only");
+            true
+        } else {
+            false
+        }
     }
 
     fn bookmark_label(&self, path: &Path) -> (String, String) {
@@ -924,8 +978,8 @@ impl State {
 
     fn open_bookmark(&mut self, path_text: String) {
         let path = PathBuf::from(path_text);
-        let downloads_origin = path.starts_with(&self.downloads);
-        self.open_browser_at(path, downloads_origin);
+        let origin = self.origin_for_path(&path);
+        self.open_browser_at(path, origin);
     }
 
     fn action_bookmark(&mut self) {
@@ -1071,8 +1125,8 @@ impl State {
             self.recent.retain(|item| item.path.as_path() != path.as_path());
             platform::save_recent(&self.recent);
             self.sync_recent_ui();
-            let downloads_origin = path.starts_with(&self.downloads);
-            self.open_browser_at(path, downloads_origin);
+            let origin = self.origin_for_path(&path);
+            self.open_browser_at(path, origin);
         } else {
             let name = path
                 .file_name()
@@ -1384,6 +1438,9 @@ impl State {
 
     fn action_rename(&mut self) {
         self.close_action_sheet();
+        if self.block_if_read_only() {
+            return;
+        }
         let Some(entry) = self.selected.clone() else {
             return;
         };
@@ -1396,6 +1453,9 @@ impl State {
 
     fn action_delete(&mut self) {
         self.close_action_sheet();
+        if self.block_if_read_only() {
+            return;
+        }
         if self.selected.is_some() {
             self.window.set_delete_open(true);
         }
@@ -1467,6 +1527,10 @@ impl State {
     }
 
     fn confirm_rename(&mut self, value: String) {
+        if self.block_if_read_only() {
+            self.window.set_rename_open(false);
+            return;
+        }
         let Some(target) = self.rename_target.clone() else {
             self.window.set_rename_open(false);
             return;
@@ -1517,6 +1581,10 @@ impl State {
     }
 
     fn confirm_delete(&mut self) {
+        self.window.set_delete_open(false);
+        if self.block_if_read_only() {
+            return;
+        }
         let Some(entry) = self.selected.clone() else {
             self.window.set_delete_open(false);
             return;
@@ -1553,6 +1621,9 @@ impl State {
 
     fn open_new_folder(&mut self) {
         self.window.set_browser_menu_open(false);
+        if self.block_if_read_only() {
+            return;
+        }
         let suggestion = files::suggest_new_folder_name(&self.current_dir);
         self.window.set_new_folder_value(suggestion.into());
         self.window.set_new_folder_error("".into());
@@ -1560,6 +1631,10 @@ impl State {
     }
 
     fn confirm_new_folder(&mut self, value: String) {
+        if self.block_if_read_only() {
+            self.window.set_new_folder_open(false);
+            return;
+        }
         match files::create_folder(&self.current_dir, &value) {
             Ok(new_path) => {
                 let name = new_path
@@ -1623,11 +1698,19 @@ impl State {
     }
 
     fn create_quick_file(&mut self, value: String) {
+        if self.block_if_read_only() {
+            self.window.set_quick_create_open(false);
+            return;
+        }
         let result = files::create_file(&self.current_dir, &value);
         self.finish_quick_create(result);
     }
 
     fn create_quick_folder(&mut self, value: String) {
+        if self.block_if_read_only() {
+            self.window.set_quick_create_open(false);
+            return;
+        }
         let result = files::create_folder(&self.current_dir, &value);
         self.finish_quick_create(result);
     }
@@ -2527,9 +2610,11 @@ fn wire_callbacks(window: &AppWindow, state: &SharedState) {
     let s = state.clone();
     window.on_nav_downloads(move || s.borrow_mut().open_browser(true));
     let s = state.clone();
-    window.on_nav_images(move || s.borrow_mut().open_category(3));
+    window.on_nav_root(move || s.borrow_mut().open_root_folder());
     let s = state.clone();
-    window.on_nav_videos(move || s.borrow_mut().open_category(4));
+    window.on_nav_android(move || s.borrow_mut().open_android_folder());
+    let s = state.clone();
+    window.on_read_only_blocked(move || s.borrow_mut().block_if_read_only());
     let s = state.clone();
     window.on_browser_home(move || s.borrow_mut().browser_home());
     let s = state.clone();
