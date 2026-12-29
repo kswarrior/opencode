@@ -81,6 +81,7 @@ const FOLDER_SUMMARY_MAX_DEPTH: usize = 32;
 
 /// Summarizes a folder's contents. The traversal is bounded and parallel so
 /// very large folders finish quickly without blocking the caller.
+#[cfg_attr(not(test), allow(dead_code))]
 pub fn folder_summary(dir: &Path) -> Option<FolderSummary> {
     folder_summary_cancellable(dir, &|| false)
 }
@@ -175,7 +176,7 @@ pub fn folder_summary_cancellable(
 
 fn take_summary_budget(budget: &AtomicUsize) -> bool {
     budget
-        .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |value| value.checked_sub(1))
+        .try_update(Ordering::Relaxed, Ordering::Relaxed, |value| value.checked_sub(1))
         .is_ok()
 }
 
