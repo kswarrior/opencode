@@ -421,7 +421,7 @@ pub fn format_timestamp(secs: u64) -> String {
         let mut tm: libc::tm = unsafe { std::mem::zeroed() };
         let ok = unsafe { !libc::localtime_r(&time, &mut tm).is_null() };
         if ok {
-            let mut buf = [0i8; 32];
+            let mut buf = [0 as libc::c_char; 32];
             let fmt = b"%Y-%m-%d %H:%M\0";
             let len = unsafe {
                 libc::strftime(
