@@ -453,13 +453,27 @@ impl State {
         self.window.set_current_bookmarked(self.bookmarks.contains(&self.current_dir));
     }
 
-    fn bookmark_label(path: &Path) -> (String, String) {
-        let name = if path.file_name().is_none() || path == Path::new("/") {
-            path.to_string_lossy().into_owned()
+    fn bookmark_label(&self, path: &Path) -> (String, String) {
+        let name = if path == self.root {
+            "Internal storage".to_string()
         } else {
-            path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()
+            path.file_name()
+                .map(|n| n.to_string_lossy().into_owned())
+                .unwrap_or_else(|| path.to_string_lossy().into_owned())
         };
-        let subtitle = path.to_string_lossy().into_owned();
+        let subtitle = if let Ok(relative) = path.strip_prefix(&self.root) {
+            if relative.as_os_str().is_empty() {
+                "Internal storage".to_string()
+            } else {
+                let parts: Vec<String> = relative
+                    .components()
+                    .map(|c| c.as_os_str().to_string_lossy().into_owned())
+                    .collect();
+                format!("Internal storage / {}", parts.join(" / "))
+            }
+        } else {
+            path.to_string_lossy().into_owned()
+        };
         (name, subtitle)
     }
 
@@ -468,7 +482,7 @@ impl State {
             .bookmarks
             .iter()
             .map(|path| {
-                let (name, subtitle) = Self::bookmark_label(path);
+                let (name, subtitle) = self.bookmark_label(path);
                 BookmarkItem {
                     name: name.into(),
                     path: path.to_string_lossy().into_owned().into(),
