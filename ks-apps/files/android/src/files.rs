@@ -256,7 +256,7 @@ pub fn file_kind(name: &str, is_dir: bool) -> &'static str {
     let ext = extension_lower(name);
     match ext.as_str() {
         "jpg" | "jpeg" | "png" | "gif" | "webp" | "bmp" | "heic" | "heif" | "ico" => "IMG",
-        "mp4" | "mkv" | "avi" | "mov" | "webm" | "3gp" | "m4v" | "flv" | "ts" => "VID",
+        "mp4" | "mkv" | "avi" | "mov" | "webm" | "3gp" | "m4v" | "flv" | "m2ts" => "VID",
         "mp3" | "wav" | "flac" | "aac" | "ogg" | "m4a" | "opus" | "wma" => "AUD",
         "pdf" => "PDF",
         "doc" | "docx" | "odt" | "rtf" => "DOC",
@@ -355,6 +355,7 @@ pub fn mime_for_name(name: &str) -> &'static str {
         "heic" => "image/heic",
         "heif" => "image/heif",
         "mp4" | "m4v" => "video/mp4",
+        "m2ts" => "video/mp2t",
         "mkv" => "video/x-matroska",
         "webm" => "video/webm",
         "3gp" => "video/3gpp",

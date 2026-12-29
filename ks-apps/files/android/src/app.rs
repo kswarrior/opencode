@@ -14,7 +14,7 @@ use crate::{AppWindow, DetailRow, FileItem};
 pub type SharedState = Rc<RefCell<State>>;
 
 pub struct State {
-    window: AppWindow,
+    window: Rc<AppWindow>,
     root: PathBuf,
     downloads: PathBuf,
     permission: PermissionState,
@@ -36,8 +36,8 @@ pub struct State {
 
 /// Creates the window, wires all callbacks and loads the initial state.
 /// Returns the state so platform hooks (Android resume events) can call into it.
-pub fn create_app() -> Result<(AppWindow, SharedState), slint::PlatformError> {
-    let window = AppWindow::new()?;
+pub fn create_app() -> Result<(Rc<AppWindow>, SharedState), slint::PlatformError> {
+    let window = Rc::new(AppWindow::new()?);
     let state = Rc::new(RefCell::new(State::new(window.clone())));
     wire_callbacks(&window, &state);
     state.borrow_mut().init();
@@ -45,7 +45,7 @@ pub fn create_app() -> Result<(AppWindow, SharedState), slint::PlatformError> {
 }
 
 impl State {
-    fn new(window: AppWindow) -> Self {
+    fn new(window: Rc<AppWindow>) -> Self {
         let root = platform::storage_root();
         let downloads = platform::downloads_dir();
         Self {
@@ -187,7 +187,6 @@ impl State {
             self.current_dir = self.browser_root.clone();
             self.window.set_show_permission_gate(true);
             self.window.set_entries(ModelRc::new(VecModel::from(Vec::<FileItem>::new())));
-            self.window.set_entry_count(0);
             self.window.set_entry_count_text("".into());
             self.update_location_props();
             return;
@@ -253,7 +252,6 @@ impl State {
         let count = filtered.len();
         let total = self.entries.len();
         self.window.set_entries(ModelRc::new(VecModel::from(items)));
-        self.window.set_entry_count(count as i32);
         let count_text = if query.is_empty() {
             format!("{count} {}", if count == 1 { "item" } else { "items" })
         } else {
@@ -647,19 +645,19 @@ impl State {
 }
 
 fn wire_callbacks(window: &AppWindow, state: &SharedState) {
-    macro_rules! on {
-        ($setter:ident, $method:ident) => {{
-            let state = state.clone();
-            window.$setter(move || {
-                state.borrow_mut().$method();
-            });
-        }};
-    }
     macro_rules! on_arg {
         ($setter:ident, $method:ident, $ty:ty) => {{
             let state = state.clone();
             window.$setter(move |value: $ty| {
                 state.borrow_mut().$method(value);
+            });
+        }};
+    }
+    macro_rules! on_str {
+        ($setter:ident, $method:ident) => {{
+            let state = state.clone();
+            window.$setter(move |value: SharedString| {
+                state.borrow_mut().$method(value.to_string());
             });
         }};
     }
@@ -690,16 +688,16 @@ fn wire_callbacks(window: &AppWindow, state: &SharedState) {
     window.on_action_delete(move || s.borrow_mut().action_delete());
     let s = state.clone();
     window.on_action_details(move || s.borrow_mut().action_details());
-    on_arg!(on_confirm_rename, confirm_rename, String);
+    on_str!(on_confirm_rename, confirm_rename);
     let s = state.clone();
     window.on_confirm_delete(move || s.borrow_mut().confirm_delete());
     let s = state.clone();
     window.on_open_new_folder(move || s.borrow_mut().open_new_folder());
-    on_arg!(on_confirm_new_folder, confirm_new_folder, String);
+    on_str!(on_confirm_new_folder, confirm_new_folder);
     on_arg!(on_set_sort, set_sort, i32);
     let s = state.clone();
     window.on_refresh(move || s.borrow_mut().refresh_browser());
-    on_arg!(on_search_edited, search_edited, String);
+    on_str!(on_search_edited, search_edited);
     let s = state.clone();
     window.on_permission_grant(move || s.borrow_mut().grant_permission());
     let s = state.clone();
