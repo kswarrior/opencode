@@ -1603,6 +1603,7 @@ export component AppWindow inherits Window {
                             key-handler.focus();
                         } else {
                             root.quick-create-open = false;
+                            root.quick-create-value = "";
                             root.quick-create-error = "";
                             root.browser-menu-open = false;
                             root.search-open = true;
@@ -1631,6 +1632,7 @@ export component AppWindow inherits Window {
                     }
                     sort => {
                         root.quick-create-open = false;
+                        root.quick-create-value = "";
                         root.quick-create-error = "";
                         root.browser-menu-open = true;
                     }
