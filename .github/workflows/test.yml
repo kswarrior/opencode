@@ -215,6 +215,7 @@ jobs:
 
           # ==========================================
           # 2. LOCALHOST.RUN FREE SSH TUNNEL
+          # JSON EVENT URL DETECTION
           # NO ACCOUNT OR SSH KEY REQUIRED
           # ==========================================
 
@@ -226,11 +227,17 @@ jobs:
             exit 1
           fi
 
+          if ! command -v python3 >/dev/null 2>&1; then
+            echo "ERROR: Python 3 is not installed."
+            exit 1
+          fi
+
           echo ""
           echo "=========================================="
           echo "Starting localhost.run Tunnel"
           echo "Target: 127.0.0.1:7070"
           echo "Account: Not required"
+          echo "Output: JSON"
           echo "=========================================="
 
           nohup ssh \
@@ -242,6 +249,7 @@ jobs:
             -o StrictHostKeyChecking=accept-new \
             -R 80:127.0.0.1:7070 \
             nokey@localhost.run \
+            -- --output json \
             > /tmp/localhostrun.log 2>&1 < /dev/null &
 
           LOCALHOSTRUN_PID=$!
@@ -252,9 +260,75 @@ jobs:
           for i in $(seq 1 60); do
 
             LOCALHOSTRUN_URL=$(
-              grep -Eo 'https://[A-Za-z0-9.-]+\.localhost\.run' \
-                /tmp/localhostrun.log |
-              head -n 1 || true
+              python3 - /tmp/localhostrun.log <<'PY'
+          import json
+          import re
+          import sys
+          from pathlib import Path
+          from urllib.parse import urlsplit
+
+          log_file = Path(sys.argv[1])
+
+          if not log_file.exists():
+              sys.exit(0)
+
+          allowed_suffixes = (
+              ".app.lhr.life",
+              ".lhr.life",
+              ".lhr.rocks",
+              ".localhost.run",
+          )
+
+          for line in log_file.read_text(errors="replace").splitlines():
+              try:
+                  event = json.loads(line)
+              except (json.JSONDecodeError, ValueError):
+                  continue
+
+              if event.get("type") != "run.localhost.tunnel.registered":
+                  continue
+
+              data = event.get("data") or {}
+              address = data.get("address")
+
+              candidates = []
+
+              if isinstance(address, str) and address.strip():
+                  candidates.append(address.strip())
+
+              if not candidates:
+                  message = str(data.get("message", ""))
+                  candidates.extend(
+                      re.findall(r"https://[^\s\"'<>]+", message)
+                  )
+
+              for candidate in candidates:
+                  if not candidate.startswith(("http://", "https://")):
+                      candidate = "https://" + candidate
+
+                  try:
+                      parsed = urlsplit(candidate)
+                      hostname = (parsed.hostname or "").lower()
+                  except ValueError:
+                      continue
+
+                  if not hostname:
+                      continue
+
+                  if hostname == "admin.localhost.run":
+                      continue
+
+                  if not hostname.endswith(allowed_suffixes):
+                      continue
+
+                  if not re.fullmatch(r"[a-zA-Z0-9.-]+", hostname):
+                      continue
+
+                  print("https://" + hostname)
+                  sys.exit(0)
+
+          sys.exit(0)
+          PY
             )
 
             if [ -n "$LOCALHOSTRUN_URL" ]; then
@@ -270,7 +344,8 @@ jobs:
           done
 
           if [ -z "$LOCALHOSTRUN_URL" ]; then
-            echo "ERROR: localhost.run tunnel failed to start."
+            echo "ERROR: localhost.run tunnel URL was not detected."
+            echo "SSH log:"
             cat /tmp/localhostrun.log || true
             exit 1
           fi
