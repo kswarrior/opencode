@@ -1,0 +1,711 @@
+//! Application controller: connects the Slint UI to the filesystem backend and
+//! the platform bridge.
+
+use std::cell::RefCell;
+use std::path::PathBuf;
+use std::rc::Rc;
+
+use slint::{Image, ModelRc, SharedString, VecModel};
+
+use crate::files::{self, FileEntry, PreviewKind, SortKey};
+use crate::platform::{self, PermissionState};
+use crate::{AppWindow, DetailRow, FileItem};
+
+pub type SharedState = Rc<RefCell<State>>;
+
+pub struct State {
+    window: AppWindow,
+    root: PathBuf,
+    downloads: PathBuf,
+    permission: PermissionState,
+
+    screen: i32,
+    browser_root: PathBuf,
+    current_dir: PathBuf,
+    origin_all_files: bool,
+    /// All entries of the current folder.
+    entries: Vec<FileEntry>,
+    /// Entries currently shown (after search filtering).
+    visible: Vec<FileEntry>,
+    sort: SortKey,
+    search: String,
+
+    selected: Option<FileEntry>,
+    rename_target: Option<PathBuf>,
+}
+
+/// Creates the window, wires all callbacks and loads the initial state.
+/// Returns the state so platform hooks (Android resume events) can call into it.
+pub fn create_app() -> Result<(AppWindow, SharedState), slint::PlatformError> {
+    let window = AppWindow::new()?;
+    let state = Rc::new(RefCell::new(State::new(window.clone())));
+    wire_callbacks(&window, &state);
+    state.borrow_mut().init();
+    Ok((window, state))
+}
+
+impl State {
+    fn new(window: AppWindow) -> Self {
+        let root = platform::storage_root();
+        let downloads = platform::downloads_dir();
+        Self {
+            window,
+            root,
+            downloads,
+            permission: PermissionState::Granted,
+            screen: 0,
+            browser_root: PathBuf::new(),
+            current_dir: PathBuf::new(),
+            origin_all_files: true,
+            entries: Vec::new(),
+            visible: Vec::new(),
+            sort: SortKey::Name,
+            search: String::new(),
+            selected: None,
+            rename_target: None,
+        }
+    }
+
+    fn init(&mut self) {
+        self.window.set_app_version(env!("CARGO_PKG_VERSION").into());
+        self.sort = platform::load_sort_key();
+        self.window.set_sort_mode(self.sort.index());
+        self.refresh_permission();
+        self.window.set_show_permission_gate(false);
+        self.refresh_home_stats();
+    }
+
+    // ------------------------------------------------------------ permissions
+
+    fn refresh_permission(&mut self) {
+        self.permission = platform::permission_state();
+        self.window.set_permission_state(match self.permission {
+            PermissionState::Granted => 0,
+            PermissionState::AllFilesSettings => 1,
+            PermissionState::RuntimePermission => 2,
+        });
+    }
+
+    fn grant_permission(&mut self) {
+        if let Err(err) = platform::request_permission() {
+            self.toast(err);
+        }
+    }
+
+    fn check_permission(&mut self) {
+        self.refresh_permission();
+        let missing = self.permission != PermissionState::Granted;
+        if self.screen == 1 {
+            self.window.set_show_permission_gate(missing);
+            if !missing {
+                self.reload_list();
+                self.toast("Storage access granted");
+            }
+        }
+        self.refresh_home_stats();
+        if missing {
+            self.toast("Storage access is still not granted");
+        }
+    }
+
+    /// Called whenever the Android activity resumes (also after returning from
+    /// the all-files-access settings page or the runtime permission dialog).
+    pub fn on_resume(&mut self) {
+        let was_gate = self.window.get_show_permission_gate();
+        let previous = self.permission;
+        self.refresh_permission();
+        let missing = self.permission != PermissionState::Granted;
+        if self.screen == 1 {
+            self.window.set_show_permission_gate(missing);
+            if !missing {
+                self.reload_list();
+            }
+        }
+        if previous != PermissionState::Granted && !missing && was_gate {
+            self.toast("Storage access granted");
+        }
+        self.refresh_home_stats();
+    }
+
+    // ---------------------------------------------------------------- home
+
+    fn refresh_home_stats(&mut self) {
+        match files::storage_stats(&self.root) {
+            Some(stats) if stats.total > 0 => {
+                self.window.set_storage_used_text(files::format_size(stats.used).into());
+                self.window.set_storage_total_text(files::format_size(stats.total).into());
+                self.window.set_storage_free_text(files::format_size(stats.available).into());
+                self.window.set_storage_ratio(stats.used_ratio());
+            }
+            _ => {
+                self.window.set_storage_used_text("—".into());
+                self.window.set_storage_total_text("—".into());
+                self.window.set_storage_free_text("—".into());
+                self.window.set_storage_ratio(0.0);
+            }
+        }
+
+        let downloads_summary = if self.permission != PermissionState::Granted {
+            "Storage access needed".to_string()
+        } else {
+            match files::count_children(&self.downloads) {
+                Some(0) => "No files yet".to_string(),
+                Some(1) => "1 item".to_string(),
+                Some(n) => format!("{n} items"),
+                None => "Tap to open".to_string(),
+            }
+        };
+        self.window.set_downloads_summary(downloads_summary.into());
+    }
+
+    fn go_home(&mut self) {
+        self.screen = 0;
+        self.window.set_screen(0);
+        self.window.set_sidebar_open(false);
+        self.window.set_show_permission_gate(false);
+        self.refresh_home_stats();
+    }
+
+    // ------------------------------------------------------------- browsing
+
+    fn open_browser(&mut self, downloads_origin: bool) {
+        self.refresh_permission();
+        self.origin_all_files = !downloads_origin;
+        self.browser_root =
+            if downloads_origin { self.downloads.clone() } else { self.root.clone() };
+        self.screen = 1;
+        self.window.set_screen(1);
+        self.window.set_browser_origin(if downloads_origin { 1 } else { 0 });
+        self.window.set_sidebar_open(false);
+        self.search.clear();
+        self.window.set_search_query("".into());
+        self.entries.clear();
+        self.visible.clear();
+        self.window.set_entries(ModelRc::new(VecModel::from(Vec::<FileItem>::new())));
+
+        if self.permission != PermissionState::Granted {
+            self.current_dir = self.browser_root.clone();
+            self.window.set_show_permission_gate(true);
+            self.window.set_entries(ModelRc::new(VecModel::from(Vec::<FileItem>::new())));
+            self.window.set_entry_count(0);
+            self.window.set_entry_count_text("".into());
+            self.update_location_props();
+            return;
+        }
+
+        self.window.set_show_permission_gate(false);
+        self.current_dir = self.browser_root.clone();
+        self.reload_list();
+    }
+
+    fn navigate_to(&mut self, path: PathBuf) {
+        self.current_dir = path;
+        self.search.clear();
+        self.window.set_search_query("".into());
+        self.reload_list();
+    }
+
+    fn reload_list(&mut self) {
+        if self.permission != PermissionState::Granted {
+            return;
+        }
+        let mut result = files::list_dir(&self.current_dir, self.sort);
+        // The public Download folder is missing on a few fresh devices; create it.
+        if result.is_err() && self.current_dir == self.downloads {
+            if std::fs::create_dir_all(&self.current_dir).is_ok() {
+                result = files::list_dir(&self.current_dir, self.sort);
+            }
+        }
+        match result {
+            Ok(entries) => {
+                self.entries = entries;
+            }
+            Err(err) => {
+                self.entries.clear();
+                self.toast(err);
+            }
+        }
+        self.apply_filter_and_show();
+        self.update_location_props();
+    }
+
+    fn apply_filter_and_show(&mut self) {
+        let query = self.search.trim().to_lowercase();
+        let filtered: Vec<FileEntry> = self
+            .entries
+            .iter()
+            .filter(|entry| query.is_empty() || entry.name.to_lowercase().contains(&query))
+            .cloned()
+            .collect();
+
+        let items: Vec<FileItem> = filtered
+            .iter()
+            .map(|entry| FileItem {
+                name: entry.name.clone().into(),
+                path: entry.path.to_string_lossy().into_owned().into(),
+                is_dir: entry.is_dir,
+                kind: files::file_kind(&entry.name, entry.is_dir).into(),
+                size_text: entry.size_text().into(),
+                date_text: entry.date_text().into(),
+            })
+            .collect();
+
+        let count = filtered.len();
+        let total = self.entries.len();
+        self.window.set_entries(ModelRc::new(VecModel::from(items)));
+        self.window.set_entry_count(count as i32);
+        let count_text = if query.is_empty() {
+            format!("{count} {}", if count == 1 { "item" } else { "items" })
+        } else {
+            format!("{count} of {total} items")
+        };
+        self.window.set_entry_count_text(count_text.into());
+        self.visible = filtered;
+    }
+
+    fn update_location_props(&mut self) {
+        let path_text = if let Ok(relative) = self.current_dir.strip_prefix(&self.root) {
+            if relative.as_os_str().is_empty() {
+                "Internal storage".to_string()
+            } else {
+                let parts: Vec<String> = relative
+                    .components()
+                    .map(|c| c.as_os_str().to_string_lossy().into_owned())
+                    .collect();
+                format!("Internal storage / {}", parts.join(" / "))
+            }
+        } else {
+            self.current_dir.to_string_lossy().into_owned()
+        };
+
+        let title = if self.current_dir == self.root {
+            if self.origin_all_files { "All Files".to_string() } else { "Downloads".to_string() }
+        } else if !self.origin_all_files && self.current_dir == self.downloads {
+            "Downloads".to_string()
+        } else {
+            self.current_dir
+                .file_name()
+                .map(|n| n.to_string_lossy().into_owned())
+                .unwrap_or_else(|| "Internal storage".to_string())
+        };
+
+        self.window.set_browser_title(title.into());
+        self.window.set_browser_path(path_text.into());
+    }
+
+    fn browser_back(&mut self) {
+        if self.screen != 1 {
+            return;
+        }
+        if self.window.get_show_permission_gate() {
+            self.go_home();
+            return;
+        }
+        if self.current_dir == self.browser_root {
+            self.go_home();
+            return;
+        }
+        match self.current_dir.parent() {
+            Some(parent) if parent.starts_with(&self.browser_root) => {
+                self.navigate_to(parent.to_path_buf());
+            }
+            _ => self.go_home(),
+        }
+    }
+
+    fn entry_clicked(&mut self, index: i32) {
+        let Some(entry) = self.visible.get(index as usize).cloned() else {
+            return;
+        };
+        if entry.is_dir {
+            self.navigate_to(entry.path);
+        } else {
+            self.open_entry(&entry);
+        }
+    }
+
+    fn entry_menu(&mut self, index: i32) {
+        let Some(entry) = self.visible.get(index as usize).cloned() else {
+            return;
+        };
+        self.selected = Some(entry.clone());
+        self.window.set_selected_name(entry.name.clone().into());
+        self.window.set_selected_kind(files::file_kind(&entry.name, entry.is_dir).into());
+        self.window.set_selected_is_dir(entry.is_dir);
+        self.window.set_action_sheet_open(true);
+    }
+
+    // ------------------------------------------------------------ file actions
+
+    fn open_entry(&mut self, entry: &FileEntry) {
+        match files::preview_kind(&entry.name) {
+            PreviewKind::Text => match files::read_text_preview(&entry.path, files::MAX_TEXT_PREVIEW_BYTES)
+            {
+                Ok(preview) => {
+                    let note = if preview.truncated {
+                        format!(
+                            "Preview truncated — showing the first {} of {}",
+                            files::format_size(files::MAX_TEXT_PREVIEW_BYTES),
+                            files::format_size(entry.size)
+                        )
+                    } else {
+                        String::new()
+                    };
+                    self.screen = 2;
+                    self.window.set_viewer_title(entry.name.clone().into());
+                    self.window.set_viewer_kind(0);
+                    self.window.set_viewer_text(preview.text.into());
+                    self.window.set_viewer_note(note.into());
+                    self.window.set_viewer_message("".into());
+                    self.window.set_screen(2);
+                }
+                // Not really text (binary file with a text extension): try a system app.
+                Err(_) => self.open_externally(entry),
+            },
+            PreviewKind::Image => match Image::load_from_path(&entry.path) {
+                Ok(image) => {
+                    let note = format!("{} · {}", entry.size_text(), entry.date_text());
+                    self.screen = 2;
+                    self.window.set_viewer_title(entry.name.clone().into());
+                    self.window.set_viewer_kind(1);
+                    self.window.set_viewer_image(image);
+                    self.window.set_viewer_text("".into());
+                    self.window.set_viewer_note(note.into());
+                    self.window.set_screen(2);
+                }
+                Err(_) => self.open_externally(entry),
+            },
+            PreviewKind::None => self.open_externally(entry),
+        }
+    }
+
+    fn open_externally(&mut self, entry: &FileEntry) {
+        let mime = files::mime_for_name(&entry.name);
+        if let Err(err) = platform::open_file(&entry.path, mime) {
+            self.toast(err);
+        }
+    }
+
+    fn close_action_sheet(&mut self) {
+        self.window.set_action_sheet_open(false);
+    }
+
+    fn action_open(&mut self) {
+        self.close_action_sheet();
+        let Some(entry) = self.selected.clone() else {
+            return;
+        };
+        if entry.is_dir {
+            self.navigate_to(entry.path);
+        } else {
+            self.open_entry(&entry);
+        }
+    }
+
+    fn action_share(&mut self) {
+        self.close_action_sheet();
+        let Some(entry) = self.selected.clone() else {
+            return;
+        };
+        if entry.is_dir {
+            return;
+        }
+        let mime = files::mime_for_name(&entry.name);
+        if let Err(err) = platform::share_file(&entry.path, mime) {
+            self.toast(err);
+        }
+    }
+
+    fn action_rename(&mut self) {
+        self.close_action_sheet();
+        let Some(entry) = self.selected.clone() else {
+            return;
+        };
+        self.rename_target = Some(entry.path.clone());
+        self.window.set_selected_name(entry.name.clone().into());
+        self.window.set_rename_value(entry.name.clone().into());
+        self.window.set_rename_error("".into());
+        self.window.set_rename_open(true);
+    }
+
+    fn action_delete(&mut self) {
+        self.close_action_sheet();
+        if self.selected.is_some() {
+            self.window.set_delete_open(true);
+        }
+    }
+
+    fn action_details(&mut self) {
+        self.close_action_sheet();
+        let Some(entry) = self.selected.clone() else {
+            return;
+        };
+        let mut rows: Vec<DetailRow> = Vec::new();
+        rows.push(DetailRow {
+            label: "Name".into(),
+            value: entry.name.clone().into(),
+        });
+        rows.push(DetailRow {
+            label: "Type".into(),
+            value: files::type_label(&entry.name, entry.is_dir).into(),
+        });
+        let size_value = if entry.is_dir {
+            match files::count_children(&entry.path) {
+                Some(0) => "Empty folder".to_string(),
+                Some(1) => "1 item".to_string(),
+                Some(n) => format!("{n} items"),
+                None => "Folder".to_string(),
+            }
+        } else {
+            format!("{} ({} bytes)", files::format_size(entry.size), entry.size)
+        };
+        rows.push(DetailRow {
+            label: "Size".into(),
+            value: size_value.into(),
+        });
+        rows.push(DetailRow {
+            label: "Modified".into(),
+            value: entry.date_text().into(),
+        });
+        let location = entry
+            .path
+            .parent()
+            .map(|p| p.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        rows.push(DetailRow {
+            label: "Location".into(),
+            value: location.into(),
+        });
+        rows.push(DetailRow {
+            label: "Full path".into(),
+            value: entry.path.to_string_lossy().into_owned().into(),
+        });
+        self.window.set_detail_rows(ModelRc::new(VecModel::from(rows)));
+        self.window.set_details_open(true);
+    }
+
+    fn confirm_rename(&mut self, value: String) {
+        let Some(target) = self.rename_target.clone() else {
+            self.window.set_rename_open(false);
+            return;
+        };
+        match files::rename_entry(&target, &value) {
+            Ok(new_path) => {
+                let new_name = new_path
+                    .file_name()
+                    .map(|n| n.to_string_lossy().into_owned())
+                    .unwrap_or(value);
+                self.window.set_rename_open(false);
+                self.window.set_rename_error("".into());
+                self.rename_target = None;
+                self.reload_list();
+                self.refresh_home_stats();
+                self.toast(format!("Renamed to \"{new_name}\""));
+            }
+            Err(err) => {
+                self.window.set_rename_error(err.into());
+            }
+        }
+    }
+
+    fn confirm_delete(&mut self) {
+        let Some(entry) = self.selected.clone() else {
+            self.window.set_delete_open(false);
+            return;
+        };
+        self.window.set_delete_open(false);
+        match files::delete_entry(&entry.path) {
+            Ok(()) => {
+                self.selected = None;
+                self.reload_list();
+                self.refresh_home_stats();
+                self.toast(format!("Deleted \"{}\"", entry.name));
+            }
+            Err(err) => {
+                self.toast(err);
+            }
+        }
+    }
+
+    fn open_new_folder(&mut self) {
+        self.window.set_browser_menu_open(false);
+        let suggestion = files::suggest_new_folder_name(&self.current_dir);
+        self.window.set_new_folder_value(suggestion.into());
+        self.window.set_new_folder_error("".into());
+        self.window.set_new_folder_open(true);
+    }
+
+    fn confirm_new_folder(&mut self, value: String) {
+        match files::create_folder(&self.current_dir, &value) {
+            Ok(new_path) => {
+                let name = new_path
+                    .file_name()
+                    .map(|n| n.to_string_lossy().into_owned())
+                    .unwrap_or(value);
+                self.window.set_new_folder_open(false);
+                self.window.set_new_folder_error("".into());
+                self.reload_list();
+                self.refresh_home_stats();
+                self.toast(format!("Created \"{name}\""));
+            }
+            Err(err) => {
+                self.window.set_new_folder_error(err.into());
+            }
+        }
+    }
+
+    fn set_sort(&mut self, mode: i32) {
+        self.sort = SortKey::from_index(mode);
+        platform::save_sort_key(self.sort);
+        self.window.set_sort_mode(self.sort.index());
+        self.window.set_browser_menu_open(false);
+        if self.screen == 1 && self.permission == PermissionState::Granted {
+            self.reload_list();
+        }
+    }
+
+    fn refresh_browser(&mut self) {
+        self.window.set_browser_menu_open(false);
+        if self.screen == 1 && self.permission == PermissionState::Granted {
+            self.reload_list();
+        }
+        self.refresh_home_stats();
+    }
+
+    fn search_edited(&mut self, text: String) {
+        self.search = text;
+        if self.screen == 1 && self.permission == PermissionState::Granted {
+            self.apply_filter_and_show();
+        }
+    }
+
+    fn viewer_back(&mut self) {
+        if self.screen != 2 {
+            return;
+        }
+        self.screen = 1;
+        self.window.set_screen(1);
+        // Drop the preview data so large text/image buffers can be freed.
+        self.window.set_viewer_image(Image::default());
+        self.window.set_viewer_text("".into());
+        self.window.set_viewer_note("".into());
+    }
+
+    fn toast(&mut self, message: impl Into<SharedString>) {
+        self.window.set_toast_text(message.into());
+        self.window.set_toast_visible(true);
+    }
+
+    /// Handles the hardware back key. Returns true when the event was consumed.
+    fn handle_back(&mut self) -> bool {
+        if self.window.get_rename_open() {
+            self.window.set_rename_open(false);
+            self.window.set_rename_error("".into());
+            return true;
+        }
+        if self.window.get_new_folder_open() {
+            self.window.set_new_folder_open(false);
+            self.window.set_new_folder_error("".into());
+            return true;
+        }
+        if self.window.get_delete_open() {
+            self.window.set_delete_open(false);
+            return true;
+        }
+        if self.window.get_details_open() {
+            self.window.set_details_open(false);
+            return true;
+        }
+        if self.window.get_about_open() {
+            self.window.set_about_open(false);
+            return true;
+        }
+        if self.window.get_action_sheet_open() {
+            self.close_action_sheet();
+            return true;
+        }
+        if self.window.get_browser_menu_open() {
+            self.window.set_browser_menu_open(false);
+            return true;
+        }
+        if self.window.get_sidebar_open() {
+            self.window.set_sidebar_open(false);
+            return true;
+        }
+        match self.screen {
+            2 => {
+                self.viewer_back();
+                true
+            }
+            1 => {
+                self.browser_back();
+                true
+            }
+            _ => false,
+        }
+    }
+}
+
+fn wire_callbacks(window: &AppWindow, state: &SharedState) {
+    macro_rules! on {
+        ($setter:ident, $method:ident) => {{
+            let state = state.clone();
+            window.$setter(move || {
+                state.borrow_mut().$method();
+            });
+        }};
+    }
+    macro_rules! on_arg {
+        ($setter:ident, $method:ident, $ty:ty) => {{
+            let state = state.clone();
+            window.$setter(move |value: $ty| {
+                state.borrow_mut().$method(value);
+            });
+        }};
+    }
+
+    let s = state.clone();
+    window.on_open_sidebar(move || s.borrow_mut().window.set_sidebar_open(true));
+    let s = state.clone();
+    window.on_close_sidebar(move || s.borrow_mut().window.set_sidebar_open(false));
+    let s = state.clone();
+    window.on_nav_home(move || s.borrow_mut().go_home());
+    let s = state.clone();
+    window.on_nav_all_files(move || s.borrow_mut().open_browser(false));
+    let s = state.clone();
+    window.on_nav_downloads(move || s.borrow_mut().open_browser(true));
+    let s = state.clone();
+    window.on_browser_back(move || s.borrow_mut().browser_back());
+    on_arg!(on_entry_clicked, entry_clicked, i32);
+    on_arg!(on_entry_menu, entry_menu, i32);
+    let s = state.clone();
+    window.on_close_action_sheet(move || s.borrow_mut().close_action_sheet());
+    let s = state.clone();
+    window.on_action_open(move || s.borrow_mut().action_open());
+    let s = state.clone();
+    window.on_action_share(move || s.borrow_mut().action_share());
+    let s = state.clone();
+    window.on_action_rename(move || s.borrow_mut().action_rename());
+    let s = state.clone();
+    window.on_action_delete(move || s.borrow_mut().action_delete());
+    let s = state.clone();
+    window.on_action_details(move || s.borrow_mut().action_details());
+    on_arg!(on_confirm_rename, confirm_rename, String);
+    let s = state.clone();
+    window.on_confirm_delete(move || s.borrow_mut().confirm_delete());
+    let s = state.clone();
+    window.on_open_new_folder(move || s.borrow_mut().open_new_folder());
+    on_arg!(on_confirm_new_folder, confirm_new_folder, String);
+    on_arg!(on_set_sort, set_sort, i32);
+    let s = state.clone();
+    window.on_refresh(move || s.borrow_mut().refresh_browser());
+    on_arg!(on_search_edited, search_edited, String);
+    let s = state.clone();
+    window.on_permission_grant(move || s.borrow_mut().grant_permission());
+    let s = state.clone();
+    window.on_permission_check(move || s.borrow_mut().check_permission());
+    let s = state.clone();
+    window.on_viewer_back(move || s.borrow_mut().viewer_back());
+    let s = state.clone();
+    window.on_handle_back(move || s.borrow_mut().handle_back());
+}

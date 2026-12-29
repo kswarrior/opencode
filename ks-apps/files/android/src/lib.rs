@@ -1,13 +1,56 @@
+//! KS Files - a simple file manager for Android built with Rust and Slint.
+
+mod app;
+mod files;
+mod platform;
+
+#[cfg(target_os = "android")]
+mod android;
+
 slint::include_modules!();
 
+/// Desktop entry point (also used by tests and development builds).
 pub fn run() -> Result<(), slint::PlatformError> {
-    let window = AppWindow::new()?;
+    platform::init_logging();
+    let (window, _state) = app::create_app()?;
     window.run()
 }
 
+/// Android entry point called by android-activity / Slint.
 #[cfg(target_os = "android")]
 #[unsafe(no_mangle)]
 fn android_main(app: slint::android::AndroidApp) {
-    slint::android::init(app).unwrap();
-    run().unwrap();
+    use std::cell::RefCell;
+    use std::rc::Rc;
+
+    use slint::android::android_activity::{MainEvent, PollEvent};
+
+    type ResumeHook = Rc<RefCell<Option<app::SharedState>>>;
+
+    platform::init_logging();
+
+    // The activity resumes after the user returns from the permission screen.
+    // The event listener receives lifecycle events on the UI thread.
+    let hook: ResumeHook = Rc::new(RefCell::new(None));
+    let hook_for_listener = hook.clone();
+    slint::android::init_with_event_listener(app, move |event| {
+        if matches!(event, PollEvent::Main(MainEvent::Resume { .. })) {
+            if let Some(state) = hook_for_listener.borrow().as_ref() {
+                if let Ok(mut state) = state.try_borrow_mut() {
+                    state.on_resume();
+                }
+            }
+        }
+    })
+    .expect("failed to initialize the Slint Android backend");
+
+    match app::create_app() {
+        Ok((window, state)) => {
+            *hook.borrow_mut() = Some(state);
+            if let Err(err) = window.run() {
+                log::error!("Slint event loop ended with an error: {err}");
+            }
+        }
+        Err(err) => log::error!("failed to create the main window: {err}"),
+    }
 }

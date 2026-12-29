@@ -101,7 +101,7 @@ pub struct TextPreview {
     pub truncated: bool,
 }
 
-pub const MAX_TEXT_PREVIEW_BYTES: u64 = 256 * 1024;
+pub const MAX_TEXT_PREVIEW_BYTES: u64 = 64 * 1024;
 
 /// Lists a directory. Entries that can no longer be stat'ed are skipped instead
 /// of failing the whole listing (this happens for system folders with restricted
@@ -268,6 +268,32 @@ pub fn file_kind(name: &str, is_dir: bool) -> &'static str {
         "zip" | "rar" | "7z" | "tar" | "gz" | "bz2" | "xz" => "ZIP",
         "apk" | "apks" => "APK",
         _ => "FILE",
+    }
+}
+
+/// A human-readable type label for the details dialog.
+pub fn type_label(name: &str, is_dir: bool) -> String {
+    if is_dir {
+        return "Folder".to_string();
+    }
+    let label = match file_kind(name, false) {
+        "IMG" => "Image",
+        "VID" => "Video",
+        "AUD" => "Audio",
+        "PDF" => "PDF document",
+        "DOC" => "Document",
+        "XLS" => "Spreadsheet",
+        "PPT" => "Presentation",
+        "TXT" => "Text file",
+        "ZIP" => "Archive",
+        "APK" => "Android app",
+        _ => "File",
+    };
+    let ext = extension_lower(name);
+    if ext.is_empty() {
+        label.to_string()
+    } else {
+        format!("{label} (.{ext})")
     }
 }
 
