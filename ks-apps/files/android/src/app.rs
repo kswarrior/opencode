@@ -354,6 +354,12 @@ impl State {
         self.open_browser_at(path, downloads_origin);
     }
 
+    /// Opens Internal storage pre-filtered to a media type (3 = images, 4 = videos).
+    fn open_category(&mut self, filter: i32) {
+        self.open_browser(false);
+        self.set_filter(filter);
+    }
+
     fn open_browser_at(&mut self, path: PathBuf, downloads_origin: bool) {
         self.refresh_permission();
         self.origin_all_files = !downloads_origin;
@@ -1569,6 +1575,16 @@ impl State {
             self.window.set_delete_open(false);
             return true;
         }
+        if self.window.get_bookmark_delete_open() {
+            self.window.set_bookmark_delete_open(false);
+            self.window.set_bookmark_menu_path("".into());
+            self.window.set_bookmark_menu_name("".into());
+            return true;
+        }
+        if self.window.get_bookmark_menu_open() {
+            self.window.set_bookmark_menu_open(false);
+            return true;
+        }
         if self.window.get_about_open() {
             self.window.set_about_open(false);
             return true;
@@ -2350,6 +2366,10 @@ fn wire_callbacks(window: &AppWindow, state: &SharedState) {
     window.on_nav_all_files(move || s.borrow_mut().open_browser(false));
     let s = state.clone();
     window.on_nav_downloads(move || s.borrow_mut().open_browser(true));
+    let s = state.clone();
+    window.on_nav_images(move || s.borrow_mut().open_category(3));
+    let s = state.clone();
+    window.on_nav_videos(move || s.borrow_mut().open_category(4));
     let s = state.clone();
     window.on_browser_home(move || s.borrow_mut().browser_home());
     let s = state.clone();
