@@ -6,7 +6,7 @@
 
 use std::path::PathBuf;
 
-use crate::files::SortKey;
+use crate::files::{CategorySizes, SortKey};
 
 pub const ANDROID_PACKAGE: &str = "com.ks.android.files";
 pub const ANDROID_PROVIDER_AUTHORITY: &str = "com.ks.android.files.provider";
@@ -22,9 +22,14 @@ pub enum PermissionState {
 
 #[cfg(target_os = "android")]
 pub use crate::android::{
-    external_storage_dir, init_logging, open_file, permission_state, request_permission,
-    share_file,
+    external_storage_dir, init_logging, media_category_sizes, open_file, permission_state,
+    request_permission, share_file,
 };
+
+#[cfg(not(target_os = "android"))]
+pub fn media_category_sizes() -> Option<[u64; 4]> {
+    None
+}
 
 #[cfg(not(target_os = "android"))]
 pub fn init_logging() {}
@@ -64,20 +69,57 @@ pub fn downloads_dir() -> PathBuf {
     storage_root().join("Download")
 }
 
-/// Persisted sort choice path (stored in the app's private files directory when
-/// available, otherwise next to the storage root is not writable, so use temp).
-pub fn settings_file() -> PathBuf {
+fn app_data_file(name: &str) -> PathBuf {
     #[cfg(target_os = "android")]
     {
         if let Some(dir) = crate::android::app_files_dir() {
-            return dir.join("settings.txt");
+            return dir.join(name);
         }
-        std::env::temp_dir().join("ks-files-settings.txt")
+        std::env::temp_dir().join(format!("ks-files-{name}"))
     }
     #[cfg(not(target_os = "android"))]
     {
-        std::env::temp_dir().join("ks-files-settings.txt")
+        std::env::temp_dir().join(format!("ks-files-{name}"))
     }
+}
+
+/// Persisted sort choice path (stored in the app's private files directory when
+/// available, otherwise in temp).
+pub fn settings_file() -> PathBuf {
+    app_data_file("settings.txt")
+}
+
+/// Cached category sizes so the home screen can show values immediately.
+fn category_cache_file() -> PathBuf {
+    app_data_file("category-cache.txt")
+}
+
+pub fn load_category_cache() -> Option<CategorySizes> {
+    let text = std::fs::read_to_string(category_cache_file()).ok()?;
+    let values: Vec<u64> = text
+        .split_whitespace()
+        .map(|part| part.parse::<u64>().ok())
+        .collect::<Option<Vec<_>>>()?;
+    if values.len() != 4 {
+        return None;
+    }
+    Some(CategorySizes {
+        images: values[0],
+        videos: values[1],
+        audio: values[2],
+        files: values[3],
+    })
+}
+
+pub fn save_category_cache(sizes: CategorySizes) {
+    let path = category_cache_file();
+    if let Some(parent) = path.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    let _ = std::fs::write(
+        path,
+        format!("{} {} {} {}", sizes.images, sizes.videos, sizes.audio, sizes.files),
+    );
 }
 
 pub fn load_sort_key() -> SortKey {

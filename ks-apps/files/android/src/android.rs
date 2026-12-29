@@ -6,7 +6,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
-use jni::objects::{JObject, JString, JValue};
+use jni::objects::{GlobalRef, JObject, JString, JValue};
 use jni::sys::jobject;
 use jni::{JNIEnv, JavaVM};
 
@@ -16,6 +16,50 @@ use crate::platform::{
 
 /// Global JNI reference to the NativeActivity, captured in `android_main`.
 static ACTIVITY: OnceLock<usize> = OnceLock::new();
+
+/// Cached JNI class reference for the MediaStore helper. App classes must be
+/// looked up on the UI thread; native worker threads cannot use FindClass.
+static MEDIA_STATS_CLASS: OnceLock<GlobalRef> = OnceLock::new();
+
+/// Loads the MediaStore helper class while on the UI thread.
+pub fn init_media_stats() {
+    let _ = with_env(|env| {
+        let class = env.find_class("com/ks/android/files/KsFilesMediaStats")?;
+        let global = env.new_global_ref(class)?;
+        let _ = MEDIA_STATS_CLASS.set(global);
+        Ok(())
+    });
+}
+
+/// Returns [images, videos, audio, files] sizes from MediaStore, or `None` if
+/// the query failed or returned no data.
+pub fn media_category_sizes() -> Option<[u64; 4]> {
+    let class = MEDIA_STATS_CLASS.get()?;
+    let text = with_env(|env| {
+        let act = activity();
+        let result = env
+            .call_static_method(
+                class,
+                "getCategorySizes",
+                "(Landroid/content/Context;)Ljava/lang/String;",
+                &[JValue::Object(&act)],
+            )?
+            .l()?;
+        if result.as_raw().is_null() {
+            return Ok(String::new());
+        }
+        jstring_value(env, &result)
+    })
+    .ok()?;
+    let parts: Vec<u64> = text
+        .split(',')
+        .map(|part| part.trim().parse::<u64>().ok())
+        .collect::<Option<Vec<_>>>()?;
+    if parts.len() != 4 {
+        return None;
+    }
+    Some([parts[0], parts[1], parts[2], parts[3]])
+}
 
 pub fn set_activity(activity: *mut std::ffi::c_void) {
     let _ = ACTIVITY.set(activity as usize);

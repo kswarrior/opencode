@@ -29,6 +29,7 @@ fn android_main(app: slint::android::AndroidApp) {
 
     platform::init_logging();
     crate::android::set_activity(app.activity_as_ptr());
+    crate::android::init_media_stats();
 
     // The activity resumes after the user returns from the permission screen.
     // The event listener receives lifecycle events on the UI thread.

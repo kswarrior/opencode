@@ -4,6 +4,9 @@
 use std::cell::RefCell;
 use std::path::PathBuf;
 use std::rc::Rc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
+use std::time::Instant;
 
 use slint::{ComponentHandle, Image, ModelRc, SharedString, VecModel};
 
@@ -32,6 +35,11 @@ pub struct State {
 
     selected: Option<FileEntry>,
     rename_target: Option<PathBuf>,
+
+    /// Last known category sizes (loaded from disk cache at startup).
+    category_cache: Arc<Mutex<Option<files::CategorySizes>>>,
+    /// Prevents overlapping background category scans.
+    category_scan_running: Arc<AtomicBool>,
 }
 
 /// Creates the window, wires all callbacks and loads the initial state.
@@ -48,6 +56,7 @@ impl State {
     fn new(window: Rc<AppWindow>) -> Self {
         let root = platform::storage_root();
         let downloads = platform::downloads_dir();
+        let cached_categories = platform::load_category_cache();
         Self {
             window,
             root,
@@ -63,6 +72,8 @@ impl State {
             search: String::new(),
             selected: None,
             rename_target: None,
+            category_cache: Arc::new(Mutex::new(cached_categories)),
+            category_scan_running: Arc::new(AtomicBool::new(false)),
         }
     }
 
@@ -165,22 +176,61 @@ impl State {
         };
         self.window.set_downloads_summary(downloads_summary.into());
 
-        // Category sizes are scanned on a worker thread so large folders do not
-        // block the UI thread.
+        // Show cached category values immediately; otherwise show the skeleton
+        // until the background scan completes.
         if self.permission == PermissionState::Granted {
-            let root = self.root.clone();
-            let weak = self.window.as_weak();
-            std::thread::spawn(move || {
-                let sizes = files::scan_category_sizes(&root);
-                let _ = slint::invoke_from_event_loop(move || {
-                    if let Some(window) = weak.upgrade() {
-                        apply_category_sizes(&window, sizes, used_ratio);
-                    }
-                });
-            });
+            let cached = self.category_cache.lock().ok().and_then(|guard| *guard);
+            if let Some(sizes) = cached {
+                apply_category_sizes(&self.window, sizes, used_ratio);
+                self.window.set_category_loading(false);
+            } else {
+                apply_category_sizes(&self.window, files::CategorySizes::default(), used_ratio);
+                self.window.set_category_loading(true);
+            }
+            self.start_category_scan(used_ratio);
         } else {
+            self.window.set_category_loading(false);
             apply_category_sizes(&self.window, files::CategorySizes::default(), used_ratio);
         }
+    }
+
+    fn start_category_scan(&mut self, used_ratio: f32) {
+        if self.category_scan_running.swap(true, Ordering::SeqCst) {
+            return;
+        }
+        let root = self.root.clone();
+        let weak = self.window.as_weak();
+        let cache = self.category_cache.clone();
+        let running = self.category_scan_running.clone();
+        std::thread::spawn(move || {
+            let started = Instant::now();
+            let sizes = platform::media_category_sizes()
+                .map(|[images, videos, audio, files]| files::CategorySizes {
+                    images,
+                    videos,
+                    audio,
+                    files,
+                })
+                .filter(|sizes| sizes.total() > 0)
+                .unwrap_or_else(|| files::scan_category_sizes(&root));
+            log::info!("Category stats updated in {:?}", started.elapsed());
+            if let Ok(mut guard) = cache.lock() {
+                *guard = Some(sizes);
+            }
+            platform::save_category_cache(sizes);
+
+            let running_for_callback = running.clone();
+            let result = slint::invoke_from_event_loop(move || {
+                if let Some(window) = weak.upgrade() {
+                    apply_category_sizes(&window, sizes, used_ratio);
+                    window.set_category_loading(false);
+                }
+                running_for_callback.store(false, Ordering::SeqCst);
+            });
+            if result.is_err() {
+                running.store(false, Ordering::SeqCst);
+            }
+        });
     }
 
     fn go_home(&mut self) {

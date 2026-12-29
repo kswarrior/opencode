@@ -489,10 +489,91 @@ impl CategorySizes {
 /// Walks shared storage and sums file sizes for each category.
 /// Unreadable entries and hidden folders are skipped. The `Android` folder is
 /// skipped at the storage root because it mostly contains app data.
+///
+/// Top-level folders are scanned in parallel (up to 8 threads) because metadata
+/// lookups on shared storage are latency-bound.
 pub fn scan_category_sizes(root: &Path) -> CategorySizes {
     let mut sizes = CategorySizes::default();
-    scan_category_dir(root, &mut sizes, 0);
+    let Ok(reader) = fs::read_dir(root) else {
+        return sizes;
+    };
+    let mut dirs = Vec::new();
+    for item in reader.flatten() {
+        let name = item.file_name();
+        let name_text = name.to_string_lossy();
+        if name_text.starts_with('.') {
+            continue;
+        }
+        let Ok(file_type) = item.file_type() else {
+            continue;
+        };
+        if file_type.is_symlink() {
+            continue;
+        }
+        if file_type.is_dir() {
+            if name_text.eq_ignore_ascii_case("Android") {
+                continue;
+            }
+            dirs.push(item.path());
+        } else if file_type.is_file() {
+            if let Ok(meta) = item.metadata() {
+                add_category_size(&name_text, meta.len(), &mut sizes);
+            }
+        }
+    }
+    if dirs.is_empty() {
+        return sizes;
+    }
+
+    let workers = dirs.len().min(8);
+    let mut chunks: Vec<Vec<PathBuf>> = (0..workers).map(|_| Vec::new()).collect();
+    for (index, dir) in dirs.into_iter().enumerate() {
+        chunks[index % workers].push(dir);
+    }
+    let partial = std::thread::scope(|scope| {
+        let handles: Vec<_> = chunks
+            .into_iter()
+            .filter(|chunk| !chunk.is_empty())
+            .map(|chunk| {
+                scope.spawn(move || {
+                    let mut local = CategorySizes::default();
+                    for dir in chunk {
+                        scan_category_dir(&dir, &mut local, 1);
+                    }
+                    local
+                })
+            })
+            .collect();
+        handles.into_iter().filter_map(|handle| handle.join().ok()).collect::<Vec<_>>()
+    });
+    for part in partial {
+        sizes.images = sizes.images.saturating_add(part.images);
+        sizes.videos = sizes.videos.saturating_add(part.videos);
+        sizes.audio = sizes.audio.saturating_add(part.audio);
+        sizes.files = sizes.files.saturating_add(part.files);
+    }
     sizes
+}
+
+fn add_category_size(name: &str, len: u64, sizes: &mut CategorySizes) {
+    let extension = extension_lower(name);
+    match extension.as_str() {
+        "jpg" | "jpeg" | "png" | "gif" | "webp" | "bmp" | "heic" | "heif" | "svg" | "ico"
+        | "tif" | "tiff" => {
+            sizes.images = sizes.images.saturating_add(len);
+        }
+        "mp4" | "mkv" | "mov" | "avi" | "webm" | "3gp" | "m4v" | "ts" | "flv" | "wmv"
+        | "mpg" | "mpeg" => {
+            sizes.videos = sizes.videos.saturating_add(len);
+        }
+        "mp3" | "wav" | "flac" | "aac" | "m4a" | "ogg" | "opus" | "wma" | "amr" | "mid"
+        | "midi" => {
+            sizes.audio = sizes.audio.saturating_add(len);
+        }
+        _ => {
+            sizes.files = sizes.files.saturating_add(len);
+        }
+    }
 }
 
 fn scan_category_dir(dir: &Path, sizes: &mut CategorySizes, depth: usize) {
@@ -515,32 +596,10 @@ fn scan_category_dir(dir: &Path, sizes: &mut CategorySizes, depth: usize) {
             continue;
         }
         if file_type.is_dir() {
-            if depth == 0 && name_text.eq_ignore_ascii_case("Android") {
-                continue;
-            }
             scan_category_dir(&item.path(), sizes, depth + 1);
         } else if file_type.is_file() {
-            let Ok(meta) = item.metadata() else {
-                continue;
-            };
-            let len = meta.len();
-            let extension = extension_lower(&name_text);
-            match extension.as_str() {
-                "jpg" | "jpeg" | "png" | "gif" | "webp" | "bmp" | "heic" | "heif" | "svg"
-                | "ico" | "tif" | "tiff" => {
-                    sizes.images = sizes.images.saturating_add(len);
-                }
-                "mp4" | "mkv" | "mov" | "avi" | "webm" | "3gp" | "m4v" | "ts" | "flv"
-                | "wmv" | "mpg" | "mpeg" => {
-                    sizes.videos = sizes.videos.saturating_add(len);
-                }
-                "mp3" | "wav" | "flac" | "aac" | "m4a" | "ogg" | "opus" | "wma" | "amr"
-                | "mid" | "midi" => {
-                    sizes.audio = sizes.audio.saturating_add(len);
-                }
-                _ => {
-                    sizes.files = sizes.files.saturating_add(len);
-                }
+            if let Ok(meta) = item.metadata() {
+                add_category_size(&name_text, meta.len(), sizes);
             }
         }
     }
