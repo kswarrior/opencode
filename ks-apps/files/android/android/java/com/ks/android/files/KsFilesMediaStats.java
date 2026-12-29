@@ -5,7 +5,10 @@ import android.content.Context;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.Build;
+import android.os.Environment;
 import android.provider.MediaStore;
+
+import java.io.File;
 
 /**
  * Reads per-category file sizes from MediaStore, which is maintained by the
@@ -26,20 +29,31 @@ public final class KsFilesMediaStats {
                     : MediaStore.Files.getContentUri("external");
             String[] projection = new String[] {
                     MediaStore.Files.FileColumns.MEDIA_TYPE,
-                    MediaStore.Files.FileColumns.SIZE
+                    MediaStore.Files.FileColumns.SIZE,
+                    MediaStore.MediaColumns.DATA
             };
+            String androidRoot = Environment.getExternalStorageDirectory().getAbsolutePath()
+                    + File.separator + "Android";
             try (Cursor cursor = resolver.query(uri, projection, null, null, null)) {
                 if (cursor == null) {
                     return "";
                 }
                 int typeColumn = cursor.getColumnIndexOrThrow(MediaStore.Files.FileColumns.MEDIA_TYPE);
                 int sizeColumn = cursor.getColumnIndexOrThrow(MediaStore.Files.FileColumns.SIZE);
+                int dataColumn = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.DATA);
                 while (cursor.moveToNext()) {
                     if (cursor.isNull(sizeColumn)) {
                         continue;
                     }
                     long size = cursor.getLong(sizeColumn);
                     if (size <= 0) {
+                        continue;
+                    }
+                    String path = cursor.getString(dataColumn);
+                    if (path == null) {
+                        continue;
+                    }
+                    if (path.equals(androidRoot) || path.startsWith(androidRoot + File.separator)) {
                         continue;
                     }
                     int type = cursor.getInt(typeColumn);
@@ -50,6 +64,10 @@ public final class KsFilesMediaStats {
                     } else if (type == MediaStore.Files.FileColumns.MEDIA_TYPE_AUDIO) {
                         audio += size;
                     } else {
+                        // MediaStore also lists directories with type NONE.
+                        if (new File(path).isDirectory()) {
+                            continue;
+                        }
                         files += size;
                     }
                 }
