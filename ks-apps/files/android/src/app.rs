@@ -356,6 +356,9 @@ impl State {
         self.window.set_entries(ModelRc::new(VecModel::from(Vec::<FileItem>::new())));
 
         if self.permission != PermissionState::Granted {
+            LIST_GENERATION.fetch_add(1, Ordering::SeqCst);
+            self.list_loading = false;
+            self.list_timer.stop();
             self.current_dir = path;
             self.window.set_entries(ModelRc::new(VecModel::from(Vec::<FileItem>::new())));
             self.window.set_entry_count_text("".into());
@@ -405,7 +408,9 @@ impl State {
 
     fn reload_list(&mut self) {
         if self.permission != PermissionState::Granted {
+            LIST_GENERATION.fetch_add(1, Ordering::SeqCst);
             self.list_loading = false;
+            self.list_timer.stop();
             self.window.set_browser_loading(false);
             return;
         }
@@ -478,8 +483,6 @@ impl State {
         };
 
         self.list_loading = false;
-        self.window.set_browser_loading(false);
-        self.list_timer.stop();
         match result.result {
             Ok(entries) => {
                 self.entries = entries;
@@ -492,6 +495,10 @@ impl State {
         bump_thumbnail_generation();
         self.apply_filter_and_show();
         self.update_location_props();
+        // Keep the loading bar up until the rows have been built and handed to
+        // the UI, then hide it and stop polling.
+        self.window.set_browser_loading(false);
+        self.list_timer.stop();
     }
 
     fn collect_recursive_entries(&self) -> Vec<FileEntry> {
@@ -537,11 +544,13 @@ impl State {
         };
         let recursive_search =
             self.search_recursive && (!query.is_empty() || !content_query.is_empty());
-        let base_entries: Vec<FileEntry> = if recursive_search {
-            self.collect_recursive_entries()
+        let recursive_entries = if recursive_search {
+            Some(self.collect_recursive_entries())
         } else {
-            self.entries.clone()
+            None
         };
+        let base_entries: &[FileEntry] =
+            recursive_entries.as_deref().unwrap_or(self.entries.as_slice());
 
         let filter = self.filter;
         let size_filter = self.size_filter;
@@ -560,7 +569,7 @@ impl State {
         let mut filtered: Vec<FileEntry> = Vec::new();
         let mut content_checked = 0usize;
         const MAX_CONTENT_SEARCH_FILES: usize = 2000;
-        for entry in &base_entries {
+        for entry in base_entries {
             if !show_hidden && entry.name.starts_with('.') {
                 continue;
             }
@@ -592,10 +601,7 @@ impl State {
         for entry in &filtered {
             let kind = files::file_kind(&entry.name, entry.is_dir);
             let (icon, icon_color) = file_visual(kind);
-            let (has_thumb, thumbnail) = match prepare_thumbnail(&self.window, entry) {
-                Some(image) => (true, image),
-                None => (false, Image::default()),
-            };
+            queue_thumbnail(&self.window, entry);
             let location_text = if recursive_search {
                 entry
                     .path
@@ -612,8 +618,8 @@ impl State {
                 is_dir: entry.is_dir,
                 icon: icon.into(),
                 icon_color,
-                has_thumb,
-                thumbnail,
+                has_thumb: false,
+                thumbnail: Image::default(),
                 show_play: kind == "VID",
                 // Reading subfolders just to count children made large folders
                 // slow to open, so list rows use a fixed folder label instead.
@@ -639,6 +645,7 @@ impl State {
 
         let count = filtered.len();
         let total = base_entries.len();
+        drop(recursive_entries);
         self.window.set_entries(ModelRc::new(VecModel::from(items)));
         let count_text = if query.is_empty()
             && content_query.is_empty()
@@ -886,10 +893,7 @@ impl State {
         self.window.set_selected_show_play(kind == "VID");
         self.window.set_selected_has_thumb(false);
         self.window.set_selected_thumbnail(Image::default());
-        if let Some(image) = prepare_thumbnail(&self.window, &entry) {
-            self.window.set_selected_has_thumb(true);
-            self.window.set_selected_thumbnail(image);
-        }
+        queue_thumbnail(&self.window, &entry);
         self.window.set_selected_bookmarked(entry.is_dir && self.bookmarks.contains(&entry.path));
 
         // Build the static rows immediately and let the slow values (recursive
@@ -1774,6 +1778,8 @@ struct ThumbJob {
     out_path: PathBuf,
     generation: u64,
     weak: slint::Weak<AppWindow>,
+    /// True when the output already exists and only needs decoding in the UI.
+    cached: bool,
 }
 
 static THUMB_GENERATION: AtomicU64 = AtomicU64::new(0);
@@ -1805,8 +1811,8 @@ fn thumbnail_sender() -> &'static mpsc::Sender<ThumbJob> {
             }
             while let Ok(job) = rx.recv() {
                 if job.generation == THUMB_GENERATION.load(Ordering::SeqCst) {
-                    let generated =
-                        platform::generate_thumbnail(&job.path, &job.out_path, THUMB_MAX_SIZE);
+                    let generated = job.cached
+                        || platform::generate_thumbnail(&job.path, &job.out_path, THUMB_MAX_SIZE);
                     if generated {
                         let path = job.path.clone();
                         let out_path = job.out_path.clone();
@@ -1843,23 +1849,26 @@ fn thumbnail_supported(kind: &str) -> bool {
     )
 }
 
-/// Returns a cached thumbnail for an entry that carries its own icon/cover, or
-/// queues one to be generated in the background and returns `None` so the glyph
-/// icon is shown meanwhile. Failed attempts are remembered for this session so
-/// folders full of files without artwork do not retry on every reload.
-fn prepare_thumbnail(window: &AppWindow, entry: &FileEntry) -> Option<Image> {
+/// Queues a thumbnail load/generation for an entry that carries its own
+/// icon/cover. The row shows its glyph icon until the background worker posts
+/// the decoded image back to the UI. Failed attempts are remembered for this
+/// session so folders full of files without artwork do not retry on every
+/// reload.
+fn queue_thumbnail(window: &AppWindow, entry: &FileEntry) {
     let kind = files::file_kind(&entry.name, entry.is_dir);
     if !thumbnail_supported(kind) {
-        return None;
+        return;
     }
     let out_path = platform::thumbnail_path(&entry.path, entry.modified, entry.size);
-    if let Ok(image) = Image::load_from_path(&out_path) {
-        return Some(image);
-    }
-    if let Some(missing) = THUMB_MISSING.get() {
-        if let Ok(set) = missing.lock() {
-            if set.contains(&out_path) {
-                return None;
+    // Check whether the cached file exists without decoding it here: decoding
+    // many cached thumbnails synchronously would stall opening a large folder.
+    let cached = out_path.is_file();
+    if !cached {
+        if let Some(missing) = THUMB_MISSING.get() {
+            if let Ok(set) = missing.lock() {
+                if set.contains(&out_path) {
+                    return;
+                }
             }
         }
     }
@@ -1869,20 +1878,20 @@ fn prepare_thumbnail(window: &AppWindow, entry: &FileEntry) -> Option<Image> {
         .map(|mut set| set.insert(entry.path.clone()))
         .unwrap_or(false);
     if !inserted {
-        return None;
+        return;
     }
     let job = ThumbJob {
         path: entry.path.clone(),
         out_path,
         generation: THUMB_GENERATION.load(Ordering::SeqCst),
         weak: window.as_weak(),
+        cached,
     };
     if thumbnail_sender().send(job).is_err() {
         if let Ok(mut set) = pending.lock() {
             set.remove(&entry.path);
         }
     }
-    None
 }
 
 /// Applies a finished thumbnail to the matching list row and open action sheet.
