@@ -286,36 +286,15 @@ pub fn open_file(path: &Path, mime: &str) -> Result<(), String> {
         )?;
 
         let act = activity();
-        let pm = env
-            .call_method(&act, "getPackageManager", "()Landroid/content/pm/PackageManager;", &[])?
-            .l()?;
-        let resolved = env
-            .call_method(
-                &pm,
-                "resolveActivity",
-                "(Landroid/content/Intent;I)Landroid/content/pm/ResolveInfo;",
-                &[JValue::Object(&intent), JValue::Int(0x0001_0000)], // MATCH_DEFAULT_ONLY
-            )?
-            .l()?;
-        if resolved.as_raw().is_null() {
-            return Ok(false);
-        }
         env.call_method(
             &act,
             "startActivity",
             "(Landroid/content/Intent;)V",
             &[JValue::Object(&intent)],
         )?;
-        Ok(true)
+        Ok(())
     })
-    .map_err(|_| "Couldn't open this file".to_string())
-    .and_then(|started| {
-        if started {
-            Ok(())
-        } else {
-            Err("No app found to open this file".to_string())
-        }
-    })
+    .map_err(|_| "No app found to open this file".to_string())
 }
 
 /// Shares a file through the Android share sheet.
