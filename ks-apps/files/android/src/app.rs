@@ -527,6 +527,20 @@ impl State {
         }
     }
 
+    fn action_open_with(&mut self) {
+        self.close_action_sheet();
+        let Some(entry) = self.selected.clone() else {
+            return;
+        };
+        if entry.is_dir {
+            return;
+        }
+        let mime = files::mime_for_name(&entry.name);
+        if let Err(err) = platform::open_file_with(&entry.path, mime) {
+            self.toast(err);
+        }
+    }
+
     fn action_share(&mut self) {
         self.close_action_sheet();
         let Some(entry) = self.selected.clone() else {
@@ -1174,6 +1188,8 @@ fn wire_callbacks(window: &AppWindow, state: &SharedState) {
     window.on_close_action_sheet(move || s.borrow_mut().close_action_sheet());
     let s = state.clone();
     window.on_action_open(move || s.borrow_mut().action_open());
+    let s = state.clone();
+    window.on_action_open_with(move || s.borrow_mut().action_open_with());
     let s = state.clone();
     window.on_action_share(move || s.borrow_mut().action_share());
     let s = state.clone();
