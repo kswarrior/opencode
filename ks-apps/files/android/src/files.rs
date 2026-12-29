@@ -901,6 +901,120 @@ impl CategorySizes {
     }
 }
 
+/// Finds files whose contents were modified recently, newest first.
+/// Folders, hidden entries, symlinks and the app-data `Android` folder are
+/// skipped. Used by the home Recent section so files downloaded or edited
+/// outside the app also show up.
+pub fn scan_recent_files(root: &Path, limit: usize) -> Vec<PathBuf> {
+    if limit == 0 {
+        return Vec::new();
+    }
+    let Ok(reader) = fs::read_dir(root) else {
+        return Vec::new();
+    };
+    let mut candidates: Vec<(u64, PathBuf)> = Vec::new();
+    let mut dirs = Vec::new();
+    for item in reader.flatten() {
+        let name = item.file_name();
+        let name_text = name.to_string_lossy();
+        if name_text.starts_with('.') {
+            continue;
+        }
+        let Ok(file_type) = item.file_type() else {
+            continue;
+        };
+        if file_type.is_symlink() {
+            continue;
+        }
+        if file_type.is_dir() {
+            if name_text.eq_ignore_ascii_case("Android") {
+                continue;
+            }
+            dirs.push(item.path());
+        } else if file_type.is_file() {
+            if let Ok(meta) = item.metadata() {
+                if let Some(time) = meta.modified().ok().and_then(system_time_to_secs) {
+                    candidates.push((time, item.path()));
+                }
+            }
+        }
+    }
+
+    if !dirs.is_empty() {
+        let workers = dirs.len().min(8);
+        let mut chunks: Vec<Vec<PathBuf>> = (0..workers).map(|_| Vec::new()).collect();
+        for (index, dir) in dirs.into_iter().enumerate() {
+            chunks[index % workers].push(dir);
+        }
+        let partial = std::thread::scope(|scope| {
+            let handles: Vec<_> = chunks
+                .into_iter()
+                .filter(|chunk| !chunk.is_empty())
+                .map(|chunk| {
+                    scope.spawn(move || {
+                        let mut local = Vec::new();
+                        for dir in chunk {
+                            local.extend(scan_recent_dir(&dir, limit));
+                        }
+                        local.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
+                        local.truncate(limit);
+                        local
+                    })
+                })
+                .collect();
+            handles
+                .into_iter()
+                .filter_map(|handle| handle.join().ok())
+                .collect::<Vec<_>>()
+        });
+        for part in partial {
+            candidates.extend(part);
+        }
+    }
+
+    candidates.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
+    candidates.truncate(limit);
+    candidates.into_iter().map(|(_, path)| path).collect()
+}
+
+fn scan_recent_dir(dir: &Path, limit: usize) -> Vec<(u64, PathBuf)> {
+    let mut results: Vec<(u64, PathBuf)> = Vec::new();
+    let mut stack: Vec<(PathBuf, usize)> = vec![(dir.to_path_buf(), 0)];
+    while let Some((current, depth)) = stack.pop() {
+        if depth > 32 {
+            continue;
+        }
+        let Ok(reader) = fs::read_dir(&current) else {
+            continue;
+        };
+        for item in reader.flatten() {
+            let name = item.file_name();
+            let name_text = name.to_string_lossy();
+            if name_text.starts_with('.') {
+                continue;
+            }
+            let Ok(file_type) = item.file_type() else {
+                continue;
+            };
+            if file_type.is_symlink() {
+                continue;
+            }
+            if file_type.is_dir() {
+                stack.push((item.path(), depth + 1));
+            } else if file_type.is_file() {
+                if let Ok(meta) = item.metadata() {
+                    if let Some(time) = meta.modified().ok().and_then(system_time_to_secs) {
+                        results.push((time, item.path()));
+                    }
+                }
+            }
+        }
+    }
+    results.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
+    results.truncate(limit);
+    results
+}
+
 /// Walks shared storage and sums file sizes for each category.
 /// Unreadable entries and hidden folders are skipped. The `Android` folder is
 /// skipped at the storage root because it mostly contains app data.

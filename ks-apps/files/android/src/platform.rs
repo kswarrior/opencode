@@ -248,32 +248,56 @@ fn recent_file() -> PathBuf {
     app_data_file("recent.txt")
 }
 
-pub fn load_recent() -> Vec<PathBuf> {
+#[derive(Clone, Debug)]
+pub struct RecentEntry {
+    pub path: PathBuf,
+    pub time: u64,
+}
+
+pub fn load_recent() -> Vec<RecentEntry> {
     let Ok(text) = std::fs::read_to_string(recent_file()) else {
         return Vec::new();
     };
-    let mut recent: Vec<PathBuf> = Vec::new();
+    let mut recent: Vec<RecentEntry> = Vec::new();
     for line in text.lines() {
-        let line = line.trim();
-        if line.is_empty() {
+        if line.trim().is_empty() {
             continue;
         }
-        let path = PathBuf::from(line);
-        if !recent.contains(&path) {
-            recent.push(path);
+        let (stored_time, path_text) = match line.split_once('\t') {
+            Some((time, path)) => (time.trim().parse::<u64>().ok(), path),
+            None => (None, line),
+        };
+        let path_text = path_text.trim();
+        if path_text.is_empty() {
+            continue;
+        }
+        let path = PathBuf::from(path_text);
+        let time = stored_time.unwrap_or_else(|| {
+            std::fs::metadata(&path)
+                .ok()
+                .and_then(|meta| meta.modified().ok())
+                .and_then(|time| time.duration_since(std::time::UNIX_EPOCH).ok())
+                .map(|duration| duration.as_secs())
+                .unwrap_or(0)
+        });
+        if let Some(existing) = recent.iter_mut().find(|item| item.path == path) {
+            existing.time = existing.time.max(time);
+        } else {
+            recent.push(RecentEntry { path, time });
         }
     }
+    recent.sort_by(|a, b| b.time.cmp(&a.time));
     recent
 }
 
-pub fn save_recent(recent: &[PathBuf]) {
+pub fn save_recent(recent: &[RecentEntry]) {
     let path = recent_file();
     if let Some(parent) = path.parent() {
         let _ = std::fs::create_dir_all(parent);
     }
     let content = recent
         .iter()
-        .map(|item| item.to_string_lossy())
+        .map(|item| format!("{}\t{}", item.time, item.path.to_string_lossy()))
         .collect::<Vec<_>>()
         .join("\n");
     let _ = std::fs::write(path, content);
