@@ -12,6 +12,9 @@ global Theme {
     out property <color> muted: #8c8c8c;
     out property <color> faint: #5e5e5e;
     out property <color> danger: #ff6262;
+    out property <color> storage-green: #35d07f;
+    out property <color> storage-yellow: #f5c542;
+    out property <color> storage-red: #ff5a5a;
     out property <length> radius: 16px;
 }
 
@@ -282,6 +285,9 @@ export component AppWindow inherits Window {
     in property <string> storage-total-text: "—";
     in property <string> storage-free-text: "—";
     in property <float> storage-ratio: 0.0;
+    in property <string> storage-percent-text: "—";
+    in property <int> storage-level: 0; // 0 = green, 1 = yellow, 2 = red
+    in property <string> storage-ring-commands: "";
     in property <string> downloads-summary: "—";
 
     // Browser
@@ -441,62 +447,129 @@ export component AppWindow inherits Window {
                         padding-bottom: 28px;
                         spacing: 16px;
 
-                        // Storage overview
-                        Rectangle {
-                            height: 122px;
+                        // Storage overview: square card on the left with a circular gauge.
+                        HorizontalLayout {
+                            height: 176px;
                             vertical-stretch: 0;
-                            border-radius: 18px;
-                            background: #0c0c0c;
-                            border-width: 1px;
-                            border-color: #202020;
+                            spacing: 12px;
 
-                            VerticalLayout {
-                                padding: 17px;
-                                spacing: 8px;
+                            Rectangle {
+                                width: 176px;
+                                height: 176px;
+                                border-radius: 20px;
+                                background: #0c0c0c;
+                                border-width: 1px;
+                                border-color: #202020;
 
-                                HorizontalLayout {
-                                    height: 20px;
-                                    vertical-stretch: 0;
-                                    Text {
-                                        text: "Internal storage";
-                                        color: Theme.text;
-                                        font-size: 15px;
-                                        font-weight: 600;
-                                        vertical-alignment: center;
-                                        horizontal-stretch: 1;
-                                        overflow: elide;
-                                    }
-                                    Text {
-                                        text: root.storage-free-text + " free";
-                                        color: Theme.muted;
-                                        font-size: 12px;
-                                        vertical-alignment: center;
-                                        horizontal-stretch: 0;
-                                    }
+                                Text {
+                                    x: 0px;
+                                    y: 11px;
+                                    width: parent.width;
+                                    height: 14px;
+                                    text: "Internal storage";
+                                    color: Theme.muted;
+                                    font-size: 11px;
+                                    font-weight: 600;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                    overflow: elide;
                                 }
 
                                 Rectangle {
-                                    height: 8px;
-                                    vertical-stretch: 0;
-                                    border-radius: 4px;
-                                    background: #1d1d1d;
-                                    Rectangle {
+                                    x: (parent.width - 108px) / 2;
+                                    y: 30px;
+                                    width: 108px;
+                                    height: 108px;
+                                    background: transparent;
+
+                                    // Track ring
+                                    Path {
                                         x: 0px;
                                         y: 0px;
-                                        width: parent.width * root.storage-ratio;
+                                        width: parent.width;
                                         height: parent.height;
-                                        border-radius: 4px;
-                                        background: #ffffff;
+                                        viewbox-width: 100;
+                                        viewbox-height: 100;
+                                        commands: "M 50 10 A 40 40 0 0 1 50 90 A 40 40 0 0 1 50 10";
+                                        fill: transparent;
+                                        stroke: #1e1e1e;
+                                        stroke-width: 8px;
+                                    }
+
+                                    // Colored progress ring (green / yellow / red)
+                                    Path {
+                                        x: 0px;
+                                        y: 0px;
+                                        width: parent.width;
+                                        height: parent.height;
+                                        viewbox-width: 100;
+                                        viewbox-height: 100;
+                                        commands: root.storage-ring-commands;
+                                        fill: transparent;
+                                        stroke: root.storage-level == 0
+                                            ? Theme.storage-green
+                                            : (root.storage-level == 1 ? Theme.storage-yellow : Theme.storage-red);
+                                        stroke-width: 8px;
+                                        stroke-line-cap: round;
+                                    }
+
+                                    VerticalLayout {
+                                        x: 0px;
+                                        y: 0px;
+                                        width: parent.width;
+                                        height: parent.height;
+                                        alignment: center;
+                                        spacing: 0px;
+
+                                        Text {
+                                            text: root.storage-percent-text;
+                                            color: Theme.text;
+                                            font-size: 22px;
+                                            font-weight: 700;
+                                            horizontal-alignment: center;
+                                            vertical-stretch: 0;
+                                        }
+                                        Text {
+                                            text: "used";
+                                            color: Theme.muted;
+                                            font-size: 10px;
+                                            horizontal-alignment: center;
+                                            vertical-stretch: 0;
+                                        }
                                     }
                                 }
 
                                 Text {
-                                    text: root.storage-used-text + " used of " + root.storage-total-text;
+                                    x: 0px;
+                                    y: 142px;
+                                    width: parent.width;
+                                    height: 15px;
+                                    text: root.storage-free-text + " free";
+                                    color: root.storage-level == 0
+                                        ? Theme.storage-green
+                                        : (root.storage-level == 1 ? Theme.storage-yellow : Theme.storage-red);
+                                    font-size: 11px;
+                                    font-weight: 600;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                    overflow: elide;
+                                }
+
+                                Text {
+                                    x: 0px;
+                                    y: 158px;
+                                    width: parent.width;
+                                    height: 12px;
+                                    text: root.storage-used-text + " of " + root.storage-total-text;
                                     color: Theme.muted;
-                                    font-size: 12px;
+                                    font-size: 9px;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
                                     overflow: elide;
                                 }
                             }
+
+                            Rectangle { horizontal-stretch: 1; background: transparent; }
                         }
 
                         Text {

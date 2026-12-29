@@ -132,16 +132,24 @@ impl State {
     fn refresh_home_stats(&mut self) {
         match files::storage_stats(&self.root) {
             Some(stats) if stats.total > 0 => {
+                let ratio = stats.used_ratio();
                 self.window.set_storage_used_text(files::format_size(stats.used).into());
                 self.window.set_storage_total_text(files::format_size(stats.total).into());
                 self.window.set_storage_free_text(files::format_size(stats.available).into());
-                self.window.set_storage_ratio(stats.used_ratio());
+                self.window.set_storage_ratio(ratio);
+                self.window
+                    .set_storage_percent_text(format!("{}%", (ratio * 100.0).round() as i32).into());
+                self.window.set_storage_level(storage_level(ratio));
+                self.window.set_storage_ring_commands(storage_ring_path(ratio).into());
             }
             _ => {
                 self.window.set_storage_used_text("—".into());
                 self.window.set_storage_total_text("—".into());
                 self.window.set_storage_free_text("—".into());
                 self.window.set_storage_ratio(0.0);
+                self.window.set_storage_percent_text("—".into());
+                self.window.set_storage_level(0);
+                self.window.set_storage_ring_commands("".into());
             }
         }
 
@@ -642,6 +650,35 @@ impl State {
             _ => false,
         }
     }
+}
+
+/// 0 = green (plenty free), 1 = yellow (getting full), 2 = red (almost full).
+fn storage_level(ratio: f32) -> i32 {
+    if ratio < 0.70 {
+        0
+    } else if ratio < 0.90 {
+        1
+    } else {
+        2
+    }
+}
+
+/// SVG path for a circular progress arc in a 100x100 viewbox, starting at the top
+/// and moving clockwise for `ratio` of a full turn.
+fn storage_ring_path(ratio: f32) -> String {
+    let ratio = ratio.clamp(0.0, 1.0);
+    if ratio <= 0.001 {
+        return String::new();
+    }
+    if ratio >= 0.999 {
+        return "M 50 10 A 40 40 0 0 1 50 90 A 40 40 0 0 1 50 10".to_string();
+    }
+    let radius = 40.0;
+    let angle = ratio as f64 * std::f64::consts::TAU;
+    let end_x = 50.0 + radius * angle.sin();
+    let end_y = 50.0 - radius * angle.cos();
+    let large_arc = if ratio > 0.5 { 1 } else { 0 };
+    format!("M 50 10 A 40 40 0 {large_arc} 1 {end_x:.2} {end_y:.2}")
 }
 
 fn wire_callbacks(window: &AppWindow, state: &SharedState) {
