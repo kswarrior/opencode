@@ -35,6 +35,9 @@ pub struct State {
     visible: Vec<FileEntry>,
     sort: SortKey,
     search: String,
+    search_content: String,
+    search_recursive: bool,
+    search_content_mode: bool,
     filter: i32,
     size_filter: i32,
     date_filter: i32,
@@ -80,6 +83,9 @@ impl State {
             visible: Vec::new(),
             sort: SortKey::Name,
             search: String::new(),
+            search_content: String::new(),
+            search_recursive: false,
+            search_content_mode: false,
             filter: 0,
             size_filter: 0,
             date_filter: 0,
@@ -287,6 +293,8 @@ impl State {
         self.window.set_browser_origin(if downloads_origin { 1 } else { 0 });
         self.window.set_sidebar_open(false);
         self.search.clear();
+        self.search_content.clear();
+        self.window.set_search_content_query("".into());
         self.filter = 0;
         self.size_filter = 0;
         self.date_filter = 0;
@@ -337,7 +345,9 @@ impl State {
     fn navigate_to_raw(&mut self, path: PathBuf) {
         self.current_dir = path;
         self.search.clear();
+        self.search_content.clear();
         self.window.set_search_query("".into());
+        self.window.set_search_content_query("".into());
         self.window.set_search_open(false);
         self.window.set_quick_create_open(false);
         self.window.set_quick_create_error("".into());
@@ -372,24 +382,89 @@ impl State {
         self.update_location_props();
     }
 
+    fn collect_recursive_entries(&self) -> Vec<FileEntry> {
+        const MAX_SEARCH_ENTRIES: usize = 5000;
+        let show_hidden = self.show_hidden;
+        let mut result: Vec<FileEntry> = Vec::new();
+        let mut stack: Vec<PathBuf> = vec![self.current_dir.clone()];
+        while let Some(dir) = stack.pop() {
+            if result.len() >= MAX_SEARCH_ENTRIES {
+                break;
+            }
+            let Ok(entries) = files::list_dir(&dir, self.sort) else {
+                continue;
+            };
+            for entry in entries.into_iter().rev() {
+                if result.len() >= MAX_SEARCH_ENTRIES {
+                    break;
+                }
+                if !show_hidden && entry.name.starts_with('.') {
+                    continue;
+                }
+                let descend = entry.is_dir
+                    && !std::fs::symlink_metadata(&entry.path)
+                        .map(|meta| meta.file_type().is_symlink())
+                        .unwrap_or(false);
+                let is_dir = entry.is_dir;
+                let path = entry.path.clone();
+                result.push(entry);
+                if descend && is_dir {
+                    stack.push(path);
+                }
+            }
+        }
+        result
+    }
+
     fn apply_filter_and_show(&mut self) {
         let query = self.search.trim().to_lowercase();
+        let content_query = if self.search_content_mode {
+            self.search_content.trim().to_lowercase()
+        } else {
+            String::new()
+        };
+        let recursive_search =
+            self.search_recursive && (!query.is_empty() || !content_query.is_empty());
+        let base_entries: Vec<FileEntry> = if recursive_search {
+            self.collect_recursive_entries()
+        } else {
+            self.entries.clone()
+        };
+
         let filter = self.filter;
         let size_filter = self.size_filter;
         let date_filter = self.date_filter;
         let show_hidden = self.show_hidden;
-        let filtered: Vec<FileEntry> = self
-            .entries
-            .iter()
-            .filter(|entry| {
-                (show_hidden || !entry.name.starts_with('.'))
-                    && (query.is_empty() || entry.name.to_lowercase().contains(&query))
-                    && matches_filter(entry, filter)
-                    && matches_size_filter(entry, size_filter)
-                    && matches_date_filter(entry, date_filter)
-            })
-            .cloned()
-            .collect();
+        let mut filtered: Vec<FileEntry> = Vec::new();
+        let mut content_checked = 0usize;
+        const MAX_CONTENT_SEARCH_FILES: usize = 2000;
+        for entry in &base_entries {
+            if !show_hidden && entry.name.starts_with('.') {
+                continue;
+            }
+            if !query.is_empty() && !entry.name.to_lowercase().contains(&query) {
+                continue;
+            }
+            if !matches_filter(entry, filter)
+                || !matches_size_filter(entry, size_filter)
+                || !matches_date_filter(entry, date_filter)
+            {
+                continue;
+            }
+            if !content_query.is_empty() {
+                if entry.is_dir || content_checked >= MAX_CONTENT_SEARCH_FILES {
+                    continue;
+                }
+                content_checked += 1;
+                if !file_contains_text(entry, &content_query) {
+                    continue;
+                }
+            }
+            filtered.push(entry.clone());
+        }
+        if recursive_search {
+            files::sort_entries(&mut filtered, self.sort);
+        }
 
         let mut items: Vec<FileItem> = Vec::with_capacity(filtered.len());
         for entry in &filtered {
@@ -398,6 +473,16 @@ impl State {
             let (has_thumb, thumbnail) = match prepare_thumbnail(&self.window, entry) {
                 Some(image) => (true, image),
                 None => (false, Image::default()),
+            };
+            let location_text = if recursive_search {
+                entry
+                    .path
+                    .parent()
+                    .and_then(|parent| parent.strip_prefix(&self.current_dir).ok())
+                    .map(|relative| relative.to_string_lossy().into_owned())
+                    .unwrap_or_default()
+            } else {
+                String::new()
             };
             items.push(FileItem {
                 name: entry.name.clone().into(),
@@ -410,6 +495,7 @@ impl State {
                 show_play: kind == "VID",
                 size_text: entry.size_text().into(),
                 date_text: entry.date_text().into(),
+                location_text: location_text.into(),
             });
         }
 
@@ -424,9 +510,10 @@ impl State {
         }
 
         let count = filtered.len();
-        let total = self.entries.len();
+        let total = base_entries.len();
         self.window.set_entries(ModelRc::new(VecModel::from(items)));
         let count_text = if query.is_empty()
+            && content_query.is_empty()
             && filter == 0
             && size_filter == 0
             && date_filter == 0
@@ -992,6 +1079,33 @@ impl State {
         }
     }
 
+    fn set_search_recursive(&mut self, value: bool) {
+        self.search_recursive = value;
+        self.window.set_search_recursive(value);
+        if self.screen == 1 && self.permission == PermissionState::Granted {
+            self.apply_filter_and_show();
+        }
+    }
+
+    fn set_search_content_mode(&mut self, value: bool) {
+        self.search_content_mode = value;
+        self.window.set_search_content_mode(value);
+        if !value {
+            self.search_content.clear();
+            self.window.set_search_content_query("".into());
+        }
+        if self.screen == 1 && self.permission == PermissionState::Granted {
+            self.apply_filter_and_show();
+        }
+    }
+
+    fn search_content_edited(&mut self, text: String) {
+        self.search_content = text;
+        if self.screen == 1 && self.permission == PermissionState::Granted {
+            self.apply_filter_and_show();
+        }
+    }
+
     fn viewer_back(&mut self) {
         if self.screen != 2 {
             return;
@@ -1050,7 +1164,9 @@ impl State {
         if self.window.get_search_open() {
             self.window.set_search_open(false);
             self.search.clear();
+            self.search_content.clear();
             self.window.set_search_query("".into());
+            self.window.set_search_content_query("".into());
             if self.screen == 1 && self.permission == PermissionState::Granted {
                 self.apply_filter_and_show();
             }
@@ -1071,6 +1187,15 @@ impl State {
             }
             _ => false,
         }
+    }
+}
+
+/// Case-insensitive text search inside a file (bounded to keep searches responsive).
+fn file_contains_text(entry: &FileEntry, needle: &str) -> bool {
+    const MAX_CONTENT_SEARCH_BYTES: u64 = 1024 * 1024;
+    match files::read_text_preview(&entry.path, MAX_CONTENT_SEARCH_BYTES) {
+        Ok(preview) => preview.text.to_lowercase().contains(needle),
+        Err(_) => false,
     }
 }
 
@@ -1492,6 +1617,15 @@ fn wire_callbacks(window: &AppWindow, state: &SharedState) {
     let s = state.clone();
     window.on_refresh(move || s.borrow_mut().refresh_browser());
     on_str!(on_search_edited, search_edited);
+    let s = state.clone();
+    window.on_set_search_recursive(move |value: bool| {
+        s.borrow_mut().set_search_recursive(value);
+    });
+    let s = state.clone();
+    window.on_set_search_content_mode(move |value: bool| {
+        s.borrow_mut().set_search_content_mode(value);
+    });
+    on_str!(on_search_content_edited, search_content_edited);
     on_str!(on_create_quick_file, create_quick_file);
     on_str!(on_create_quick_folder, create_quick_folder);
     let s = state.clone();
