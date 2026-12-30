@@ -2105,6 +2105,7 @@ export component AppWindow inherits Window {
                                 height: 190px;
 
                                 for bookmark[idx] in root.bookmarks : Rectangle {
+                                    property <bool> bookmark-long-pressed: false;
                                     x: floor(idx / 6) * (root.home-content-width + 12px)
                                         + mod(idx, 2) * (root.bookmark-card-width + 12px);
                                     y: (floor(idx / 2) - floor(idx / 6) * 3) * (58px + 8px);
@@ -2126,7 +2127,7 @@ export component AppWindow inherits Window {
                                     Text {
                                         x: 42px;
                                         y: 8px;
-                                        width: parent.width - 76px;
+                                        width: parent.width - 52px;
                                         height: 20px;
                                         text: bookmark.name;
                                         color: Theme.text;
@@ -2146,21 +2147,31 @@ export component AppWindow inherits Window {
                                         vertical-alignment: center;
                                         overflow: elide;
                                     }
-                                    CardMenuButton {
-                                        x: parent.width - 32px;
-                                        y: 4px;
+                                    bookmark-touch := TouchArea {
+                                        x: 0px;
+                                        y: 0px;
+                                        width: parent.width;
+                                        height: parent.height;
+                                        pointer-event(event) => {
+                                            if (event.kind == PointerEventKind.down) {
+                                                bookmark-long-pressed = false;
+                                            }
+                                        }
                                         clicked => {
+                                            if (!bookmark-long-pressed) {
+                                                root.open-bookmark(bookmark.path);
+                                            }
+                                        }
+                                    }
+                                    Timer {
+                                        interval: 500ms;
+                                        running: bookmark-touch.pressed && !bookmark-long-pressed;
+                                        triggered => {
+                                            bookmark-long-pressed = true;
                                             root.bookmark-menu-path = bookmark.path;
                                             root.bookmark-menu-name = bookmark.name;
                                             root.bookmark-menu-open = true;
                                         }
-                                    }
-                                    bookmark-touch := TouchArea {
-                                        x: 0px;
-                                        y: 0px;
-                                        width: parent.width - 32px;
-                                        height: parent.height;
-                                        clicked => { root.open-bookmark(bookmark.path); }
                                     }
                                 }
                             }
