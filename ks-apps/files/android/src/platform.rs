@@ -234,7 +234,7 @@ pub fn archive_cache_entry_path(archive_path: &std::path::Path, inner_file: &str
             }
         })
         .collect();
-    let safe_name = if safe_name.trim('.').is_empty() {
+    let safe_name = if safe_name.trim_matches('.').is_empty() {
         "file".to_string()
     } else {
         safe_name
