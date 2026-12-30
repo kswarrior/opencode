@@ -102,6 +102,20 @@ pub struct State {
     viewer_entry: Option<FileEntry>,
     viewer_read_only: bool,
 
+    // In-app text editor state.
+    editor_return_screen: i32,
+    editor_path: Option<PathBuf>,
+    editor_dir: PathBuf,
+    editor_name: String,
+    editor_text: String,
+    editor_saved_text: String,
+    editor_has_bom: bool,
+    editor_line_ending: files::LineEnding,
+    editor_read_only: bool,
+    editor_find_start: usize,
+    editor_match: Option<(usize, usize)>,
+    editor_overwrite_path: Option<PathBuf>,
+
     selected: Option<FileEntry>,
     rename_target: Option<PathBuf>,
 
@@ -175,6 +189,18 @@ impl State {
             viewer_return_screen: 1,
             viewer_entry: None,
             viewer_read_only: false,
+            editor_return_screen: 1,
+            editor_path: None,
+            editor_dir: PathBuf::new(),
+            editor_name: String::new(),
+            editor_text: String::new(),
+            editor_saved_text: String::new(),
+            editor_has_bom: false,
+            editor_line_ending: files::LineEnding::Lf,
+            editor_read_only: false,
+            editor_find_start: 0,
+            editor_match: None,
+            editor_overwrite_path: None,
             selected: None,
             rename_target: None,
             category_cache: Arc::new(Mutex::new(cached_categories)),
@@ -905,6 +931,8 @@ impl State {
             self.viewer_read_only
         } else if self.screen == 1 {
             self.read_only
+        } else if self.screen == 3 {
+            self.editor_read_only
         } else {
             false
         };
@@ -1462,6 +1490,9 @@ impl State {
         self.viewer_entry = Some(entry.clone());
         self.window.set_viewer_menu_open(false);
         self.window.set_viewer_read_only(self.viewer_read_only);
+        self.window.set_viewer_editable(
+            !self.viewer_read_only && files::is_text_editable(&entry.name, entry.size),
+        );
         self.window.set_viewer_title(entry.name.clone().into());
         self.window.set_viewer_icon(icon.into());
         self.window.set_viewer_icon_color(icon_color);
@@ -1892,12 +1923,22 @@ impl State {
                 self.window.set_quick_create_open(false);
                 self.window.set_quick_create_value("".into());
                 self.window.set_quick_create_error("".into());
+                let mut open_editor = false;
                 if new_path.is_file() {
                     self.record_recent(&new_path);
+                    if files::is_text_editable(&name, std::fs::metadata(&new_path).map(|m| m.len()).unwrap_or(0)) {
+                        open_editor = true;
+                    }
                 }
                 self.reload_list();
                 self.refresh_home_stats();
                 self.toast(format!("Created \"{name}\""));
+                if open_editor {
+                    if let Some(entry) = file_entry_from_path(&new_path) {
+                        let read_only = self.screen == 1 && self.read_only;
+                        self.editor_open_entry(&entry, 1, read_only);
+                    }
+                }
             }
             Err(err) => {
                 self.window.set_quick_create_error(err.into());
@@ -1953,6 +1994,7 @@ impl State {
         self.viewer_read_only = false;
         self.window.set_viewer_menu_open(false);
         self.window.set_viewer_read_only(false);
+        self.window.set_viewer_editable(false);
         self.window.set_viewer_title("".into());
         self.window.set_viewer_kind(0);
         self.window.set_viewer_image(Image::default());
@@ -2061,6 +2103,542 @@ impl State {
         self.window.set_delete_open(true);
     }
 
+    // --------------------------------------------------------------- editor
+
+    fn editor_open_entry(&mut self, entry: &FileEntry, return_screen: i32, read_only: bool) {
+        if read_only {
+            self.toast("Root folder is read-only");
+            return;
+        }
+        if entry.is_dir || !files::is_text_editable(&entry.name, entry.size) {
+            self.toast("This file can't be edited as text");
+            return;
+        }
+        let editable = match files::read_text_file(&entry.path, files::MAX_EDITABLE_TEXT_BYTES) {
+            Ok(editable) => editable,
+            Err(err) => {
+                self.toast(err);
+                return;
+            }
+        };
+        let folder = entry
+            .path
+            .parent()
+            .map(|parent| parent.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        self.editor_return_screen = if return_screen == 2 {
+            2
+        } else if return_screen == 1 {
+            1
+        } else {
+            0
+        };
+        self.editor_path = Some(entry.path.clone());
+        self.editor_dir = entry.path.parent().map(Path::to_path_buf).unwrap_or_default();
+        self.editor_name = entry.name.clone();
+        self.editor_text = editable.text.clone();
+        self.editor_saved_text = editable.text.clone();
+        self.editor_has_bom = editable.has_bom;
+        self.editor_line_ending = editable.line_ending;
+        self.editor_read_only = read_only;
+        self.editor_find_start = 0;
+        self.editor_match = None;
+        self.editor_overwrite_path = None;
+
+        self.window.set_editor_name(entry.name.clone().into());
+        self.window.set_editor_folder(folder.into());
+        self.window.set_editor_text(editable.text.into());
+        self.window.set_editor_read_only(read_only);
+        self.window.set_editor_dirty(false);
+        self.window.set_editor_find_open(false);
+        self.window.set_editor_find_query("".into());
+        self.window.set_editor_replace_query("".into());
+        self.window.set_editor_find_status("".into());
+        self.window.set_editor_menu_open(false);
+        self.window.set_editor_save_as_open(false);
+        self.window.set_editor_save_as_value(entry.name.clone().into());
+        self.window.set_editor_save_as_error("".into());
+        self.window.set_editor_overwrite_open(false);
+        self.window.set_editor_overwrite_name("".into());
+        self.window.set_editor_discard_open(false);
+        self.window.set_editor_word_wrap(true);
+        self.window.set_editor_font_size(14.0);
+        self.update_editor_stats();
+
+        self.screen = 3;
+        self.window.set_screen(3);
+    }
+
+    fn update_editor_stats(&self) {
+        let dirty = !self.editor_read_only && self.editor_text != self.editor_saved_text;
+        self.window.set_editor_dirty(dirty);
+        self.window.set_editor_stats(editor_stats_text(&self.editor_text).into());
+    }
+
+    fn sync_editor_text(&mut self) {
+        self.editor_text = self.window.get_editor_text().to_string();
+    }
+
+    fn clear_editor_ui(&mut self) {
+        self.editor_path = None;
+        self.editor_dir = PathBuf::new();
+        self.editor_name.clear();
+        self.editor_text.clear();
+        self.editor_saved_text.clear();
+        self.editor_find_start = 0;
+        self.editor_match = None;
+        self.editor_overwrite_path = None;
+        self.window.set_editor_text("".into());
+        self.window.set_editor_name("".into());
+        self.window.set_editor_folder("".into());
+        self.window.set_editor_dirty(false);
+        self.window.set_editor_read_only(false);
+        self.window.set_editor_stats("".into());
+        self.window.set_editor_menu_open(false);
+        self.window.set_editor_find_open(false);
+        self.window.set_editor_find_query("".into());
+        self.window.set_editor_replace_query("".into());
+        self.window.set_editor_find_status("".into());
+        self.window.set_editor_save_as_open(false);
+        self.window.set_editor_save_as_error("".into());
+        self.window.set_editor_overwrite_open(false);
+        self.window.set_editor_discard_open(false);
+    }
+
+    fn editor_changed(&mut self, text: String) {
+        self.editor_text = text;
+        self.editor_match = None;
+        self.editor_find_start = 0;
+        self.update_editor_stats();
+    }
+
+    fn editor_back(&mut self) {
+        if self.screen != 3 {
+            return;
+        }
+        self.window.set_editor_menu_open(false);
+        if self.window.get_editor_dirty() && !self.editor_read_only {
+            self.window.set_editor_discard_open(true);
+        } else {
+            self.editor_close();
+        }
+    }
+
+    fn editor_close(&mut self) {
+        if self.screen != 3 {
+            return;
+        }
+        let target = self.editor_return_screen;
+        self.clear_editor_ui();
+        if target == 2 {
+            if let Some(entry) = self
+                .viewer_entry
+                .clone()
+                .and_then(|viewer| file_entry_from_path(&viewer.path))
+            {
+                self.screen = 2;
+                self.window.set_screen(2);
+                self.open_entry(&entry);
+            } else {
+                self.screen = 2;
+                self.window.set_screen(2);
+                self.viewer_back();
+            }
+        } else if target == 1 {
+            self.screen = 1;
+            self.window.set_screen(1);
+            self.reload_list();
+            self.refresh_home_stats();
+        } else {
+            self.go_home();
+        }
+    }
+
+    fn editor_cancel_discard(&mut self) {
+        self.window.set_editor_discard_open(false);
+    }
+
+    fn editor_discard(&mut self) {
+        self.window.set_editor_discard_open(false);
+        self.editor_close();
+    }
+
+    fn editor_save_and_close(&mut self) {
+        self.window.set_editor_discard_open(false);
+        if self.editor_read_only {
+            self.editor_close();
+            return;
+        }
+        if self.editor_path.is_none() {
+            self.editor_open_save_as();
+            return;
+        }
+        if self.editor_do_save() {
+            self.editor_close();
+        }
+    }
+
+    fn editor_save(&mut self) {
+        self.window.set_editor_menu_open(false);
+        let _ = self.editor_do_save();
+    }
+
+    fn editor_do_save(&mut self) -> bool {
+        if self.screen != 3 {
+            return false;
+        }
+        if self.editor_read_only {
+            self.toast("Root folder is read-only");
+            return false;
+        }
+        self.sync_editor_text();
+        let Some(path) = self.editor_path.clone() else {
+            self.editor_open_save_as();
+            return false;
+        };
+        let text = self.editor_text.clone();
+        match files::write_text_file(&path, &text, self.editor_has_bom, self.editor_line_ending) {
+            Ok(_) => {
+                self.editor_saved_text = text;
+                self.editor_match = None;
+                self.editor_find_start = 0;
+                self.update_editor_stats();
+                self.record_recent(&path);
+                self.update_editor_viewer_entry(&path);
+                self.refresh_home_stats();
+                self.window.set_editor_folder(
+                    path.parent()
+                        .map(|parent| parent.to_string_lossy().into_owned())
+                        .unwrap_or_default()
+                        .into(),
+                );
+                self.toast(format!("Saved \"{}\"", self.editor_name));
+                true
+            }
+            Err(err) => {
+                self.toast(err);
+                false
+            }
+        }
+    }
+
+    fn update_editor_viewer_entry(&mut self, path: &Path) {
+        if self.editor_return_screen != 2 {
+            return;
+        }
+        let Some(entry) = file_entry_from_path(path) else {
+            return;
+        };
+        if let Some(viewer) = self.viewer_entry.as_mut() {
+            viewer.name = entry.name;
+            viewer.path = entry.path;
+            viewer.size = entry.size;
+            viewer.modified = entry.modified;
+        }
+    }
+
+    fn editor_open_save_as(&mut self) {
+        self.window.set_editor_menu_open(false);
+        if self.editor_read_only {
+            self.toast("Root folder is read-only");
+            return;
+        }
+        self.sync_editor_text();
+        let name = if self.editor_name.is_empty() {
+            suggested_untitled_file(&self.editor_dir)
+        } else {
+            self.editor_name.clone()
+        };
+        self.window.set_editor_save_as_value(name.into());
+        self.window.set_editor_save_as_error("".into());
+        self.window.set_editor_save_as_open(true);
+    }
+
+    fn editor_cancel_save_as(&mut self) {
+        self.window.set_editor_save_as_open(false);
+        self.window.set_editor_save_as_error("".into());
+    }
+
+    fn editor_confirm_save_as(&mut self, value: String) {
+        if self.editor_read_only {
+            self.editor_cancel_save_as();
+            self.toast("Root folder is read-only");
+            return;
+        }
+        let name = match files::validate_name(&value) {
+            Ok(name) => name.to_string(),
+            Err(err) => {
+                self.window.set_editor_save_as_error(err.into());
+                return;
+            }
+        };
+        if self.editor_dir.as_os_str().is_empty() {
+            if let Some(parent) = self.editor_path.as_ref().and_then(|path| path.parent()) {
+                self.editor_dir = parent.to_path_buf();
+            }
+        }
+        let target = self.editor_dir.join(&name);
+        if self.editor_path.as_deref() == Some(target.as_path()) {
+            self.editor_cancel_save_as();
+            let _ = self.editor_do_save();
+            return;
+        }
+        match std::fs::symlink_metadata(&target) {
+            Ok(meta) => {
+                if meta.is_dir() {
+                    self.window
+                        .set_editor_save_as_error("A folder with that name already exists".into());
+                    return;
+                }
+                self.editor_overwrite_path = Some(target);
+                self.window.set_editor_save_as_open(false);
+                self.window.set_editor_save_as_error("".into());
+                self.window.set_editor_overwrite_name(name.into());
+                self.window.set_editor_overwrite_open(true);
+            }
+            Err(_) => {
+                self.perform_editor_save_as(&target, &name);
+            }
+        }
+    }
+
+    fn editor_cancel_overwrite(&mut self) {
+        self.editor_overwrite_path = None;
+        self.window.set_editor_overwrite_open(false);
+        self.window.set_editor_overwrite_name("".into());
+    }
+
+    fn editor_confirm_overwrite(&mut self) {
+        let Some(target) = self.editor_overwrite_path.take() else {
+            self.editor_cancel_overwrite();
+            return;
+        };
+        let name = target
+            .file_name()
+            .map(|name| name.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        self.window.set_editor_overwrite_open(false);
+        self.window.set_editor_overwrite_name("".into());
+        self.perform_editor_save_as(&target, &name);
+    }
+
+    fn perform_editor_save_as(&mut self, target: &Path, name: &str) {
+        self.sync_editor_text();
+        let text = self.editor_text.clone();
+        match files::write_text_file(target, &text, self.editor_has_bom, self.editor_line_ending) {
+            Ok(_) => {
+                self.editor_path = Some(target.to_path_buf());
+                self.editor_dir = target.parent().map(Path::to_path_buf).unwrap_or_default();
+                self.editor_name = name.to_string();
+                self.editor_saved_text = text;
+                self.editor_match = None;
+                self.editor_find_start = 0;
+                self.editor_overwrite_path = None;
+                self.window.set_editor_save_as_open(false);
+                self.window.set_editor_save_as_error("".into());
+                self.window.set_editor_name(name.to_string().into());
+                self.window.set_editor_folder(
+                    target
+                        .parent()
+                        .map(|parent| parent.to_string_lossy().into_owned())
+                        .unwrap_or_default()
+                        .into(),
+                );
+                self.update_editor_stats();
+                self.record_recent(target);
+                self.update_editor_viewer_entry(target);
+                self.refresh_home_stats();
+                self.toast(format!("Saved as \"{name}\""));
+            }
+            Err(err) => {
+                if self.window.get_editor_save_as_open() {
+                    self.window.set_editor_save_as_error(err.into());
+                } else {
+                    self.toast(err);
+                }
+            }
+        }
+    }
+
+    fn editor_undo(&mut self) {
+        if self.editor_read_only {
+            return;
+        }
+        self.window.invoke_editor_undo();
+        self.after_editor_programmatic_change();
+    }
+
+    fn editor_redo(&mut self) {
+        if self.editor_read_only {
+            return;
+        }
+        self.window.invoke_editor_redo();
+        self.after_editor_programmatic_change();
+    }
+
+    fn after_editor_programmatic_change(&mut self) {
+        self.editor_text = self.window.get_editor_text().to_string();
+        self.editor_match = None;
+        self.editor_find_start = 0;
+        self.update_editor_stats();
+    }
+
+    fn editor_select_all(&mut self) {
+        self.window.invoke_editor_select_all();
+        self.window.invoke_editor_focus();
+    }
+
+    fn editor_find_query_edited(&mut self, _query: String) {
+        self.editor_match = None;
+        self.editor_find_start = 0;
+        self.window.set_editor_find_status("".into());
+    }
+
+    fn editor_close_find(&mut self) {
+        self.window.set_editor_find_open(false);
+        self.window.set_editor_find_status("".into());
+        self.editor_match = None;
+        self.editor_find_start = 0;
+        self.window.invoke_editor_focus();
+    }
+
+    fn editor_find(&mut self, backward: bool) {
+        if self.screen != 3 {
+            return;
+        }
+        self.sync_editor_text();
+        let query = self.window.get_editor_find_query().to_string();
+        if query.is_empty() {
+            self.window
+                .set_editor_find_status("Enter text to find".into());
+            return;
+        }
+        let total = count_text_matches(&self.editor_text, &query);
+        if total == 0 {
+            self.editor_match = None;
+            self.window.set_editor_find_status("No matches".into());
+            return;
+        }
+        let found = if backward {
+            let from = self
+                .editor_match
+                .map(|(start, _)| start)
+                .unwrap_or(self.editor_text.len());
+            find_text_backward(&self.editor_text, &query, from)
+                .or_else(|| find_text_backward(&self.editor_text, &query, self.editor_text.len()))
+        } else {
+            let from = self
+                .editor_match
+                .map(|(_, end)| end)
+                .unwrap_or(self.editor_find_start);
+            find_text_forward(&self.editor_text, &query, from)
+                .or_else(|| find_text_forward(&self.editor_text, &query, 0))
+        };
+        let Some((start, end)) = found else {
+            self.editor_match = None;
+            self.window.set_editor_find_status("No matches".into());
+            return;
+        };
+        self.editor_match = Some((start, end));
+        self.editor_find_start = end;
+        let index = count_text_matches(&self.editor_text[..start], &query) + 1;
+        let line = count_lines_before(&self.editor_text, start);
+        self.window
+            .set_editor_find_status(format!("{index} of {total}").into());
+        self.window
+            .invoke_editor_select(start as i32, end as i32, line as i32);
+    }
+
+    fn editor_replace_next(&mut self) {
+        if self.screen != 3 || self.editor_read_only {
+            return;
+        }
+        self.sync_editor_text();
+        let query = self.window.get_editor_find_query().to_string();
+        let replacement = self.window.get_editor_replace_query().to_string();
+        if query.is_empty() {
+            self.window
+                .set_editor_find_status("Enter text to find".into());
+            return;
+        }
+        let total = count_text_matches(&self.editor_text, &query);
+        if total == 0 {
+            self.editor_match = None;
+            self.window.set_editor_find_status("No matches".into());
+            return;
+        }
+        let found = self
+            .editor_match
+            .filter(|(start, end)| {
+                *end <= self.editor_text.len()
+                    && ascii_case_eq(&self.editor_text[*start..*end], &query)
+            })
+            .or_else(|| find_text_forward(&self.editor_text, &query, self.editor_find_start))
+            .or_else(|| find_text_forward(&self.editor_text, &query, 0));
+        let Some((start, end)) = found else {
+            self.editor_match = None;
+            self.window.set_editor_find_status("No matches".into());
+            return;
+        };
+        let mut new_text = String::with_capacity(self.editor_text.len() + replacement.len());
+        new_text.push_str(&self.editor_text[..start]);
+        new_text.push_str(&replacement);
+        new_text.push_str(&self.editor_text[end..]);
+        let new_end = start + replacement.len();
+        let line = count_lines_before(&new_text, start);
+        self.apply_editor_text(new_text);
+        self.editor_match = None;
+        self.editor_find_start = new_end;
+        self.window
+            .set_editor_find_status(format!("Replaced 1 of {total}").into());
+        self.window
+            .invoke_editor_select(start as i32, new_end as i32, line as i32);
+    }
+
+    fn editor_replace_all(&mut self) {
+        if self.screen != 3 || self.editor_read_only {
+            return;
+        }
+        self.sync_editor_text();
+        let query = self.window.get_editor_find_query().to_string();
+        let replacement = self.window.get_editor_replace_query().to_string();
+        if query.is_empty() {
+            self.window
+                .set_editor_find_status("Enter text to find".into());
+            return;
+        }
+        let (new_text, count) = replace_all_text(&self.editor_text, &query, &replacement);
+        if count == 0 {
+            self.editor_match = None;
+            self.window.set_editor_find_status("No matches".into());
+            return;
+        }
+        self.apply_editor_text(new_text);
+        self.editor_match = None;
+        self.editor_find_start = 0;
+        let noun = if count == 1 { "match" } else { "matches" };
+        self.window
+            .set_editor_find_status(format!("Replaced {count} {noun}").into());
+    }
+
+    fn apply_editor_text(&mut self, text: String) {
+        self.editor_text = text.clone();
+        self.window.set_editor_text(text.into());
+        self.update_editor_stats();
+    }
+
+    fn viewer_edit(&mut self) {
+        self.window.set_viewer_menu_open(false);
+        if self.screen != 2 {
+            return;
+        }
+        let read_only = self.viewer_read_only;
+        let Some(entry) = self.viewer_entry.clone() else {
+            return;
+        };
+        self.editor_open_entry(&entry, 2, read_only);
+    }
+
     fn toast(&mut self, message: impl Into<SharedString>) {
         self.window.set_toast_text(message.into());
         self.window.set_toast_visible(true);
@@ -2068,6 +2646,26 @@ impl State {
 
     /// Handles the hardware back key. Returns true when the event was consumed.
     fn handle_back(&mut self) -> bool {
+        if self.window.get_editor_save_as_open() {
+            self.editor_cancel_save_as();
+            return true;
+        }
+        if self.window.get_editor_overwrite_open() {
+            self.editor_cancel_overwrite();
+            return true;
+        }
+        if self.window.get_editor_discard_open() {
+            self.editor_cancel_discard();
+            return true;
+        }
+        if self.window.get_editor_menu_open() {
+            self.window.set_editor_menu_open(false);
+            return true;
+        }
+        if self.screen == 3 && self.window.get_editor_find_open() {
+            self.editor_close_find();
+            return true;
+        }
         if self.window.get_rename_open() {
             self.window.set_rename_open(false);
             self.window.set_rename_error("".into());
@@ -2138,6 +2736,10 @@ impl State {
             return true;
         }
         match self.screen {
+            3 => {
+                self.editor_back();
+                true
+            }
             2 => {
                 self.viewer_back();
                 true
@@ -2736,6 +3338,136 @@ fn update_detail_row(window: &AppWindow, row_index: usize, value: String) {
     }
 }
 
+fn file_entry_from_path(path: &Path) -> Option<FileEntry> {
+    let meta = std::fs::metadata(path).ok()?;
+    if !meta.is_file() {
+        return None;
+    }
+    let name = path.file_name()?.to_string_lossy().into_owned();
+    let modified = meta
+        .modified()
+        .ok()
+        .and_then(|time| time.duration_since(UNIX_EPOCH).ok())
+        .map(|duration| duration.as_secs());
+    Some(FileEntry {
+        name,
+        path: path.to_path_buf(),
+        is_dir: false,
+        size: meta.len(),
+        modified,
+    })
+}
+
+fn suggested_untitled_file(dir: &Path) -> String {
+    let base = "untitled.txt";
+    if std::fs::symlink_metadata(dir.join(base)).is_err() {
+        return base.to_string();
+    }
+    for n in 2..10_000 {
+        let candidate = format!("untitled ({n}).txt");
+        if std::fs::symlink_metadata(dir.join(&candidate)).is_err() {
+            return candidate;
+        }
+    }
+    base.to_string()
+}
+
+fn editor_stats_text(text: &str) -> String {
+    let lines = text.matches('\n').count() + 1;
+    let words = text.split_whitespace().count();
+    let chars = text.chars().count();
+    let line_noun = if lines == 1 { "line" } else { "lines" };
+    let word_noun = if words == 1 { "word" } else { "words" };
+    let char_noun = if chars == 1 { "char" } else { "chars" };
+    format!("{lines} {line_noun} · {words} {word_noun} · {chars} {char_noun}")
+}
+
+fn count_lines_before(text: &str, byte_offset: usize) -> usize {
+    let end = byte_offset.min(text.len());
+    text.as_bytes()[..end].iter().filter(|&&b| b == b'\n').count()
+}
+
+fn ascii_case_eq(a: &str, b: &str) -> bool {
+    a.to_ascii_lowercase() == b.to_ascii_lowercase()
+}
+
+fn find_text_forward(text: &str, query: &str, from: usize) -> Option<(usize, usize)> {
+    if query.is_empty() {
+        return None;
+    }
+    let hay = text.to_ascii_lowercase();
+    let needle = query.to_ascii_lowercase();
+    let mut start = from.min(text.len());
+    while start < text.len() && !text.is_char_boundary(start) {
+        start += 1;
+    }
+    hay.get(start..)?.find(&needle).map(|rel| {
+        let start = start + rel;
+        (start, start + needle.len())
+    })
+}
+
+fn find_text_backward(text: &str, query: &str, from: usize) -> Option<(usize, usize)> {
+    if query.is_empty() {
+        return None;
+    }
+    let hay = text.to_ascii_lowercase();
+    let needle = query.to_ascii_lowercase();
+    let mut end = from.min(text.len());
+    while end > 0 && !text.is_char_boundary(end) {
+        end -= 1;
+    }
+    hay.get(..end)?
+        .rfind(&needle)
+        .map(|start| (start, start + needle.len()))
+}
+
+fn count_text_matches(text: &str, query: &str) -> usize {
+    if query.is_empty() {
+        return 0;
+    }
+    let hay = text.to_ascii_lowercase();
+    let needle = query.to_ascii_lowercase();
+    let mut count = 0;
+    let mut pos = 0;
+    while pos < hay.len() {
+        let Some(rel) = hay[pos..].find(&needle) else {
+            break;
+        };
+        let start = pos + rel;
+        count += 1;
+        pos = start + needle.len();
+    }
+    count
+}
+
+fn replace_all_text(text: &str, query: &str, replacement: &str) -> (String, usize) {
+    if query.is_empty() {
+        return (text.to_string(), 0);
+    }
+    let hay = text.to_ascii_lowercase();
+    let needle = query.to_ascii_lowercase();
+    let mut result = String::with_capacity(text.len());
+    let mut last = 0;
+    let mut search = 0;
+    let mut count = 0;
+    while search < hay.len() {
+        let Some(rel) = hay[search..].find(&needle) else {
+            break;
+        };
+        let start = search + rel;
+        let end = start + needle.len();
+        result.push_str(&text[last..start]);
+        result.push_str(replacement);
+        last = end;
+        search = end;
+        count += 1;
+    }
+    result.push_str(&text[last..]);
+    (result, count)
+}
+
+/// Builds the immediate subtitle shown on the action sheet card. Image
 /// Builds the immediate subtitle shown on the action sheet card. Image
 /// dimensions and recursive folder summaries are filled in asynchronously.
 fn entry_card_subtitle(entry: &FileEntry) -> String {
@@ -2979,6 +3711,45 @@ fn wire_callbacks(window: &AppWindow, state: &SharedState) {
     window.on_viewer_rename(move || s.borrow_mut().viewer_rename());
     let s = state.clone();
     window.on_viewer_delete(move || s.borrow_mut().viewer_delete());
+    let s = state.clone();
+    window.on_viewer_edit(move || s.borrow_mut().viewer_edit());
+    on_str!(on_editor_changed, editor_changed);
+    let s = state.clone();
+    window.on_editor_back(move || s.borrow_mut().editor_back());
+    let s = state.clone();
+    window.on_editor_save(move || s.borrow_mut().editor_save());
+    let s = state.clone();
+    window.on_editor_save_as(move || s.borrow_mut().editor_open_save_as());
+    on_str!(on_editor_confirm_save_as, editor_confirm_save_as);
+    let s = state.clone();
+    window.on_editor_cancel_save_as(move || s.borrow_mut().editor_cancel_save_as());
+    let s = state.clone();
+    window.on_editor_confirm_overwrite(move || s.borrow_mut().editor_confirm_overwrite());
+    let s = state.clone();
+    window.on_editor_cancel_overwrite(move || s.borrow_mut().editor_cancel_overwrite());
+    let s = state.clone();
+    window.on_editor_discard(move || s.borrow_mut().editor_discard());
+    let s = state.clone();
+    window.on_editor_save_and_close(move || s.borrow_mut().editor_save_and_close());
+    let s = state.clone();
+    window.on_editor_cancel_discard(move || s.borrow_mut().editor_cancel_discard());
+    let s = state.clone();
+    window.on_editor_undo(move || s.borrow_mut().editor_undo());
+    let s = state.clone();
+    window.on_editor_redo(move || s.borrow_mut().editor_redo());
+    let s = state.clone();
+    window.on_editor_select_all(move || s.borrow_mut().editor_select_all());
+    on_str!(on_editor_find_query_edited, editor_find_query_edited);
+    let s = state.clone();
+    window.on_editor_find_next(move || s.borrow_mut().editor_find(false));
+    let s = state.clone();
+    window.on_editor_find_prev(move || s.borrow_mut().editor_find(true));
+    let s = state.clone();
+    window.on_editor_replace_next(move || s.borrow_mut().editor_replace_next());
+    let s = state.clone();
+    window.on_editor_replace_all(move || s.borrow_mut().editor_replace_all());
+    let s = state.clone();
+    window.on_editor_close_find(move || s.borrow_mut().editor_close_find());
     let s = state.clone();
     window.on_handle_back(move || s.borrow_mut().handle_back());
 }

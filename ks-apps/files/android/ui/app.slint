@@ -353,6 +353,45 @@ component BottomIconButton inherits Rectangle {
     touch := TouchArea { clicked => { root.clicked(); } }
 }
 
+component EditorToolButton inherits Rectangle {
+    in property <string> label;
+    in property <string> icon;
+    in property <bool> active: false;
+    in property <bool> enabled: true;
+    callback clicked;
+    height: 46px;
+    border-radius: 10px;
+    background: root.active
+        ? #171717
+        : ((touch.pressed && root.enabled) ? #151515 : transparent);
+    opacity: root.enabled ? 1 : 0.35;
+
+    Glyph {
+        x: (parent.width - 20px) / 2;
+        y: 4px;
+        width: 20px;
+        height: 20px;
+        d: root.icon;
+        color: root.active ? #ffffff : #c6c6c6;
+    }
+    Text {
+        x: 0px;
+        y: 26px;
+        width: parent.width;
+        height: 14px;
+        text: root.label;
+        color: root.active ? #ffffff : Theme.muted;
+        font-size: 10px;
+        font-weight: root.active ? 600 : 400;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    touch := TouchArea {
+        clicked => { if (root.enabled) { root.clicked(); } }
+    }
+}
+
 component BottomNavButton inherits Rectangle {
     in property <string> icon;
     in property <bool> enabled: true;
@@ -908,7 +947,30 @@ export component AppWindow inherits Window {
     in property <color> viewer-icon-color: #bcbcbc;
     in property <string> viewer-type-label: "";
     in property <bool> viewer-read-only: false;
+    in property <bool> viewer-editable: false;
     in-out property <bool> viewer-menu-open: false;
+
+    // Editor (screen == 3)
+    in-out property <string> editor-text: "";
+    in property <string> editor-name: "";
+    in property <string> editor-folder: "";
+    in property <bool> editor-dirty: false;
+    in property <bool> editor-read-only: false;
+    in property <string> editor-stats: "";
+    in-out property <bool> editor-word-wrap: true;
+    in-out property <length> editor-font-size: 14px;
+    in-out property <bool> editor-find-open: false;
+    in-out property <string> editor-find-query: "";
+    in-out property <string> editor-replace-query: "";
+    in property <string> editor-find-status: "";
+    in-out property <bool> editor-menu-open: false;
+    in-out property <bool> editor-save-as-open: false;
+    in-out property <string> editor-save-as-value: "";
+    in-out property <string> editor-save-as-error: "";
+    in-out property <bool> editor-overwrite-open: false;
+    in property <string> editor-overwrite-name: "";
+    in-out property <bool> editor-discard-open: false;
+    property <length> editor-line-height: root.editor-font-size * 1.45;
 
     // Toast
     in-out property <bool> toast-visible: false;
@@ -985,7 +1047,53 @@ export component AppWindow inherits Window {
     callback viewer-share();
     callback viewer-rename();
     callback viewer-delete();
+    callback viewer-edit();
+
+    // Editor callbacks
+    callback editor-changed(string);
+    callback editor-back();
+    callback editor-save();
+    callback editor-save-as();
+    callback editor-confirm-save-as(string);
+    callback editor-cancel-save-as();
+    callback editor-confirm-overwrite();
+    callback editor-cancel-overwrite();
+    callback editor-discard();
+    callback editor-save-and-close();
+    callback editor-cancel-discard();
+    callback editor-undo();
+    callback editor-redo();
+    callback editor-select-all();
+    callback editor-find-query-edited(string);
+    callback editor-find-next();
+    callback editor-find-prev();
+    callback editor-replace-next();
+    callback editor-replace-all();
+    callback editor-close-find();
     callback handle-back() -> bool;
+
+    // Public functions invoked from Rust (find/replace, undo/redo).
+    public function editor-select(start-offset: int, end-offset: int, line: int) {
+        editor.set-selection-offsets(start-offset, end-offset);
+        if (line > 0) {
+            editor.content-y = min(0px, editor.visible-height / 2px - line * root.editor-line-height);
+        } else {
+            editor.content-y = 0px;
+        }
+        editor.focus();
+    }
+    public function editor-undo() {
+        editor.undo();
+    }
+    public function editor-redo() {
+        editor.redo();
+    }
+    public function editor-select-all() {
+        editor.select-all();
+    }
+    public function editor-focus() {
+        editor.focus();
+    }
 
     forward-focus: key-handler;
 
@@ -3225,32 +3333,62 @@ export component AppWindow inherits Window {
                     }
                 }
 
-                if root.viewer-kind == 0: ScrollView {
+                if root.viewer-kind == 0: Rectangle {
                     vertical-stretch: 1;
-                    content-width: self.width;
+                    background: Theme.bg;
 
-                    VerticalLayout {
-                        padding: 16px;
-                        spacing: 12px;
+                    ScrollView {
+                        x: 0px;
+                        y: 0px;
+                        width: parent.width;
+                        height: parent.height;
+                        content-width: self.width;
 
-                        if root.viewer-text == "": Text {
-                            text: "(Empty file)";
-                            color: Theme.muted;
-                            font-size: 14px;
+                        VerticalLayout {
+                            padding-left: 16px;
+                            padding-right: 16px;
+                            padding-top: 16px;
+                            padding-bottom: root.viewer-editable ? 64px : 16px;
+                            spacing: 12px;
+
+                            if root.viewer-text == "": Text {
+                                text: "(Empty file)";
+                                color: Theme.muted;
+                                font-size: 14px;
+                            }
+                            if root.viewer-text != "": Text {
+                                text: root.viewer-text;
+                                color: #e6e6e6;
+                                font-size: 13px;
+                                font-family: "monospace";
+                                wrap: word-wrap;
+                                vertical-stretch: 0;
+                            }
+                            if root.viewer-note != "": Text {
+                                text: root.viewer-note;
+                                color: Theme.muted;
+                                font-size: 11px;
+                                vertical-stretch: 0;
+                            }
                         }
-                        if root.viewer-text != "": Text {
-                            text: root.viewer-text;
-                            color: #e6e6e6;
+                    }
+                    if root.viewer-editable: Rectangle {
+                        x: parent.width - 88px;
+                        y: parent.height - 50px;
+                        width: 76px;
+                        height: 38px;
+                        border-radius: 11px;
+                        background: viewer-edit-touch.pressed ? #d9d9d9 : #ffffff;
+                        Text {
+                            text: "Edit";
+                            color: #000000;
                             font-size: 13px;
-                            font-family: "monospace";
-                            wrap: word-wrap;
-                            vertical-stretch: 0;
+                            font-weight: 700;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
                         }
-                        if root.viewer-note != "": Text {
-                            text: root.viewer-note;
-                            color: Theme.muted;
-                            font-size: 11px;
-                            vertical-stretch: 0;
+                        viewer-edit-touch := TouchArea {
+                            clicked => { root.viewer-edit(); }
                         }
                     }
                 }
@@ -4078,7 +4216,7 @@ export component AppWindow inherits Window {
                     x: 20px;
                     y: (parent.height - self.height) / 2;
                     width: parent.width - 40px;
-                    height: root.viewer-read-only ? 396px : 506px;
+                    height: root.viewer-read-only ? 396px : (root.viewer-editable ? 556px : 506px);
                     border-radius: 20px;
                     background: #101010;
                     border-width: 1px;
@@ -4112,6 +4250,14 @@ export component AppWindow inherits Window {
                             height: 1px;
                             vertical-stretch: 0;
                             background: #242424;
+                        }
+                        if root.viewer-editable: ActionRow {
+                            label: "Edit";
+                            icon: "M 4 20 L 4 16 L 16 4 L 20 8 L 8 20 Z M 13.5 6.5 L 17.5 10.5";
+                            clicked => {
+                                root.viewer-menu-open = false;
+                                root.viewer-edit();
+                            }
                         }
                         ActionRow {
                             label: "Open location";
