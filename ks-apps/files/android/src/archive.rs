@@ -251,14 +251,14 @@ pub fn entry_contains_text(archive_path: &Path, inner_file: &str, needle: &str) 
     let Some(index) = find_entry_index(&mut zip, inner_file) else {
         return false;
     };
-    let Ok(entry) = zip.by_index(index) else {
+    let Ok(mut entry) = zip.by_index(index) else {
         return false;
     };
     if entry.is_dir() || entry.encrypted() {
         return false;
     }
     let mut buffer = Vec::new();
-    if std::io::Read::take(&entry, MAX_CONTENT_SEARCH_BYTES)
+    if Read::take(&mut entry, MAX_CONTENT_SEARCH_BYTES)
         .read_to_end(&mut buffer)
         .is_err()
     {

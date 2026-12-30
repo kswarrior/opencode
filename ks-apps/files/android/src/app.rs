@@ -51,6 +51,13 @@ enum DetailComputation {
     Folder { row_index: usize },
     ArchiveFolder { row_index: usize, archive: PathBuf, inner: String },
     Image { row_index: usize, description: String, size_text: String },
+    ArchiveImage {
+        row_index: usize,
+        archive: PathBuf,
+        inner: String,
+        description: String,
+        size_text: String,
+    },
 }
 
 /// Result of a background directory listing.
@@ -141,6 +148,8 @@ pub struct State {
     music_timer: slint::Timer,
     music_timer_running: bool,
     music_start_grace: Option<Instant>,
+    /// Friendly archive folder shown instead of the extraction cache path.
+    music_archive_folder: Option<String>,
 
     // In-app text editor state.
     editor_return_screen: i32,
@@ -245,6 +254,7 @@ impl State {
             music_timer: slint::Timer::default(),
             music_timer_running: false,
             music_start_grace: None,
+            music_archive_folder: None,
             editor_return_screen: 1,
             editor_path: None,
             editor_dir: PathBuf::new(),
@@ -1273,6 +1283,10 @@ impl State {
 
     fn action_bookmark(&mut self) {
         self.close_action_sheet();
+        if self.archive.is_some() {
+            self.toast("Folders inside archives can't be bookmarked");
+            return;
+        }
         let Some(entry) = self.selected.clone() else {
             return;
         };
@@ -1397,6 +1411,11 @@ impl State {
     }
 
     fn record_recent(&mut self, path: &Path) {
+        // Files extracted from an archive are throw-away cache copies; showing
+        // them in Recent would point at app-private storage.
+        if platform::is_archive_cache_path(path) {
+            return;
+        }
         let Ok(meta) = std::fs::metadata(path) else {
             return;
         };
@@ -1644,7 +1663,7 @@ impl State {
                 let inner_dir = archive::join_inner(&archive.inner_dir, &entry.name);
                 self.navigate_archive_inner(inner_dir);
             } else {
-                self.open_archive_entry(&entry);
+                self.open_entry(&entry);
             }
             return;
         }
@@ -1679,8 +1698,12 @@ impl State {
         self.window.set_selected_show_play(kind == "VID");
         self.window.set_selected_has_thumb(false);
         self.window.set_selected_thumbnail(Image::default());
-        queue_thumbnail(&self.window, &entry);
-        self.window.set_selected_bookmarked(entry.is_dir && self.bookmarks.contains(&entry.path));
+        if self.archive.is_none() {
+            queue_thumbnail(&self.window, &entry);
+        }
+        self.window.set_selected_bookmarked(
+            self.archive.is_none() && entry.is_dir && self.bookmarks.contains(&entry.path),
+        );
 
         // Build the static rows immediately and let the slow values (recursive
         // folder size, image dimensions) fill in from a background thread.
@@ -1703,6 +1726,38 @@ impl State {
                 std::thread::spawn(move || {
                     let cancelled = || DETAIL_GENERATION.load(Ordering::Relaxed) != generation;
                     let summary = files::folder_summary_cancellable(&path, &cancelled);
+                    let text = summary
+                        .as_ref()
+                        .map(format_folder_summary)
+                        .unwrap_or_else(|| "Folder".to_string());
+                    let subtitle = text.clone();
+                    let value = if summary.is_some() { text } else { "—".to_string() };
+                    let callback_loading = loading.clone();
+                    let result = slint::invoke_from_event_loop(move || {
+                        if DETAIL_GENERATION.load(Ordering::SeqCst) == generation {
+                            if let Some(window) = weak.upgrade() {
+                                if window.get_action_sheet_open()
+                                    && window.get_selected_path().as_str() == path_text.as_str()
+                                {
+                                    update_detail_row(&window, row_index, value);
+                                    window.set_selected_subtitle(subtitle.into());
+                                    window.set_selected_subtitle_loading(false);
+                                    window.set_detail_loading(false);
+                                }
+                            }
+                            mark_loading_done(&callback_loading, "detail");
+                        }
+                    });
+                    if result.is_err() && DETAIL_GENERATION.load(Ordering::SeqCst) == generation {
+                        mark_loading_done(&loading, "detail");
+                    }
+                });
+            }
+            DetailComputation::ArchiveFolder { row_index, archive, inner } => {
+                std::thread::spawn(move || {
+                    let cancelled = || DETAIL_GENERATION.load(Ordering::Relaxed) != generation;
+                    let summary = archive::folder_summary(&archive, &inner)
+                        .filter(|_| !cancelled());
                     let text = summary
                         .as_ref()
                         .map(format_folder_summary)
@@ -1763,14 +1818,109 @@ impl State {
                     }
                 });
             }
+            DetailComputation::ArchiveImage {
+                row_index,
+                archive,
+                inner,
+                description,
+                size_text,
+            } => {
+                std::thread::spawn(move || {
+                    let dest = platform::archive_cache_entry_path(&archive, &inner);
+                    let dims = if archive::extract_entry(&archive, &inner, &dest).is_ok() {
+                        files::image_dimensions(&dest)
+                    } else {
+                        None
+                    };
+                    if DETAIL_GENERATION.load(Ordering::Relaxed) != generation {
+                        return;
+                    }
+                    let (value, subtitle) = match dims {
+                        Some((width, height)) => (
+                            format!("{width} × {height}"),
+                            format!("{description} · {width} × {height} · {size_text}"),
+                        ),
+                        None => ("—".to_string(), format!("{description} · {size_text}")),
+                    };
+                    let callback_loading = loading.clone();
+                    let result = slint::invoke_from_event_loop(move || {
+                        if DETAIL_GENERATION.load(Ordering::SeqCst) == generation {
+                            if let Some(window) = weak.upgrade() {
+                                if window.get_action_sheet_open()
+                                    && window.get_selected_path().as_str() == path_text.as_str()
+                                {
+                                    update_detail_row(&window, row_index, value);
+                                    window.set_selected_subtitle(subtitle.into());
+                                    window.set_detail_loading(false);
+                                }
+                            }
+                            mark_loading_done(&callback_loading, "detail");
+                        }
+                    });
+                    if result.is_err() && DETAIL_GENERATION.load(Ordering::SeqCst) == generation {
+                        mark_loading_done(&loading, "detail");
+                    }
+                });
+            }
         }
     }
 
     // ------------------------------------------------------------ file actions
 
+    fn extract_archive_entry(&mut self, entry: &FileEntry) -> Option<FileEntry> {
+        let Some(archive) = self.archive.clone() else {
+            return Some(entry.clone());
+        };
+        let inner_file = archive::join_inner(&archive.inner_dir, &entry.name);
+        let dest = platform::archive_cache_entry_path(&archive.path, &inner_file);
+        if let Err(err) = archive::extract_entry(&archive.path, &inner_file, &dest) {
+            self.toast(err);
+            return None;
+        }
+        Some(FileEntry {
+            name: entry.name.clone(),
+            path: dest,
+            is_dir: false,
+            size: entry.size,
+            modified: entry.modified,
+        })
+    }
+
+    fn open_archive_entry(&mut self, entry: &FileEntry) {
+        let Some(extracted) = self.extract_archive_entry(entry) else {
+            return;
+        };
+        self.open_extracted_entry(&extracted);
+    }
+
     fn open_entry(&mut self, entry: &FileEntry) {
+        if !entry.is_dir && archive::is_zip_name(&entry.name) {
+            if let Some(parent_archive) = self.archive.clone() {
+                self.open_nested_archive(entry, &parent_archive);
+            } else {
+                self.enter_archive(entry.path.clone(), entry.name.clone());
+            }
+            return;
+        }
+        if self.archive.is_some() {
+            self.open_archive_entry(entry);
+            return;
+        }
+        self.open_extracted_entry(entry);
+    }
+
+    fn open_extracted_entry(&mut self, entry: &FileEntry) {
         if !entry.is_dir && files::is_audio_file(&entry.name) {
-            self.open_music_entry(entry);
+            if platform::is_archive_cache_path(&entry.path) {
+                let folder = self.current_path_text();
+                self.open_music_entry_with_queue(
+                    entry,
+                    vec![entry.path.clone()],
+                    Some(folder),
+                );
+            } else {
+                self.open_music_entry(entry);
+            }
             return;
         }
         let preview = files::preview_kind(&entry.name);
@@ -1790,7 +1940,7 @@ impl State {
             self.viewer_read_only = if self.screen == 1 {
                 self.read_only
             } else {
-                !entry.path.starts_with(&self.root)
+                !entry.path.starts_with(&self.root) && !platform::is_archive_cache_path(&entry.path)
             };
         }
         self.viewer_entry = Some(entry.clone());
@@ -1880,6 +2030,15 @@ impl State {
 
     fn open_music_entry(&mut self, entry: &FileEntry) {
         let queue = self.audio_queue_for(entry);
+        self.open_music_entry_with_queue(entry, queue, None);
+    }
+
+    fn open_music_entry_with_queue(
+        &mut self,
+        entry: &FileEntry,
+        queue: Vec<PathBuf>,
+        folder_override: Option<String>,
+    ) {
         if queue.is_empty() {
             self.toast("No playable audio files");
             return;
@@ -1896,11 +2055,18 @@ impl State {
         } else {
             entry.name.clone()
         };
-        let folder = entry
-            .path
-            .parent()
-            .map(|path| path.to_string_lossy().into_owned())
-            .unwrap_or_default();
+        let folder = folder_override.unwrap_or_else(|| {
+            entry
+                .path
+                .parent()
+                .map(|path| path.to_string_lossy().into_owned())
+                .unwrap_or_default()
+        });
+        self.music_archive_folder = if platform::is_archive_cache_path(&entry.path) {
+            Some(folder.clone())
+        } else {
+            None
+        };
         self.window.set_music_active(true);
         self.window.set_music_loading(true);
         self.window.set_music_playing(false);
@@ -1926,6 +2092,7 @@ impl State {
                 self.start_music_timer();
             }
             Err(err) => {
+                self.music_archive_folder = None;
                 self.window.set_music_active(false);
                 self.window.set_music_loading(false);
                 self.toast(err);
@@ -2105,7 +2272,18 @@ impl State {
         } else {
             state.artist.clone()
         };
-        let folder = if state.folder.trim().is_empty() {
+        let folder = if platform::is_archive_cache_path(Path::new(&state.path)) {
+            self.music_archive_folder.clone().unwrap_or_else(|| {
+                if state.folder.trim().is_empty() {
+                    Path::new(&state.path)
+                        .parent()
+                        .map(|path| path.to_string_lossy().into_owned())
+                        .unwrap_or_default()
+                } else {
+                    state.folder.clone()
+                }
+            })
+        } else if state.folder.trim().is_empty() {
             Path::new(&state.path)
                 .parent()
                 .map(|path| path.to_string_lossy().into_owned())
@@ -2200,7 +2378,12 @@ impl State {
             return;
         };
         if entry.is_dir {
-            self.navigate_to(entry.path);
+            if let Some(archive) = self.archive.clone() {
+                let inner_dir = archive::join_inner(&archive.inner_dir, &entry.name);
+                self.navigate_archive_inner(inner_dir);
+            } else {
+                self.navigate_to(entry.path);
+            }
         } else {
             self.open_entry(&entry);
         }
@@ -2208,14 +2391,17 @@ impl State {
 
     fn action_open_with(&mut self) {
         self.close_action_sheet();
-        let Some(entry) = self.selected.clone() else {
+        let Some(selected) = self.selected.clone() else {
             return;
         };
-        if entry.is_dir {
+        if selected.is_dir {
             return;
         }
-        let Some(mime) = files::open_mime_for_name(&entry.name) else {
+        let Some(mime) = files::open_mime_for_name(&selected.name) else {
             self.toast("Unknown file type");
+            return;
+        };
+        let Some(entry) = self.extract_archive_entry(&selected) else {
             return;
         };
         if let Err(err) = platform::open_file_with(&entry.path, mime) {
@@ -2225,13 +2411,16 @@ impl State {
 
     fn action_share(&mut self) {
         self.close_action_sheet();
-        let Some(entry) = self.selected.clone() else {
+        let Some(selected) = self.selected.clone() else {
             return;
         };
-        if entry.is_dir {
+        if selected.is_dir {
             return;
         }
-        let mime = files::mime_for_name(&entry.name);
+        let mime = files::mime_for_name(&selected.name);
+        let Some(entry) = self.extract_archive_entry(&selected) else {
+            return;
+        };
         if let Err(err) = platform::share_file(&entry.path, mime) {
             self.toast(err);
         }
@@ -2282,7 +2471,14 @@ impl State {
                 value: "".into(),
                 loading: true,
             });
-            computation = Some(DetailComputation::Folder { row_index });
+            computation = Some(match &self.archive {
+                Some(archive) => DetailComputation::ArchiveFolder {
+                    row_index,
+                    archive: archive.path.clone(),
+                    inner: archive::join_inner(&archive.inner_dir, &entry.name),
+                },
+                None => DetailComputation::Folder { row_index },
+            });
         } else {
             rows.push(DetailRow {
                 label: "Size".into(),
@@ -2296,10 +2492,21 @@ impl State {
                     value: "".into(),
                     loading: true,
                 });
-                computation = Some(DetailComputation::Image {
-                    row_index,
-                    description: files::file_description(&entry.name),
-                    size_text: files::format_size(entry.size),
+                let description = files::file_description(&entry.name);
+                let size_text = files::format_size(entry.size);
+                computation = Some(match &self.archive {
+                    Some(archive) => DetailComputation::ArchiveImage {
+                        row_index,
+                        archive: archive.path.clone(),
+                        inner: archive::join_inner(&archive.inner_dir, &entry.name),
+                        description,
+                        size_text,
+                    },
+                    None => DetailComputation::Image {
+                        row_index,
+                        description,
+                        size_text,
+                    },
                 });
             }
         }
@@ -2308,11 +2515,15 @@ impl State {
             value: entry.date_text().into(),
             loading: false,
         });
-        let location = entry
-            .path
-            .parent()
-            .map(|p| p.to_string_lossy().into_owned())
-            .unwrap_or_default();
+        let location = if self.archive.is_some() {
+            self.current_path_text()
+        } else {
+            entry
+                .path
+                .parent()
+                .map(|p| p.to_string_lossy().into_owned())
+                .unwrap_or_default()
+        };
         rows.push(DetailRow {
             label: "Location".into(),
             value: location.into(),
@@ -2756,6 +2967,13 @@ impl State {
         let Some(entry) = self.viewer_entry.clone() else {
             return;
         };
+        if platform::is_archive_cache_path(&entry.path) {
+            // The file lives inside the archive folder we already have open.
+            self.clear_viewer_preview();
+            self.screen = 1;
+            self.window.set_screen(1);
+            return;
+        }
         let Some(parent) = entry.path.parent() else {
             self.toast("Folder no longer exists");
             return;
@@ -2809,7 +3027,12 @@ impl State {
 
     fn editor_open_entry(&mut self, entry: &FileEntry, return_screen: i32, read_only: bool) {
         if read_only {
-            self.toast("Root folder is read-only");
+            let message = if self.archive.is_some() {
+                "Files inside archives are read-only"
+            } else {
+                "Root folder is read-only"
+            };
+            self.toast(message);
             return;
         }
         if entry.is_dir || !files::is_text_editable(&entry.name, entry.size) {

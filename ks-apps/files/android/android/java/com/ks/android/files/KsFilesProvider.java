@@ -37,6 +37,15 @@ public class KsFilesProvider extends ContentProvider {
                 roots.add(primary.getCanonicalPath());
             }
         } catch (IOException ignored) {
+            // Continue with other roots below.
+        }
+        // Include removable SD cards / USB storage volumes as well as primary storage.
+        try {
+            File storage = new File("/storage");
+            if (storage.exists()) {
+                roots.add(storage.getCanonicalPath());
+            }
+        } catch (IOException ignored) {
             // Continue with app-private roots below.
         }
         try {
@@ -50,6 +59,20 @@ public class KsFilesProvider extends ContentProvider {
                 if (cache != null) {
                     roots.add(cache.getCanonicalPath());
                 }
+                File[] externalDirs = context.getExternalFilesDirs(null);
+                if (externalDirs != null) {
+                    for (File dir : externalDirs) {
+                        if (dir != null) {
+                            String path = dir.getCanonicalPath();
+                            int marker = path.indexOf("/Android/data/");
+                            if (marker > 0) {
+                                roots.add(path.substring(0, marker));
+                            } else {
+                                roots.add(path);
+                            }
+                        }
+                    }
+                }
             }
         } catch (IOException ignored) {
             // Use whichever roots were resolved successfully.
@@ -58,7 +81,11 @@ public class KsFilesProvider extends ContentProvider {
     }
 
     private File resolveFile(Uri uri) throws FileNotFoundException {
-        if (uri == null || !"file".equals(uri.getPath())) {
+        if (uri == null) {
+            throw new FileNotFoundException("Unsupported URI");
+        }
+        java.util.List<String> segments = uri.getPathSegments();
+        if (segments == null || segments.size() != 1 || !"file".equals(segments.get(0))) {
             throw new FileNotFoundException("Unsupported URI");
         }
         String path = uri.getQueryParameter("path");
@@ -106,7 +133,7 @@ public class KsFilesProvider extends ContentProvider {
         return new AssetFileDescriptor(
                 ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY),
                 0,
-                AssetFileDescriptor.UNKNOWN_LENGTH);
+                file.length());
     }
 
     @Override
@@ -117,6 +144,11 @@ public class KsFilesProvider extends ContentProvider {
             int dot = name.lastIndexOf('.');
             if (dot >= 0 && dot + 1 < name.length()) {
                 String extension = name.substring(dot + 1).toLowerCase();
+                // MimeTypeMap does not reliably map APK extensions on every OEM ROM.
+                if ("apk".equals(extension) || "apks".equals(extension)
+                        || "xapk".equals(extension) || "apkm".equals(extension)) {
+                    return "application/vnd.android.package-archive";
+                }
                 String mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension);
                 if (mime != null) {
                     return mime;
