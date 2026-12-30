@@ -232,6 +232,10 @@ pub struct State {
     picker_dir: PathBuf,
     picker_target: Option<PathBuf>,
     picker_stack: Vec<PathBuf>,
+    /// Image compressor state (screen 10).
+    compressor_return_screen: i32,
+    compressor_source: Option<PathBuf>,
+    compressor_folder: bool,
 
     /// Last known category sizes (loaded from disk cache at startup).
     category_cache: Arc<Mutex<Option<files::CategorySizes>>>,
@@ -353,6 +357,9 @@ impl State {
             picker_dir: PathBuf::new(),
             picker_target: None,
             picker_stack: Vec::new(),
+            compressor_return_screen: 1,
+            compressor_source: None,
+            compressor_folder: false,
             category_cache: Arc::new(Mutex::new(cached_categories)),
             category_scan_running: Arc::new(AtomicBool::new(false)),
             listing_in_progress: false,
@@ -1075,6 +1082,9 @@ impl State {
                     },
                 );
             }
+            6 => {
+                self.open_compressor(root, true, 5);
+            }
             _ => {}
         }
     }
@@ -1129,6 +1139,146 @@ impl State {
         }
         let origin = self.origin_for_path(&path);
         self.open_browser_at(path, origin);
+    }
+
+    // ------------------------------------------------------ image compressor
+
+    fn open_compressor(&mut self, source: PathBuf, folder_mode: bool, return_screen: i32) {
+        self.close_action_sheet();
+        if self.op_in_progress {
+            self.toast("Please wait, another file operation is in progress");
+            return;
+        }
+        let title = source
+            .file_name()
+            .map(|name| name.to_string_lossy().into_owned())
+            .unwrap_or_else(|| "Internal storage".to_string());
+        let detail = if folder_mode {
+            format!("Folder · {}", source.to_string_lossy())
+        } else {
+            let size = std::fs::metadata(&source).map(|meta| meta.len()).unwrap_or(0);
+            format!(
+                "{} · {}",
+                files::file_description(&title),
+                files::format_size(size)
+            )
+        };
+        self.compressor_return_screen = return_screen;
+        self.compressor_source = Some(source);
+        self.compressor_folder = folder_mode;
+        self.window.set_compressor_source_title(title.into());
+        self.window.set_compressor_source_detail(detail.into());
+        self.window.set_compressor_folder_mode(folder_mode);
+        self.screen = 10;
+        self.window.set_screen(10);
+        self.window.set_sidebar_open(false);
+        self.window.set_search_open(false);
+        self.window.set_quick_create_open(false);
+        self.window.set_browser_menu_open(false);
+        self.window.set_bookmark_panel_open(false);
+        self.exit_selection_mode();
+        self.hide_loading_indicator();
+    }
+
+    fn action_compress_image(&mut self) {
+        self.close_action_sheet();
+        if self.block_if_read_only() {
+            return;
+        }
+        let Some(selected) = self.selected.clone() else {
+            return;
+        };
+        if selected.is_dir || !files::is_compressible_image(&selected.name) {
+            self.toast("Select an image to compress");
+            return;
+        }
+        if self.archive.is_some() {
+            self.toast("Images inside archives must be extracted first");
+            return;
+        }
+        self.open_compressor(selected.path, false, 1);
+    }
+
+    fn compressor_back(&mut self) {
+        if self.op_in_progress {
+            self.toast("Compression is still running…");
+            return;
+        }
+        self.compressor_source = None;
+        if self.compressor_return_screen == 5 {
+            self.go_tools();
+        } else {
+            self.screen = 1;
+            self.window.set_screen(1);
+            self.refresh_browser();
+        }
+    }
+
+    fn compressor_start(&mut self) {
+        if self.op_in_progress {
+            self.toast("Please wait, another file operation is in progress");
+            return;
+        }
+        let Some(source) = self.compressor_source.clone() else {
+            self.toast("No image selected");
+            return;
+        };
+        let folder_mode = self.compressor_folder;
+        if !source.exists() {
+            self.toast("Source no longer exists");
+            return;
+        }
+        if !folder_mode && std::fs::metadata(&source).map(|m| m.is_dir()).unwrap_or(false) {
+            self.toast("Source is not an image");
+            return;
+        }
+
+        let format_choice = self.window.get_compressor_format();
+        let quality = self.window.get_compressor_quality().clamp(1, 100);
+        let max_dim_choice = self.window.get_compressor_max_dim();
+        let max_dim = if max_dim_choice == -1 {
+            let text = self.window.get_compressor_custom_dim();
+            match text.trim().parse::<i32>() {
+                Ok(value) if (1..=100_000).contains(&value) => value,
+                _ => {
+                    self.toast("Enter a valid max resolution between 1 and 100000 px");
+                    return;
+                }
+            }
+        } else {
+            max_dim_choice.max(0)
+        };
+        let replace = self.window.get_compressor_replace();
+        let recursive = self.window.get_compressor_recursive();
+
+        self.op_in_progress = true;
+        self.begin_loading("fileop");
+        self.begin_op_progress("Compressing images", if folder_mode { 1 } else { 1 });
+        let pending = self.pending_op.clone();
+        let cancel = self.op_cancel.clone();
+        let progress = self.op_progress.clone();
+        std::thread::spawn(move || {
+            let result = run_image_compression(
+                source,
+                folder_mode,
+                format_choice,
+                quality,
+                max_dim,
+                replace,
+                recursive,
+                &cancel,
+                &progress,
+            );
+            if let Ok(mut guard) = pending.lock() {
+                *guard = Some(FileOpResult {
+                    kind: FileOpKind::Compress,
+                    result,
+                    removed: Vec::new(),
+                    clipboard_consumed: Vec::new(),
+                });
+            }
+        });
+        self.start_op_timer();
     }
 
     // ---------------------------------------------------------- folder picker
@@ -2830,14 +2980,14 @@ impl State {
         }
         match result.result {
             Ok(message) => {
-                if self.screen == 1 {
+                if self.screen == 1 || self.screen == 10 {
                     self.reload_list();
                 }
                 self.refresh_home_stats();
                 self.toast(message);
             }
             Err(err) => {
-                if self.screen == 1 {
+                if self.screen == 1 || self.screen == 10 {
                     self.reload_list();
                 }
                 self.refresh_home_stats();
@@ -3388,6 +3538,8 @@ impl State {
             .set_selected_is_zip(!entry.is_dir && archive::is_zip_name(&entry.name));
         self.window
             .set_selected_is_minecraft(!entry.is_dir && files::is_minecraft_file(&entry.name));
+        self.window
+            .set_selected_is_image(!entry.is_dir && files::is_compressible_image(&entry.name));
         self.window.set_selected_show_play(kind == "VID");
         self.window.set_selected_has_thumb(false);
         self.window.set_selected_thumbnail(Image::default());
@@ -5617,6 +5769,10 @@ impl State {
                 self.picker_back();
                 true
             }
+            10 => {
+                self.compressor_back();
+                true
+            }
             _ => false,
         }
     }
@@ -6508,6 +6664,152 @@ fn ring_arc_commands(start: f64, end: f64) -> String {
     format!("M {sx:.2} {sy:.2} A 40 40 0 {large_arc} 1 {ex:.2} {ey:.2}")
 }
 
+/// Compresses one image or every image in a folder, updating shared progress
+/// state for the UI thread. Runs on a worker thread.
+#[allow(clippy::too_many_arguments)]
+fn run_image_compression(
+    source: PathBuf,
+    folder_mode: bool,
+    format_choice: i32,
+    quality: i32,
+    max_dim: i32,
+    replace: bool,
+    recursive: bool,
+    cancel: &AtomicBool,
+    progress: &Arc<Mutex<OpProgress>>,
+) -> Result<String, String> {
+    let images = if folder_mode {
+        files::collect_images(&source, recursive, 20_000)
+    } else {
+        vec![source]
+    };
+    if images.is_empty() {
+        return Err("No images found to compress".to_string());
+    }
+    let total = images.len();
+    if let Ok(mut p) = progress.lock() {
+        p.title = if folder_mode {
+            "Compressing images".to_string()
+        } else {
+            "Compressing image".to_string()
+        };
+        p.detail = format!("Preparing {total} {}…", if total == 1 { "image" } else { "images" });
+        p.fraction = 0.0;
+    }
+
+    let mut compressed = 0usize;
+    let mut failed = 0usize;
+    let mut before_total = 0u64;
+    let mut after_total = 0u64;
+    let mut first_error: Option<String> = None;
+    let mut reserved: HashSet<PathBuf> = HashSet::new();
+
+    for (index, path) in images.iter().enumerate() {
+        if cancel.load(Ordering::SeqCst) {
+            if let Ok(mut p) = progress.lock() {
+                p.fraction = index as f32 / total as f32;
+            }
+            return Ok(format!(
+                "Cancelled after compressing {compressed} of {total} images"
+            ));
+        }
+        let name = path
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_else(|| "image".to_string());
+        if let Ok(mut p) = progress.lock() {
+            p.detail = format!("{} · {} of {total}", name, index + 1);
+            p.fraction = index as f32 / total as f32;
+        }
+
+        let before = std::fs::metadata(path).map(|m| m.len()).unwrap_or(0);
+        let (mut target, replaces, code) = files::image_output_plan(path, format_choice, replace);
+        if !replaces {
+            // Avoid two source images (for example photo.jpg and photo.png)
+            // writing the same compressed output path within one batch.
+            while reserved.contains(&target) {
+                let parent = target.parent().map(Path::to_path_buf).unwrap_or_default();
+                let stem = target
+                    .file_stem()
+                    .map(|s| s.to_string_lossy().into_owned())
+                    .unwrap_or_else(|| "image".to_string());
+                let ext = target
+                    .extension()
+                    .map(|e| e.to_string_lossy().into_owned())
+                    .unwrap_or_else(|| "jpg".to_string());
+                target = files::unique_path(&parent, &format!("{stem}_1.{ext}"), false);
+            }
+            reserved.insert(target.clone());
+        }
+
+        let mut succeeded = false;
+        let mut error = None;
+        match platform::compress_image(path, &target, code, quality, max_dim) {
+            Ok(()) => {
+                if replaces {
+                    match std::fs::rename(&target, path) {
+                        Ok(()) => succeeded = true,
+                        Err(err) => {
+                            let _ = std::fs::remove_file(&target);
+                            error = Some(format!("Couldn't replace original: {err}"));
+                        }
+                    }
+                } else {
+                    succeeded = true;
+                }
+            }
+            Err(err) => {
+                if replaces {
+                    let _ = std::fs::remove_file(&target);
+                }
+                error = Some(err);
+            }
+        }
+
+        if succeeded {
+            compressed += 1;
+            before_total = before_total.saturating_add(before);
+            let output_path = if replaces { path.as_path() } else { target.as_path() };
+            let after = std::fs::metadata(output_path).map(|m| m.len()).unwrap_or(0);
+            after_total = after_total.saturating_add(after);
+        } else {
+            failed += 1;
+            if first_error.is_none() {
+                first_error = error;
+            }
+        }
+        if let Ok(mut p) = progress.lock() {
+            p.fraction = (index + 1) as f32 / total as f32;
+            p.detail = format!("{} · {} of {total}", name, index + 1);
+        }
+    }
+
+    if failed == total {
+        return Err(match first_error {
+            Some(err) => format!("Couldn't compress image: {err}"),
+            None => "Couldn't compress images".to_string(),
+        });
+    }
+
+    let saved = before_total.saturating_sub(after_total);
+    let percent = if before_total > 0 {
+        (saved as f64 / before_total as f64 * 100.0).round() as u64
+    } else {
+        0
+    };
+    let noun = if compressed == 1 { "image" } else { "images" };
+    let mut summary = format!(
+        "Compressed {compressed} {noun} · {} → {} ({}% smaller)",
+        files::format_size(before_total),
+        files::format_size(after_total),
+        percent
+    );
+    if failed > 0 {
+        summary.push_str(&format!(" · {failed} failed"));
+    }
+    Ok(summary)
+}
+
 fn wire_callbacks(window: &AppWindow, state: &SharedState) {
     macro_rules! on_arg {
         ($setter:ident, $method:ident, $ty:ty) => {{
@@ -6619,6 +6921,12 @@ fn wire_callbacks(window: &AppWindow, state: &SharedState) {
     window.on_action_duplicate(move || s.borrow_mut().action_duplicate());
     let s = state.clone();
     window.on_action_compress(move || s.borrow_mut().action_compress());
+    let s = state.clone();
+    window.on_action_compress_image(move || s.borrow_mut().action_compress_image());
+    let s = state.clone();
+    window.on_compressor_back(move || s.borrow_mut().compressor_back());
+    let s = state.clone();
+    window.on_compressor_start(move || s.borrow_mut().compressor_start());
     let s = state.clone();
     window.on_action_extract(move || s.borrow_mut().action_extract());
     let s = state.clone();

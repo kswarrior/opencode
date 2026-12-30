@@ -17,8 +17,8 @@ KS Files is a local Android file manager built with Rust and Slint.
 
 - Storage overview card with a circular usage gauge and color-coded segments for images, videos, music/audio, other files, and free space.
 - Storage category legend with sizes and loading skeleton while statistics are calculated.
-- **Highlighted** section with cards for All Files, Downloads, Root (read-only), and Android (`Internal storage/Android`).
-- **Bookmarks** section with two cards per row, three rows per page, and horizontal page scrolling for additional bookmarks.
+- **Highlighted** section with cards for All Files and Root (read-only).
+- **Bookmarks** section with two cards per row, two rows per page, and horizontal page scrolling for additional bookmarks.
 - Bookmark cards show location subtitles and a 3-dot menu for removing bookmarks with confirmation.
 - **Recent** section with a horizontally scrollable row, two cards visible on typical phone widths, showing recently opened files.
 - Recent cards open the file and include a 3-dot menu with Open location, Open, Share, Rename, and Delete.
@@ -114,7 +114,7 @@ KS Files is a local Android file manager built with Rust and Slint.
 
 ### Item action sheet & details
 
-- Per-item action sheet with Open, Bookmark/Remove bookmark (folders), Open with, Open in Minecraft (for Minecraft packages), Select, Copy, Copy path, Copy name, Cut, Duplicate, Compress to ZIP, Compress to…, Extract ZIP, Extract to…, Move to…, Delete, Rename, and Share.
+- Per-item action sheet with Open, Bookmark/Remove bookmark (folders), Open with, Open in Minecraft (for Minecraft packages), Select, Copy, Copy path, Copy name, Cut, Duplicate, Compress to ZIP, Compress image… (images), Compress to…, Extract ZIP, Extract to…, Move to…, Delete, Rename, and Share.
 - File-type-aware MIME types for Open / Open with, including Minecraft Bedrock package extensions: `.mcpack`, `.mcaddon`, `.mcworld`, `.mctemplate`, `.mcskin`, `.modpkg`, `.mcproject`, and `.mcedit`.
 - Details view with file/folder type description, size, location, modification date, image dimensions when available, and recursive folder summary.
 
@@ -157,6 +157,7 @@ KS Files is a local Android file manager built with Rust and Slint.
 - Large-file finder: lists files larger than 50 MB.
 - Empty-folder finder and cleaner with a Delete all empty folders action.
 - APK manager: lists .apk files on internal storage with sizes and locations.
+- Image compressor: compress a single image or all images in internal storage (optionally including subfolders) with selectable output format (Original, JPEG, PNG, WebP), quality slider, maximum resolution presets (Original, 4K, 2560, 1920, 1280) or a custom pixel limit, replace-original or save-a-compressed-copy behavior, EXIF orientation handling, metadata stripping, background progress, and cancel support.
 - Cache cleaner: removes app thumbnail and archive preview caches.
 - Tool results can open the containing folder in the browser, and scans run in the background with toast feedback.
 
@@ -172,6 +173,7 @@ KS Files is a local Android file manager built with Rust and Slint.
 - Built-in fullscreen video player backed by a native Android VideoView activity.
 - Minecraft Bedrock integration: Minecraft packages are recognized as their own file type, content URIs preserve the original filename/extension for Minecraft's intent filters, and "Open" / "Open in Minecraft" launch Minecraft directly (`com.mojang.minecraftpe`).
 - Android system clipboard integration for Copy path / Copy name.
+- Native Android bitmap image compression (JPEG, PNG, WebP) via the image compressor helper.
 - Audio background playback service with notification/media controls.
 - Hardware/software Back key handling via Android integration.
 - Safe-area/cutout and keyboard insets handling.

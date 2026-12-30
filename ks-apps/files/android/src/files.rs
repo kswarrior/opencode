@@ -766,6 +766,16 @@ pub fn is_audio_file(name: &str) -> bool {
     file_kind(name, false) == "AUD"
 }
 
+/// Whether the file can be decoded and re-encoded by the image compressor.
+/// Vector and container formats Android's bitmap decoder doesn't support are
+/// excluded from batch scans.
+pub fn is_compressible_image(name: &str) -> bool {
+    matches!(
+        extension_lower(name).as_str(),
+        "jpg" | "jpeg" | "jfif" | "png" | "webp" | "bmp" | "gif" | "heic" | "heif" | "avif"
+    )
+}
+
 /// Whether the file is a Minecraft Bedrock importable package
 /// (.mcpack, .mcaddon, .mcworld, .mctemplate, .mcskin, .modpkg, ...).
 pub fn is_minecraft_file(name: &str) -> bool {
@@ -1955,7 +1965,7 @@ pub fn collect_images(dir: &Path, recursive: bool, limit: usize) -> Vec<PathBuf>
                 if recursive {
                     stack.push(entry.path());
                 }
-            } else if kind.is_file() && file_kind(&name, false) == "IMG" {
+            } else if kind.is_file() && is_compressible_image(&name) {
                 images.push(entry.path());
             }
         }
