@@ -1133,7 +1133,7 @@ export component AppWindow inherits Window {
     background: #000000;
 
     // Navigation / global state (owned by Rust, two-way for simple UI toggles)
-    in-out property <int> screen: 0; // 0 = home, 1 = browser, 2 = viewer, 3 = editor, 4 = music, 5 = tools
+    in-out property <int> screen: 0; // 0 = home, 1 = browser, 2 = viewer, 3 = editor, 4 = music, 5 = tools, 6 = about
     in-out property <int> permission-state: 0; // 0 granted, 1 all-files settings, 2 runtime permission
     in-out property <bool> sidebar-open: false;
     in-out property <bool> onboarding-open: false; // first-launch welcome page
@@ -1244,7 +1244,6 @@ export component AppWindow inherits Window {
     in-out property <bool> new-folder-open: false;
     in-out property <string> new-folder-value: "";
     in-out property <string> new-folder-error: "";
-    in-out property <bool> about-open: false;
 
     // Viewer
     in property <string> viewer-title: "";
@@ -1327,6 +1326,7 @@ export component AppWindow inherits Window {
     callback nav-all-files();
     callback nav-downloads();
     callback nav-tools();
+    callback nav-about();
     callback nav-root();
     callback nav-android();
     callback read-only-blocked();
@@ -2366,6 +2366,101 @@ export component AppWindow inherits Window {
                                 color: Theme.muted;
                                 font-size: 12px;
                                 wrap: word-wrap;
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ================================================== ABOUT SCREEN
+            if root.screen == 6: VerticalLayout {
+                x: 0px;
+                y: 0px;
+                width: parent.width;
+                height: parent.height;
+                spacing: 0px;
+
+                AppHeader {
+                    title: "About";
+                    menu => { key-handler.focus(); root.open-sidebar(); }
+                }
+
+                ScrollView {
+                    vertical-stretch: 1;
+                    content-width: self.width;
+
+                    VerticalLayout {
+                        padding-left: 16px;
+                        padding-right: 16px;
+                        padding-top: 8px;
+                        padding-bottom: 28px;
+                        spacing: 16px;
+
+                        Rectangle {
+                            horizontal-stretch: 1;
+                            height: 360px;
+                            vertical-stretch: 0;
+                            border-radius: 12px;
+                            background: #0c0c0c;
+                            border-width: 1px;
+                            border-color: #202020;
+
+                            VerticalLayout {
+                                padding: 22px;
+                                spacing: 10px;
+                                alignment: start;
+
+                                HorizontalLayout {
+                                    alignment: center;
+                                    vertical-stretch: 0;
+                                    Rectangle {
+                                        width: 64px;
+                                        height: 64px;
+                                        border-radius: 20px;
+                                        background: #000000;
+                                        border-width: 1px;
+                                        border-color: #3a3a3a;
+                                        Text {
+                                            text: "KS";
+                                            color: Theme.text;
+                                            font-size: 20px;
+                                            font-weight: 800;
+                                            horizontal-alignment: center;
+                                            vertical-alignment: center;
+                                        }
+                                    }
+                                }
+                                Text {
+                                    text: "KS Files";
+                                    color: Theme.text;
+                                    font-size: 20px;
+                                    font-weight: 700;
+                                    horizontal-alignment: center;
+                                    vertical-stretch: 0;
+                                }
+                                Text {
+                                    text: "Version " + root.app-version;
+                                    color: Theme.muted;
+                                    font-size: 12px;
+                                    horizontal-alignment: center;
+                                    vertical-stretch: 0;
+                                }
+                                Rectangle { height: 6px; vertical-stretch: 0; background: transparent; }
+                                Text {
+                                    text: "A simple, fast file manager for Android. Browse your internal storage and Downloads, rename, delete, share and preview files — all stored locally on your device.";
+                                    color: #b0b0b0;
+                                    font-size: 13px;
+                                    horizontal-alignment: center;
+                                    wrap: word-wrap;
+                                    vertical-stretch: 1;
+                                }
+                                Text {
+                                    text: "Built with Rust + Slint";
+                                    color: Theme.faint;
+                                    font-size: 11px;
+                                    horizontal-alignment: center;
+                                    vertical-stretch: 0;
+                                }
                             }
                         }
                     }
@@ -4830,11 +4925,8 @@ export component AppWindow inherits Window {
                     SidebarItem {
                         label: "About KS Files";
                         icon: "M 12 2 A 10 10 0 1 1 12 22 A 10 10 0 1 1 12 2 Z M 12 10 L 12 17 M 12 6.6 L 12 7.2";
-                        active: false;
-                        clicked => {
-                            root.sidebar-open = false;
-                            root.about-open = true;
-                        }
+                        active: root.screen == 6;
+                        clicked => { root.nav-about(); }
                     }
 
                     Rectangle { vertical-stretch: 1; background: transparent; }
@@ -6285,93 +6377,6 @@ export component AppWindow inherits Window {
                                     root.bookmark-menu-name = "";
                                 }
                             }
-                        }
-                    }
-                }
-            }
-
-            // ================================================== ABOUT DIALOG
-            if root.about-open: Rectangle {
-                x: 0px;
-                y: 0px;
-                width: parent.width;
-                height: parent.height;
-                background: #000000b8;
-                TouchArea { clicked => { root.about-open = false; } }
-
-                Rectangle {
-                    x: 20px;
-                    y: (parent.height - self.height) / 2;
-                    width: parent.width - 40px;
-                    height: 372px;
-                    border-radius: 20px;
-                    background: #101010;
-                    border-width: 1px;
-                    border-color: #2c2c2c;
-
-                    VerticalLayout {
-                        width: parent.width;
-                        height: parent.height;
-                        padding: 22px;
-                        spacing: 10px;
-                        alignment: start;
-
-                        HorizontalLayout {
-                            alignment: center;
-                            vertical-stretch: 0;
-                            Rectangle {
-                                width: 64px;
-                                height: 64px;
-                                border-radius: 20px;
-                                background: #000000;
-                                border-width: 1px;
-                                border-color: #3a3a3a;
-                                Text {
-                                    text: "KS";
-                                    color: Theme.text;
-                                    font-size: 20px;
-                                    font-weight: 800;
-                                    horizontal-alignment: center;
-                                    vertical-alignment: center;
-                                }
-                            }
-                        }
-                        Text {
-                            text: "KS Files";
-                            color: Theme.text;
-                            font-size: 20px;
-                            font-weight: 700;
-                            horizontal-alignment: center;
-                            vertical-stretch: 0;
-                        }
-                        Text {
-                            text: "Version " + root.app-version;
-                            color: Theme.muted;
-                            font-size: 12px;
-                            horizontal-alignment: center;
-                            vertical-stretch: 0;
-                        }
-                        Rectangle { height: 6px; vertical-stretch: 0; background: transparent; }
-                        Text {
-                            text: "A simple, fast file manager for Android. Browse your internal storage and Downloads, rename, delete, share and preview files — all stored locally on your device.";
-                            color: #b0b0b0;
-                            font-size: 13px;
-                            horizontal-alignment: center;
-                            wrap: word-wrap;
-                            vertical-stretch: 1;
-                        }
-                        Text {
-                            text: "Built with Rust + Slint";
-                            color: Theme.faint;
-                            font-size: 11px;
-                            horizontal-alignment: center;
-                            vertical-stretch: 0;
-                        }
-                        PillButton {
-                            label: "Close";
-                            primary: true;
-                            vertical-stretch: 0;
-                            clicked => { root.about-open = false; }
                         }
                     }
                 }
