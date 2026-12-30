@@ -1654,6 +1654,12 @@ export component AppWindow inherits Window {
     in property <float> op-progress-fraction: 0.0;
     in property <string> delete-confirm-label: "Delete";
 
+    // Copy/move conflict resolution
+    in-out property <bool> conflict-open: false;
+    in property <string> conflict-name: "";
+    in property <string> conflict-detail: "";
+    in-out property <bool> conflict-apply-all: false;
+
     // Toast
     in-out property <bool> toast-visible: false;
     in property <string> toast-text: "";
@@ -1697,6 +1703,8 @@ export component AppWindow inherits Window {
     callback action-rename();
     callback action-delete();
     callback action-select();
+    callback action-copy-path();
+    callback action-copy-name();
     callback action-copy();
     callback action-cut();
     callback action-duplicate();
@@ -1792,6 +1800,8 @@ export component AppWindow inherits Window {
     callback tools-action();
     callback tools-open-item(string);
     callback cancel-operation();
+    callback resolve-conflict(int);
+    callback cancel-conflict();
     callback handle-back() -> bool;
 
     // Public functions invoked from Rust (find/replace, undo/redo).
@@ -5924,6 +5934,16 @@ export component AppWindow inherits Window {
                                     icon: "M 9 9 L 19 9 L 19 19 L 9 19 Z M 5 15 L 5 5 L 15 5";
                                     clicked => { root.action-copy(); }
                                 }
+                                ActionRow {
+                                    label: "Copy path";
+                                    icon: "M 4 12 L 12 12 M 4 7 L 16 7 M 4 17 L 16 17";
+                                    clicked => { root.action-copy-path(); }
+                                }
+                                ActionRow {
+                                    label: "Copy name";
+                                    icon: "M 6 4 L 18 4 L 18 20 L 6 20 Z M 8 9 L 16 9 M 8 13 L 14 13";
+                                    clicked => { root.action-copy-name(); }
+                                }
                                 if !root.browser-read-only: ActionRow {
                                     label: "Cut";
                                     icon: "M 7 7 L 17 17 M 17 7 L 7 17 M 4 7 L 9 7 M 4 17 L 9 17";
@@ -7233,6 +7253,105 @@ export component AppWindow inherits Window {
                         font-size: 10px;
                         horizontal-alignment: center;
                         vertical-stretch: 0;
+                    }
+                }
+            }
+
+            // ================================================== CONFLICT DIALOG
+            if root.conflict-open: Rectangle {
+                x: 0px;
+                y: 0px;
+                width: parent.width;
+                height: parent.height;
+                background: #000000b8;
+                TouchArea { clicked => { root.cancel-conflict(); } }
+
+                Rectangle {
+                    x: 20px;
+                    y: (parent.height - self.height) / 2;
+                    width: parent.width - 40px;
+                    height: 372px;
+                    border-radius: 20px;
+                    background: #101010;
+                    border-width: 1px;
+                    border-color: #2c2c2c;
+                    TouchArea { }
+
+                    VerticalLayout {
+                        width: parent.width;
+                        height: parent.height;
+                        padding: 18px;
+                        spacing: 9px;
+
+                        Text {
+                            text: "File already exists";
+                            color: Theme.text;
+                            font-size: 18px;
+                            font-weight: 700;
+                            vertical-stretch: 0;
+                        }
+                        Text {
+                            text: "\"" + root.conflict-name + "\"";
+                            color: Theme.text;
+                            font-size: 14px;
+                            font-weight: 600;
+                            overflow: elide;
+                            vertical-stretch: 0;
+                        }
+                        Text {
+                            text: root.conflict-detail;
+                            color: Theme.muted;
+                            font-size: 12px;
+                            wrap: word-wrap;
+                            vertical-stretch: 1;
+                        }
+                        HorizontalLayout {
+                            height: 28px;
+                            vertical-stretch: 0;
+                            spacing: 8px;
+                            Text {
+                                text: "Apply to all conflicts";
+                                color: Theme.muted;
+                                font-size: 12px;
+                                vertical-alignment: center;
+                                horizontal-stretch: 1;
+                            }
+                            ToggleSwitch {
+                                checked: root.conflict-apply-all;
+                                toggled => { root.conflict-apply-all = !root.conflict-apply-all; }
+                            }
+                        }
+                        PillButton {
+                            label: "Overwrite";
+                            danger: true;
+                            height: 42px;
+                            vertical-stretch: 0;
+                            clicked => { root.resolve-conflict(0); }
+                        }
+                        PillButton {
+                            label: "Keep both";
+                            primary: true;
+                            height: 42px;
+                            vertical-stretch: 0;
+                            clicked => { root.resolve-conflict(1); }
+                        }
+                        HorizontalLayout {
+                            height: 42px;
+                            vertical-stretch: 0;
+                            spacing: 8px;
+                            PillButton {
+                                label: "Skip";
+                                horizontal-stretch: 1;
+                                height: 42px;
+                                clicked => { root.resolve-conflict(2); }
+                            }
+                            PillButton {
+                                label: "Cancel";
+                                horizontal-stretch: 1;
+                                height: 42px;
+                                clicked => { root.cancel-conflict(); }
+                            }
+                        }
                     }
                 }
             }

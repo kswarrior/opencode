@@ -700,6 +700,35 @@ pub fn open_video(path: &Path, mime: &str) -> Result<(), String> {
     }
 }
 
+/// Copies plain text to the Android system clipboard.
+pub fn copy_to_clipboard(text: &str) -> Result<(), String> {
+    let Some(class) = ensure_opener_class() else {
+        return Err("Clipboard helper unavailable".to_string());
+    };
+    let outcome = with_env(|env| {
+        let act = activity();
+        let text_js = env.new_string(text)?;
+        let result = env
+            .call_static_method(
+                class,
+                "copyText",
+                "(Landroid/content/Context;Ljava/lang/String;)Ljava/lang/String;",
+                &[JValue::Object(&act), JValue::Object(&text_js)],
+            )?
+            .l()?;
+        if result.as_raw().is_null() {
+            Ok(None)
+        } else {
+            Ok(Some(jstring_value(env, &result)?))
+        }
+    });
+    match outcome {
+        Ok(None) => Ok(()),
+        Ok(Some(message)) => Err(message),
+        Err(err) => Err(err),
+    }
+}
+
 /// Opens a file with the system's default handler.
 pub fn open_file(path: &Path, mime: &str) -> Result<(), String> {
     launch_open(path, mime, false, "Open")

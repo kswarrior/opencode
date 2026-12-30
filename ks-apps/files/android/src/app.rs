@@ -72,6 +72,15 @@ struct Clipboard {
     cut: bool,
 }
 
+struct PendingPaste {
+    clip: Clipboard,
+    dest: PathBuf,
+    conflicts: Vec<PathBuf>,
+    index: usize,
+    choices: HashMap<PathBuf, i32>,
+    apply_all: Option<i32>,
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum FileOpKind {
     Delete,
@@ -217,6 +226,7 @@ pub struct State {
     selection_mode: bool,
     selection: HashSet<PathBuf>,
     clipboard: Option<Clipboard>,
+    pending_conflict: Option<PendingPaste>,
 
     /// Last known category sizes (loaded from disk cache at startup).
     category_cache: Arc<Mutex<Option<files::CategorySizes>>>,
@@ -333,6 +343,7 @@ impl State {
             selection_mode: false,
             selection: HashSet::new(),
             clipboard: None,
+            pending_conflict: None,
             category_cache: Arc::new(Mutex::new(cached_categories)),
             category_scan_running: Arc::new(AtomicBool::new(false)),
             listing_in_progress: false,
@@ -1915,6 +1926,31 @@ impl State {
         self.copy_paths_to_clipboard(vec![entry.path], false);
     }
 
+    fn copy_text_to_clipboard(&mut self, text: &str, label: &str) {
+        match platform::copy_to_clipboard(text) {
+            Ok(()) => self.toast(format!("{label} copied")),
+            Err(err) => self.toast(err),
+        }
+    }
+
+    fn action_copy_path(&mut self) {
+        self.close_action_sheet();
+        let Some(entry) = self.selected.clone() else {
+            return;
+        };
+        let path = entry.path.to_string_lossy().into_owned();
+        self.copy_text_to_clipboard(&path, "Path");
+    }
+
+    fn action_copy_name(&mut self) {
+        self.close_action_sheet();
+        let Some(entry) = self.selected.clone() else {
+            return;
+        };
+        let name = entry.name.clone();
+        self.copy_text_to_clipboard(&name, "Name");
+    }
+
     fn action_cut(&mut self) {
         self.close_action_sheet();
         let Some(entry) = self.selected.clone() else {
@@ -1956,6 +1992,116 @@ impl State {
             return;
         }
         let dest = self.current_dir.clone();
+        let mut conflicts: Vec<PathBuf> = Vec::new();
+        for src in &clip.paths {
+            // Copy/move within the same folder never overwrites itself.
+            if src.parent() == Some(dest.as_path()) {
+                continue;
+            }
+            let Some(name) = src.file_name() else {
+                continue;
+            };
+            if std::fs::symlink_metadata(dest.join(name)).is_ok() {
+                conflicts.push(src.clone());
+            }
+        }
+        if conflicts.is_empty() {
+            self.run_clipboard_paste(clip, dest, HashMap::new(), 1);
+            return;
+        }
+        let first = conflicts[0].clone();
+        let name = first
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_else(|| first.to_string_lossy().into_owned());
+        self.window.set_conflict_name(name.into());
+        self.window.set_conflict_detail(
+            format!(
+                "{} item{} already exist{} in this folder. Choose what to do.",
+                conflicts.len(),
+                if conflicts.len() == 1 { "" } else { "s" },
+                if conflicts.len() == 1 { "s" } else { "" }
+            )
+            .into(),
+        );
+        self.window.set_conflict_apply_all(false);
+        self.window.set_conflict_open(true);
+        self.pending_conflict = Some(PendingPaste {
+            clip,
+            dest,
+            conflicts,
+            index: 0,
+            choices: HashMap::new(),
+            apply_all: None,
+        });
+    }
+
+    fn resolve_conflict(&mut self, choice: i32) {
+        let action = choice.clamp(0, 2);
+        let Some(mut pending) = self.pending_conflict.take() else {
+            self.window.set_conflict_open(false);
+            return;
+        };
+        if self.window.get_conflict_apply_all() {
+            pending.apply_all = Some(action);
+            self.finish_conflict_paste(pending);
+            return;
+        }
+        if let Some(path) = pending.conflicts.get(pending.index).cloned() {
+            pending.choices.insert(path, action);
+        }
+        pending.index += 1;
+        if pending.index >= pending.conflicts.len() {
+            self.finish_conflict_paste(pending);
+            return;
+        }
+        let path = pending.conflicts[pending.index].clone();
+        let name = path
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_else(|| path.to_string_lossy().into_owned());
+        self.window.set_conflict_name(name.into());
+        self.window.set_conflict_detail(
+            format!(
+                "Conflict {} of {}. {} item{} already exist{} in this folder.",
+                pending.index + 1,
+                pending.conflicts.len(),
+                pending.conflicts.len(),
+                if pending.conflicts.len() == 1 { "" } else { "s" },
+                if pending.conflicts.len() == 1 { "s" } else { "" }
+            )
+            .into(),
+        );
+        self.window.set_conflict_apply_all(false);
+        self.window.set_conflict_open(true);
+        self.pending_conflict = Some(pending);
+    }
+
+    fn finish_conflict_paste(&mut self, pending: PendingPaste) {
+        self.window.set_conflict_open(false);
+        self.window.set_conflict_apply_all(false);
+        self.run_clipboard_paste(
+            pending.clip,
+            pending.dest,
+            pending.choices,
+            pending.apply_all.unwrap_or(1),
+        );
+    }
+
+    fn cancel_conflict(&mut self) {
+        self.pending_conflict = None;
+        self.window.set_conflict_open(false);
+        self.window.set_conflict_apply_all(false);
+        self.toast("Paste cancelled");
+    }
+
+    fn run_clipboard_paste(
+        &mut self,
+        clip: Clipboard,
+        dest: PathBuf,
+        choices: HashMap<PathBuf, i32>,
+        apply_all: i32,
+    ) {
         let cut = clip.cut;
         let kind = if cut { FileOpKind::PasteCut } else { FileOpKind::PasteCopy };
         self.op_in_progress = true;
@@ -1967,6 +2113,7 @@ impl State {
         std::thread::spawn(move || {
             let total = clip.paths.len();
             let mut completed = 0usize;
+            let mut skipped = 0usize;
             let mut errors: Vec<String> = Vec::new();
             let mut removed = Vec::new();
             let mut consumed = Vec::new();
@@ -1979,10 +2126,31 @@ impl State {
                 let name = src
                     .file_name()
                     .map(|n| n.to_string_lossy().into_owned())
-                    .unwrap_or_else(|| src.to_string_lossy().into_owned());
+                    .unwrap_or_else(|| src.to_string_lossy().to_string());
                 if let Ok(mut state) = progress.lock() {
                     state.detail = format!("{} of {} · {name}", index + 1, total);
                     state.fraction = index as f32 / total as f32;
+                }
+                let action = choices.get(src).copied().unwrap_or(apply_all);
+                let same_folder = src.parent() == Some(dest.as_path());
+                let target = match src.file_name() {
+                    Some(file_name) => dest.join(file_name),
+                    None => dest.clone(),
+                };
+                if action == 2 && !same_folder && src != &target {
+                    skipped += 1;
+                    if let Ok(mut state) = progress.lock() {
+                        state.fraction = (index + 1) as f32 / total as f32;
+                    }
+                    continue;
+                }
+                if action == 0 && !same_folder && src != &target
+                    && std::fs::symlink_metadata(&target).is_ok()
+                {
+                    if let Err(err) = files::delete_entry(&target) {
+                        errors.push(err);
+                        continue;
+                    }
                 }
                 let result = if cut {
                     files::move_entry_to(src, &dest)
@@ -2010,21 +2178,32 @@ impl State {
             }
             let noun = if completed == 1 { "item" } else { "items" };
             let verb = if cut { "Moved" } else { "Pasted" };
+            let skip_note = if skipped > 0 {
+                format!(", skipped {skipped}")
+            } else {
+                String::new()
+            };
             let result = if cancelled {
                 if completed > 0 {
-                    Ok(format!("Cancelled after {verb} {completed} {noun}"))
+                    Ok(format!("Cancelled after {verb} {completed} {noun}{skip_note}"))
                 } else {
                     Err("Operation cancelled".to_string())
                 }
             } else if errors.is_empty() {
-                Ok(format!("{verb} {completed} {noun}"))
+                if completed == 0 && skipped > 0 {
+                    Ok(format!("Skipped {skipped} existing item{}", if skipped == 1 { "" } else { "s" }))
+                } else {
+                    Ok(format!("{verb} {completed} {noun}{skip_note}"))
+                }
+            } else if completed == 0 && skipped > 0 {
+                Ok(format!("Skipped {skipped} existing; {}", errors[0]))
             } else if completed == 0 {
                 Err(errors
                     .into_iter()
                     .next()
                     .unwrap_or_else(|| "Couldn't paste items".to_string()))
             } else {
-                Ok(format!("{verb} {completed} {noun}; {}", errors[0]))
+                Ok(format!("{verb} {completed} {noun}{skip_note}; {}", errors[0]))
             };
             if let Ok(mut guard) = pending.lock() {
                 *guard = Some(FileOpResult {
@@ -5057,6 +5236,10 @@ impl State {
             self.editor_close_find();
             return true;
         }
+        if self.window.get_conflict_open() {
+            self.cancel_conflict();
+            return true;
+        }
         if self.window.get_rename_open() {
             self.window.set_rename_open(false);
             self.window.set_rename_error("".into());
@@ -6134,6 +6317,10 @@ fn wire_callbacks(window: &AppWindow, state: &SharedState) {
     let s = state.clone();
     window.on_action_select(move || s.borrow_mut().action_select());
     let s = state.clone();
+    window.on_action_copy_path(move || s.borrow_mut().action_copy_path());
+    let s = state.clone();
+    window.on_action_copy_name(move || s.borrow_mut().action_copy_name());
+    let s = state.clone();
     window.on_action_copy(move || s.borrow_mut().action_copy());
     let s = state.clone();
     window.on_action_cut(move || s.borrow_mut().action_cut());
@@ -6288,6 +6475,9 @@ fn wire_callbacks(window: &AppWindow, state: &SharedState) {
     let s = state.clone();
     window.on_tools_action(move || s.borrow_mut().tools_action());
     on_str!(on_tools_open_item, tools_open_item);
+    on_arg!(on_resolve_conflict, resolve_conflict, i32);
+    let s = state.clone();
+    window.on_cancel_conflict(move || s.borrow_mut().cancel_conflict());
     let s = state.clone();
     window.on_cancel_operation(move || s.borrow_mut().cancel_operation());
     let s = state.clone();

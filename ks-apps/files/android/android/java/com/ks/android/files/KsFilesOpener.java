@@ -2,6 +2,7 @@ package com.ks.android.files;
 
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
@@ -90,6 +91,21 @@ public final class KsFilesOpener {
         } catch (RuntimeException e) {
             Log.w(TAG, "Failed sharing " + mime, e);
             return "No app found to share with";
+        }
+    }
+
+    /** Copies plain text to the system clipboard. */
+    public static String copyText(Context context, String text) {
+        try {
+            ClipboardManager clipboard = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
+            if (clipboard == null) {
+                return "Clipboard unavailable";
+            }
+            clipboard.setPrimaryClip(ClipData.newPlainText("KS Files", text));
+            return null;
+        } catch (RuntimeException e) {
+            Log.w(TAG, "Failed to copy text", e);
+            return "Couldn't copy to clipboard";
         }
     }
 
