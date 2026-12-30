@@ -194,6 +194,19 @@ fn thumbnail_cache_dir() -> PathBuf {
     app_data_file("thumb-cache")
 }
 
+/// Directory used by the in-app recycle bin (app-private, on the same data
+/// partition as shared storage so moves normally avoid copying).
+pub fn trash_dir() -> PathBuf {
+    app_data_file("trash")
+}
+
+/// Clears generated thumbnails and extracted archive cache files.
+pub fn clear_caches() -> Result<u64, String> {
+    let mut removed = crate::files::clear_directory(&thumbnail_cache_dir())?;
+    removed = removed.saturating_add(crate::files::clear_directory(&archive_cache_dir())?);
+    Ok(removed)
+}
+
 /// Stable cache path for a thumbnail of `path`, invalidated by size/mtime.
 pub fn thumbnail_path(path: &std::path::Path, modified: Option<u64>, size: u64) -> PathBuf {
     use std::collections::hash_map::DefaultHasher;

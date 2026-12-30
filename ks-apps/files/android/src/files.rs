@@ -1487,6 +1487,563 @@ fn io_error(action: &str, path: &Path, err: &std::io::Error) -> String {
     }
 }
 
+
+// ------------------------------------------------------------ trash / recycle bin
+
+/// One item stored in the app's recycle bin.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct TrashItem {
+    pub id: String,
+    pub name: String,
+    pub original_path: PathBuf,
+    pub deleted_at: u64,
+    pub is_dir: bool,
+    pub size: u64,
+}
+
+static TRASH_SEQ: AtomicUsize = AtomicUsize::new(0);
+
+fn hex_encode(text: &str) -> String {
+    let mut out = String::with_capacity(text.len() * 2);
+    for byte in text.as_bytes() {
+        out.push_str(&format!("{byte:02x}"));
+    }
+    out
+}
+
+fn hex_decode(text: &str) -> Option<String> {
+    if text.len() % 2 != 0 {
+        return None;
+    }
+    let bytes = text.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len() / 2);
+    let mut index = 0;
+    while index < bytes.len() {
+        let hi = (bytes[index] as char).to_digit(16)?;
+        let lo = (bytes[index + 1] as char).to_digit(16)?;
+        out.push(((hi << 4) | lo) as u8);
+        index += 2;
+    }
+    String::from_utf8(out).ok()
+}
+
+fn path_size(path: &Path) -> u64 {
+    let Ok(meta) = fs::symlink_metadata(path) else {
+        return 0;
+    };
+    if !meta.is_dir() || meta.file_type().is_symlink() {
+        return meta.len();
+    }
+    let mut total = 0u64;
+    let mut stack = vec![path.to_path_buf()];
+    while let Some(dir) = stack.pop() {
+        let Ok(reader) = fs::read_dir(&dir) else {
+            continue;
+        };
+        for item in reader.flatten() {
+            let Ok(kind) = item.file_type() else {
+                continue;
+            };
+            if kind.is_symlink() {
+                continue;
+            }
+            if kind.is_dir() {
+                stack.push(item.path());
+            } else if let Ok(meta) = item.metadata() {
+                total = total.saturating_add(meta.len());
+            }
+        }
+    }
+    total
+}
+
+/// Moves a file or folder into the recycle bin directory.
+/// Returns the id of the newly created trash item.
+pub fn move_to_trash(path: &Path, trash_dir: &Path) -> Result<String, String> {
+    if path.starts_with(trash_dir) {
+        return delete_trash_item(trash_dir, &path.to_string_lossy())
+            .map(|_| String::new());
+    }
+    let meta = fs::symlink_metadata(path).map_err(|e| io_error("move to trash", path, &e))?;
+    let is_dir = meta.is_dir() && !meta.file_type().is_symlink();
+    let size = path_size(path);
+    let name = path
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .ok_or_else(|| "This item can't be moved to Trash".to_string())?;
+    fs::create_dir_all(trash_dir).map_err(|e| io_error("move to trash", path, &e))?;
+    let stamp = std::time::SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    let seq = TRASH_SEQ.fetch_add(1, Ordering::Relaxed);
+    let id = format!("{stamp:x}-{seq:x}");
+    let item_dir = trash_dir.join(&id);
+    fs::create_dir(&item_dir).map_err(|e| io_error("move to trash", &item_dir, &e))?;
+    let payload = item_dir.join("payload");
+    let moved = match fs::rename(path, &payload) {
+        Ok(()) => Ok(()),
+        Err(_) => {
+            let copied = if is_dir {
+                copy_tree(path, &payload, 0)
+            } else {
+                fs::copy(path, &payload)
+                    .map(|_| ())
+                    .map_err(|e| io_error("move to trash", path, &e))
+            };
+            match copied {
+                Ok(()) => {
+                    if let Err(err) = delete_entry(path) {
+                        let _ = delete_entry(&payload);
+                        return Err(err);
+                    }
+                    Ok(())
+                }
+                Err(err) => Err(err),
+            }
+        }
+    };
+    if let Err(err) = moved {
+        let _ = fs::remove_dir_all(&item_dir);
+        return Err(err);
+    }
+    let meta_text = format!(
+        "{}|{}|{}|{}\n",
+        hex_encode(&path.to_string_lossy()),
+        now_epoch_secs(),
+        if is_dir { 1 } else { 0 },
+        size
+    );
+    if let Err(err) = fs::write(item_dir.join("meta"), meta_text) {
+        // Roll back the move if metadata cannot be written.
+        let _ = fs::rename(&payload, path);
+        let _ = fs::remove_dir_all(&item_dir);
+        return Err(io_error("move to trash", path, &err));
+    }
+    Ok(id)
+}
+
+fn read_trash_item(trash_dir: &Path, item_dir: &Path) -> Option<TrashItem> {
+    let id = item_dir.file_name()?.to_string_lossy().into_owned();
+    let meta = fs::read_to_string(item_dir.join("meta")).ok()?;
+    let line = meta.lines().next()?.trim();
+    let mut parts = line.split('|');
+    let original = hex_decode(parts.next()?)?;
+    let deleted_at = parts.next()?.parse::<u64>().ok()?;
+    let is_dir = parts.next()? == "1";
+    let size = parts.next().and_then(|v| v.parse::<u64>().ok()).unwrap_or(0);
+    let original_path = PathBuf::from(original);
+    let name = original_path
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_else(|| "Item".to_string());
+    if !trash_dir.join(&id).join("payload").exists() {
+        return None;
+    }
+    Some(TrashItem {
+        id,
+        name,
+        original_path,
+        deleted_at,
+        is_dir,
+        size,
+    })
+}
+
+/// Lists recycle-bin items, newest first.
+pub fn list_trash(trash_dir: &Path) -> Vec<TrashItem> {
+    let Ok(reader) = fs::read_dir(trash_dir) else {
+        return Vec::new();
+    };
+    let mut items: Vec<TrashItem> = reader
+        .flatten()
+        .filter(|entry| entry.file_type().map(|t| t.is_dir()).unwrap_or(false))
+        .filter_map(|entry| read_trash_item(trash_dir, &entry.path()))
+        .collect();
+    items.sort_by(|a, b| b.deleted_at.cmp(&a.deleted_at).then_with(|| a.id.cmp(&b.id)));
+    items
+}
+
+/// Restores a recycle-bin item to its original location.
+pub fn restore_from_trash(trash_dir: &Path, id: &str) -> Result<PathBuf, String> {
+    let item_dir = trash_dir.join(id);
+    let item = read_trash_item(trash_dir, &item_dir)
+        .ok_or_else(|| "This item is no longer in Trash".to_string())?;
+    let payload = item_dir.join("payload");
+    if fs::symlink_metadata(&item.original_path).is_ok() {
+        return Err(format!(
+            "A file or folder already exists at \"{}\"",
+            item.original_path.to_string_lossy()
+        ));
+    }
+    if let Some(parent) = item.original_path.parent() {
+        fs::create_dir_all(parent).map_err(|e| io_error("restore", parent, &e))?;
+    }
+    match fs::rename(&payload, &item.original_path) {
+        Ok(()) => {}
+        Err(_) => {
+            let copied = if item.is_dir {
+                copy_tree(&payload, &item.original_path, 0)
+            } else {
+                fs::copy(&payload, &item.original_path)
+                    .map(|_| ())
+                    .map_err(|e| io_error("restore", &item.original_path, &e))
+            };
+            copied?;
+        }
+    }
+    let _ = fs::remove_dir_all(&item_dir);
+    Ok(item.original_path)
+}
+
+/// Permanently deletes one recycle-bin item.
+pub fn delete_trash_item(trash_dir: &Path, id: &str) -> Result<(), String> {
+    let item_dir = trash_dir.join(id);
+    if !item_dir.exists() {
+        return Ok(());
+    }
+    let payload = item_dir.join("payload");
+    if payload.exists() {
+        delete_entry(&payload)?;
+    }
+    fs::remove_dir_all(&item_dir).map_err(|e| io_error("delete", &item_dir, &e))
+}
+
+/// Permanently deletes everything in the recycle bin.
+pub fn empty_trash(trash_dir: &Path) -> Result<usize, String> {
+    let items = list_trash(trash_dir);
+    let mut count = 0usize;
+    for item in items {
+        delete_trash_item(trash_dir, &item.id)?;
+        count += 1;
+    }
+    Ok(count)
+}
+
+// ------------------------------------------------------------ tools / utilities
+
+/// Files larger than this are reported by Large files.
+pub const LARGE_FILE_BYTES: u64 = 50 * 1024 * 1024;
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DuplicateGroup {
+    pub size: u64,
+    pub files: Vec<PathBuf>,
+}
+
+fn scan_files(root: &Path) -> Vec<(PathBuf, u64)> {
+    const MAX_SCAN_FILES: usize = 250_000;
+    let mut files = Vec::new();
+    let mut stack = vec![root.to_path_buf()];
+    while let Some(dir) = stack.pop() {
+        if files.len() >= MAX_SCAN_FILES {
+            break;
+        }
+        let Ok(reader) = fs::read_dir(&dir) else {
+            continue;
+        };
+        for item in reader.flatten() {
+            if files.len() >= MAX_SCAN_FILES {
+                break;
+            }
+            let Ok(kind) = item.file_type() else {
+                continue;
+            };
+            if kind.is_symlink() {
+                continue;
+            }
+            if kind.is_dir() {
+                stack.push(item.path());
+            } else if kind.is_file() {
+                if let Ok(meta) = item.metadata() {
+                    files.push((item.path(), meta.len()));
+                }
+            }
+        }
+    }
+    files
+}
+
+/// Largest files under `root`, biggest first.
+pub fn find_largest_files(root: &Path, min_size: u64, limit: usize) -> Vec<(PathBuf, u64)> {
+    let mut files: Vec<(PathBuf, u64)> = scan_files(root)
+        .into_iter()
+        .filter(|(_, size)| *size >= min_size)
+        .collect();
+    files.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+    files.truncate(limit);
+    files
+}
+
+/// Groups files with identical contents (matched by size + SHA-256).
+pub fn find_duplicate_files(root: &Path, max_groups: usize) -> Vec<DuplicateGroup> {
+    use std::collections::HashMap;
+    let mut by_size: HashMap<u64, Vec<PathBuf>> = HashMap::new();
+    for (path, size) in scan_files(root) {
+        if size == 0 {
+            continue;
+        }
+        by_size.entry(size).or_default().push(path);
+    }
+    let mut groups: Vec<DuplicateGroup> = Vec::new();
+    for (size, paths) in by_size {
+        if paths.len() < 2 {
+            continue;
+        }
+        let mut by_hash: HashMap<String, Vec<PathBuf>> = HashMap::new();
+        for path in paths {
+            if let Ok(hash) = sha256_file(&path) {
+                by_hash.entry(hash).or_default().push(path);
+            }
+        }
+        for (_, mut files) in by_hash {
+            if files.len() >= 2 {
+                files.sort();
+                groups.push(DuplicateGroup { size, files });
+            }
+        }
+    }
+    groups.sort_by(|a, b| {
+        let a_waste = a.size.saturating_mul((a.files.len() as u64).saturating_sub(1));
+        let b_waste = b.size.saturating_mul((b.files.len() as u64).saturating_sub(1));
+        b_waste.cmp(&a_waste).then_with(|| a.files[0].cmp(&b.files[0]))
+    });
+    groups.truncate(max_groups);
+    groups
+}
+
+/// Finds folders that contain no entries at all, deepest first.
+pub fn find_empty_dirs(root: &Path, limit: usize) -> Vec<PathBuf> {
+    let mut empty = Vec::new();
+    let mut stack = vec![root.to_path_buf()];
+    while let Some(dir) = stack.pop() {
+        if empty.len() >= limit {
+            break;
+        }
+        let Ok(reader) = fs::read_dir(&dir) else {
+            continue;
+        };
+        let mut is_empty = true;
+        for item in reader.flatten() {
+            let Ok(kind) = item.file_type() else {
+                continue;
+            };
+            if kind.is_symlink() {
+                is_empty = false;
+                continue;
+            }
+            is_empty = false;
+            if kind.is_dir() {
+                stack.push(item.path());
+            }
+        }
+        if is_empty && dir != root {
+            empty.push(dir);
+        }
+    }
+    empty.sort_by(|a, b| {
+        b.components()
+            .count()
+            .cmp(&a.components().count())
+            .then_with(|| a.cmp(b))
+    });
+    empty
+}
+
+/// Deletes empty folders bottom-up, repeating until no empty folder remains.
+pub fn clean_empty_dirs(root: &Path) -> Result<usize, String> {
+    let mut removed = 0usize;
+    loop {
+        let batch = find_empty_dirs(root, 1000);
+        if batch.is_empty() {
+            break;
+        }
+        let mut progress = false;
+        for dir in batch {
+            if dir != root && fs::remove_dir(&dir).is_ok() {
+                removed += 1;
+                progress = true;
+            }
+        }
+        if !progress {
+            break;
+        }
+    }
+    Ok(removed)
+}
+
+/// Lists APK files under `root`, largest first.
+pub fn find_apk_files(root: &Path, limit: usize) -> Vec<(PathBuf, u64)> {
+    let mut files: Vec<(PathBuf, u64)> = scan_files(root)
+        .into_iter()
+        .filter(|(path, _)| {
+            path.file_name()
+                .map(|name| name.to_string_lossy().to_lowercase().ends_with(".apk"))
+                .unwrap_or(false)
+        })
+        .collect();
+    files.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+    files.truncate(limit);
+    files
+}
+
+/// Computes the SHA-256 digest of a file and returns it as lowercase hex.
+pub fn sha256_file(path: &Path) -> Result<String, String> {
+    let mut file = File::open(path).map_err(|e| io_error("read", path, &e))?;
+    let mut hasher = Sha256::new();
+    let mut buffer = [0u8; 64 * 1024];
+    loop {
+        let read = file.read(&mut buffer).map_err(|e| io_error("read", path, &e))?;
+        if read == 0 {
+            break;
+        }
+        hasher.update(&buffer[..read]);
+    }
+    Ok(hasher.finish_hex())
+}
+
+struct Sha256 {
+    state: [u32; 8],
+    buffer: [u8; 64],
+    buffered: usize,
+    length: u64,
+}
+
+impl Sha256 {
+    fn new() -> Self {
+        Self {
+            state: [
+                0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
+                0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19,
+            ],
+            buffer: [0; 64],
+            buffered: 0,
+            length: 0,
+        }
+    }
+
+    fn update(&mut self, mut data: &[u8]) {
+        self.length = self.length.wrapping_add(data.len() as u64);
+        if self.buffered > 0 {
+            let take = (64 - self.buffered).min(data.len());
+            self.buffer[self.buffered..self.buffered + take].copy_from_slice(&data[..take]);
+            self.buffered += take;
+            data = &data[take..];
+            if self.buffered == 64 {
+                let block = self.buffer;
+                self.compress(&block);
+                self.buffered = 0;
+            }
+        }
+        while data.len() >= 64 {
+            let mut block = [0u8; 64];
+            block.copy_from_slice(&data[..64]);
+            self.compress(&block);
+            data = &data[64..];
+        }
+        if !data.is_empty() {
+            self.buffer[..data.len()].copy_from_slice(data);
+            self.buffered = data.len();
+        }
+    }
+
+    fn compress(&mut self, block: &[u8; 64]) {
+        const K: [u32; 64] = [
+            0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1,
+            0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3,
+            0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174, 0xe49b69c1, 0xefbe4786,
+            0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+            0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147,
+            0x06ca6351, 0x14292967, 0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13,
+            0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b,
+            0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+            0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a,
+            0x5b9cca4f, 0x682e6ff3, 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208,
+            0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
+        ];
+        let mut w = [0u32; 64];
+        for i in 0..16 {
+            w[i] = u32::from_be_bytes([
+                block[i * 4],
+                block[i * 4 + 1],
+                block[i * 4 + 2],
+                block[i * 4 + 3],
+            ]);
+        }
+        for i in 16..64 {
+            let s0 = w[i - 15].rotate_right(7) ^ w[i - 15].rotate_right(18) ^ (w[i - 15] >> 3);
+            let s1 = w[i - 2].rotate_right(17) ^ w[i - 2].rotate_right(19) ^ (w[i - 2] >> 10);
+            w[i] = w[i - 16]
+                .wrapping_add(s0)
+                .wrapping_add(w[i - 7])
+                .wrapping_add(s1);
+        }
+        let [mut a, mut b, mut c, mut d, mut e, mut f, mut g, mut h] = self.state;
+        for i in 0..64 {
+            let s1 = e.rotate_right(6) ^ e.rotate_right(11) ^ e.rotate_right(25);
+            let ch = (e & f) ^ ((!e) & g);
+            let temp1 = h
+                .wrapping_add(s1)
+                .wrapping_add(ch)
+                .wrapping_add(K[i])
+                .wrapping_add(w[i]);
+            let s0 = a.rotate_right(2) ^ a.rotate_right(13) ^ a.rotate_right(22);
+            let maj = (a & b) ^ (a & c) ^ (b & c);
+            let temp2 = s0.wrapping_add(maj);
+            h = g;
+            g = f;
+            f = e;
+            e = d.wrapping_add(temp1);
+            d = c;
+            c = b;
+            b = a;
+            a = temp1.wrapping_add(temp2);
+        }
+        self.state[0] = self.state[0].wrapping_add(a);
+        self.state[1] = self.state[1].wrapping_add(b);
+        self.state[2] = self.state[2].wrapping_add(c);
+        self.state[3] = self.state[3].wrapping_add(d);
+        self.state[4] = self.state[4].wrapping_add(e);
+        self.state[5] = self.state[5].wrapping_add(f);
+        self.state[6] = self.state[6].wrapping_add(g);
+        self.state[7] = self.state[7].wrapping_add(h);
+    }
+
+    fn finish_hex(mut self) -> String {
+        let bit_len = self.length.wrapping_mul(8);
+        self.update(&[0x80]);
+        if self.buffered > 56 {
+            let padding = [0u8; 64];
+            let take = 64 - self.buffered;
+            self.update(&padding[..take]);
+        }
+        let padding = [0u8; 56];
+        let take = 56usize.saturating_sub(self.buffered);
+        self.update(&padding[..take]);
+        self.update(&bit_len.to_be_bytes());
+        let mut out = String::with_capacity(64);
+        for word in self.state {
+            out.push_str(&format!("{word:08x}"));
+        }
+        out
+    }
+}
+
+/// Returns the number of bytes removed from app caches, or an error string.
+pub fn clear_directory(path: &Path) -> Result<u64, String> {
+    let Ok(reader) = fs::read_dir(path) else {
+        return Ok(0);
+    };
+    let mut removed = 0u64;
+    for item in reader.flatten() {
+        removed = removed.saturating_add(path_size(&item.path()));
+        if let Err(err) = delete_entry(&item.path()) {
+            return Err(err);
+        }
+    }
+    Ok(removed)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1884,6 +2441,79 @@ mod tests {
         let stats = storage_stats(&dir).unwrap();
         assert!(stats.total > 0);
         assert!(stats.used_ratio() >= 0.0 && stats.used_ratio() <= 1.0);
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn sha256_known_vectors() {
+        let dir = temp_dir("sha");
+        let empty = dir.join("empty");
+        write_file(&empty, b"");
+        assert_eq!(
+            sha256_file(&empty).unwrap(),
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        );
+        let abc = dir.join("abc");
+        write_file(&abc, b"abc");
+        assert_eq!(
+            sha256_file(&abc).unwrap(),
+            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+        );
+        let long = dir.join("long");
+        write_file(&long, &vec![b'a'; 1000]);
+        assert_eq!(
+            sha256_file(&long).unwrap(),
+            "41edece42d63e8d9bf515a9ba6932e1c20cbc9f5a5d134645adb5db1b9737ea3"
+        );
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn trash_move_list_restore_and_empty() {
+        let dir = temp_dir("trash");
+        let root = dir.join("root");
+        let trash = dir.join("bin");
+        fs::create_dir_all(root.join("folder")).unwrap();
+        write_file(&root.join("folder/a.txt"), b"hello");
+        write_file(&root.join("b.txt"), b"world");
+        let id_a = move_to_trash(&root.join("folder"), &trash).unwrap();
+        let id_b = move_to_trash(&root.join("b.txt"), &trash).unwrap();
+        assert!(!root.join("folder").exists());
+        assert!(!root.join("b.txt").exists());
+        let items = list_trash(&trash);
+        assert_eq!(items.len(), 2);
+        assert!(items.iter().any(|item| item.name == "folder" && item.is_dir && item.size == 5));
+        restore_from_trash(&trash, &id_a).unwrap();
+        assert_eq!(fs::read(root.join("folder/a.txt")).unwrap(), b"hello");
+        assert_eq!(list_trash(&trash).len(), 1);
+        assert_eq!(empty_trash(&trash).unwrap(), 1);
+        assert!(list_trash(&trash).is_empty());
+        assert!(!root.join("b.txt").exists());
+        let _ = id_b;
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn tools_scans_find_duplicates_large_empty_and_apks() {
+        let dir = temp_dir("tools");
+        fs::create_dir_all(dir.join("empty/deep")).unwrap();
+        fs::create_dir_all(dir.join("sub")).unwrap();
+        write_file(&dir.join("one.bin"), &vec![7u8; 2048]);
+        write_file(&dir.join("sub/copy.bin"), &vec![7u8; 2048]);
+        write_file(&dir.join("app.apk"), &vec![1u8; 600]);
+        let largest = find_largest_files(&dir, 1024, 10);
+        assert_eq!(largest.len(), 2);
+        assert_eq!(largest[0].1, 2048);
+        let dups = find_duplicate_files(&dir, 10);
+        assert_eq!(dups.len(), 1);
+        assert_eq!(dups[0].files.len(), 2);
+        let apks = find_apk_files(&dir, 10);
+        assert_eq!(apks.len(), 1);
+        let empty = find_empty_dirs(&dir, 10);
+        assert!(empty.iter().any(|p| p.ends_with("empty/deep")));
+        let removed = clean_empty_dirs(&dir).unwrap();
+        assert!(removed >= 2);
+        assert!(!dir.join("empty").exists());
         fs::remove_dir_all(&dir).unwrap();
     }
 
