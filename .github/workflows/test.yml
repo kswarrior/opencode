@@ -263,6 +263,7 @@ jobs:
           nohup npx --yes localtunnel \
             --port 7070 \
             --local-host 127.0.0.1 \
+            --subdomain ks-opencode \
             > /tmp/ks-tunnels/localtunnel.log 2>&1 < /dev/null &
 
           echo "$!" > /tmp/ks-tunnels/localtunnel.pid
