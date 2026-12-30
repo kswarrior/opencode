@@ -1923,6 +1923,101 @@ pub fn find_apk_files(root: &Path, limit: usize) -> Vec<(PathBuf, u64)> {
     files
 }
 
+/// Collects image files from a folder, optionally recursing into subfolders.
+/// Hidden folders/files and symlinks are skipped.
+pub fn collect_images(dir: &Path, recursive: bool, limit: usize) -> Vec<PathBuf> {
+    let mut images = Vec::new();
+    let mut stack = vec![dir.to_path_buf()];
+    while let Some(current) = stack.pop() {
+        if images.len() >= limit {
+            break;
+        }
+        let Ok(reader) = fs::read_dir(&current) else {
+            continue;
+        };
+        let mut entries: Vec<_> = reader.flatten().collect();
+        entries.sort_by_key(|entry| entry.file_name());
+        for entry in entries {
+            if images.len() >= limit {
+                break;
+            }
+            let name = entry.file_name().to_string_lossy().into_owned();
+            if name.starts_with('.') {
+                continue;
+            }
+            let Ok(kind) = entry.file_type() else {
+                continue;
+            };
+            if kind.is_symlink() {
+                continue;
+            }
+            if kind.is_dir() {
+                if recursive {
+                    stack.push(entry.path());
+                }
+            } else if kind.is_file() && file_kind(&name, false) == "IMG" {
+                images.push(entry.path());
+            }
+        }
+    }
+    images
+}
+
+/// Resolves the compressor output choice to a concrete Android encoder code:
+/// 1 = JPEG, 2 = PNG, 3 = WebP. Choice 0 keeps the source format when it is
+/// JPEG/PNG/WebP, otherwise falls back to JPEG.
+pub fn image_format_code(name: &str, choice: i32) -> i32 {
+    match choice {
+        1 => 1,
+        2 => 2,
+        3 => 3,
+        _ => match extension_lower(name).as_str() {
+            "png" => 2,
+            "webp" => 3,
+            _ => 1,
+        },
+    }
+}
+
+pub fn image_format_extension(format_code: i32) -> &'static str {
+    match format_code {
+        2 => "png",
+        3 => "webp",
+        _ => "jpg",
+    }
+}
+
+/// Returns the output path for compressing `source`, whether the result should
+/// replace the source atomically, and the concrete format code (1/2/3).
+pub fn image_output_plan(source: &Path, format_choice: i32, replace: bool) -> (PathBuf, bool, i32) {
+    let name = source
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_else(|| "image".to_string());
+    let code = image_format_code(&name, format_choice);
+    let parent = source.parent().unwrap_or_else(|| Path::new("."));
+    let stem = Path::new(&name)
+        .file_stem()
+        .map(|s| s.to_string_lossy().into_owned())
+        .filter(|s| !s.is_empty())
+        .unwrap_or_else(|| "image".to_string());
+    let src_ext = extension_lower(&name);
+    let same_format = match code {
+        1 => matches!(src_ext.as_str(), "jpg" | "jpeg" | "jfif"),
+        2 => src_ext == "png",
+        3 => src_ext == "webp",
+        _ => false,
+    };
+    if replace && same_format {
+        let temp = parent.join(format!(".{name}.kscomp_tmp"));
+        (temp, true, code)
+    } else {
+        let ext = image_format_extension(code);
+        let target = unique_path(parent, &format!("{stem}_compressed.{ext}"), false);
+        (target, false, code)
+    }
+}
+
 /// Computes the SHA-256 digest of a file and returns it as lowercase hex.
 pub fn sha256_file(path: &Path) -> Result<String, String> {
     let mut file = File::open(path).map_err(|e| io_error("read", path, &e))?;
@@ -2366,6 +2461,32 @@ mod tests {
         assert_eq!(open_mime_for_name("Makefile"), Some("text/plain"));
         assert_eq!(open_mime_for_name("unknown.xyz"), None);
         assert_eq!(open_mime_for_name("binary.bin"), None);
+    }
+
+    #[test]
+    fn image_compressor_plans_formats_and_paths() {
+        let dir = temp_dir("imgcomp_plan");
+        let jpg = dir.join("photo.JPG");
+        write_file(&jpg, b"jpg");
+        assert_eq!(image_format_code("photo.JPG", 0), 1);
+        assert_eq!(image_format_code("shot.png", 0), 2);
+        assert_eq!(image_format_code("pic.webp", 0), 3);
+        assert_eq!(image_format_code("pic.bmp", 0), 1);
+        assert_eq!(image_format_code("pic.png", 3), 3);
+
+        let (same_path, replaces, code) = image_output_plan(&jpg, 0, true);
+        assert!(replaces);
+        assert_eq!(code, 1);
+        assert_eq!(same_path, dir.join(".photo.JPG.kscomp_tmp"));
+
+        let (copy_path, replaces, code) = image_output_plan(&jpg, 3, true);
+        assert!(!replaces);
+        assert_eq!(code, 3);
+        assert_eq!(copy_path, dir.join("photo_compressed.webp"));
+
+        let (copy_path2, replaces, _) = image_output_plan(&jpg, 1, false);
+        assert!(!replaces);
+        assert_eq!(copy_path2, dir.join("photo_compressed.jpg"));
     }
 
     #[test]

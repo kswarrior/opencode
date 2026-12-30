@@ -27,6 +27,9 @@ static THUMBNAIL_CLASS: OnceLock<GlobalRef> = OnceLock::new();
 /// Cached JNI class reference for the file opener helper.
 static OPENER_CLASS: OnceLock<GlobalRef> = OnceLock::new();
 
+/// Cached JNI class reference for the image compressor helper.
+static COMPRESSOR_CLASS: OnceLock<GlobalRef> = OnceLock::new();
+
 /// Cached JNI class reference for the background music player service.
 static PLAYER_CLASS: OnceLock<GlobalRef> = OnceLock::new();
 
@@ -68,6 +71,13 @@ pub fn init_thumbnails() {
 pub fn init_opener() {
     if let Some(global) = load_app_class("com.ks.android.files.KsFilesOpener") {
         let _ = OPENER_CLASS.set(global);
+    }
+}
+
+/// Loads the image compressor helper class via the activity's class loader.
+pub fn init_image_compressor() {
+    if let Some(global) = load_app_class("com.ks.android.files.KsFilesImageCompressor") {
+        let _ = COMPRESSOR_CLASS.set(global);
     }
 }
 
@@ -723,6 +733,50 @@ pub fn copy_to_clipboard(text: &str) -> Result<(), String> {
                 "copyText",
                 "(Landroid/content/Context;Ljava/lang/String;)Ljava/lang/String;",
                 &[JValue::Object(&act), JValue::Object(&text_js)],
+            )?
+            .l()?;
+        if result.as_raw().is_null() {
+            Ok(None)
+        } else {
+            Ok(Some(jstring_value(env, &result)?))
+        }
+    });
+    match outcome {
+        Ok(None) => Ok(()),
+        Ok(Some(message)) => Err(message),
+        Err(err) => Err(err),
+    }
+}
+
+/// Re-encodes an image using Android's native bitmap codecs.
+/// `format`: 1 = JPEG, 2 = PNG, 3 = WebP.
+pub fn compress_image(
+    input: &Path,
+    output: &Path,
+    format: i32,
+    quality: i32,
+    max_dimension: i32,
+) -> Result<(), String> {
+    let Some(class) = COMPRESSOR_CLASS.get() else {
+        return Err("Image compressor unavailable".to_string());
+    };
+    let input_text = input.to_string_lossy();
+    let output_text = output.to_string_lossy();
+    let outcome = with_env(|env| {
+        let input_js = env.new_string(input_text.as_ref())?;
+        let output_js = env.new_string(output_text.as_ref())?;
+        let result = env
+            .call_static_method(
+                class,
+                "compress",
+                "(Ljava/lang/String;Ljava/lang/String;III)Ljava/lang/String;",
+                &[
+                    JValue::Object(&input_js),
+                    JValue::Object(&output_js),
+                    JValue::Int(format),
+                    JValue::Int(quality),
+                    JValue::Int(max_dimension),
+                ],
             )?
             .l()?;
         if result.as_raw().is_null() {

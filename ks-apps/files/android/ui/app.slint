@@ -1,7 +1,7 @@
 // KS Files - UI
 // Simple black-and-white theme, designed for phones.
 
-import { ListView, ScrollView } from "std-widgets.slint";
+import { ListView, ScrollView, Slider } from "std-widgets.slint";
 
 global Theme {
     out property <color> bg: #000000;
@@ -1385,6 +1385,35 @@ component ToolRow inherits Rectangle {
     }
 }
 
+component OptionChip inherits Rectangle {
+    in property <string> label;
+    in property <bool> selected: false;
+    callback clicked();
+    height: 38px;
+    horizontal-stretch: 1;
+    border-radius: 10px;
+    background: root.selected ? #ffffff : (chip-touch.pressed ? #1b1b1b : #111111);
+    border-width: 1px;
+    border-color: root.selected ? #ffffff : #282828;
+
+    Text {
+        x: 4px;
+        y: 0px;
+        width: parent.width - 8px;
+        height: parent.height;
+        text: root.label;
+        color: root.selected ? #000000 : Theme.text;
+        font-size: 12px;
+        font-weight: root.selected ? 700 : 500;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    chip-touch := TouchArea {
+        clicked => { root.clicked(); }
+    }
+}
+
 component HighlightCard inherits Rectangle {
     in property <string> title;
     in property <string> subtitle;
@@ -1558,6 +1587,7 @@ export component AppWindow inherits Window {
     in property <bool> selected-is-dir: false;
     in property <bool> selected-is-zip: false;
     in property <bool> selected-is-minecraft: false;
+    in property <bool> selected-is-image: false;
     in property <bool> selected-bookmarked: false;
     in property <bool> selected-has-thumb: false;
     in property <image> selected-thumbnail;
@@ -1653,6 +1683,17 @@ export component AppWindow inherits Window {
     in property <string> tools-action-label: "";
     in property <bool> tools-action-visible: false;
 
+    // Image compressor (screen == 10)
+    in property <string> compressor-source-title: "";
+    in property <string> compressor-source-detail: "";
+    in property <bool> compressor-folder-mode: false;
+    in-out property <int> compressor-format: 0; // 0 original, 1 JPEG, 2 PNG, 3 WebP
+    in-out property <int> compressor-quality: 85;
+    in-out property <int> compressor-max-dim: 0; // 0 original, -1 custom, otherwise px
+    in-out property <string> compressor-custom-dim: "1920";
+    in-out property <bool> compressor-replace: false;
+    in-out property <bool> compressor-recursive: true;
+
     // Long-running file operation progress
     in property <bool> op-progress-visible: false;
     in property <string> op-progress-title: "";
@@ -1729,6 +1770,9 @@ export component AppWindow inherits Window {
     callback action-cut();
     callback action-duplicate();
     callback action-compress();
+    callback action-compress-image();
+    callback compressor-back();
+    callback compressor-start();
     callback action-extract();
     callback toggle-selection();
     callback exit-selection();
@@ -2784,6 +2828,12 @@ export component AppWindow inherits Window {
                             clicked => { root.run-tool(4); }
                         }
                         ToolRow {
+                            title: "Image compressor";
+                            subtitle: "Shrink images with custom format and quality";
+                            icon: "M 4 5 L 20 5 L 20 19 L 4 19 Z M 4.5 16.5 L 9.5 11.5 L 13 15 L 15.5 12.5 L 19.5 16.5 M 16 7.5 A 1.5 1.5 0 1 1 16 10.5 A 1.5 1.5 0 1 1 16 7.5 Z";
+                            clicked => { root.run-tool(6); }
+                        }
+                        ToolRow {
                             title: "Clear caches";
                             subtitle: "Remove thumbnails and archive previews";
                             icon: "M 5 7 L 19 7 M 9 7 L 9 4 L 15 4 L 15 7 M 7 7 L 7 20 L 17 20 L 17 7";
@@ -3295,6 +3345,306 @@ export component AppWindow inherits Window {
                                 height: parent.height;
                                 clicked => { key-handler.focus(); root.picker-open(item.path); }
                             }
+                        }
+                    }
+                }
+            }
+
+            // ================================================== IMAGE COMPRESSOR
+            if root.screen == 10: VerticalLayout {
+                x: 0px;
+                y: 0px;
+                width: parent.width;
+                height: parent.height;
+                spacing: 0px;
+
+                Rectangle {
+                    height: 62px;
+                    vertical-stretch: 0;
+                    background: Theme.bg;
+                    BackButton {
+                        x: 10px;
+                        y: 9px;
+                        clicked => { key-handler.focus(); root.compressor-back(); }
+                    }
+                    Text {
+                        x: 62px;
+                        y: 0px;
+                        width: parent.width - 78px;
+                        height: parent.height;
+                        text: "Image compressor";
+                        color: Theme.text;
+                        font-size: 21px;
+                        font-weight: 700;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+                }
+
+                ScrollView {
+                    vertical-stretch: 1;
+                    content-width: self.width;
+
+                    VerticalLayout {
+                        padding-left: 14px;
+                        padding-right: 14px;
+                        padding-top: 4px;
+                        padding-bottom: 30px;
+                        spacing: 12px;
+
+                        Rectangle {
+                            height: 78px;
+                            vertical-stretch: 0;
+                            border-radius: 12px;
+                            background: #0d0d0d;
+                            border-width: 1px;
+                            border-color: #202020;
+                            Text {
+                                x: 14px;
+                                y: 12px;
+                                width: parent.width - 28px;
+                                height: 20px;
+                                text: root.compressor-source-title;
+                                color: Theme.text;
+                                font-size: 14px;
+                                font-weight: 600;
+                                vertical-alignment: center;
+                                overflow: elide;
+                            }
+                            Text {
+                                x: 14px;
+                                y: 34px;
+                                width: parent.width - 28px;
+                                height: 30px;
+                                text: root.compressor-source-detail;
+                                color: Theme.muted;
+                                font-size: 11px;
+                                vertical-alignment: top;
+                                wrap: word-wrap;
+                                overflow: elide;
+                            }
+                        }
+
+                        Text {
+                            text: "Output format";
+                            color: Theme.muted;
+                            font-size: 11px;
+                            font-weight: 700;
+                            vertical-stretch: 0;
+                        }
+                        HorizontalLayout {
+                            height: 38px;
+                            vertical-stretch: 0;
+                            spacing: 6px;
+                            OptionChip {
+                                label: "Original";
+                                selected: root.compressor-format == 0;
+                                clicked => { root.compressor-format = 0; }
+                            }
+                            OptionChip {
+                                label: "JPEG";
+                                selected: root.compressor-format == 1;
+                                clicked => { root.compressor-format = 1; }
+                            }
+                            OptionChip {
+                                label: "PNG";
+                                selected: root.compressor-format == 2;
+                                clicked => { root.compressor-format = 2; }
+                            }
+                            OptionChip {
+                                label: "WebP";
+                                selected: root.compressor-format == 3;
+                                clicked => { root.compressor-format = 3; }
+                            }
+                        }
+
+                        HorizontalLayout {
+                            height: 22px;
+                            vertical-stretch: 0;
+                            Text {
+                                text: "Quality";
+                                color: Theme.text;
+                                font-size: 13px;
+                                font-weight: 600;
+                                horizontal-stretch: 1;
+                                vertical-alignment: center;
+                            }
+                            Text {
+                                text: root.compressor-quality + "%";
+                                color: Theme.text;
+                                font-size: 13px;
+                                font-weight: 700;
+                                vertical-alignment: center;
+                            }
+                        }
+                        Slider {
+                            height: 32px;
+                            vertical-stretch: 0;
+                            minimum: 10;
+                            maximum: 100;
+                            step: 5;
+                            value: root.compressor-quality;
+                            changed(value) => { root.compressor-quality = round(value); }
+                        }
+                        Text {
+                            text: root.compressor-format == 2
+                                ? "PNG is lossless — quality is ignored; resize or use WebP/JPEG for smaller photos."
+                                : (root.compressor-format == 0
+                                    ? "Quality applies to JPEG/WebP. PNG sources stay lossless."
+                                    : "80–90% is usually visually identical; lower quality gives smaller files.");
+                            color: Theme.faint;
+                            font-size: 10.5px;
+                            wrap: word-wrap;
+                            vertical-stretch: 0;
+                        }
+
+                        Text {
+                            text: "Maximum resolution";
+                            color: Theme.muted;
+                            font-size: 11px;
+                            font-weight: 700;
+                            vertical-stretch: 0;
+                        }
+                        HorizontalLayout {
+                            height: 36px;
+                            vertical-stretch: 0;
+                            spacing: 6px;
+                            OptionChip {
+                                label: "Original";
+                                selected: root.compressor-max-dim == 0;
+                                clicked => { root.compressor-max-dim = 0; }
+                            }
+                            OptionChip {
+                                label: "4K";
+                                selected: root.compressor-max-dim == 4096;
+                                clicked => { root.compressor-max-dim = 4096; }
+                            }
+                            OptionChip {
+                                label: "2560";
+                                selected: root.compressor-max-dim == 2560;
+                                clicked => { root.compressor-max-dim = 2560; }
+                            }
+                            OptionChip {
+                                label: "1920";
+                                selected: root.compressor-max-dim == 1920;
+                                clicked => { root.compressor-max-dim = 1920; }
+                            }
+                            OptionChip {
+                                label: "1280";
+                                selected: root.compressor-max-dim == 1280;
+                                clicked => { root.compressor-max-dim = 1280; }
+                            }
+                        }
+                        HorizontalLayout {
+                            height: 38px;
+                            vertical-stretch: 0;
+                            spacing: 8px;
+                            OptionChip {
+                                label: "Custom";
+                                selected: root.compressor-max-dim == -1;
+                                clicked => { root.compressor-max-dim = -1; }
+                            }
+                            if root.compressor-max-dim == -1: Rectangle {
+                                horizontal-stretch: 2;
+                                height: 38px;
+                                border-radius: 10px;
+                                background: #0d0d0d;
+                                border-width: 1px;
+                                border-color: #2b2b2b;
+                                TextInput {
+                                    x: 10px;
+                                    y: 0px;
+                                    width: parent.width - 20px;
+                                    height: parent.height;
+                                    text: root.compressor-custom-dim;
+                                    color: Theme.text;
+                                    font-size: 13px;
+                                    vertical-alignment: center;
+                                    edited(text) => { root.compressor-custom-dim = text; }
+                                }
+                            }
+                        }
+
+                        Rectangle {
+                            height: 58px;
+                            vertical-stretch: 0;
+                            border-radius: 12px;
+                            background: #0d0d0d;
+                            border-width: 1px;
+                            border-color: #202020;
+                            Text {
+                                x: 14px;
+                                y: 9px;
+                                width: parent.width - 84px;
+                                height: 20px;
+                                text: "Replace original";
+                                color: Theme.text;
+                                font-size: 13px;
+                                font-weight: 600;
+                                vertical-alignment: center;
+                            }
+                            Text {
+                                x: 14px;
+                                y: 30px;
+                                width: parent.width - 84px;
+                                height: 18px;
+                                text: root.compressor-format == 0
+                                    ? "Overwrite only when output format matches"
+                                    : "Overwrite if the format matches; otherwise save a copy";
+                                color: Theme.faint;
+                                font-size: 10px;
+                                vertical-alignment: center;
+                                overflow: elide;
+                            }
+                            ToggleSwitch {
+                                x: parent.width - 62px;
+                                y: 15px;
+                                checked: root.compressor-replace;
+                                toggled => { root.compressor-replace = !root.compressor-replace; }
+                            }
+                        }
+                        if root.compressor-folder-mode: Rectangle {
+                            height: 58px;
+                            vertical-stretch: 0;
+                            border-radius: 12px;
+                            background: #0d0d0d;
+                            border-width: 1px;
+                            border-color: #202020;
+                            Text {
+                                x: 14px;
+                                y: 0px;
+                                width: parent.width - 84px;
+                                height: parent.height;
+                                text: "Include subfolders";
+                                color: Theme.text;
+                                font-size: 13px;
+                                font-weight: 600;
+                                vertical-alignment: center;
+                            }
+                            ToggleSwitch {
+                                x: parent.width - 62px;
+                                y: 15px;
+                                checked: root.compressor-recursive;
+                                toggled => { root.compressor-recursive = !root.compressor-recursive; }
+                            }
+                        }
+
+                        PillButton {
+                            label: "Compress images";
+                            primary: true;
+                            height: 46px;
+                            vertical-stretch: 0;
+                            clicked => { key-handler.focus(); root.compressor-start(); }
+                        }
+                        Text {
+                            text: root.compressor-replace
+                                ? "Matching-format images are overwritten after a successful encode."
+                                : "Compressed copies are saved next to the originals with a _compressed suffix.";
+                            color: Theme.faint;
+                            font-size: 10.5px;
+                            horizontal-alignment: center;
+                            wrap: word-wrap;
+                            vertical-stretch: 0;
                         }
                     }
                 }
@@ -6123,6 +6473,11 @@ export component AppWindow inherits Window {
                                     label: "Compress to ZIP";
                                     icon: "M 6 4 L 18 4 L 18 20 L 6 20 Z M 12 4 L 12 8 M 12 10 L 12 12 M 12 14 L 12 16 M 10 17 L 14 17";
                                     clicked => { root.action-compress(); }
+                                }
+                                if !root.selected-is-dir && root.selected-is-image && root.screen == 1: ActionRow {
+                                    label: "Compress image…";
+                                    icon: "M 4 5 L 20 5 L 20 19 L 4 19 Z M 4.5 16.5 L 9.5 11.5 L 13 15 L 15.5 12.5 L 19.5 16.5 M 16 7.5 A 1.5 1.5 0 1 1 16 10.5 A 1.5 1.5 0 1 1 16 7.5 Z";
+                                    clicked => { root.action-compress-image(); }
                                 }
                                 if !root.browser-read-only && root.selected-is-zip: ActionRow {
                                     label: "Extract ZIP";
