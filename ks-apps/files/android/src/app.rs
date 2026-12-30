@@ -16,6 +16,7 @@ use crate::platform::{self, PermissionState};
 use crate::{AppWindow, BookmarkItem, DetailRow, FileItem, RecentItem};
 
 const MAX_RECENT_ITEMS: usize = 20;
+const LOADING_DELAY: Duration = Duration::from_millis(500);
 
 const ORIGIN_ALL_FILES: i32 = 0;
 const ORIGIN_DOWNLOADS: i32 = 1;
@@ -2889,7 +2890,7 @@ impl State {
             return;
         }
         let started = *self.loading_started.get_or_insert_with(Instant::now);
-        if started.elapsed() >= Duration::from_millis(500) {
+        if started.elapsed() >= LOADING_DELAY {
             self.loading_visible = true;
             self.window.set_loading_bar_shift(false);
             self.window.set_loading_visible(true);
