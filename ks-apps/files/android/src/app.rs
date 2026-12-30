@@ -1740,10 +1740,12 @@ impl State {
                     self.sync_recent_ui();
                 }
                 let mut viewer_renamed = false;
+                let mut viewer_size = 0;
                 if let Some(viewer) = self.viewer_entry.as_mut() {
                     if viewer.path == target {
                         viewer.path = new_path.clone();
                         viewer.name = new_name.clone();
+                        viewer_size = viewer.size;
                         viewer_renamed = true;
                     }
                 }
@@ -1754,6 +1756,10 @@ impl State {
                     self.window.set_viewer_icon(icon.into());
                     self.window.set_viewer_icon_color(icon_color);
                     self.window.set_viewer_type_label(files::type_label(&new_name, false).into());
+                    self.window.set_viewer_editable(
+                        !self.viewer_read_only
+                            && files::is_text_editable(&new_name, viewer_size),
+                    );
                 }
                 if self.screen == 1 {
                     self.reload_list();
@@ -2210,6 +2216,7 @@ impl State {
         self.editor_text = text;
         self.editor_match = None;
         self.editor_find_start = 0;
+        self.window.set_editor_find_status("".into());
         self.update_editor_stats();
     }
 
@@ -2218,7 +2225,8 @@ impl State {
             return;
         }
         self.window.set_editor_menu_open(false);
-        if self.window.get_editor_dirty() && !self.editor_read_only {
+        self.sync_editor_text();
+        if !self.editor_read_only && self.editor_text != self.editor_saved_text {
             self.window.set_editor_discard_open(true);
         } else {
             self.editor_close();
@@ -2257,6 +2265,7 @@ impl State {
 
     fn editor_cancel_discard(&mut self) {
         self.window.set_editor_discard_open(false);
+        self.window.invoke_text_focus();
     }
 
     fn editor_discard(&mut self) {
@@ -2306,6 +2315,7 @@ impl State {
                 self.update_editor_stats();
                 self.record_recent(&path);
                 self.update_editor_viewer_entry(&path);
+                self.refresh_list_for_saved_file(&path);
                 self.refresh_home_stats();
                 self.window.set_editor_folder(
                     path.parent()
@@ -2320,6 +2330,15 @@ impl State {
                 self.toast(err);
                 false
             }
+        }
+    }
+
+    fn refresh_list_for_saved_file(&mut self, path: &Path) {
+        let Some(parent) = path.parent() else {
+            return;
+        };
+        if parent == self.current_dir && self.permission == PermissionState::Granted {
+            self.reload_list();
         }
     }
 
@@ -2358,6 +2377,7 @@ impl State {
     fn editor_cancel_save_as(&mut self) {
         self.window.set_editor_save_as_open(false);
         self.window.set_editor_save_as_error("".into());
+        self.window.invoke_text_focus();
     }
 
     fn editor_confirm_save_as(&mut self, value: String) {
@@ -2407,6 +2427,7 @@ impl State {
         self.editor_overwrite_path = None;
         self.window.set_editor_overwrite_open(false);
         self.window.set_editor_overwrite_name("".into());
+        self.window.invoke_text_focus();
     }
 
     fn editor_confirm_overwrite(&mut self) {
@@ -2448,6 +2469,7 @@ impl State {
                 self.update_editor_stats();
                 self.record_recent(target);
                 self.update_editor_viewer_entry(target);
+                self.refresh_list_for_saved_file(target);
                 self.refresh_home_stats();
                 self.toast(format!("Saved as \"{name}\""));
             }
@@ -2486,6 +2508,29 @@ impl State {
 
     fn editor_select_all(&mut self) {
         self.window.invoke_text_select_all();
+        self.window.invoke_text_focus();
+    }
+
+    fn editor_cut(&mut self) {
+        if self.editor_read_only {
+            return;
+        }
+        self.window.invoke_text_cut();
+        self.after_editor_programmatic_change();
+        self.window.invoke_text_focus();
+    }
+
+    fn editor_copy(&mut self) {
+        self.window.invoke_text_copy();
+        self.window.invoke_text_focus();
+    }
+
+    fn editor_paste(&mut self) {
+        if self.editor_read_only {
+            return;
+        }
+        self.window.invoke_text_paste();
+        self.after_editor_programmatic_change();
         self.window.invoke_text_focus();
     }
 
@@ -3740,6 +3785,12 @@ fn wire_callbacks(window: &AppWindow, state: &SharedState) {
     window.on_editor_redo(move || s.borrow_mut().editor_redo());
     let s = state.clone();
     window.on_editor_select_all(move || s.borrow_mut().editor_select_all());
+    let s = state.clone();
+    window.on_editor_cut(move || s.borrow_mut().editor_cut());
+    let s = state.clone();
+    window.on_editor_copy(move || s.borrow_mut().editor_copy());
+    let s = state.clone();
+    window.on_editor_paste(move || s.borrow_mut().editor_paste());
     on_str!(on_editor_find_query_edited, editor_find_query_edited);
     let s = state.clone();
     window.on_editor_find_next(move || s.borrow_mut().editor_find(false));

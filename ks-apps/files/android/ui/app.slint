@@ -1064,6 +1064,9 @@ export component AppWindow inherits Window {
     callback editor-undo();
     callback editor-redo();
     callback editor-select-all();
+    callback editor-cut();
+    callback editor-copy();
+    callback editor-paste();
     callback editor-find-query-edited(string);
     callback editor-find-next();
     callback editor-find-prev();
@@ -1076,7 +1079,13 @@ export component AppWindow inherits Window {
     public function text-select(start-offset: int, end-offset: int, line: int) {
         editor.set-selection-offsets(start-offset, end-offset);
         if (line > 0) {
-            editor-scroll.content-y = min(0px, editor-scroll.visible-height / 2 - line * root.editor-line-height);
+            editor-scroll.content-y = min(
+                0px,
+                max(
+                    editor-scroll.visible-height - editor.preferred-height,
+                    editor-scroll.visible-height / 2 - line * root.editor-line-height,
+                ),
+            );
         } else {
             editor-scroll.content-y = 0px;
         }
@@ -1090,6 +1099,15 @@ export component AppWindow inherits Window {
     }
     public function text-select-all() {
         editor.select-all();
+    }
+    public function text-cut() {
+        editor.cut();
+    }
+    public function text-copy() {
+        editor.copy();
+    }
+    public function text-paste() {
+        editor.paste();
     }
     public function text-focus() {
         editor.focus();
@@ -4764,7 +4782,7 @@ export component AppWindow inherits Window {
                     x: 20px;
                     y: (parent.height - self.height) / 2;
                     width: parent.width - 40px;
-                    height: root.editor-read-only ? 468px : 566px;
+                    height: root.editor-read-only ? 438px : 552px;
                     border-radius: 20px;
                     background: #101010;
                     border-width: 1px;
@@ -4833,24 +4851,71 @@ export component AppWindow inherits Window {
                                 root.editor-menu-open = false;
                             }
                         }
-                        ActionRow {
-                            label: "Smaller text";
-                            icon: "M 5 18 L 11 6 L 17 18 M 8 14 L 14 14 M 19 8 L 19 18 M 19 18 L 21 18";
-                            clicked => {
-                                if (root.editor-font-size > 10px) {
-                                    root.editor-font-size = root.editor-font-size - 2px;
-                                }
-                                root.editor-menu-open = false;
+                        Rectangle {
+                            height: 42px;
+                            vertical-stretch: 0;
+                            border-radius: 10px;
+                            background: #141414;
+                            border-width: 1px;
+                            border-color: #2a2a2a;
+                            Text {
+                                x: 16px;
+                                y: 0px;
+                                width: parent.width - 140px;
+                                height: parent.height;
+                                text: "Text size";
+                                color: Theme.text;
+                                font-size: 14px;
+                                vertical-alignment: center;
+                                overflow: elide;
                             }
-                        }
-                        ActionRow {
-                            label: "Larger text";
-                            icon: "M 4 18 L 10 6 L 16 18 M 7 14 L 13 14 M 18 9 L 18 18 M 15 12 L 18 9 L 21 12";
-                            clicked => {
-                                if (root.editor-font-size < 28px) {
-                                    root.editor-font-size = root.editor-font-size + 2px;
+                            Rectangle {
+                                x: parent.width - 104px;
+                                y: 4px;
+                                width: 44px;
+                                height: 34px;
+                                border-radius: 8px;
+                                background: font-down.pressed ? #282828 : #1c1c1c;
+                                opacity: root.editor-font-size > 10px ? 1 : 0.35;
+                                Text {
+                                    text: "A-";
+                                    color: Theme.text;
+                                    font-size: 13px;
+                                    font-weight: 600;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
                                 }
-                                root.editor-menu-open = false;
+                                font-down := TouchArea {
+                                    clicked => {
+                                        if (root.editor-font-size > 10px) {
+                                            root.editor-font-size = root.editor-font-size - 2px;
+                                        }
+                                    }
+                                }
+                            }
+                            Rectangle {
+                                x: parent.width - 54px;
+                                y: 4px;
+                                width: 44px;
+                                height: 34px;
+                                border-radius: 8px;
+                                background: font-up.pressed ? #282828 : #1c1c1c;
+                                opacity: root.editor-font-size < 28px ? 1 : 0.35;
+                                Text {
+                                    text: "A+";
+                                    color: Theme.text;
+                                    font-size: 13px;
+                                    font-weight: 600;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                }
+                                font-up := TouchArea {
+                                    clicked => {
+                                        if (root.editor-font-size < 28px) {
+                                            root.editor-font-size = root.editor-font-size + 2px;
+                                        }
+                                    }
+                                }
                             }
                         }
                         ActionRow {
@@ -4859,6 +4924,83 @@ export component AppWindow inherits Window {
                             clicked => {
                                 root.editor-menu-open = false;
                                 root.editor-select-all();
+                            }
+                        }
+                        HorizontalLayout {
+                            height: 44px;
+                            vertical-stretch: 0;
+                            spacing: 8px;
+                            Rectangle {
+                                horizontal-stretch: 1;
+                                border-radius: 10px;
+                                background: cut-btn.pressed ? #1f1f1f : #141414;
+                                border-width: 1px;
+                                border-color: #2a2a2a;
+                                opacity: (!root.editor-read-only && editor.has-selection) ? 1 : 0.35;
+                                Text {
+                                    text: "Cut";
+                                    color: Theme.text;
+                                    font-size: 13px;
+                                    font-weight: 600;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                }
+                                cut-btn := TouchArea {
+                                    clicked => {
+                                        if (!root.editor-read-only && editor.has-selection) {
+                                            root.editor-menu-open = false;
+                                            root.editor-cut();
+                                        }
+                                    }
+                                }
+                            }
+                            Rectangle {
+                                horizontal-stretch: 1;
+                                border-radius: 10px;
+                                background: copy-btn.pressed ? #1f1f1f : #141414;
+                                border-width: 1px;
+                                border-color: #2a2a2a;
+                                opacity: editor.has-selection ? 1 : 0.35;
+                                Text {
+                                    text: "Copy";
+                                    color: Theme.text;
+                                    font-size: 13px;
+                                    font-weight: 600;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                }
+                                copy-btn := TouchArea {
+                                    clicked => {
+                                        if (editor.has-selection) {
+                                            root.editor-menu-open = false;
+                                            root.editor-copy();
+                                        }
+                                    }
+                                }
+                            }
+                            Rectangle {
+                                horizontal-stretch: 1;
+                                border-radius: 10px;
+                                background: paste-btn.pressed ? #1f1f1f : #141414;
+                                border-width: 1px;
+                                border-color: #2a2a2a;
+                                opacity: root.editor-read-only ? 0.35 : 1;
+                                Text {
+                                    text: "Paste";
+                                    color: Theme.text;
+                                    font-size: 13px;
+                                    font-weight: 600;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                }
+                                paste-btn := TouchArea {
+                                    clicked => {
+                                        if (!root.editor-read-only) {
+                                            root.editor-menu-open = false;
+                                            root.editor-paste();
+                                        }
+                                    }
+                                }
                             }
                         }
                         PillButton {
