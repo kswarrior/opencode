@@ -109,6 +109,25 @@ public final class KsFilesOpener {
         }
     }
 
+    /** Opens a Minecraft Bedrock package (.mcpack/.mcaddon/.mcworld/...) in Minecraft. */
+    public static String openInMinecraft(Context context, Uri uri, String mime) {
+        Intent intent = baseIntent(Intent.ACTION_VIEW, uri, mime);
+        intent.setPackage("com.mojang.minecraftpe");
+        try {
+            context.startActivity(intent);
+            return null;
+        } catch (ActivityNotFoundException e) {
+            Log.w(TAG, "Minecraft is not installed or cannot handle this file", e);
+            return "Minecraft isn't installed or can't open this file";
+        } catch (SecurityException e) {
+            Log.w(TAG, "SecurityException opening in Minecraft", e);
+            return "Couldn't open in Minecraft";
+        } catch (RuntimeException e) {
+            Log.w(TAG, "Failed opening in Minecraft", e);
+            return "Couldn't open in Minecraft";
+        }
+    }
+
     /** Opens a video in the built-in KS Files player activity. */
     public static String openVideo(Context context, Uri uri, String mime) {
         try {

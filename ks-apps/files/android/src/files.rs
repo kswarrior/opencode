@@ -750,6 +750,8 @@ pub fn file_kind(name: &str, is_dir: bool) -> &'static str {
         "rs" | "py" | "js" | "mjs" | "ts" | "tsx" | "jsx" | "html" | "htm" | "css"
         | "scss" | "c" | "h" | "cpp" | "hpp" | "java" | "kt" | "kts" | "go" | "rb"
         | "php" | "sh" | "bash" => "CODE",
+        "mcpack" | "mcaddon" | "mcworld" | "mctemplate" | "mcskin" | "modpkg"
+        | "mcproject" | "mcedit" => "MC",
         "zip" | "rar" | "7z" | "tar" | "gz" | "bz2" | "bzip2" | "xz" | "tgz"
         | "tbz2" | "txz" | "iso" | "jar" => "ZIP",
         "apk" | "apks" | "apkx" | "xapk" | "apkm" => "APK",
@@ -762,6 +764,12 @@ pub fn file_kind(name: &str, is_dir: bool) -> &'static str {
 /// Whether the file name is handled by the built-in music player.
 pub fn is_audio_file(name: &str) -> bool {
     file_kind(name, false) == "AUD"
+}
+
+/// Whether the file is a Minecraft Bedrock importable package
+/// (.mcpack, .mcaddon, .mcworld, .mctemplate, .mcskin, .modpkg, ...).
+pub fn is_minecraft_file(name: &str) -> bool {
+    file_kind(name, false) == "MC"
 }
 
 /// A human-readable type label for the details dialog.
@@ -780,6 +788,7 @@ pub fn type_label(name: &str, is_dir: bool) -> String {
         "TXT" => "Text",
         "CODE" => "Code",
         "ZIP" => "Archive",
+        "MC" => "Minecraft package",
         "APK" => "Android app",
         "BOOK" => "E-book",
         "FONT" => "Font",
@@ -853,6 +862,17 @@ pub fn file_description(name: &str) -> String {
             "php" => "PHP script".to_string(),
             "sh" | "bash" => "Shell script".to_string(),
             _ => format!("{upper} source"),
+        },
+        "MC" => match ext.as_str() {
+            "mcpack" => "Minecraft pack".to_string(),
+            "mcaddon" => "Minecraft add-on".to_string(),
+            "mcworld" => "Minecraft world".to_string(),
+            "mctemplate" => "Minecraft world template".to_string(),
+            "mcskin" => "Minecraft skin pack".to_string(),
+            "modpkg" => "Minecraft mod package".to_string(),
+            "mcproject" => "Minecraft project".to_string(),
+            "mcedit" => "Minecraft edit".to_string(),
+            _ => "Minecraft package".to_string(),
         },
         "ZIP" => match ext.as_str() {
             "zip" => "ZIP archive".to_string(),
@@ -1069,6 +1089,14 @@ fn mime_for_extension(ext: &str) -> Option<&'static str> {
         "tsv" => "text/tab-separated-values",
         "json" => "application/json",
         "xml" => "text/xml",
+        "mcpack" => "application/x-minecraft-pack",
+        "mcaddon" => "application/x-minecraft-addon",
+        "mcworld" => "application/x-minecraft-world",
+        "mctemplate" => "application/x-minecraft-template",
+        "mcskin" => "application/x-minecraft-skin",
+        "modpkg" => "application/x-minecraft-mod",
+        "mcproject" => "application/x-minecraft-project",
+        "mcedit" => "application/x-minecraft-edit",
         "zip" => "application/zip",
         "rar" => "application/vnd.rar",
         "7z" => "application/x-7z-compressed",
@@ -1134,6 +1162,11 @@ pub fn open_mime_for_name(name: &str) -> Option<&'static str> {
 
 /// Maps common extensions to a MIME type for ACTION_VIEW / ACTION_SEND.
 pub fn mime_for_name(name: &str) -> &'static str {
+    if is_minecraft_file(name) {
+        // Minecraft's share/open filters rely on the filename extension and
+        // accept the generic binary type for sharing.
+        return "application/octet-stream";
+    }
     open_mime_for_name(name).unwrap_or("application/octet-stream")
 }
 
@@ -2313,6 +2346,14 @@ mod tests {
         assert_eq!(file_kind("notes.txt", false), "TXT");
         assert_eq!(file_kind("Main.rs", false), "CODE");
         assert_eq!(file_kind("mystery.bin", false), "FILE");
+        assert_eq!(file_kind("addon.mcpack", false), "MC");
+        assert_eq!(file_kind("world.mcworld", false), "MC");
+        assert_eq!(file_kind("skin.mcaddon", false), "MC");
+        assert!(is_minecraft_file("Addon.MCADDON"));
+        assert!(!is_minecraft_file("archive.zip"));
+        assert_eq!(open_mime_for_name("pack.mcpack"), Some("application/x-minecraft-pack"));
+        assert_eq!(open_mime_for_name("world.mcworld"), Some("application/x-minecraft-world"));
+        assert_eq!(mime_for_name("pack.mcpack"), "application/octet-stream");
         assert_eq!(mime_for_name("photo.jpeg"), "image/jpeg");
         assert_eq!(mime_for_name("doc.pdf"), "application/pdf");
         assert_eq!(mime_for_name("unknown.xyz"), "application/octet-stream");

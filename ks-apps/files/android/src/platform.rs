@@ -60,8 +60,8 @@ impl Default for PlayerState {
 #[cfg(target_os = "android")]
 pub use crate::android::{
     copy_to_clipboard, external_storage_dir, generate_thumbnail, init_logging, init_player,
-    media_category_sizes, open_file, open_file_with, open_video, permission_state, player_next,
-    player_on_app_backgrounded,
+    media_category_sizes, open_file, open_file_with, open_in_minecraft, open_video, permission_state,
+    player_next, player_on_app_backgrounded,
     player_previous, player_seek_to, player_set_background, player_set_loop_mode,
     player_set_shuffle, player_start, player_state, player_stop, player_take_error,
     player_toggle, request_permission, share_file,
@@ -113,6 +113,11 @@ pub fn open_video(_path: &std::path::Path, _mime: &str) -> Result<(), String> {
 #[cfg(not(target_os = "android"))]
 pub fn copy_to_clipboard(_text: &str) -> Result<(), String> {
     Err("Clipboard is only available on Android".to_string())
+}
+
+#[cfg(not(target_os = "android"))]
+pub fn open_in_minecraft(_path: &std::path::Path) -> Result<(), String> {
+    Err("Minecraft integration is only available on Android".to_string())
 }
 
 #[cfg(not(target_os = "android"))]

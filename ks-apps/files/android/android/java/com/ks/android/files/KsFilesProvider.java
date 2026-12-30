@@ -85,7 +85,7 @@ public class KsFilesProvider extends ContentProvider {
             throw new FileNotFoundException("Unsupported URI");
         }
         java.util.List<String> segments = uri.getPathSegments();
-        if (segments == null || segments.size() != 1 || !"file".equals(segments.get(0))) {
+        if (segments == null || segments.isEmpty() || !"file".equals(segments.get(0))) {
             throw new FileNotFoundException("Unsupported URI");
         }
         String path = uri.getQueryParameter("path");
@@ -149,6 +149,12 @@ public class KsFilesProvider extends ContentProvider {
                         || "xapk".equals(extension) || "apkm".equals(extension)) {
                     return "application/vnd.android.package-archive";
                 }
+                if ("mcpack".equals(extension)) return "application/x-minecraft-pack";
+                if ("mcaddon".equals(extension)) return "application/x-minecraft-addon";
+                if ("mcworld".equals(extension)) return "application/x-minecraft-world";
+                if ("mctemplate".equals(extension)) return "application/x-minecraft-template";
+                if ("mcskin".equals(extension)) return "application/x-minecraft-skin";
+                if ("modpkg".equals(extension)) return "application/x-minecraft-mod";
                 String mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension);
                 if (mime != null) {
                     return mime;

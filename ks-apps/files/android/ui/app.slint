@@ -1557,6 +1557,7 @@ export component AppWindow inherits Window {
     in property <bool> selected-subtitle-loading: false;
     in property <bool> selected-is-dir: false;
     in property <bool> selected-is-zip: false;
+    in property <bool> selected-is-minecraft: false;
     in property <bool> selected-bookmarked: false;
     in property <bool> selected-has-thumb: false;
     in property <image> selected-thumbnail;
@@ -1709,6 +1710,7 @@ export component AppWindow inherits Window {
     callback close-action-sheet();
     callback action-open();
     callback action-open-with();
+    callback action-open-in-minecraft();
     callback action-bookmark();
     callback action-share();
     callback action-rename();
@@ -6081,6 +6083,11 @@ export component AppWindow inherits Window {
                                     label: "Open with";
                                     icon: "M 14 4 L 20 4 L 20 10 M 20 4 L 11 13 M 10 5 L 6 5 C 4.9 5 4 5.9 4 7 L 4 18 C 4 19.1 4.9 20 6 20 L 17 20 C 18.1 20 19 19.1 19 18 L 19 14";
                                     clicked => { root.action-open-with(); }
+                                }
+                                if !root.selected-is-dir && root.selected-is-minecraft: ActionRow {
+                                    label: "Open in Minecraft";
+                                    icon: "M 12 3 L 20 7.5 L 20 16.5 L 12 21 L 4 16.5 L 4 7.5 Z M 12 3 L 12 12 M 4 7.5 L 12 12 L 20 7.5";
+                                    clicked => { root.action-open-in-minecraft(); }
                                 }
                                 if root.screen == 1: ActionRow {
                                     label: "Select";

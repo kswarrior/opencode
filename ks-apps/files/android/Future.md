@@ -45,7 +45,7 @@ KS Files is a local Android file manager built with Rust and Slint.
 ### File list
 
 - Folder-first listing with names, sizes, dates, and location context.
-- File-type icons and color accents for folders, documents, images, videos, audio, archives, APKs, code, and other files.
+- File-type icons and color accents for folders, documents, images, videos, audio, archives, Minecraft packages, APKs, code, and other files.
 - List view and two-column grid/gallery view toggle with preview cards, selection checkboxes, and per-item menus (view choice persisted).
 - Image, video, and GIF thumbnails in list and grid rows, including video play badge.
 - Background thumbnail generation with caching.
@@ -114,7 +114,8 @@ KS Files is a local Android file manager built with Rust and Slint.
 
 ### Item action sheet & details
 
-- Per-item action sheet with Open, Bookmark/Remove bookmark (folders), Open with, Select, Copy, Copy path, Copy name, Cut, Duplicate, Compress to ZIP, Compress to…, Extract ZIP, Extract to…, Move to…, Delete, Rename, and Share.
+- Per-item action sheet with Open, Bookmark/Remove bookmark (folders), Open with, Open in Minecraft (for Minecraft packages), Select, Copy, Copy path, Copy name, Cut, Duplicate, Compress to ZIP, Compress to…, Extract ZIP, Extract to…, Move to…, Delete, Rename, and Share.
+- File-type-aware MIME types for Open / Open with, including Minecraft Bedrock package extensions: `.mcpack`, `.mcaddon`, `.mcworld`, `.mctemplate`, `.mcskin`, `.modpkg`, `.mcproject`, and `.mcedit`.
 - Details view with file/folder type description, size, location, modification date, image dimensions when available, and recursive folder summary.
 
 ## File viewer
@@ -169,6 +170,7 @@ KS Files is a local Android file manager built with Rust and Slint.
 - External file open, Open with, and share via content provider URIs.
 - APK installation flow through the Android package installer.
 - Built-in fullscreen video player backed by a native Android VideoView activity.
+- Minecraft Bedrock integration: Minecraft packages are recognized as their own file type, content URIs preserve the original filename/extension for Minecraft's intent filters, and "Open" / "Open in Minecraft" launch Minecraft directly (`com.mojang.minecraftpe`).
 - Android system clipboard integration for Copy path / Copy name.
 - Audio background playback service with notification/media controls.
 - Hardware/software Back key handling via Android integration.

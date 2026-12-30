@@ -3386,6 +3386,8 @@ impl State {
         self.window.set_selected_is_dir(entry.is_dir);
         self.window
             .set_selected_is_zip(!entry.is_dir && archive::is_zip_name(&entry.name));
+        self.window
+            .set_selected_is_minecraft(!entry.is_dir && files::is_minecraft_file(&entry.name));
         self.window.set_selected_show_play(kind == "VID");
         self.window.set_selected_has_thumb(false);
         self.window.set_selected_thumbnail(Image::default());
@@ -3606,6 +3608,17 @@ impl State {
         if !entry.is_dir && files::file_kind(&entry.name, false) == "VID" {
             let mime = files::mime_for_name(&entry.name);
             match platform::open_video(&entry.path, mime) {
+                Ok(()) => {
+                    self.record_recent(&entry.path);
+                }
+                Err(err) => {
+                    self.toast(err);
+                }
+            }
+            return;
+        }
+        if !entry.is_dir && files::is_minecraft_file(&entry.name) {
+            match platform::open_in_minecraft(&entry.path) {
                 Ok(()) => {
                     self.record_recent(&entry.path);
                 }
@@ -4098,6 +4111,28 @@ impl State {
         };
         if let Err(err) = platform::open_file_with(&entry.path, mime) {
             self.toast(err);
+        }
+    }
+
+    fn action_open_in_minecraft(&mut self) {
+        self.close_action_sheet();
+        let Some(selected) = self.selected.clone() else {
+            return;
+        };
+        if selected.is_dir || !files::is_minecraft_file(&selected.name) {
+            self.toast("Not a Minecraft package");
+            return;
+        }
+        let Some(entry) = self.extract_archive_entry(&selected) else {
+            return;
+        };
+        match platform::open_in_minecraft(&entry.path) {
+            Ok(()) => {
+                self.record_recent(&entry.path);
+            }
+            Err(err) => {
+                self.toast(err);
+            }
         }
     }
 
@@ -6365,6 +6400,7 @@ fn file_visual(kind: &str) -> (&'static str, slint::Color) {
     const PRESENTATION: &str = "M 4 5 L 20 5 L 20 17 L 4 17 Z M 12 17 L 12 20 M 8 20 L 16 20 M 7.5 13.5 L 10.5 10.5 L 13 12.5 L 16.5 8.5";
     const CODE: &str = "M 9 7 L 4 12 L 9 17 M 15 7 L 20 12 L 15 17 M 13.5 5 L 10.5 19";
     const ARCHIVE: &str = "M 4 8 L 12 4 L 20 8 L 20 18 L 12 22 L 4 18 Z M 4 8 L 12 11.5 L 20 8 M 12 11.5 L 12 22";
+    const MINECRAFT: &str = "M 12 3 L 20 7.5 L 20 16.5 L 12 21 L 4 16.5 L 4 7.5 Z M 12 3 L 12 12 M 4 7.5 L 12 12 L 20 7.5";
     const ANDROID_APP: &str = "M 5 11 C 5 8.8 6.8 7 9 7 L 15 7 C 17.2 7 19 8.8 19 11 L 19 18 C 19 19.1 18.1 20 17 20 L 7 20 C 5.9 20 5 19.1 5 18 Z M 7.5 4.5 L 9 6.5 M 16.5 4.5 L 15 6.5 M 9 12.5 L 9 13.5 M 15 12.5 L 15 13.5";
     const BOOK: &str = "M 12 6 C 10 4.5 7.5 4 4.5 4.5 L 4.5 18.5 C 7.5 18 10 18.5 12 20 C 14 18.5 16.5 18 19.5 18.5 L 19.5 4.5 C 16.5 4 14 4.5 12 6 Z M 12 6 L 12 20";
     const FONT: &str = "M 5 20 L 11 4 L 13 4 L 19 20 M 7.5 14 L 16.5 14 M 4 20 L 8 20 M 16 20 L 20 20";
@@ -6383,6 +6419,7 @@ fn file_visual(kind: &str) -> (&'static str, slint::Color) {
         "TXT" => (TEXT, color(100, 216, 203)),
         "CODE" => (CODE, color(126, 186, 255)),
         "ZIP" => (ARCHIVE, color(214, 178, 107)),
+        "MC" => (MINECRAFT, color(101, 195, 79)),
         "APK" => (ANDROID_APP, color(61, 220, 132)),
         "BOOK" => (BOOK, color(240, 168, 104)),
         "FONT" => (FONT, color(196, 154, 255)),
@@ -6525,6 +6562,10 @@ fn wire_callbacks(window: &AppWindow, state: &SharedState) {
     window.on_action_open(move || s.borrow_mut().action_open());
     let s = state.clone();
     window.on_action_open_with(move || s.borrow_mut().action_open_with());
+    let s = state.clone();
+    window.on_action_open_in_minecraft(move || {
+        s.borrow_mut().action_open_in_minecraft()
+    });
     let s = state.clone();
     window.on_action_bookmark(move || s.borrow_mut().action_bookmark());
     let s = state.clone();

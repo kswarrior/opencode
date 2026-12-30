@@ -444,7 +444,16 @@ fn content_uri_for<'local>(
 ) -> jni::errors::Result<JObject<'local>> {
     let path_str = path.to_string_lossy();
     let encoded = uri_encode(env, &path_str)?;
-    let uri_text = format!("content://{ANDROID_PROVIDER_AUTHORITY}/file?path={encoded}");
+    let name = path
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_else(|| "file".to_string());
+    let encoded_name = uri_encode(env, &name)?;
+    // Keep the filename (and therefore the extension) in the URI path:
+    // Minecraft's ACTION_VIEW intent filter matches on path patterns such as
+    // .*\.mcpack and rejects opaque query-only content URIs.
+    let uri_text =
+        format!("content://{ANDROID_PROVIDER_AUTHORITY}/file/{encoded_name}?path={encoded}");
     let uri_js = env.new_string(uri_text)?;
     let uri = env
         .call_static_method(
@@ -714,6 +723,40 @@ pub fn copy_to_clipboard(text: &str) -> Result<(), String> {
                 "copyText",
                 "(Landroid/content/Context;Ljava/lang/String;)Ljava/lang/String;",
                 &[JValue::Object(&act), JValue::Object(&text_js)],
+            )?
+            .l()?;
+        if result.as_raw().is_null() {
+            Ok(None)
+        } else {
+            Ok(Some(jstring_value(env, &result)?))
+        }
+    });
+    match outcome {
+        Ok(None) => Ok(()),
+        Ok(Some(message)) => Err(message),
+        Err(err) => Err(err),
+    }
+}
+
+/// Opens a Minecraft Bedrock package directly in Minecraft.
+pub fn open_in_minecraft(path: &Path) -> Result<(), String> {
+    let Some(class) = ensure_opener_class() else {
+        return Err("Couldn't open Minecraft: helper unavailable".to_string());
+    };
+    let outcome = with_env(|env| {
+        let uri = content_uri_for(env, path)?;
+        let act = activity();
+        let mime_js = env.new_string("application/octet-stream")?;
+        let result = env
+            .call_static_method(
+                class,
+                "openInMinecraft",
+                "(Landroid/content/Context;Landroid/net/Uri;Ljava/lang/String;)Ljava/lang/String;",
+                &[
+                    JValue::Object(&act),
+                    JValue::Object(&uri),
+                    JValue::Object(&mime_js),
+                ],
             )?
             .l()?;
         if result.as_raw().is_null() {

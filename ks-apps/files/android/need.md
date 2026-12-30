@@ -133,6 +133,7 @@ or remove it here.
 
 ## Android integration
 
+- [x] Minecraft Bedrock packages (.mcpack, .mcaddon, .mcworld, .mctemplate, .mcskin, .modpkg) recognized with an Open in Minecraft action.
 - [ ] Request and explain storage permissions with clearer per-Android-version guidance.
 - [ ] Handle Android media store updates and scoped storage restrictions gracefully.
 - [ ] Open system file picker / export files through SAF.

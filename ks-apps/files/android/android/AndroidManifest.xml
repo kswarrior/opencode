@@ -99,6 +99,7 @@
             <action android:name="android.intent.action.SEND" />
             <data android:mimeType="*/*" />
         </intent>
+        <package android:name="com.mojang.minecraftpe" />
         <package android:name="com.google.android.packageinstaller" />
         <package android:name="com.android.packageinstaller" />
         <package android:name="com.samsung.android.packageinstaller" />
