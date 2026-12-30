@@ -109,6 +109,12 @@ pub struct State {
     viewer_entry: Option<FileEntry>,
     viewer_read_only: bool,
 
+    // Background music player state.
+    music_return_screen: i32,
+    music_timer: slint::Timer,
+    music_timer_running: bool,
+    music_start_grace: Option<Instant>,
+
     // In-app text editor state.
     editor_return_screen: i32,
     editor_path: Option<PathBuf>,
@@ -207,6 +213,10 @@ impl State {
             viewer_return_screen: 1,
             viewer_entry: None,
             viewer_read_only: false,
+            music_return_screen: 1,
+            music_timer: slint::Timer::default(),
+            music_timer_running: false,
+            music_start_grace: None,
             editor_return_screen: 1,
             editor_path: None,
             editor_dir: PathBuf::new(),
@@ -250,6 +260,10 @@ impl State {
         self.sync_bookmarks_ui();
         self.recent = platform::load_recent();
         self.prune_recent();
+        self.sync_player_state();
+        if self.window.get_music_active() {
+            self.start_music_timer();
+        }
         self.refresh_permission();
         let first_launch = !platform::load_onboarding_done();
         self.window.set_onboarding_open(first_launch);
@@ -309,6 +323,10 @@ impl State {
             self.toast("Storage access granted");
         }
         self.refresh_home_stats();
+        self.poll_music();
+        if self.window.get_music_active() || self.screen == 4 {
+            self.start_music_timer();
+        }
     }
 
     // ---------------------------------------------------------------- home
@@ -1514,6 +1532,10 @@ impl State {
     // ------------------------------------------------------------ file actions
 
     fn open_entry(&mut self, entry: &FileEntry) {
+        if !entry.is_dir && files::is_audio_file(&entry.name) {
+            self.open_music_entry(entry);
+            return;
+        }
         let preview = files::preview_kind(&entry.name);
         if preview == PreviewKind::None {
             // Known document/media/archive types are handed to the system
@@ -1593,6 +1615,316 @@ impl State {
         self.record_recent(&entry.path);
         self.screen = 2;
         self.window.set_screen(2);
+    }
+
+    // --------------------------------------------------------- music player
+
+    fn audio_queue_for(&self, entry: &FileEntry) -> Vec<PathBuf> {
+        let parent = entry.path.parent().unwrap_or_else(|| Path::new("/"));
+        let mut paths: Vec<PathBuf> = Vec::new();
+        if parent == self.current_dir && !self.entries.is_empty() {
+            for item in &self.entries {
+                if !item.is_dir && files::is_audio_file(&item.name) {
+                    paths.push(item.path.clone());
+                }
+            }
+        } else if let Ok(entries) = files::list_dir(parent, self.sort) {
+            for item in entries {
+                if !item.is_dir && files::is_audio_file(&item.name) {
+                    paths.push(item.path);
+                }
+            }
+        }
+        if !paths.iter().any(|path| path == &entry.path) {
+            paths.push(entry.path.clone());
+        }
+        paths
+    }
+
+    fn open_music_entry(&mut self, entry: &FileEntry) {
+        let queue = self.audio_queue_for(entry);
+        if queue.is_empty() {
+            self.toast("No playable audio files");
+            return;
+        }
+        let index = queue
+            .iter()
+            .position(|path| path == &entry.path)
+            .unwrap_or(0);
+        if self.screen != 4 {
+            self.music_return_screen = self.screen;
+        }
+        let title = if entry.name.is_empty() {
+            "Audio".to_string()
+        } else {
+            entry.name.clone()
+        };
+        let folder = entry
+            .path
+            .parent()
+            .map(|path| path.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        self.window.set_music_active(true);
+        self.window.set_music_loading(true);
+        self.window.set_music_playing(false);
+        self.window.set_music_title(title.into());
+        self.window.set_music_artist("".into());
+        self.window
+            .set_music_path(entry.path.to_string_lossy().into_owned().into());
+        self.window.set_music_folder(folder.into());
+        self.window.set_music_index(index as i32);
+        self.window.set_music_count(queue.len() as i32);
+        self.window.set_music_position_ms(0);
+        self.window.set_music_duration_ms(0);
+        self.window.set_music_progress(0.0);
+        self.window.set_music_position_text("0:00".into());
+        self.window.set_music_duration_text("0:00".into());
+        match platform::player_start(&queue, index) {
+            Ok(()) => {
+                self.music_start_grace = Some(Instant::now() + Duration::from_millis(1500));
+                self.record_recent(&entry.path);
+                self.screen = 4;
+                self.window.set_screen(4);
+                self.window.set_sidebar_open(false);
+                self.start_music_timer();
+            }
+            Err(err) => {
+                self.window.set_music_active(false);
+                self.window.set_music_loading(false);
+                self.toast(err);
+            }
+        }
+    }
+
+    fn open_music_screen(&mut self) {
+        if !self.window.get_music_active() {
+            self.toast("Nothing playing");
+            return;
+        }
+        if self.screen != 4 {
+            self.music_return_screen = self.screen;
+        }
+        self.screen = 4;
+        self.window.set_screen(4);
+        self.window.set_sidebar_open(false);
+        self.start_music_timer();
+    }
+
+    fn music_back(&mut self) {
+        if self.screen != 4 {
+            return;
+        }
+        let target = if self.music_return_screen == 4 {
+            1
+        } else {
+            self.music_return_screen
+        };
+        self.screen = target;
+        self.window.set_screen(target);
+        if target == 0 {
+            self.prune_recent();
+        }
+    }
+
+    fn music_toggle(&mut self) {
+        if !self.window.get_music_loading() {
+            let playing = self.window.get_music_playing();
+            self.window.set_music_playing(!playing);
+        }
+        platform::player_toggle();
+    }
+
+    fn music_next(&mut self) {
+        self.window.set_music_loading(true);
+        self.window.set_music_playing(false);
+        platform::player_next();
+    }
+
+    fn music_previous(&mut self) {
+        self.window.set_music_loading(true);
+        self.window.set_music_playing(false);
+        platform::player_previous();
+    }
+
+    fn music_seek(&mut self, progress: f32) {
+        let fraction = progress.clamp(0.0, 1.0);
+        let duration = self.window.get_music_duration_ms().max(0);
+        let position = (duration as f32 * fraction).round() as i32;
+        self.window.set_music_position_ms(position);
+        self.window.set_music_progress(fraction);
+        self.window
+            .set_music_position_text(format_audio_time(position).into());
+        platform::player_seek_to(position);
+    }
+
+    fn music_toggle_shuffle(&mut self) {
+        let enabled = !self.window.get_music_shuffle();
+        self.window.set_music_shuffle(enabled);
+        platform::player_set_shuffle(enabled);
+        self.toast(if enabled { "Shuffle on" } else { "Shuffle off" });
+    }
+
+    fn music_cycle_loop(&mut self) {
+        let next = (self.window.get_music_loop_mode() + 1) % 3;
+        self.window.set_music_loop_mode(next);
+        platform::player_set_loop_mode(next);
+        let label = match next {
+            1 => "Repeat all",
+            2 => "Repeat one",
+            _ => "Repeat off",
+        };
+        self.toast(label);
+    }
+
+    fn music_toggle_background(&mut self) {
+        let enabled = !self.window.get_music_background();
+        self.window.set_music_background(enabled);
+        platform::player_set_background(enabled);
+        self.toast(if enabled {
+            "Background playback on"
+        } else {
+            "Background playback off"
+        });
+    }
+
+    fn music_stop(&mut self) {
+        self.music_start_grace = None;
+        self.window.set_music_active(false);
+        self.window.set_music_playing(false);
+        self.window.set_music_loading(false);
+        platform::player_stop();
+        if self.screen == 4 {
+            self.music_back();
+        }
+    }
+
+    fn start_music_timer(&mut self) {
+        if self.music_timer_running {
+            return;
+        }
+        let Some(weak) = self.self_ref.clone() else {
+            return;
+        };
+        self.music_timer_running = true;
+        self.music_timer.start(
+            slint::TimerMode::Repeated,
+            Duration::from_millis(250),
+            move || {
+                if let Some(state) = weak.upgrade() {
+                    state.borrow_mut().poll_music();
+                }
+            },
+        );
+    }
+
+    fn stop_music_timer(&mut self) {
+        self.music_timer.stop();
+        self.music_timer_running = false;
+    }
+
+    fn sync_player_state(&mut self) {
+        let state = platform::player_state();
+        self.apply_player_state(&state);
+    }
+
+    fn apply_music_prefs(&mut self, state: &platform::PlayerState) {
+        self.window.set_music_loop_mode(state.loop_mode);
+        self.window.set_music_shuffle(state.shuffle);
+        self.window.set_music_background(state.background);
+    }
+
+    fn apply_player_state(&mut self, state: &platform::PlayerState) {
+        self.apply_music_prefs(state);
+        let active = state.status != 0 && state.count > 0;
+        self.window.set_music_active(active);
+        if !active {
+            self.window.set_music_playing(false);
+            self.window.set_music_loading(false);
+            self.window.set_music_title("".into());
+            self.window.set_music_artist("".into());
+            self.window.set_music_path("".into());
+            self.window.set_music_folder("".into());
+            self.window.set_music_index(0);
+            self.window.set_music_count(0);
+            self.window.set_music_position_ms(0);
+            self.window.set_music_duration_ms(0);
+            self.window.set_music_progress(0.0);
+            self.window.set_music_position_text("0:00".into());
+            self.window.set_music_duration_text("0:00".into());
+            return;
+        }
+        let fallback_title = Path::new(&state.path)
+            .file_name()
+            .map(|name| name.to_string_lossy().into_owned())
+            .filter(|name| !name.is_empty())
+            .unwrap_or_else(|| "Audio".to_string());
+        let title = if state.title.trim().is_empty() {
+            fallback_title
+        } else {
+            state.title.clone()
+        };
+        let artist = if state.artist.trim().is_empty() {
+            "Unknown artist".to_string()
+        } else {
+            state.artist.clone()
+        };
+        let folder = if state.folder.trim().is_empty() {
+            Path::new(&state.path)
+                .parent()
+                .map(|path| path.to_string_lossy().into_owned())
+                .unwrap_or_default()
+        } else {
+            state.folder.clone()
+        };
+        let duration = state.duration_ms.max(0);
+        let position = state.position_ms.max(0);
+        let position = if duration > 0 {
+            position.min(duration)
+        } else {
+            position
+        };
+        let progress = if duration > 0 {
+            (position as f32 / duration as f32).clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
+        self.window.set_music_title(title.into());
+        self.window.set_music_artist(artist.into());
+        self.window.set_music_path(state.path.clone().into());
+        self.window.set_music_folder(folder.into());
+        self.window.set_music_playing(state.status == 2);
+        self.window.set_music_loading(state.status == 1);
+        self.window.set_music_index(state.index);
+        self.window.set_music_count(state.count);
+        self.window.set_music_position_ms(position);
+        self.window.set_music_duration_ms(duration);
+        self.window.set_music_progress(progress);
+        self.window
+            .set_music_position_text(format_audio_time(position).into());
+        self.window
+            .set_music_duration_text(format_audio_time(duration).into());
+    }
+
+    fn poll_music(&mut self) {
+        if let Some(err) = platform::player_take_error() {
+            self.toast(err);
+        }
+        let state = platform::player_state();
+        let in_grace = state.status == 0
+            && self
+                .music_start_grace
+                .map(|until| Instant::now() < until)
+                .unwrap_or(false);
+        if in_grace {
+            self.apply_music_prefs(&state);
+        } else {
+            self.music_start_grace = None;
+            self.apply_player_state(&state);
+        }
+        let active = self.window.get_music_active();
+        if !active && self.screen != 4 && self.music_timer_running {
+            self.stop_music_timer();
+        }
     }
 
     fn open_externally(&mut self, entry: &FileEntry) -> bool {

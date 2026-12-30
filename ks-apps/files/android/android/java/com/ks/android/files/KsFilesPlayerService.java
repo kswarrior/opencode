@@ -565,7 +565,7 @@ public class KsFilesPlayerService extends Service {
                 }
             });
             player.prepareAsync();
-        } catch (RuntimeException e) {
+        } catch (Exception e) {
             Log.w(TAG, "Could not prepare track", e);
             handlePlaybackError();
         }
@@ -803,12 +803,12 @@ public class KsFilesPlayerService extends Service {
             if (art != null && art.length > 0) {
                 mArtwork = decodeArtwork(art);
             }
-        } catch (RuntimeException e) {
+        } catch (Exception e) {
             Log.w(TAG, "Metadata read failed", e);
         } finally {
             try {
                 retriever.release();
-            } catch (RuntimeException ignored) {
+            } catch (Exception ignored) {
             }
         }
     }
@@ -905,7 +905,7 @@ public class KsFilesPlayerService extends Service {
             int index = mPrefs.getInt(PREF_INDEX, 0);
             mIndex = Math.max(0, Math.min(index, mQueue.size() - 1));
             return true;
-        } catch (RuntimeException e) {
+        } catch (Exception e) {
             return false;
         }
     }

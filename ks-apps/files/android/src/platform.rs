@@ -20,10 +20,50 @@ pub enum PermissionState {
     RuntimePermission,
 }
 
+#[derive(Clone, Debug)]
+pub struct PlayerState {
+    /// 0 stopped, 1 loading/preparing, 2 playing, 3 paused.
+    pub status: i32,
+    pub position_ms: i32,
+    pub duration_ms: i32,
+    pub index: i32,
+    pub count: i32,
+    /// 0 off, 1 repeat all, 2 repeat one.
+    pub loop_mode: i32,
+    pub shuffle: bool,
+    pub background: bool,
+    pub title: String,
+    pub artist: String,
+    pub path: String,
+    pub folder: String,
+}
+
+impl Default for PlayerState {
+    fn default() -> Self {
+        Self {
+            status: 0,
+            position_ms: 0,
+            duration_ms: 0,
+            index: 0,
+            count: 0,
+            loop_mode: 0,
+            shuffle: false,
+            background: true,
+            title: String::new(),
+            artist: String::new(),
+            path: String::new(),
+            folder: String::new(),
+        }
+    }
+}
+
 #[cfg(target_os = "android")]
 pub use crate::android::{
-    external_storage_dir, generate_thumbnail, init_logging, media_category_sizes, open_file,
-    open_file_with, permission_state, request_permission, share_file,
+    external_storage_dir, generate_thumbnail, init_logging, init_player, media_category_sizes,
+    open_file, open_file_with, permission_state, player_next, player_on_app_backgrounded,
+    player_previous, player_seek_to, player_set_background, player_set_loop_mode,
+    player_set_shuffle, player_start, player_state, player_stop, player_take_error,
+    player_toggle, request_permission, share_file,
 };
 
 #[cfg(not(target_os = "android"))]
@@ -67,6 +107,51 @@ pub fn open_file_with(_path: &std::path::Path, _mime: &str) -> Result<(), String
 #[cfg(not(target_os = "android"))]
 pub fn share_file(_path: &std::path::Path, _mime: &str) -> Result<(), String> {
     Err("Sharing is only available on Android".to_string())
+}
+
+#[cfg(not(target_os = "android"))]
+pub fn init_player() {}
+
+#[cfg(not(target_os = "android"))]
+pub fn player_start(_paths: &[PathBuf], _index: usize) -> Result<(), String> {
+    Err("Music playback is only available on Android".to_string())
+}
+
+#[cfg(not(target_os = "android"))]
+pub fn player_toggle() {}
+
+#[cfg(not(target_os = "android"))]
+pub fn player_next() {}
+
+#[cfg(not(target_os = "android"))]
+pub fn player_previous() {}
+
+#[cfg(not(target_os = "android"))]
+pub fn player_seek_to(_position_ms: i32) {}
+
+#[cfg(not(target_os = "android"))]
+pub fn player_stop() {}
+
+#[cfg(not(target_os = "android"))]
+pub fn player_set_shuffle(_enabled: bool) {}
+
+#[cfg(not(target_os = "android"))]
+pub fn player_set_loop_mode(_mode: i32) {}
+
+#[cfg(not(target_os = "android"))]
+pub fn player_set_background(_enabled: bool) {}
+
+#[cfg(not(target_os = "android"))]
+pub fn player_on_app_backgrounded() {}
+
+#[cfg(not(target_os = "android"))]
+pub fn player_state() -> PlayerState {
+    PlayerState::default()
+}
+
+#[cfg(not(target_os = "android"))]
+pub fn player_take_error() -> Option<String> {
+    None
 }
 
 /// The root used for "All Files". Falls back to the standard Android path.

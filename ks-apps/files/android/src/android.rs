@@ -11,7 +11,7 @@ use jni::sys::jobject;
 use jni::{JNIEnv, JavaVM};
 
 use crate::platform::{
-    PermissionState, ANDROID_PACKAGE, ANDROID_PROVIDER_AUTHORITY,
+    PermissionState, PlayerState, ANDROID_PACKAGE, ANDROID_PROVIDER_AUTHORITY,
 };
 
 /// Global JNI reference to the NativeActivity, captured in `android_main`.
@@ -26,6 +26,9 @@ static THUMBNAIL_CLASS: OnceLock<GlobalRef> = OnceLock::new();
 
 /// Cached JNI class reference for the file opener helper.
 static OPENER_CLASS: OnceLock<GlobalRef> = OnceLock::new();
+
+/// Cached JNI class reference for the background music player service.
+static PLAYER_CLASS: OnceLock<GlobalRef> = OnceLock::new();
 
 fn load_app_class(class_name: &str) -> Option<GlobalRef> {
     with_env(|env| {
@@ -65,6 +68,224 @@ pub fn init_thumbnails() {
 pub fn init_opener() {
     if let Some(global) = load_app_class("com.ks.android.files.KsFilesOpener") {
         let _ = OPENER_CLASS.set(global);
+    }
+}
+
+/// Loads and initializes the background music player service.
+pub fn init_player() {
+    if let Some(global) = load_app_class("com.ks.android.files.KsFilesPlayerService") {
+        let _ = with_env(|env| {
+            let act = activity();
+            env.call_static_method(
+                &global,
+                "init",
+                "(Landroid/content/Context;)V",
+                &[JValue::Object(&act)],
+            )?;
+            Ok(())
+        });
+        let _ = PLAYER_CLASS.set(global);
+    }
+}
+
+fn player_call_void(method: &str) -> Result<(), String> {
+    let Some(class) = PLAYER_CLASS.get() else {
+        return Err("Music player unavailable".to_string());
+    };
+    with_env(|env| {
+        let act = activity();
+        env.call_static_method(
+            class,
+            method,
+            "(Landroid/content/Context;)V",
+            &[JValue::Object(&act)],
+        )?;
+        Ok(())
+    })
+}
+
+/// Starts playback of `paths` at `index` in the background music service.
+pub fn player_start(paths: &[PathBuf], index: usize) -> Result<(), String> {
+    let Some(class) = PLAYER_CLASS.get() else {
+        return Err("Music player unavailable".to_string());
+    };
+    with_env(|env| {
+        let act = activity();
+        env.call_static_method(
+            class,
+            "requestNotificationPermission",
+            "(Landroid/content/Context;)V",
+            &[JValue::Object(&act)],
+        )?;
+        let string_class = env.find_class("java/lang/String")?;
+        let array = env.new_object_array(
+            paths.len() as i32,
+            string_class,
+            JObject::null(),
+        )?;
+        for (i, path) in paths.iter().enumerate() {
+            let value = env.new_string(path.to_string_lossy().as_ref())?;
+            env.set_object_array_element(&array, i as i32, &value)?;
+        }
+        env.call_static_method(
+            class,
+            "start",
+            "(Landroid/content/Context;[Ljava/lang/String;I)V",
+            &[
+                JValue::Object(&act),
+                JValue::Object(&array),
+                JValue::Int(index as i32),
+            ],
+        )?;
+        Ok(())
+    })
+}
+
+pub fn player_toggle() {
+    let _ = player_call_void("toggle");
+}
+
+pub fn player_next() {
+    let _ = player_call_void("next");
+}
+
+pub fn player_previous() {
+    let _ = player_call_void("previous");
+}
+
+pub fn player_stop() {
+    let _ = player_call_void("stop");
+}
+
+pub fn player_on_app_backgrounded() {
+    let _ = player_call_void("onAppBackgrounded");
+}
+
+pub fn player_seek_to(position_ms: i32) {
+    let Some(class) = PLAYER_CLASS.get() else {
+        return;
+    };
+    let _ = with_env(|env| {
+        let act = activity();
+        env.call_static_method(
+            class,
+            "seekTo",
+            "(Landroid/content/Context;I)V",
+            &[JValue::Object(&act), JValue::Int(position_ms)],
+        )?;
+        Ok(())
+    });
+}
+
+pub fn player_set_shuffle(enabled: bool) {
+    let Some(class) = PLAYER_CLASS.get() else {
+        return;
+    };
+    let _ = with_env(|env| {
+        let act = activity();
+        env.call_static_method(
+            class,
+            "setShuffle",
+            "(Landroid/content/Context;Z)V",
+            &[
+                JValue::Object(&act),
+                JValue::Bool(if enabled { 1 } else { 0 }),
+            ],
+        )?;
+        Ok(())
+    });
+}
+
+pub fn player_set_loop_mode(mode: i32) {
+    let Some(class) = PLAYER_CLASS.get() else {
+        return;
+    };
+    let _ = with_env(|env| {
+        let act = activity();
+        env.call_static_method(
+            class,
+            "setLoop",
+            "(Landroid/content/Context;I)V",
+            &[JValue::Object(&act), JValue::Int(mode)],
+        )?;
+        Ok(())
+    });
+}
+
+pub fn player_set_background(enabled: bool) {
+    let Some(class) = PLAYER_CLASS.get() else {
+        return;
+    };
+    let _ = with_env(|env| {
+        let act = activity();
+        env.call_static_method(
+            class,
+            "setBackground",
+            "(Landroid/content/Context;Z)V",
+            &[
+                JValue::Object(&act),
+                JValue::Bool(if enabled { 1 } else { 0 }),
+            ],
+        )?;
+        Ok(())
+    });
+}
+
+fn parse_state(text: &str) -> Option<PlayerState> {
+    let parts: Vec<&str> = text.split('\u{1f}').collect();
+    if parts.len() < 12 {
+        return None;
+    }
+    let number = |value: &str| value.trim().parse::<i32>().unwrap_or(0);
+    Some(PlayerState {
+        status: number(parts[0]),
+        position_ms: number(parts[1]),
+        duration_ms: number(parts[2]),
+        index: number(parts[3]),
+        count: number(parts[4]),
+        loop_mode: number(parts[5]).clamp(0, 2),
+        shuffle: parts[6] == "1",
+        background: parts[7] != "0",
+        title: parts[8].to_string(),
+        artist: parts[9].to_string(),
+        path: parts[10].to_string(),
+        folder: parts[11].to_string(),
+    })
+}
+
+pub fn player_state() -> PlayerState {
+    let Some(class) = PLAYER_CLASS.get() else {
+        return PlayerState::default();
+    };
+    let text = with_env(|env| {
+        let result = env
+            .call_static_method(class, "getState", "()Ljava/lang/String;", &[])?
+            .l()?;
+        if result.as_raw().is_null() {
+            return Ok(String::new());
+        }
+        jstring_value(env, &result)
+    })
+    .unwrap_or_default();
+    parse_state(&text).unwrap_or_default()
+}
+
+pub fn player_take_error() -> Option<String> {
+    let class = PLAYER_CLASS.get()?;
+    let text = with_env(|env| {
+        let result = env
+            .call_static_method(class, "takeError", "()Ljava/lang/String;", &[])?
+            .l()?;
+        if result.as_raw().is_null() {
+            return Ok(String::new());
+        }
+        jstring_value(env, &result)
+    })
+    .ok()?;
+    if text.trim().is_empty() {
+        None
+    } else {
+        Some(text)
     }
 }
 

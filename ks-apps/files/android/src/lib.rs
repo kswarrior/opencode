@@ -32,18 +32,25 @@ fn android_main(app: slint::android::AndroidApp) {
     crate::android::init_media_stats();
     crate::android::init_thumbnails();
     crate::android::init_opener();
+    crate::android::init_player();
 
     // The activity resumes after the user returns from the permission screen.
     // The event listener receives lifecycle events on the UI thread.
     let hook: ResumeHook = Rc::new(RefCell::new(None));
     let hook_for_listener = hook.clone();
     slint::android::init_with_event_listener(app, move |event| {
-        if matches!(event, PollEvent::Main(MainEvent::Resume { .. })) {
-            if let Some(state) = hook_for_listener.borrow().as_ref() {
-                if let Ok(mut state) = state.try_borrow_mut() {
-                    state.on_resume();
+        match event {
+            PollEvent::Main(MainEvent::Resume { .. }) => {
+                if let Some(state) = hook_for_listener.borrow().as_ref() {
+                    if let Ok(mut state) = state.try_borrow_mut() {
+                        state.on_resume();
+                    }
                 }
             }
+            PollEvent::Main(MainEvent::Pause) => {
+                crate::platform::player_on_app_backgrounded();
+            }
+            _ => {}
         }
     })
     .expect("failed to initialize the Slint Android backend");

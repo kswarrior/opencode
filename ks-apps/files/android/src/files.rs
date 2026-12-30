@@ -651,6 +651,11 @@ pub fn file_kind(name: &str, is_dir: bool) -> &'static str {
     }
 }
 
+/// Whether the file name is handled by the built-in music player.
+pub fn is_audio_file(name: &str) -> bool {
+    file_kind(name, false) == "AUD"
+}
+
 /// A human-readable type label for the details dialog.
 pub fn type_label(name: &str, is_dir: bool) -> String {
     if is_dir {
@@ -1588,6 +1593,9 @@ mod tests {
         assert_eq!(file_kind("photo.JPG", false), "IMG");
         assert_eq!(file_kind("song.mp3", false), "AUD");
         assert_eq!(file_kind("app.apk", false), "APK");
+        assert!(is_audio_file("song.MP3"));
+        assert!(is_audio_file("recording.m4a"));
+        assert!(!is_audio_file("song.txt"));
         assert_eq!(file_kind("notes.txt", false), "TXT");
         assert_eq!(file_kind("Main.rs", false), "CODE");
         assert_eq!(file_kind("mystery.bin", false), "FILE");
