@@ -66,10 +66,31 @@ struct ListResult {
     result: Result<Vec<FileEntry>, String>,
 }
 
-/// Result of a background file/folder deletion.
-struct DeleteResult {
-    path: PathBuf,
-    result: Result<(), String>,
+/// Files held on the internal copy/cut clipboard.
+#[derive(Clone, Debug)]
+struct Clipboard {
+    paths: Vec<PathBuf>,
+    cut: bool,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum FileOpKind {
+    Delete,
+    PasteCopy,
+    PasteCut,
+    Duplicate,
+    Compress,
+    Extract,
+}
+
+/// Result of a background file operation (delete, paste, duplicate, archive).
+struct FileOpResult {
+    kind: FileOpKind,
+    result: Result<String, String>,
+    /// Paths that no longer exist and should be pruned from bookmarks/recent.
+    removed: Vec<PathBuf>,
+    /// Cut-clipboard sources consumed by a successful paste.
+    clipboard_consumed: Vec<PathBuf>,
 }
 
 /// Snapshot of the search/filter settings used by a background view update.
@@ -167,6 +188,11 @@ pub struct State {
 
     selected: Option<FileEntry>,
     rename_target: Option<PathBuf>,
+    delete_targets: Vec<PathBuf>,
+    /// Multi-selection mode in the browser.
+    selection_mode: bool,
+    selection: HashSet<PathBuf>,
+    clipboard: Option<Clipboard>,
 
     /// Last known category sizes (loaded from disk cache at startup).
     category_cache: Arc<Mutex<Option<files::CategorySizes>>>,
@@ -183,10 +209,10 @@ pub struct State {
     pending_filter: Arc<Mutex<Option<ViewResult>>>,
     /// Polls background browser work on the UI thread while it is running.
     list_timer: slint::Timer,
-    /// Background deletion state so large folders never block the UI thread.
-    delete_in_progress: bool,
-    pending_delete: Arc<Mutex<Option<DeleteResult>>>,
-    delete_timer: slint::Timer,
+    /// Background file-operation state so large copies/deletes never block the UI.
+    op_in_progress: bool,
+    pending_op: Arc<Mutex<Option<FileOpResult>>>,
+    op_timer: slint::Timer,
     /// Keys of all actions currently in progress. Shared with worker threads
     /// so they can mark completion without touching the UI thread.
     loading_active: Arc<Mutex<HashSet<&'static str>>>,
@@ -269,6 +295,10 @@ impl State {
             editor_overwrite_path: None,
             selected: None,
             rename_target: None,
+            delete_targets: Vec::new(),
+            selection_mode: false,
+            selection: HashSet::new(),
+            clipboard: None,
             category_cache: Arc::new(Mutex::new(cached_categories)),
             category_scan_running: Arc::new(AtomicBool::new(false)),
             listing_in_progress: false,
@@ -276,9 +306,9 @@ impl State {
             pending_list: Arc::new(Mutex::new(None)),
             pending_filter: Arc::new(Mutex::new(None)),
             list_timer: slint::Timer::default(),
-            delete_in_progress: false,
-            pending_delete: Arc::new(Mutex::new(None)),
-            delete_timer: slint::Timer::default(),
+            op_in_progress: false,
+            pending_op: Arc::new(Mutex::new(None)),
+            op_timer: slint::Timer::default(),
             loading_active: Arc::new(Mutex::new(HashSet::new())),
             loading_started: None,
             loading_visible: false,
@@ -555,6 +585,7 @@ impl State {
         self.window.set_browser_menu_open(false);
         self.window.set_bookmark_panel_open(false);
         self.window.set_browser_read_only(false);
+        self.exit_selection_mode();
         self.back_stack.clear();
         self.forward_stack.clear();
         self.window.set_browser_can_back(false);
@@ -635,6 +666,7 @@ impl State {
         self.window.set_quick_create_error("".into());
         self.window.set_browser_menu_open(false);
         self.window.set_bookmark_panel_open(false);
+        self.exit_selection_mode();
         self.back_stack.clear();
         self.forward_stack.clear();
         self.window.set_browser_can_back(false);
@@ -764,6 +796,7 @@ impl State {
         self.window.set_quick_create_error("".into());
         self.window.set_browser_menu_open(false);
         self.window.set_bookmark_panel_open(false);
+        self.exit_selection_mode();
         // Clear the previous folder right away so the new location feels instant;
         // the loading bar stays visible until the background read completes.
         self.entries.clear();
@@ -1172,6 +1205,584 @@ impl State {
         self.window.set_browser_title(title.into());
         self.window.set_browser_path(path_text.into());
         self.window.set_current_bookmarked(self.bookmarks.contains(&self.current_dir));
+    }
+
+    // ----------------------------------------------------- selection & clipboard
+
+    fn sync_selection_ui(&mut self) {
+        let mode = self.selection_mode;
+        let selection = &self.selection;
+        let model = self.window.get_entries();
+        for index in 0..model.row_count() {
+            if let Some(mut item) = model.row_data(index) {
+                let wanted = mode && selection.contains(Path::new(item.path.as_str()));
+                if item.selected != wanted {
+                    item.selected = wanted;
+                    model.set_row_data(index, item);
+                }
+            }
+        }
+        let count = if mode { self.selection.len() } else { 0 };
+        let all_selected = mode
+            && !self.visible.is_empty()
+            && self.visible.iter().all(|entry| self.selection.contains(&entry.path));
+        self.window.set_selection_mode(mode);
+        self.window.set_selected_count(count as i32);
+        self.window.set_selection_has_items(count > 0);
+        self.window.set_all_selected(all_selected);
+    }
+
+    fn exit_selection_mode(&mut self) {
+        let was_active = self.selection_mode || !self.selection.is_empty();
+        self.selection_mode = false;
+        self.selection.clear();
+        if was_active {
+            self.sync_selection_ui();
+        } else {
+            self.window.set_selection_mode(false);
+            self.window.set_selected_count(0);
+            self.window.set_selection_has_items(false);
+            self.window.set_all_selected(false);
+        }
+    }
+
+    fn toggle_selection_mode(&mut self) {
+        if self.screen != 1 {
+            return;
+        }
+        if self.selection_mode {
+            self.exit_selection_mode();
+            return;
+        }
+        self.window.set_browser_menu_open(false);
+        self.window.set_bookmark_panel_open(false);
+        self.window.set_search_open(false);
+        self.window.set_quick_create_open(false);
+        self.window.set_sort_dropdown_open(false);
+        self.selection_mode = true;
+        self.selection.clear();
+        self.sync_selection_ui();
+    }
+
+    fn toggle_select_index(&mut self, index: i32) {
+        let Some(entry) = self.visible.get(index as usize).cloned() else {
+            return;
+        };
+        if !self.selection_mode {
+            self.selection_mode = true;
+        }
+        if !self.selection.remove(&entry.path) {
+            self.selection.insert(entry.path);
+        }
+        self.sync_selection_ui();
+    }
+
+    fn select_all_visible(&mut self) {
+        if !self.selection_mode {
+            return;
+        }
+        let all_selected = !self.visible.is_empty()
+            && self.visible.iter().all(|entry| self.selection.contains(&entry.path));
+        if all_selected {
+            self.selection.clear();
+        } else {
+            self.selection = self.visible.iter().map(|entry| entry.path.clone()).collect();
+        }
+        self.sync_selection_ui();
+    }
+
+    fn sync_clipboard_ui(&self) {
+        let active = self
+            .clipboard
+            .as_ref()
+            .map(|clip| !clip.paths.is_empty())
+            .unwrap_or(false);
+        self.window.set_clipboard_active(active);
+        let label = match &self.clipboard {
+            Some(clip) if !clip.paths.is_empty() => {
+                let noun = if clip.paths.len() == 1 { "item" } else { "items" };
+                if clip.cut {
+                    format!("{} {noun} cut", clip.paths.len())
+                } else {
+                    format!("{} {noun} copied", clip.paths.len())
+                }
+            }
+            _ => String::new(),
+        };
+        self.window.set_clipboard_label(label.into());
+    }
+
+    fn set_clipboard(&mut self, paths: Vec<PathBuf>, cut: bool) {
+        let mut unique: Vec<PathBuf> = Vec::new();
+        for path in paths {
+            if !unique.contains(&path) {
+                unique.push(path);
+            }
+        }
+        if unique.is_empty() {
+            return;
+        }
+        let count = unique.len();
+        let noun = if count == 1 { "item" } else { "items" };
+        self.clipboard = Some(Clipboard { paths: unique, cut });
+        self.exit_selection_mode();
+        self.sync_clipboard_ui();
+        if cut {
+            self.toast(format!("{count} {noun} cut — paste to move"));
+        } else {
+            self.toast(format!("{count} {noun} copied"));
+        }
+    }
+
+    fn clear_clipboard(&mut self) {
+        self.clipboard = None;
+        self.sync_clipboard_ui();
+    }
+
+    fn selected_paths_for_action(&self) -> Vec<PathBuf> {
+        if self.selection_mode && !self.selection.is_empty() {
+            self.visible
+                .iter()
+                .filter(|entry| self.selection.contains(&entry.path))
+                .map(|entry| entry.path.clone())
+                .collect()
+        } else if let Some(entry) = &self.selected {
+            vec![entry.path.clone()]
+        } else {
+            Vec::new()
+        }
+    }
+
+    fn copy_paths_to_clipboard(&mut self, paths: Vec<PathBuf>, cut: bool) {
+        if paths.is_empty() {
+            return;
+        }
+        if self.archive.is_some() {
+            self.toast("Extract files from the archive before copying them");
+            return;
+        }
+        if cut && self.block_if_read_only() {
+            return;
+        }
+        self.set_clipboard(paths, cut);
+    }
+
+    fn action_select(&mut self) {
+        self.close_action_sheet();
+        let Some(entry) = self.selected.clone() else {
+            return;
+        };
+        self.selection_mode = true;
+        self.selection.clear();
+        self.selection.insert(entry.path);
+        self.window.set_browser_menu_open(false);
+        self.window.set_bookmark_panel_open(false);
+        self.window.set_search_open(false);
+        self.window.set_quick_create_open(false);
+        self.window.set_sort_dropdown_open(false);
+        self.sync_selection_ui();
+    }
+
+    fn action_copy(&mut self) {
+        self.close_action_sheet();
+        let Some(entry) = self.selected.clone() else {
+            return;
+        };
+        self.copy_paths_to_clipboard(vec![entry.path], false);
+    }
+
+    fn action_cut(&mut self) {
+        self.close_action_sheet();
+        let Some(entry) = self.selected.clone() else {
+            return;
+        };
+        self.copy_paths_to_clipboard(vec![entry.path], true);
+    }
+
+    fn selection_copy(&mut self) {
+        let paths = self.selected_paths_for_action();
+        self.copy_paths_to_clipboard(paths, false);
+    }
+
+    fn selection_cut(&mut self) {
+        let paths = self.selected_paths_for_action();
+        self.copy_paths_to_clipboard(paths, true);
+    }
+
+    fn start_clipboard_paste(&mut self) {
+        let Some(clip) = self.clipboard.clone() else {
+            return;
+        };
+        if clip.paths.is_empty() {
+            return;
+        }
+        if self.screen != 1 {
+            return;
+        }
+        if self.archive.is_some() {
+            self.toast("Can't paste into an archive");
+            return;
+        }
+        if self.read_only {
+            self.toast("This folder is read-only");
+            return;
+        }
+        if self.op_in_progress {
+            self.toast("Please wait, another file operation is in progress");
+            return;
+        }
+        let dest = self.current_dir.clone();
+        let cut = clip.cut;
+        let kind = if cut { FileOpKind::PasteCut } else { FileOpKind::PasteCopy };
+        self.op_in_progress = true;
+        self.begin_loading("fileop");
+        self.toast(if cut { "Moving items…" } else { "Copying items…" });
+        let pending = self.pending_op.clone();
+        std::thread::spawn(move || {
+            let mut completed = 0usize;
+            let mut errors: Vec<String> = Vec::new();
+            let mut removed = Vec::new();
+            let mut consumed = Vec::new();
+            for src in &clip.paths {
+                let result = if cut {
+                    files::move_entry_to(src, &dest)
+                } else {
+                    files::copy_entry_to(src, &dest)
+                };
+                match result {
+                    Ok(_) => {
+                        completed += 1;
+                        if cut {
+                            consumed.push(src.clone());
+                            if !src.exists() {
+                                removed.push(src.clone());
+                            }
+                        }
+                    }
+                    Err(err) => errors.push(err),
+                }
+            }
+            let noun = if completed == 1 { "item" } else { "items" };
+            let verb = if cut { "Moved" } else { "Pasted" };
+            let result = if errors.is_empty() {
+                Ok(format!("{verb} {completed} {noun}"))
+            } else if completed == 0 {
+                Err(errors
+                    .into_iter()
+                    .next()
+                    .unwrap_or_else(|| "Couldn't paste items".to_string()))
+            } else {
+                Ok(format!("{verb} {completed} {noun}; {}", errors[0]))
+            };
+            if let Ok(mut guard) = pending.lock() {
+                *guard = Some(FileOpResult {
+                    kind,
+                    result,
+                    removed,
+                    clipboard_consumed: consumed,
+                });
+            }
+        });
+        self.start_op_timer();
+    }
+
+    fn action_duplicate(&mut self) {
+        self.close_action_sheet();
+        if self.block_if_read_only() {
+            return;
+        }
+        let Some(selected) = self.selected.clone() else {
+            return;
+        };
+        if self.op_in_progress {
+            self.toast("Please wait, another file operation is in progress");
+            return;
+        }
+        self.op_in_progress = true;
+        self.begin_loading("fileop");
+        let path = selected.path.clone();
+        let pending = self.pending_op.clone();
+        std::thread::spawn(move || {
+            let result = files::duplicate_entry(&path).map(|target| {
+                let name = target
+                    .file_name()
+                    .map(|n| n.to_string_lossy().into_owned())
+                    .unwrap_or_else(|| target.to_string_lossy().into_owned());
+                format!("Duplicated as \"{name}\"")
+            });
+            if let Ok(mut guard) = pending.lock() {
+                *guard = Some(FileOpResult {
+                    kind: FileOpKind::Duplicate,
+                    result,
+                    removed: Vec::new(),
+                    clipboard_consumed: Vec::new(),
+                });
+            }
+        });
+        self.start_op_timer();
+    }
+
+    fn action_compress(&mut self) {
+        self.close_action_sheet();
+        if self.block_if_read_only() {
+            return;
+        }
+        let Some(selected) = self.selected.clone() else {
+            return;
+        };
+        if self.op_in_progress {
+            self.toast("Please wait, another file operation is in progress");
+            return;
+        }
+        let parent = selected
+            .path
+            .parent()
+            .map(Path::to_path_buf)
+            .unwrap_or_else(|| self.current_dir.clone());
+        let stem = if selected.is_dir {
+            selected.name.clone()
+        } else {
+            Path::new(&selected.name)
+                .file_stem()
+                .map(|stem| stem.to_string_lossy().into_owned())
+                .filter(|stem| !stem.is_empty())
+                .unwrap_or_else(|| selected.name.clone())
+        };
+        let target = files::unique_path(&parent, &format!("{stem}.zip"), false);
+        let target_name = target
+            .file_name()
+            .map(|name| name.to_string_lossy().into_owned())
+            .unwrap_or_else(|| "archive.zip".to_string());
+        self.op_in_progress = true;
+        self.begin_loading("fileop");
+        self.toast("Compressing…");
+        let source = selected.path.clone();
+        let pending = self.pending_op.clone();
+        std::thread::spawn(move || {
+            let result = match archive::create_zip(&[source], &target) {
+                Ok(_) => Ok(format!("Compressed to \"{target_name}\"")),
+                Err(err) => {
+                    let _ = std::fs::remove_file(&target);
+                    Err(err)
+                }
+            };
+            if let Ok(mut guard) = pending.lock() {
+                *guard = Some(FileOpResult {
+                    kind: FileOpKind::Compress,
+                    result,
+                    removed: Vec::new(),
+                    clipboard_consumed: Vec::new(),
+                });
+            }
+        });
+        self.start_op_timer();
+    }
+
+    fn action_extract(&mut self) {
+        self.close_action_sheet();
+        if self.block_if_read_only() {
+            return;
+        }
+        let Some(selected) = self.selected.clone() else {
+            return;
+        };
+        if selected.is_dir || !archive::is_zip_name(&selected.name) {
+            self.toast("Select a ZIP archive to extract");
+            return;
+        }
+        if self.op_in_progress {
+            self.toast("Please wait, another file operation is in progress");
+            return;
+        }
+        let parent = selected
+            .path
+            .parent()
+            .map(Path::to_path_buf)
+            .unwrap_or_else(|| self.current_dir.clone());
+        let stem = Path::new(&selected.name)
+            .file_stem()
+            .map(|stem| stem.to_string_lossy().into_owned())
+            .filter(|stem| !stem.is_empty())
+            .unwrap_or_else(|| "Extracted".to_string());
+        let dest = files::unique_path(&parent, &stem, true);
+        let dest_name = dest
+            .file_name()
+            .map(|name| name.to_string_lossy().into_owned())
+            .unwrap_or_else(|| stem.clone());
+        self.op_in_progress = true;
+        self.begin_loading("fileop");
+        self.toast("Extracting…");
+        let archive_path = selected.path.clone();
+        let pending = self.pending_op.clone();
+        std::thread::spawn(move || {
+            let result = match archive::extract_all(&archive_path, &dest) {
+                Ok(count) => {
+                    let noun = if count == 1 { "file" } else { "files" };
+                    Ok(format!("Extracted {count} {noun} to \"{dest_name}\""))
+                }
+                Err(err) => {
+                    let _ = std::fs::remove_dir_all(&dest);
+                    Err(err)
+                }
+            };
+            if let Ok(mut guard) = pending.lock() {
+                *guard = Some(FileOpResult {
+                    kind: FileOpKind::Extract,
+                    result,
+                    removed: Vec::new(),
+                    clipboard_consumed: Vec::new(),
+                });
+            }
+        });
+        self.start_op_timer();
+    }
+
+    fn selection_delete(&mut self) {
+        let targets = self.selected_paths_for_action();
+        if targets.is_empty() {
+            return;
+        }
+        if self.block_if_read_only() {
+            return;
+        }
+        if self.op_in_progress {
+            self.toast("Please wait, another file operation is in progress");
+            return;
+        }
+        self.delete_targets = targets;
+        self.show_delete_dialog();
+    }
+
+    fn show_delete_dialog(&mut self) {
+        let count = self.delete_targets.len();
+        if count == 0 {
+            return;
+        }
+        if count == 1 {
+            let path = &self.delete_targets[0];
+            let name = path
+                .file_name()
+                .map(|name| name.to_string_lossy().into_owned())
+                .unwrap_or_else(|| path.to_string_lossy().into_owned());
+            let is_dir = std::fs::metadata(path).map(|meta| meta.is_dir()).unwrap_or(false);
+            self.window
+                .set_delete_title(if is_dir { "Delete folder?" } else { "Delete file?" }.into());
+            self.window.set_delete_name_text(format!("\"{name}\"").into());
+            self.window.set_delete_message(
+                if is_dir {
+                    "This folder and everything inside it will be permanently deleted. This can't be undone."
+                } else {
+                    "This file will be permanently deleted. This can't be undone."
+                }
+                .into(),
+            );
+        } else {
+            self.window.set_delete_title("Delete items?".into());
+            self.window.set_delete_name_text(format!("{count} selected items").into());
+            self.window
+                .set_delete_message(
+                    "These items and everything inside any selected folders will be permanently deleted. This can't be undone."
+                        .into(),
+                );
+        }
+        self.window.set_delete_open(true);
+    }
+
+    fn start_op_timer(&mut self) {
+        let Some(weak) = self.self_ref.clone() else {
+            return;
+        };
+        self.op_timer.start(
+            slint::TimerMode::Repeated,
+            Duration::from_millis(32),
+            move || {
+                if let Some(state) = weak.upgrade() {
+                    state.borrow_mut().poll_op_result();
+                }
+            },
+        );
+    }
+
+    fn poll_op_result(&mut self) {
+        let pending = self.pending_op.lock().ok().and_then(|mut guard| guard.take());
+        let Some(result) = pending else {
+            return;
+        };
+        self.op_in_progress = false;
+        self.op_timer.stop();
+        self.end_loading("fileop");
+
+        if !result.clipboard_consumed.is_empty() {
+            let mut clear_clipboard = false;
+            if let Some(clip) = self.clipboard.as_mut() {
+                clip.paths
+                    .retain(|path| !result.clipboard_consumed.contains(path));
+                clear_clipboard = clip.paths.is_empty();
+            }
+            if clear_clipboard {
+                self.clipboard = None;
+            }
+            self.sync_clipboard_ui();
+        }
+
+        for removed in &result.removed {
+            let before = self.bookmarks.len();
+            self.bookmarks
+                .retain(|item| item != removed && !item.starts_with(removed));
+            if self.bookmarks.len() != before {
+                platform::save_bookmarks(&self.bookmarks);
+                self.sync_bookmarks_ui();
+            }
+            let recent_before = self.recent.len() + self.recent_modified.len();
+            for list in [&mut self.recent, &mut self.recent_modified] {
+                list.retain(|item| item.path != *removed && !item.path.starts_with(removed));
+            }
+            if self.recent.len() + self.recent_modified.len() != recent_before {
+                platform::save_recent(&self.recent);
+                self.sync_recent_ui();
+            }
+            self.selection.retain(|path| path != removed && !path.starts_with(removed));
+            if self
+                .selected
+                .as_ref()
+                .map(|selected| selected.path == *removed || selected.path.starts_with(removed))
+                .unwrap_or(false)
+            {
+                self.selected = None;
+            }
+            let viewing_deleted = self.screen == 2
+                && self
+                    .viewer_entry
+                    .as_ref()
+                    .map(|viewer| {
+                        viewer.path == *removed || viewer.path.starts_with(removed)
+                    })
+                    .unwrap_or(false);
+            if viewing_deleted {
+                self.viewer_back();
+            }
+        }
+        if !result.removed.is_empty() {
+            self.sync_selection_ui();
+        }
+
+        match result.result {
+            Ok(message) => {
+                if self.screen == 1 {
+                    self.reload_list();
+                }
+                self.refresh_home_stats();
+                self.toast(message);
+            }
+            Err(err) => {
+                if self.screen == 1 {
+                    self.reload_list();
+                }
+                self.refresh_home_stats();
+                self.toast(err);
+            }
+        }
+        let _ = result.kind;
     }
 
     fn block_if_read_only(&mut self) -> bool {
