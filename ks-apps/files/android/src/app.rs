@@ -46,13 +46,12 @@ enum BrowseLocation {
     Archive(ArchiveView),
 }
 
-/// Background work needed to finish the action-sheet detail rows.
+/// Background work needed to finish the action-sheet header details.
 enum DetailComputation {
-    Folder { row_index: usize },
-    ArchiveFolder { row_index: usize, archive: PathBuf, inner: String },
-    Image { row_index: usize, description: String, size_text: String },
+    Folder,
+    ArchiveFolder { archive: PathBuf, inner: String },
+    Image { description: String, size_text: String },
     ArchiveImage {
-        row_index: usize,
         archive: PathBuf,
         inner: String,
         description: String,
@@ -2388,16 +2387,14 @@ impl State {
         let weak = self.window.as_weak();
         let loading = self.loading_active.clone();
         match computation {
-            DetailComputation::Folder { row_index } => {
+            DetailComputation::Folder => {
                 std::thread::spawn(move || {
                     let cancelled = || DETAIL_GENERATION.load(Ordering::Relaxed) != generation;
                     let summary = files::folder_summary_cancellable(&path, &cancelled);
-                    let text = summary
+                    let subtitle = summary
                         .as_ref()
                         .map(format_folder_summary)
                         .unwrap_or_else(|| "Folder".to_string());
-                    let subtitle = text.clone();
-                    let value = if summary.is_some() { text } else { "—".to_string() };
                     let callback_loading = loading.clone();
                     let result = slint::invoke_from_event_loop(move || {
                         if DETAIL_GENERATION.load(Ordering::SeqCst) == generation {
@@ -2405,7 +2402,6 @@ impl State {
                                 if window.get_action_sheet_open()
                                     && window.get_selected_path().as_str() == path_text.as_str()
                                 {
-                                    update_detail_row(&window, row_index, value);
                                     window.set_selected_subtitle(subtitle.into());
                                     window.set_selected_subtitle_loading(false);
                                     window.set_detail_loading(false);
@@ -2419,17 +2415,15 @@ impl State {
                     }
                 });
             }
-            DetailComputation::ArchiveFolder { row_index, archive, inner } => {
+            DetailComputation::ArchiveFolder { archive, inner } => {
                 std::thread::spawn(move || {
                     let cancelled = || DETAIL_GENERATION.load(Ordering::Relaxed) != generation;
                     let summary = archive::folder_summary(&archive, &inner)
                         .filter(|_| !cancelled());
-                    let text = summary
+                    let subtitle = summary
                         .as_ref()
                         .map(format_folder_summary)
                         .unwrap_or_else(|| "Folder".to_string());
-                    let subtitle = text.clone();
-                    let value = if summary.is_some() { text } else { "—".to_string() };
                     let callback_loading = loading.clone();
                     let result = slint::invoke_from_event_loop(move || {
                         if DETAIL_GENERATION.load(Ordering::SeqCst) == generation {
@@ -2437,7 +2431,6 @@ impl State {
                                 if window.get_action_sheet_open()
                                     && window.get_selected_path().as_str() == path_text.as_str()
                                 {
-                                    update_detail_row(&window, row_index, value);
                                     window.set_selected_subtitle(subtitle.into());
                                     window.set_selected_subtitle_loading(false);
                                     window.set_detail_loading(false);
@@ -2451,18 +2444,17 @@ impl State {
                     }
                 });
             }
-            DetailComputation::Image { row_index, description, size_text } => {
+            DetailComputation::Image { description, size_text } => {
                 std::thread::spawn(move || {
                     let dims = files::image_dimensions(&path);
                     if DETAIL_GENERATION.load(Ordering::Relaxed) != generation {
                         return;
                     }
-                    let (value, subtitle) = match dims {
-                        Some((width, height)) => (
-                            format!("{width} × {height}"),
-                            format!("{description} · {width} × {height} · {size_text}"),
-                        ),
-                        None => ("—".to_string(), format!("{description} · {size_text}")),
+                    let subtitle = match dims {
+                        Some((width, height)) => {
+                            format!("{description} · {width} × {height} · {size_text}")
+                        }
+                        None => format!("{description} · {size_text}"),
                     };
                     let callback_loading = loading.clone();
                     let result = slint::invoke_from_event_loop(move || {
@@ -2471,7 +2463,6 @@ impl State {
                                 if window.get_action_sheet_open()
                                     && window.get_selected_path().as_str() == path_text.as_str()
                                 {
-                                    update_detail_row(&window, row_index, value);
                                     window.set_selected_subtitle(subtitle.into());
                                     window.set_detail_loading(false);
                                 }
@@ -2485,7 +2476,6 @@ impl State {
                 });
             }
             DetailComputation::ArchiveImage {
-                row_index,
                 archive,
                 inner,
                 description,
@@ -2501,12 +2491,11 @@ impl State {
                     if DETAIL_GENERATION.load(Ordering::Relaxed) != generation {
                         return;
                     }
-                    let (value, subtitle) = match dims {
-                        Some((width, height)) => (
-                            format!("{width} × {height}"),
-                            format!("{description} · {width} × {height} · {size_text}"),
-                        ),
-                        None => ("—".to_string(), format!("{description} · {size_text}")),
+                    let subtitle = match dims {
+                        Some((width, height)) => {
+                            format!("{description} · {width} × {height} · {size_text}")
+                        }
+                        None => format!("{description} · {size_text}"),
                     };
                     let callback_loading = loading.clone();
                     let result = slint::invoke_from_event_loop(move || {
@@ -2515,7 +2504,6 @@ impl State {
                                 if window.get_action_sheet_open()
                                     && window.get_selected_path().as_str() == path_text.as_str()
                                 {
-                                    update_detail_row(&window, row_index, value);
                                     window.set_selected_subtitle(subtitle.into());
                                     window.set_detail_loading(false);
                                 }
@@ -3127,29 +3115,17 @@ impl State {
         let mut rows: Vec<DetailRow> = Vec::new();
         let mut computation = None;
         rows.push(DetailRow {
-            label: "Name".into(),
-            value: entry.name.clone().into(),
-            loading: false,
-        });
-        rows.push(DetailRow {
             label: "Type".into(),
             value: files::type_label(&entry.name, entry.is_dir).into(),
             loading: false,
         });
         if entry.is_dir {
-            let row_index = rows.len();
-            rows.push(DetailRow {
-                label: "Contents".into(),
-                value: "".into(),
-                loading: true,
-            });
             computation = Some(match &self.archive {
                 Some(archive) => DetailComputation::ArchiveFolder {
-                    row_index,
                     archive: archive.path.clone(),
                     inner: archive::join_inner(&archive.inner_dir, &entry.name),
                 },
-                None => DetailComputation::Folder { row_index },
+                None => DetailComputation::Folder,
             });
         } else {
             rows.push(DetailRow {
@@ -3158,47 +3134,22 @@ impl State {
                 loading: false,
             });
             if files::file_kind(&entry.name, false) == "IMG" {
-                let row_index = rows.len();
-                rows.push(DetailRow {
-                    label: "Dimensions".into(),
-                    value: "".into(),
-                    loading: true,
-                });
                 let description = files::file_description(&entry.name);
                 let size_text = files::format_size(entry.size);
                 computation = Some(match &self.archive {
                     Some(archive) => DetailComputation::ArchiveImage {
-                        row_index,
                         archive: archive.path.clone(),
                         inner: archive::join_inner(&archive.inner_dir, &entry.name),
                         description,
                         size_text,
                     },
-                    None => DetailComputation::Image {
-                        row_index,
-                        description,
-                        size_text,
-                    },
+                    None => DetailComputation::Image { description, size_text },
                 });
             }
         }
         rows.push(DetailRow {
             label: "Modified".into(),
             value: entry.date_text().into(),
-            loading: false,
-        });
-        let location = if self.archive.is_some() {
-            self.current_path_text()
-        } else {
-            entry
-                .path
-                .parent()
-                .map(|p| p.to_string_lossy().into_owned())
-                .unwrap_or_default()
-        };
-        rows.push(DetailRow {
-            label: "Location".into(),
-            value: location.into(),
             loading: false,
         });
         rows.push(DetailRow {
@@ -5058,15 +5009,6 @@ fn format_folder_summary(summary: &files::FolderSummary) -> String {
         parts.push(format!("{approx}{}", files::format_size(summary.total_size)));
     }
     parts.join(" · ")
-}
-
-fn update_detail_row(window: &AppWindow, row_index: usize, value: String) {
-    let model = window.get_detail_rows();
-    if let Some(mut row) = model.row_data(row_index) {
-        row.value = value.into();
-        row.loading = false;
-        model.set_row_data(row_index, row);
-    }
 }
 
 fn file_entry_from_path(path: &Path) -> Option<FileEntry> {

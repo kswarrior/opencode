@@ -1296,6 +1296,7 @@ export component AppWindow inherits Window {
     in property <image> selected-thumbnail;
     in property <bool> selected-show-play: false;
     in-out property <bool> action-sheet-open: false;
+    property <bool> action-sheet-footer-hidden: root.browser-read-only && root.selected-is-dir;
     in property <bool> detail-loading: false;
 
     // Dialogs
@@ -5102,27 +5103,40 @@ export component AppWindow inherits Window {
                 y: 0px;
                 width: parent.width;
                 height: parent.height;
-                background: #000000a8;
+                background: #000000b0;
                 TouchArea { clicked => { root.close-action-sheet(); } }
 
                 Rectangle {
                     x: 0px;
                     y: parent.height - self.height;
                     width: parent.width;
-                    height: parent.height < 600px ? parent.height - 40px : 540px;
+                    height: min(680px, parent.height - 48px);
                     background: Theme.bg;
-                    border-top-left-radius: 12px;
-                    border-top-right-radius: 12px;
+                    border-top-left-radius: 20px;
+                    border-top-right-radius: 20px;
                     border-width: 1px;
-                    border-color: #242424;
+                    border-color: #2a2a2a;
+                    clip: true;
 
                     // swallow touches so tapping the sheet itself does not close it
                     TouchArea { }
 
+                    Rectangle {
+                        x: (parent.width - self.width) / 2;
+                        y: 8px;
+                        width: 36px;
+                        height: 4px;
+                        border-radius: 2px;
+                        background: #3a3a3a;
+                    }
+
                     VerticalLayout {
                         width: parent.width;
                         height: parent.height;
-                        padding: 12px;
+                        padding-left: 12px;
+                        padding-right: 12px;
+                        padding-top: 18px;
+                        padding-bottom: 12px;
                         spacing: 1px;
 
                         HorizontalLayout {
@@ -5133,18 +5147,20 @@ export component AppWindow inherits Window {
                             padding-right: 4px;
 
                             Rectangle {
-                                width: 40px;
-                                height: 40px;
+                                width: 44px;
+                                height: 44px;
                                 vertical-stretch: 0;
                                 background: transparent;
 
                                 if root.selected-has-thumb: Rectangle {
                                     x: 0px;
                                     y: 0px;
-                                    width: 40px;
-                                    height: 40px;
-                                    border-radius: 11px;
-                                    background: transparent;
+                                    width: 44px;
+                                    height: 44px;
+                                    border-radius: 12px;
+                                    background: #141414;
+                                    border-width: 1px;
+                                    border-color: #272727;
                                     clip: true;
                                     Image {
                                         x: 0px;
@@ -5156,8 +5172,8 @@ export component AppWindow inherits Window {
                                     }
                                 }
                                 if root.selected-has-thumb && root.selected-show-play: Rectangle {
-                                    x: 12px;
-                                    y: 12px;
+                                    x: 14px;
+                                    y: 14px;
                                     width: 16px;
                                     height: 16px;
                                     border-radius: 8px;
@@ -5174,24 +5190,34 @@ export component AppWindow inherits Window {
                                         stroke: transparent;
                                     }
                                 }
-                                if !root.selected-has-thumb: Glyph {
-                                    x: 8px;
-                                    y: 8px;
-                                    width: 24px;
-                                    height: 24px;
-                                    d: root.selected-icon;
-                                    color: root.selected-icon-color;
+                                if !root.selected-has-thumb: Rectangle {
+                                    x: 0px;
+                                    y: 0px;
+                                    width: 44px;
+                                    height: 44px;
+                                    border-radius: 12px;
+                                    background: #141414;
+                                    border-width: 1px;
+                                    border-color: #272727;
+                                    Glyph {
+                                        x: 10px;
+                                        y: 10px;
+                                        width: 24px;
+                                        height: 24px;
+                                        d: root.selected-icon;
+                                        color: root.selected-icon-color;
+                                    }
                                 }
                             }
                             VerticalLayout {
-                                height: 40px;
+                                height: 44px;
                                 vertical-stretch: 0;
                                 alignment: center;
                                 spacing: 2px;
                                 Text {
                                     text: root.selected-name;
                                     color: Theme.text;
-                                    font-size: 15px;
+                                    font-size: 16px;
                                     font-weight: 600;
                                     overflow: elide;
                                 }
@@ -5219,24 +5245,25 @@ export component AppWindow inherits Window {
                             content-width: self.width;
                             VerticalLayout {
                                 spacing: 1px;
+                                padding-bottom: 8px;
 
                                 for row in root.detail-rows : Rectangle {
-                                    height: 42px;
+                                    height: 34px;
                                     vertical-stretch: 0;
                                     Text {
                                         x: 2px;
-                                        y: 4px;
-                                        width: parent.width - 4px;
-                                        height: 14px;
+                                        y: 0px;
+                                        width: 78px;
+                                        height: parent.height;
                                         text: row.label;
                                         color: Theme.faint;
-                                        font-size: 10px;
+                                        font-size: 10.5px;
                                         vertical-alignment: center;
                                         overflow: elide;
                                     }
                                     if row.loading: Rectangle {
-                                        x: 2px;
-                                        y: 23px;
+                                        x: 88px;
+                                        y: (parent.height - 10px) / 2;
                                         width: 132px;
                                         height: 10px;
                                         border-radius: 5px;
@@ -5245,10 +5272,10 @@ export component AppWindow inherits Window {
                                         animate opacity { duration: 450ms; }
                                     }
                                     if !row.loading: Text {
-                                        x: 2px;
-                                        y: 19px;
-                                        width: parent.width - 4px;
-                                        height: 18px;
+                                        x: 88px;
+                                        y: 0px;
+                                        width: parent.width - 90px;
+                                        height: parent.height;
                                         text: row.value;
                                         color: Theme.text;
                                         font-size: 12.5px;
@@ -5260,7 +5287,7 @@ export component AppWindow inherits Window {
                                         y: parent.height - 1px;
                                         width: parent.width - 4px;
                                         height: 1px;
-                                        background: #1d1d1d;
+                                        background: #1c1c1c;
                                     }
                                 }
 
@@ -5298,7 +5325,7 @@ export component AppWindow inherits Window {
                                 }
                                 if !root.browser-read-only: ActionRow {
                                     label: "Duplicate";
-                                    icon: "M 8 8 L 19 8 L 19 19 L 8 19 Z M 5 16 L 5 5 L 16 5";
+                                    icon: "M 8 8 L 19 8 L 19 19 L 8 19 Z M 5 16 L 5 5 L 16 5 M 13.5 11 L 13.5 16 M 10.5 13.5 L 16.5 13.5";
                                     clicked => { root.action-duplicate(); }
                                 }
                                 if !root.browser-read-only: ActionRow {
@@ -5314,8 +5341,18 @@ export component AppWindow inherits Window {
                             }
                         }
 
+                        if !root.action-sheet-footer-hidden: Rectangle {
+                            height: 1px;
+                            vertical-stretch: 0;
+                            background: #1e1e1e;
+                        }
+                        if !root.action-sheet-footer-hidden: Rectangle {
+                            height: 7px;
+                            vertical-stretch: 0;
+                            background: transparent;
+                        }
                         HorizontalLayout {
-                            height: (root.browser-read-only && root.selected-is-dir) ? 0px : 58px;
+                            height: root.action-sheet-footer-hidden ? 0px : 58px;
                             vertical-stretch: 0;
                             spacing: 8px;
 
