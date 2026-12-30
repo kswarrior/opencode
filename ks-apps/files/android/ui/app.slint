@@ -1073,25 +1073,25 @@ export component AppWindow inherits Window {
     callback handle-back() -> bool;
 
     // Public functions invoked from Rust (find/replace, undo/redo).
-    public function editor-select(start-offset: int, end-offset: int, line: int) {
+    public function text-select(start-offset: int, end-offset: int, line: int) {
         editor.set-selection-offsets(start-offset, end-offset);
         if (line > 0) {
-            editor.content-y = min(0px, editor.visible-height / 2px - line * root.editor-line-height);
+            editor-scroll.content-y = min(0px, editor-scroll.visible-height / 2 - line * root.editor-line-height);
         } else {
-            editor.content-y = 0px;
+            editor-scroll.content-y = 0px;
         }
         editor.focus();
     }
-    public function editor-undo() {
+    public function text-undo() {
         editor.undo();
     }
-    public function editor-redo() {
+    public function text-redo() {
         editor.redo();
     }
-    public function editor-select-all() {
+    public function text-select-all() {
         editor.select-all();
     }
-    public function editor-focus() {
+    public function text-focus() {
         editor.focus();
     }
 
@@ -3478,22 +3478,13 @@ export component AppWindow inherits Window {
             }
 
             // ================================================== EDITOR SCREEN
-            if root.screen == 3: VerticalLayout {
+            editor-screen := VerticalLayout {
+                visible: root.screen == 3;
                 x: 0px;
                 y: 0px;
                 width: parent.width;
                 height: parent.height;
                 spacing: 0px;
-
-                // Focus the editor once the screen has been laid out.
-                Timer {
-                    interval: 120ms;
-                    running: true;
-                    triggered => {
-                        editor.focus();
-                        self.running = false;
-                    }
-                }
 
                 // Top bar: back, file name + unsaved dot, folder, options.
                 Rectangle {
@@ -3756,19 +3747,58 @@ export component AppWindow inherits Window {
                     background: #050505;
                     clip: true;
 
-                    editor := TextEdit {
+                    editor-scroll := ScrollView {
                         x: 10px;
                         y: 8px;
                         width: parent.width - 20px;
                         height: parent.height - 16px;
-                        text <=> root.editor-text;
-                        read-only: root.editor-read-only;
-                        color: #e8e8e8;
+                        content-width: root.editor-word-wrap
+                            ? editor-scroll.visible-width
+                            : max(editor-scroll.visible-width, editor.preferred-width);
+                        content-height: max(editor-scroll.visible-height, editor.preferred-height);
+
+                        editor := TextInput {
+                            single-line: false;
+                            text <=> root.editor-text;
+                            read-only: root.editor-read-only;
+                            color: #e8e8e8;
+                            selection-background-color: #31527f;
+                            selection-foreground-color: #ffffff;
+                            font-family: "monospace";
+                            font-size: root.editor-font-size;
+                            wrap: root.editor-word-wrap ? TextWrap.word-wrap : TextWrap.no-wrap;
+                            page-height: editor-scroll.visible-height;
+                            accessible-role: none;
+                            edited => { root.editor-changed(root.editor-text); }
+                            cursor-position-changed(cpos) => {
+                                if (cpos.x + editor-scroll.content-x < 0px) {
+                                    editor-scroll.content-x = min(0px, max(editor-scroll.visible-width - self.width, -cpos.x));
+                                } else if (cpos.x + editor-scroll.content-x > editor-scroll.visible-width) {
+                                    editor-scroll.content-x = min(0px, max(editor-scroll.visible-width - self.width, editor-scroll.visible-width - cpos.x));
+                                }
+                                if (cpos.y + editor-scroll.content-y < 0px) {
+                                    editor-scroll.content-y = min(
+                                        0px,
+                                        editor-scroll.visible-height - cpos.y - 20px,
+                                        max(editor-scroll.visible-height - self.height, -cpos.y),
+                                    );
+                                } else if (cpos.y + editor-scroll.content-y > editor-scroll.visible-height - 20px) {
+                                    editor-scroll.content-y = min(
+                                        0px,
+                                        max(editor-scroll.visible-height - self.height, editor-scroll.visible-height - cpos.y - 20px),
+                                    );
+                                }
+                            }
+                        }
+                    }
+                    if root.editor-text == "" && !root.editor-read-only: Text {
+                        x: 12px;
+                        y: 10px;
+                        width: parent.width - 24px;
+                        text: "Start typing…";
+                        color: Theme.faint;
                         font-family: "monospace";
                         font-size: root.editor-font-size;
-                        wrap: root.editor-word-wrap ? word-wrap : no-wrap;
-                        placeholder-text: root.editor-read-only ? "" : "Start typing…";
-                        edited(text) => { root.editor-changed(text); }
                     }
                 }
 

@@ -2167,6 +2167,7 @@ impl State {
 
         self.screen = 3;
         self.window.set_screen(3);
+        self.window.invoke_text_focus();
     }
 
     fn update_editor_stats(&self) {
@@ -2464,7 +2465,7 @@ impl State {
         if self.editor_read_only {
             return;
         }
-        self.window.invoke_editor_undo();
+        self.window.invoke_text_undo();
         self.after_editor_programmatic_change();
     }
 
@@ -2472,7 +2473,7 @@ impl State {
         if self.editor_read_only {
             return;
         }
-        self.window.invoke_editor_redo();
+        self.window.invoke_text_redo();
         self.after_editor_programmatic_change();
     }
 
@@ -2484,8 +2485,8 @@ impl State {
     }
 
     fn editor_select_all(&mut self) {
-        self.window.invoke_editor_select_all();
-        self.window.invoke_editor_focus();
+        self.window.invoke_text_select_all();
+        self.window.invoke_text_focus();
     }
 
     fn editor_find_query_edited(&mut self, _query: String) {
@@ -2499,7 +2500,7 @@ impl State {
         self.window.set_editor_find_status("".into());
         self.editor_match = None;
         self.editor_find_start = 0;
-        self.window.invoke_editor_focus();
+        self.window.invoke_text_focus();
     }
 
     fn editor_find(&mut self, backward: bool) {
@@ -2546,7 +2547,7 @@ impl State {
         self.window
             .set_editor_find_status(format!("{index} of {total}").into());
         self.window
-            .invoke_editor_select(start as i32, end as i32, line as i32);
+            .invoke_text_select(start as i32, end as i32, line as i32);
     }
 
     fn editor_replace_next(&mut self) {
@@ -2592,7 +2593,7 @@ impl State {
         self.window
             .set_editor_find_status(format!("Replaced 1 of {total}").into());
         self.window
-            .invoke_editor_select(start as i32, new_end as i32, line as i32);
+            .invoke_text_select(start as i32, new_end as i32, line as i32);
     }
 
     fn editor_replace_all(&mut self) {
