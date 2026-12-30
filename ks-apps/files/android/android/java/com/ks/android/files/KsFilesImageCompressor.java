@@ -13,7 +13,6 @@ import android.os.Build;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
-import java.util.Locale;
 
 /**
  * Re-encodes a single image to JPEG, PNG or WebP with a chosen quality and
@@ -24,6 +23,9 @@ public final class KsFilesImageCompressor {
     public static final int FORMAT_JPEG = 1;
     public static final int FORMAT_PNG = 2;
     public static final int FORMAT_WEBP = 3;
+
+    private static final int SMART_MIN_QUALITY = 30;
+    private static final int SMART_MAX_ROUNDS = 12;
 
     private KsFilesImageCompressor() {}
 
@@ -52,13 +54,18 @@ public final class KsFilesImageCompressor {
     /**
      * Returns null on success, or a user-readable error message on failure.
      * Output is written atomically-ish through a sibling temporary file.
+     *
+     * When {@code targetBytes} is greater than zero, smart compression lowers
+     * quality and, if necessary, resolution until the encoded file fits under
+     * the target while keeping the highest quality that still meets it.
      */
     public static String compress(
             String inputPath,
             String outputPath,
             int format,
             int quality,
-            int maxDimension) {
+            int maxDimension,
+            long targetBytes) {
         if (inputPath == null || outputPath == null) {
             return "Missing image path";
         }
@@ -69,6 +76,7 @@ public final class KsFilesImageCompressor {
         Bitmap bitmap = null;
         Bitmap oriented = null;
         Bitmap flattened = null;
+        Bitmap scaled = null;
         File temp = new File(outputPath + ".tmp" + System.nanoTime());
         try {
             BitmapFactory.Options bounds = new BitmapFactory.Options();
@@ -145,49 +153,135 @@ public final class KsFilesImageCompressor {
                     : Bitmap.createBitmap(
                             bitmap, 0, 0, bitmap.getWidth(), bitmap.getHeight(), matrix, true);
 
-            Bitmap toEncode = oriented;
+            Bitmap working = oriented;
             if (format == FORMAT_JPEG && oriented.hasAlpha()) {
                 flattened = Bitmap.createBitmap(
                         oriented.getWidth(), oriented.getHeight(), Bitmap.Config.ARGB_8888);
                 Canvas canvas = new Canvas(flattened);
                 canvas.drawColor(Color.WHITE);
                 canvas.drawBitmap(oriented, 0f, 0f, null);
-                toEncode = flattened;
+                working = flattened;
             }
 
-            Bitmap.CompressFormat compressFormat;
+            Bitmap.CompressFormat compressFormat = compressFormatFor(format);
             int effectiveQuality = Math.max(1, Math.min(100, quality));
-            if (format == FORMAT_PNG) {
-                compressFormat = Bitmap.CompressFormat.PNG;
+            if (compressFormat == Bitmap.CompressFormat.PNG) {
                 effectiveQuality = 100;
-            } else if (format == FORMAT_WEBP) {
-                if (Build.VERSION.SDK_INT >= 30) {
-                    compressFormat = Bitmap.CompressFormat.WEBP_LOSSY;
-                } else {
-                    compressFormat = Bitmap.CompressFormat.WEBP;
-                }
-            } else {
-                compressFormat = Bitmap.CompressFormat.JPEG;
             }
 
             File parent = temp.getParentFile();
             if (parent != null && !parent.exists()) {
                 parent.mkdirs();
             }
-            FileOutputStream stream = null;
-            boolean ok;
-            try {
-                stream = new FileOutputStream(temp);
-                ok = toEncode.compress(compressFormat, effectiveQuality, stream);
-                stream.flush();
-            } finally {
-                if (stream != null) {
-                    try {
-                        stream.close();
-                    } catch (IOException ignored) {}
+
+            if (targetBytes > 0) {
+                // Never let smart mode write something larger than the source.
+                long sourceCap = Math.max(input.length() * 95L / 100L, 1L);
+                long target = Math.min(targetBytes, sourceCap);
+                Bitmap current = working;
+                int chosenQuality = effectiveQuality;
+                boolean withinTarget = false;
+
+                for (int round = 0; round < SMART_MAX_ROUNDS; round++) {
+                    long sizeMax = encodeToFile(current, compressFormat, effectiveQuality, temp);
+                    if (sizeMax <= 0) {
+                        return "Couldn't encode image";
+                    }
+                    if (sizeMax <= target) {
+                        chosenQuality = effectiveQuality;
+                        withinTarget = true;
+                        break;
+                    }
+
+                    if (compressFormat == Bitmap.CompressFormat.PNG) {
+                        chosenQuality = 100;
+                        if (current.getWidth() <= 64 && current.getHeight() <= 64) {
+                            withinTarget = true;
+                            break;
+                        }
+                        double factor = Math.sqrt((double) target / (double) sizeMax) * 0.95;
+                        factor = Math.max(0.2, Math.min(0.85, factor));
+                        int nextWidth = Math.max(1, (int) Math.round(current.getWidth() * factor));
+                        int nextHeight = Math.max(1, (int) Math.round(current.getHeight() * factor));
+                        if (nextWidth == current.getWidth() && nextHeight == current.getHeight()) {
+                            withinTarget = true;
+                            break;
+                        }
+                        Bitmap previousScaled = scaled;
+                        scaled = Bitmap.createScaledBitmap(current, nextWidth, nextHeight, true);
+                        if (previousScaled != null && previousScaled != scaled) {
+                            try { previousScaled.recycle(); } catch (Throwable ignored) {}
+                        }
+                        current = scaled;
+                        continue;
+                    }
+
+                    int lowQuality = Math.min(SMART_MIN_QUALITY, effectiveQuality);
+                    long sizeMin = encodeToFile(current, compressFormat, lowQuality, temp);
+                    if (sizeMin <= 0) {
+                        return "Couldn't encode image";
+                    }
+                    if (sizeMin <= target) {
+                        int low = lowQuality;
+                        int high = effectiveQuality;
+                        int best = lowQuality;
+                        while (low <= high) {
+                            int mid = (low + high) >>> 1;
+                            long size = encodeToFile(current, compressFormat, mid, temp);
+                            if (size <= 0) {
+                                return "Couldn't encode image";
+                            }
+                            if (size <= target) {
+                                best = mid;
+                                low = mid + 1;
+                            } else {
+                                high = mid - 1;
+                            }
+                        }
+                        chosenQuality = best;
+                        withinTarget = true;
+                        break;
+                    }
+
+                    if (current.getWidth() <= 64 && current.getHeight() <= 64) {
+                        // Can't reduce dimensions any further; best effort at lowest quality.
+                        chosenQuality = lowQuality;
+                        withinTarget = true;
+                        break;
+                    }
+                    double factor = Math.sqrt((double) target / (double) sizeMin) * 0.92;
+                    factor = Math.max(0.2, Math.min(0.85, factor));
+                    int nextWidth = Math.max(1, (int) Math.round(current.getWidth() * factor));
+                    int nextHeight = Math.max(1, (int) Math.round(current.getHeight() * factor));
+                    if (nextWidth == current.getWidth() && nextHeight == current.getHeight()) {
+                        chosenQuality = lowQuality;
+                        withinTarget = true;
+                        break;
+                    }
+                    Bitmap previousScaled = scaled;
+                    scaled = Bitmap.createScaledBitmap(current, nextWidth, nextHeight, true);
+                    if (previousScaled != null && previousScaled != scaled) {
+                        try { previousScaled.recycle(); } catch (Throwable ignored) {}
+                    }
+                    current = scaled;
+                }
+                if (!withinTarget) {
+                    chosenQuality = compressFormat == Bitmap.CompressFormat.PNG
+                            ? 100
+                            : Math.min(SMART_MIN_QUALITY, effectiveQuality);
+                }
+                long finalSize = encodeToFile(current, compressFormat, chosenQuality, temp);
+                if (finalSize <= 0) {
+                    return "Couldn't encode image";
+                }
+            } else {
+                long finalSize = encodeToFile(working, compressFormat, effectiveQuality, temp);
+                if (finalSize <= 0) {
+                    return "Couldn't encode image";
                 }
             }
-            if (!ok || !temp.exists() || temp.length() <= 0) {
+
+            if (!temp.exists() || temp.length() <= 0) {
                 temp.delete();
                 return "Couldn't encode image";
             }
@@ -209,6 +303,9 @@ public final class KsFilesImageCompressor {
             temp.delete();
             return "Couldn't compress image: " + e.getMessage();
         } finally {
+            if (scaled != null) {
+                try { scaled.recycle(); } catch (Throwable ignored) {}
+            }
             if (flattened != null) {
                 try { flattened.recycle(); } catch (Throwable ignored) {}
             }
@@ -219,5 +316,37 @@ public final class KsFilesImageCompressor {
                 try { bitmap.recycle(); } catch (Throwable ignored) {}
             }
         }
+    }
+
+    private static Bitmap.CompressFormat compressFormatFor(int format) {
+        if (format == FORMAT_PNG) {
+            return Bitmap.CompressFormat.PNG;
+        }
+        if (format == FORMAT_WEBP) {
+            if (Build.VERSION.SDK_INT >= 30) {
+                return Bitmap.CompressFormat.WEBP_LOSSY;
+            }
+            return Bitmap.CompressFormat.WEBP;
+        }
+        return Bitmap.CompressFormat.JPEG;
+    }
+
+    private static long encodeToFile(
+            Bitmap bitmap,
+            Bitmap.CompressFormat format,
+            int quality,
+            File file) throws IOException {
+        FileOutputStream stream = new FileOutputStream(file);
+        try {
+            if (!bitmap.compress(format, quality, stream)) {
+                return -1;
+            }
+            stream.flush();
+        } finally {
+            try {
+                stream.close();
+            } catch (IOException ignored) {}
+        }
+        return file.length();
     }
 }

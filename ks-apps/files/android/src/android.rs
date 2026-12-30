@@ -777,6 +777,7 @@ pub fn compress_image(
     format: i32,
     quality: i32,
     max_dimension: i32,
+    target_bytes: u64,
 ) -> Result<(), String> {
     let Some(class) = COMPRESSOR_CLASS.get() else {
         return Err("Image compressor unavailable".to_string());
@@ -793,13 +794,14 @@ pub fn compress_image(
                 .call_static_method(
                     class,
                     "compress",
-                    "(Ljava/lang/String;Ljava/lang/String;III)Ljava/lang/String;",
+                    "(Ljava/lang/String;Ljava/lang/String;IIIJ)Ljava/lang/String;",
                     &[
                         JValue::Object(&input_js),
                         JValue::Object(&output_js),
                         JValue::Int(format),
                         JValue::Int(quality),
                         JValue::Int(max_dimension),
+                        JValue::Long(target_bytes.min(i64::MAX as u64) as i64),
                     ],
                 )?
                 .l()?;

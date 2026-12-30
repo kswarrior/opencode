@@ -1368,8 +1368,21 @@ impl State {
             return;
         }
 
-        let format_choice = self.window.get_compressor_format();
+        let raw_format_choice = self.window.get_compressor_format();
+        let smart = self.window.get_compressor_smart();
+        // Smart mode with Original selected uses the best auto format (WebP).
+        let format_choice = if smart && raw_format_choice == 0 {
+            4
+        } else {
+            raw_format_choice
+        };
         let quality = self.window.get_compressor_quality().clamp(1, 100);
+        let target_kb = self.window.get_compressor_target_kb().clamp(50, 10_240);
+        let target_bytes = if smart {
+            (target_kb as u64) * 1024
+        } else {
+            0
+        };
         let max_dim_choice = self.window.get_compressor_max_dim();
         let max_dim = if max_dim_choice == -1 {
             let text = self.window.get_compressor_custom_dim();
@@ -1467,12 +1480,17 @@ impl State {
             let free_text = files::storage_stats(&source)
                 .map(|stats| format!(" Free space: {}.", files::format_size(stats.available)))
                 .unwrap_or_default();
+            let smart_text = if target_bytes > 0 {
+                format!(" Smart target: {target_kb} KB.")
+            } else {
+                String::new()
+            };
             let summary = if advanced {
                 format!(
-                    "Scope: {scope_text}. Images: {filter_text}. Parallel workers: {workers}. {replace_text}.{free_text}"
+                    "Scope: {scope_text}. Images: {filter_text}. Parallel workers: {workers}.{smart_text} {replace_text}.{free_text}"
                 )
             } else {
-                format!("{scope_text}. {replace_text}.{free_text}")
+                format!("{scope_text}.{smart_text} {replace_text}.{free_text}")
             };
             self.window.set_compressor_start_summary(summary.into());
             self.window
@@ -1500,6 +1518,7 @@ impl State {
                 recursive,
                 type_filter,
                 workers,
+                target_bytes,
                 &cancel,
                 &progress,
             );
@@ -6977,6 +6996,7 @@ fn run_image_compression(
     recursive: bool,
     type_filter: i32,
     workers: usize,
+    target_bytes: u64,
     cancel: &AtomicBool,
     progress: &Arc<Mutex<OpProgress>>,
 ) -> Result<String, String> {
@@ -7078,7 +7098,14 @@ fn run_image_compression(
 
                 let mut succeeded = false;
                 let mut error = None;
-                match platform::compress_image(path, &target, code, quality, max_dim) {
+                match platform::compress_image(
+                    path,
+                    &target,
+                    code,
+                    quality,
+                    max_dim,
+                    target_bytes,
+                ) {
                     Ok(()) => {
                         if replaces {
                             match std::fs::rename(&target, path) {

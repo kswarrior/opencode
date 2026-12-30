@@ -1798,7 +1798,9 @@ export component AppWindow inherits Window {
     in property <string> compressor-source-title: "";
     in property <string> compressor-source-detail: "";
     in property <bool> compressor-folder-mode: false;
-    in-out property <int> compressor-format: 0; // 0 original, 1 JPEG, 2 PNG, 3 WebP
+    in-out property <int> compressor-format: 0; // 0 auto/original, 1 JPEG, 2 PNG, 3 WebP
+    in-out property <bool> compressor-smart: true;
+    in-out property <int> compressor-target-kb: 300;
     in-out property <int> compressor-quality: 85;
     in-out property <int> compressor-max-dim: 0; // 0 original, -1 custom, otherwise px
     in-out property <string> compressor-custom-dim: "1920";
@@ -3616,7 +3618,7 @@ export component AppWindow inherits Window {
                             vertical-stretch: 0;
                             spacing: 6px;
                             OptionChip {
-                                label: "Original";
+                                label: root.compressor-smart ? "Auto" : "Original";
                                 selected: root.compressor-format == 0;
                                 clicked => { root.compressor-format = 0; }
                             }
@@ -3637,44 +3639,146 @@ export component AppWindow inherits Window {
                             }
                         }
 
-                        HorizontalLayout {
-                            height: 22px;
+                        Rectangle {
+                            height: 64px;
                             vertical-stretch: 0;
+                            border-radius: 12px;
+                            background: #0d0d0d;
+                            border-width: 1px;
+                            border-color: #202020;
                             Text {
-                                text: "Quality";
+                                x: 14px;
+                                y: 10px;
+                                width: parent.width - 84px;
+                                height: 20px;
+                                text: "Smart quality";
                                 color: Theme.text;
                                 font-size: 13px;
                                 font-weight: 600;
-                                horizontal-stretch: 1;
                                 vertical-alignment: center;
                             }
                             Text {
-                                text: root.compressor-quality + "%";
-                                color: Theme.text;
-                                font-size: 13px;
-                                font-weight: 700;
+                                x: 14px;
+                                y: 32px;
+                                width: parent.width - 84px;
+                                height: 18px;
+                                text: "Auto quality & resize to target size";
+                                color: Theme.faint;
+                                font-size: 10px;
                                 vertical-alignment: center;
+                                overflow: elide;
+                            }
+                            ToggleSwitch {
+                                x: parent.width - 62px;
+                                y: 20px;
+                                checked: root.compressor-smart;
+                                toggled => { root.compressor-smart = !root.compressor-smart; }
                             }
                         }
-                        Slider {
-                            height: 32px;
+                        if root.compressor-smart: VerticalLayout {
                             vertical-stretch: 0;
-                            minimum: 10;
-                            maximum: 100;
-                            step: 5;
-                            value: root.compressor-quality;
-                            changed(value) => { root.compressor-quality = round(value); }
+                            spacing: 8px;
+                            HorizontalLayout {
+                                height: 22px;
+                                vertical-stretch: 0;
+                                Text {
+                                    text: "Target file size";
+                                    color: Theme.text;
+                                    font-size: 13px;
+                                    font-weight: 600;
+                                    horizontal-stretch: 1;
+                                    vertical-alignment: center;
+                                }
+                                Text {
+                                    text: root.compressor-target-kb == 1024
+                                        ? "1 MB"
+                                        : root.compressor-target-kb + " KB";
+                                    color: Theme.text;
+                                    font-size: 13px;
+                                    font-weight: 700;
+                                    vertical-alignment: center;
+                                }
+                            }
+                            HorizontalLayout {
+                                height: 38px;
+                                vertical-stretch: 0;
+                                spacing: 6px;
+                                OptionChip {
+                                    label: "100 KB";
+                                    selected: root.compressor-target-kb == 100;
+                                    clicked => { root.compressor-target-kb = 100; }
+                                }
+                                OptionChip {
+                                    label: "200 KB";
+                                    selected: root.compressor-target-kb == 200;
+                                    clicked => { root.compressor-target-kb = 200; }
+                                }
+                                OptionChip {
+                                    label: "300 KB";
+                                    selected: root.compressor-target-kb == 300;
+                                    clicked => { root.compressor-target-kb = 300; }
+                                }
+                                OptionChip {
+                                    label: "500 KB";
+                                    selected: root.compressor-target-kb == 500;
+                                    clicked => { root.compressor-target-kb = 500; }
+                                }
+                                OptionChip {
+                                    label: "1 MB";
+                                    selected: root.compressor-target-kb == 1024;
+                                    clicked => { root.compressor-target-kb = 1024; }
+                                }
+                            }
+                            Text {
+                                text: "Smart quality automatically picks the best format, quality and resolution to stay under the target — keeping the highest quality possible and never making the file larger than the original.";
+                                color: Theme.faint;
+                                font-size: 10.5px;
+                                wrap: word-wrap;
+                                vertical-stretch: 0;
+                            }
                         }
-                        Text {
-                            text: root.compressor-format == 2
-                                ? "PNG is lossless — quality is ignored; resize or use WebP/JPEG for smaller photos."
-                                : (root.compressor-format == 0
-                                    ? "Quality applies to JPEG/WebP. PNG sources stay lossless."
-                                    : "80–90% is usually visually identical; lower quality gives smaller files.");
-                            color: Theme.faint;
-                            font-size: 10.5px;
-                            wrap: word-wrap;
+                        if !root.compressor-smart: VerticalLayout {
                             vertical-stretch: 0;
+                            spacing: 8px;
+                            HorizontalLayout {
+                                height: 22px;
+                                vertical-stretch: 0;
+                                Text {
+                                    text: "Quality";
+                                    color: Theme.text;
+                                    font-size: 13px;
+                                    font-weight: 600;
+                                    horizontal-stretch: 1;
+                                    vertical-alignment: center;
+                                }
+                                Text {
+                                    text: root.compressor-quality + "%";
+                                    color: Theme.text;
+                                    font-size: 13px;
+                                    font-weight: 700;
+                                    vertical-alignment: center;
+                                }
+                            }
+                            Slider {
+                                height: 32px;
+                                vertical-stretch: 0;
+                                minimum: 10;
+                                maximum: 100;
+                                step: 5;
+                                value: root.compressor-quality;
+                                changed(value) => { root.compressor-quality = round(value); }
+                            }
+                            Text {
+                                text: root.compressor-format == 2
+                                    ? "PNG is lossless — quality is ignored; resize or use WebP/JPEG for smaller photos."
+                                    : (root.compressor-format == 0
+                                        ? "Quality applies to JPEG/WebP. PNG sources stay lossless."
+                                        : "80–90% is usually visually identical; lower quality gives smaller files.");
+                                color: Theme.faint;
+                                font-size: 10.5px;
+                                wrap: word-wrap;
+                                vertical-stretch: 0;
+                            }
                         }
 
                         Text {
@@ -3766,9 +3870,9 @@ export component AppWindow inherits Window {
                                 y: 30px;
                                 width: parent.width - 84px;
                                 height: 18px;
-                                text: root.compressor-format == 0
-                                    ? "Overwrite only when output format matches"
-                                    : "Overwrite if the format matches; otherwise save a copy";
+                                text: root.compressor-smart && root.compressor-format == 0
+                                    ? "Auto format saves a new compressed copy unless source is WebP"
+                                    : "Overwrite only when output format matches the source";
                                 color: Theme.faint;
                                 font-size: 10px;
                                 vertical-alignment: center;

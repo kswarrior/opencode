@@ -135,6 +135,7 @@ pub fn compress_image(
     _format: i32,
     _quality: i32,
     _max_dimension: i32,
+    _target_bytes: u64,
 ) -> Result<(), String> {
     Err("Image compression is only available on Android".to_string())
 }

@@ -1995,13 +1995,14 @@ pub fn collect_images(dir: &Path, recursive: bool, limit: usize) -> Vec<PathBuf>
 }
 
 /// Resolves the compressor output choice to a concrete Android encoder code:
-/// 1 = JPEG, 2 = PNG, 3 = WebP. Choice 0 keeps the source format when it is
-/// JPEG/PNG/WebP, otherwise falls back to JPEG.
+/// 1 = JPEG, 2 = PNG, 3 = WebP. Choice 4 keeps WebP as the smart auto format,
+/// while choice 0 keeps the source format when it is JPEG/PNG/WebP and
+/// otherwise falls back to JPEG.
 pub fn image_format_code(name: &str, choice: i32) -> i32 {
     match choice {
         1 => 1,
         2 => 2,
-        3 => 3,
+        3 | 4 => 3,
         _ => match extension_lower(name).as_str() {
             "png" => 2,
             "webp" => 3,
@@ -2528,6 +2529,7 @@ mod tests {
         assert_eq!(image_format_code("pic.webp", 0), 3);
         assert_eq!(image_format_code("pic.bmp", 0), 1);
         assert_eq!(image_format_code("pic.png", 3), 3);
+        assert_eq!(image_format_code("pic.png", 4), 3);
 
         let (same_path, replaces, code) = image_output_plan(&jpg, 0, true);
         assert!(replaces);
