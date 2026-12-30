@@ -101,7 +101,7 @@ or remove it here.
 - [ ] File splitter/joiner.
 - [ ] Checksum/hash calculator.
 - [x] Cache cleaner (system/storage info screen not yet).
-- [x] Image compressor with selectable output format (Original/JPEG/PNG/WebP), quality, resolution limit or custom size, replace-original option, and recursive folder mode.
+- [x] Image compressor with selectable output format (Original/JPEG/PNG/WebP), quality, resolution limit or custom size, replace-original option, recursive folder mode, advanced confirmation, Folder/Internal storage scope, type filter (All/JPG/PNG/WebP), automatic background batch compression, and RAM-capped parallel workers.
 
 ## Network & external storage
 

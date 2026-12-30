@@ -5,7 +5,7 @@ use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::rc::{Rc, Weak};
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{mpsc, Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
@@ -1169,6 +1169,11 @@ impl State {
         self.window.set_compressor_source_title(title.into());
         self.window.set_compressor_source_detail(detail.into());
         self.window.set_compressor_folder_mode(folder_mode);
+        self.window.set_compressor_advanced(false);
+        self.window.set_compressor_confirm_open(false);
+        self.window.set_compressor_scope(0);
+        self.window.set_compressor_type_filter(0);
+        self.sync_compressor_ram_limit();
         self.screen = 10;
         self.window.set_screen(10);
         self.window.set_sidebar_open(false);
@@ -1199,6 +1204,45 @@ impl State {
         self.open_compressor(selected.path, false, 1);
     }
 
+    fn sync_compressor_ram_limit(&mut self) {
+        let ram = platform::total_ram_bytes();
+        let fallback = 4 * 1024 * 1024 * 1024u64;
+        let max_workers = files::max_image_workers(ram.unwrap_or(fallback));
+        let label = match ram {
+            Some(bytes) => format!("{} RAM", files::format_size(bytes)),
+            None => "RAM unknown".to_string(),
+        };
+        self.window.set_compressor_max_workers(max_workers as i32);
+        self.window.set_compressor_ram_label(label.into());
+        self.window.set_compressor_workers(max_workers.to_string().into());
+    }
+
+    fn compressor_advanced_request(&mut self) {
+        self.window.set_compressor_confirm_open(true);
+    }
+
+    fn compressor_advanced_confirm(&mut self) {
+        self.window.set_compressor_confirm_open(false);
+        self.window.set_compressor_advanced(true);
+        let max_workers = self.window.get_compressor_max_workers().max(1);
+        self.window
+            .set_compressor_workers(max_workers.to_string().into());
+    }
+
+    fn compressor_advanced_cancel(&mut self) {
+        self.window.set_compressor_confirm_open(false);
+    }
+
+    fn compressor_workers_edited(&mut self, value: String) {
+        let max_workers = self.window.get_compressor_max_workers().max(1) as usize;
+        if let Ok(parsed) = value.trim().parse::<usize>() {
+            if parsed > max_workers {
+                self.window
+                    .set_compressor_workers(max_workers.to_string().into());
+            }
+        }
+    }
+
     fn compressor_back(&mut self) {
         if self.op_in_progress {
             self.toast("Compression is still running…");
@@ -1219,11 +1263,11 @@ impl State {
             self.toast("Please wait, another file operation is in progress");
             return;
         }
-        let Some(source) = self.compressor_source.clone() else {
+        let Some(mut source) = self.compressor_source.clone() else {
             self.toast("No image selected");
             return;
         };
-        let folder_mode = self.compressor_folder;
+        let mut folder_mode = self.compressor_folder;
         if !source.exists() {
             self.toast("Source no longer exists");
             return;
@@ -1249,7 +1293,56 @@ impl State {
             max_dim_choice.max(0)
         };
         let replace = self.window.get_compressor_replace();
-        let recursive = self.window.get_compressor_recursive();
+        let mut recursive = self.window.get_compressor_recursive();
+
+        let advanced = self.window.get_compressor_advanced();
+        let type_filter = if advanced {
+            self.window.get_compressor_type_filter()
+        } else {
+            0
+        };
+        let workers = if advanced {
+            let max_workers = self.window.get_compressor_max_workers().max(1) as usize;
+            let text = self.window.get_compressor_workers();
+            match text.trim().parse::<usize>() {
+                Ok(value) if value >= 1 => {
+                    let clamped = value.min(max_workers);
+                    if clamped != value {
+                        self.window
+                            .set_compressor_workers(clamped.to_string().into());
+                        self.toast(format!(
+                            "Parallel workers locked to phone RAM limit ({max_workers})"
+                        ));
+                    }
+                    clamped
+                }
+                _ => {
+                    self.toast(format!(
+                        "Enter a worker count between 1 and {max_workers}"
+                    ));
+                    return;
+                }
+            }
+        } else {
+            1
+        };
+
+        if advanced {
+            if self.window.get_compressor_scope() == 1 {
+                // Internal storage: always scan the whole phone recursively.
+                source = self.root.clone();
+                folder_mode = true;
+                recursive = true;
+            } else if !folder_mode {
+                // Folder scope for a single-image entry compresses that image's
+                // folder and subfolders.
+                if let Some(parent) = source.parent() {
+                    source = parent.to_path_buf();
+                    folder_mode = true;
+                    recursive = true;
+                }
+            }
+        }
 
         self.op_in_progress = true;
         self.begin_loading("fileop");
@@ -1266,6 +1359,8 @@ impl State {
                 max_dim,
                 replace,
                 recursive,
+                type_filter,
+                workers,
                 &cancel,
                 &progress,
             );
@@ -5660,6 +5755,10 @@ impl State {
             self.cancel_conflict();
             return true;
         }
+        if self.window.get_compressor_confirm_open() {
+            self.compressor_advanced_cancel();
+            return true;
+        }
         if self.window.get_rename_open() {
             self.window.set_rename_open(false);
             self.window.set_rename_error("".into());
@@ -6664,8 +6763,18 @@ fn ring_arc_commands(start: f64, end: f64) -> String {
     format!("M {sx:.2} {sy:.2} A 40 40 0 {large_arc} 1 {ex:.2} {ey:.2}")
 }
 
-/// Compresses one image or every image in a folder, updating shared progress
-/// state for the UI thread. Runs on a worker thread.
+#[derive(Default)]
+struct ImageBatchStats {
+    compressed: usize,
+    failed: usize,
+    before_total: u64,
+    after_total: u64,
+    first_error: Option<String>,
+    processed: usize,
+}
+
+/// Compresses one image or every matching image in a folder, updating shared
+/// progress state for the UI thread. Runs on worker threads.
 #[allow(clippy::too_many_arguments)]
 fn run_image_compression(
     source: PathBuf,
@@ -6675,137 +6784,203 @@ fn run_image_compression(
     max_dim: i32,
     replace: bool,
     recursive: bool,
+    type_filter: i32,
+    workers: usize,
     cancel: &AtomicBool,
     progress: &Arc<Mutex<OpProgress>>,
 ) -> Result<String, String> {
-    let images = if folder_mode {
+    let mut images = if folder_mode {
         files::collect_images(&source, recursive, 20_000)
     } else {
         vec![source]
     };
+    if type_filter != 0 {
+        images.retain(|path| {
+            path.file_name()
+                .map(|name| {
+                    files::image_matches_type_filter(&name.to_string_lossy(), type_filter)
+                })
+                .unwrap_or(false)
+        });
+    }
     if images.is_empty() {
-        return Err("No images found to compress".to_string());
+        return Err(if type_filter != 0 {
+            "No matching images found to compress".to_string()
+        } else {
+            "No images found to compress".to_string()
+        });
     }
     let total = images.len();
+    let worker_count = workers.max(1).min(total);
     if let Ok(mut p) = progress.lock() {
         p.title = if folder_mode {
             "Compressing images".to_string()
         } else {
             "Compressing image".to_string()
         };
-        p.detail = format!("Preparing {total} {}…", if total == 1 { "image" } else { "images" });
+        p.detail = if worker_count > 1 {
+            format!("Preparing {total} images · {worker_count} parallel workers…")
+        } else {
+            format!("Preparing {total} {}…", if total == 1 { "image" } else { "images" })
+        };
         p.fraction = 0.0;
     }
 
-    let mut compressed = 0usize;
-    let mut failed = 0usize;
-    let mut before_total = 0u64;
-    let mut after_total = 0u64;
-    let mut first_error: Option<String> = None;
-    let mut reserved: HashSet<PathBuf> = HashSet::new();
+    let stats = Mutex::new(ImageBatchStats::default());
+    let reserved: Mutex<HashSet<PathBuf>> = Mutex::new(HashSet::new());
+    let next_index = AtomicUsize::new(0);
+    let cancelled = AtomicBool::new(false);
 
-    for (index, path) in images.iter().enumerate() {
-        if cancel.load(Ordering::SeqCst) {
-            if let Ok(mut p) = progress.lock() {
-                p.fraction = index as f32 / total as f32;
-            }
-            return Ok(format!(
-                "Cancelled after compressing {compressed} of {total} images"
-            ));
-        }
-        let name = path
-            .file_name()
-            .map(|n| n.to_string_lossy().into_owned())
-            .unwrap_or_else(|| "image".to_string());
-        if let Ok(mut p) = progress.lock() {
-            p.detail = format!("{} · {} of {total}", name, index + 1);
-            p.fraction = index as f32 / total as f32;
-        }
-
-        let before = std::fs::metadata(path).map(|m| m.len()).unwrap_or(0);
-        let (mut target, replaces, code) = files::image_output_plan(path, format_choice, replace);
-        if !replaces {
-            // Avoid two source images (for example photo.jpg and photo.png)
-            // writing the same compressed output path within one batch.
-            while reserved.contains(&target) {
-                let parent = target.parent().map(Path::to_path_buf).unwrap_or_default();
-                let stem = target
-                    .file_stem()
-                    .map(|s| s.to_string_lossy().into_owned())
+    std::thread::scope(|scope| {
+        for _ in 0..worker_count {
+            let stats = &stats;
+            let reserved = &reserved;
+            let next_index = &next_index;
+            let cancelled = &cancelled;
+            let images = &images;
+            scope.spawn(move || loop {
+                if cancel.load(Ordering::SeqCst) {
+                    cancelled.store(true, Ordering::SeqCst);
+                    break;
+                }
+                let index = next_index.fetch_add(1, Ordering::SeqCst);
+                if index >= total {
+                    break;
+                }
+                let path = &images[index];
+                let name = path
+                    .file_name()
+                    .map(|n| n.to_string_lossy().into_owned())
                     .unwrap_or_else(|| "image".to_string());
-                let ext = target
-                    .extension()
-                    .map(|e| e.to_string_lossy().into_owned())
-                    .unwrap_or_else(|| "jpg".to_string());
-                target = files::unique_path(&parent, &format!("{stem}_1.{ext}"), false);
-            }
-            reserved.insert(target.clone());
-        }
+                if let Ok(mut p) = progress.lock() {
+                    let done = stats.lock().map(|s| s.processed).unwrap_or(0);
+                    p.detail = if worker_count > 1 {
+                        format!("{name} · {done} of {total} done · {worker_count} workers")
+                    } else {
+                        format!("{name} · {} of {total}", done + 1)
+                    };
+                }
 
-        let mut succeeded = false;
-        let mut error = None;
-        match platform::compress_image(path, &target, code, quality, max_dim) {
-            Ok(()) => {
-                if replaces {
-                    match std::fs::rename(&target, path) {
-                        Ok(()) => succeeded = true,
-                        Err(err) => {
-                            let _ = std::fs::remove_file(&target);
-                            error = Some(format!("Couldn't replace original: {err}"));
+                let before = std::fs::metadata(path).map(|m| m.len()).unwrap_or(0);
+                let (mut target, replaces, code) =
+                    files::image_output_plan(path, format_choice, replace);
+                if !replaces {
+                    // Avoid two source images (for example photo.jpg and photo.png)
+                    // writing the same compressed output path within one batch.
+                    if let Ok(mut guard) = reserved.lock() {
+                        while guard.contains(&target) {
+                            let parent =
+                                target.parent().map(Path::to_path_buf).unwrap_or_default();
+                            let stem = target
+                                .file_stem()
+                                .map(|s| s.to_string_lossy().into_owned())
+                                .unwrap_or_else(|| "image".to_string());
+                            let ext = target
+                                .extension()
+                                .map(|e| e.to_string_lossy().into_owned())
+                                .unwrap_or_else(|| "jpg".to_string());
+                            target = files::unique_path(&parent, &format!("{stem}_1.{ext}"), false);
+                        }
+                        guard.insert(target.clone());
+                    }
+                }
+
+                let mut succeeded = false;
+                let mut error = None;
+                match platform::compress_image(path, &target, code, quality, max_dim) {
+                    Ok(()) => {
+                        if replaces {
+                            match std::fs::rename(&target, path) {
+                                Ok(()) => succeeded = true,
+                                Err(err) => {
+                                    let _ = std::fs::remove_file(&target);
+                                    error = Some(format!("Couldn't replace original: {err}"));
+                                }
+                            }
+                        } else {
+                            succeeded = true;
                         }
                     }
-                } else {
-                    succeeded = true;
+                    Err(err) => {
+                        if replaces {
+                            let _ = std::fs::remove_file(&target);
+                        }
+                        error = Some(err);
+                    }
                 }
-            }
-            Err(err) => {
-                if replaces {
-                    let _ = std::fs::remove_file(&target);
-                }
-                error = Some(err);
-            }
-        }
 
-        if succeeded {
-            compressed += 1;
-            before_total = before_total.saturating_add(before);
-            let output_path = if replaces { path.as_path() } else { target.as_path() };
-            let after = std::fs::metadata(output_path).map(|m| m.len()).unwrap_or(0);
-            after_total = after_total.saturating_add(after);
-        } else {
-            failed += 1;
-            if first_error.is_none() {
-                first_error = error;
-            }
+                let (processed, fraction) = {
+                    let mut s = match stats.lock() {
+                        Ok(guard) => guard,
+                        Err(poisoned) => poisoned.into_inner(),
+                    };
+                    if succeeded {
+                        s.compressed += 1;
+                        s.before_total = s.before_total.saturating_add(before);
+                        let output_path = if replaces { path.as_path() } else { target.as_path() };
+                        let after =
+                            std::fs::metadata(output_path).map(|m| m.len()).unwrap_or(0);
+                        s.after_total = s.after_total.saturating_add(after);
+                    } else {
+                        s.failed += 1;
+                        if s.first_error.is_none() {
+                            s.first_error = error;
+                        }
+                    }
+                    s.processed += 1;
+                    (s.processed, s.processed as f32 / total as f32)
+                };
+                if let Ok(mut p) = progress.lock() {
+                    p.fraction = fraction;
+                    p.detail = if worker_count > 1 {
+                        format!(
+                            "{name} · {processed} of {total} · {worker_count} workers"
+                        )
+                    } else {
+                        format!("{name} · {processed} of {total}")
+                    };
+                }
+            });
         }
-        if let Ok(mut p) = progress.lock() {
-            p.fraction = (index + 1) as f32 / total as f32;
-            p.detail = format!("{} · {} of {total}", name, index + 1);
-        }
+    });
+
+    let stats = match stats.into_inner() {
+        Ok(stats) => stats,
+        Err(poisoned) => poisoned.into_inner(),
+    };
+    if cancelled.load(Ordering::SeqCst) || cancel.load(Ordering::SeqCst) {
+        return Ok(format!(
+            "Cancelled after compressing {} of {total} images",
+            stats.compressed
+        ));
     }
 
-    if failed == total {
-        return Err(match first_error {
+    if stats.failed == total {
+        return Err(match stats.first_error {
             Some(err) => format!("Couldn't compress image: {err}"),
             None => "Couldn't compress images".to_string(),
         });
     }
 
-    let saved = before_total.saturating_sub(after_total);
-    let percent = if before_total > 0 {
-        (saved as f64 / before_total as f64 * 100.0).round() as u64
+    let saved = stats.before_total.saturating_sub(stats.after_total);
+    let percent = if stats.before_total > 0 {
+        (saved as f64 / stats.before_total as f64 * 100.0).round() as u64
     } else {
         0
     };
-    let noun = if compressed == 1 { "image" } else { "images" };
+    let noun = if stats.compressed == 1 { "image" } else { "images" };
     let mut summary = format!(
-        "Compressed {compressed} {noun} · {} → {} ({}% smaller)",
-        files::format_size(before_total),
-        files::format_size(after_total),
+        "Compressed {} {noun} · {} → {} ({}% smaller)",
+        stats.compressed,
+        files::format_size(stats.before_total),
+        files::format_size(stats.after_total),
         percent
     );
-    if failed > 0 {
-        summary.push_str(&format!(" · {failed} failed"));
+    if worker_count > 1 {
+        summary.push_str(&format!(" · {worker_count} workers"));
+    }
+    if stats.failed > 0 {
+        summary.push_str(&format!(" · {} failed", stats.failed));
     }
     Ok(summary)
 }
@@ -6927,6 +7102,22 @@ fn wire_callbacks(window: &AppWindow, state: &SharedState) {
     window.on_compressor_back(move || s.borrow_mut().compressor_back());
     let s = state.clone();
     window.on_compressor_start(move || s.borrow_mut().compressor_start());
+    let s = state.clone();
+    window.on_compressor_advanced_request(move || {
+        s.borrow_mut().compressor_advanced_request()
+    });
+    let s = state.clone();
+    window.on_compressor_advanced_confirm(move || {
+        s.borrow_mut().compressor_advanced_confirm()
+    });
+    let s = state.clone();
+    window.on_compressor_advanced_cancel(move || {
+        s.borrow_mut().compressor_advanced_cancel()
+    });
+    let s = state.clone();
+    window.on_compressor_workers_edited(move |value: SharedString| {
+        s.borrow_mut().compressor_workers_edited(value.to_string())
+    });
     let s = state.clone();
     window.on_action_extract(move || s.borrow_mut().action_extract());
     let s = state.clone();

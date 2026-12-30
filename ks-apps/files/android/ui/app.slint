@@ -1693,6 +1693,13 @@ export component AppWindow inherits Window {
     in-out property <string> compressor-custom-dim: "1920";
     in-out property <bool> compressor-replace: false;
     in-out property <bool> compressor-recursive: true;
+    in-out property <bool> compressor-advanced: false;
+    in-out property <bool> compressor-confirm-open: false;
+    in-out property <int> compressor-scope: 0; // 0 folder, 1 internal storage
+    in-out property <int> compressor-type-filter: 0; // 0 all, 1 JPG, 2 PNG, 3 WebP
+    in-out property <int> compressor-max-workers: 1;
+    in property <string> compressor-ram-label: "";
+    in-out property <string> compressor-workers: "1";
 
     // Long-running file operation progress
     in property <bool> op-progress-visible: false;
@@ -1773,6 +1780,10 @@ export component AppWindow inherits Window {
     callback action-compress-image();
     callback compressor-back();
     callback compressor-start();
+    callback compressor-advanced-request();
+    callback compressor-advanced-confirm();
+    callback compressor-advanced-cancel();
+    callback compressor-workers-edited(string);
     callback action-extract();
     callback toggle-selection();
     callback exit-selection();
@@ -3680,8 +3691,187 @@ export component AppWindow inherits Window {
                             }
                         }
 
+                        Rectangle {
+                            height: 64px;
+                            vertical-stretch: 0;
+                            border-radius: 12px;
+                            background: #0d0d0d;
+                            border-width: 1px;
+                            border-color: #202020;
+                            Text {
+                                x: 14px;
+                                y: 10px;
+                                width: parent.width - 84px;
+                                height: 20px;
+                                text: "Advanced options";
+                                color: Theme.text;
+                                font-size: 13px;
+                                font-weight: 600;
+                                vertical-alignment: center;
+                            }
+                            Text {
+                                x: 14px;
+                                y: 32px;
+                                width: parent.width - 84px;
+                                height: 18px;
+                                text: "All images, scope filter, parallel workers";
+                                color: Theme.faint;
+                                font-size: 10px;
+                                vertical-alignment: center;
+                                overflow: elide;
+                            }
+                            ToggleSwitch {
+                                x: parent.width - 62px;
+                                y: 20px;
+                                checked: root.compressor-advanced;
+                                toggled => {
+                                    if root.compressor-advanced {
+                                        root.compressor-advanced = false;
+                                    } else {
+                                        root.compressor-advanced-request();
+                                    }
+                                }
+                            }
+                        }
+                        if root.compressor-advanced: VerticalLayout {
+                            vertical-stretch: 0;
+                            spacing: 10px;
+
+                            Text {
+                                text: "Scope";
+                                color: Theme.muted;
+                                font-size: 11px;
+                                font-weight: 700;
+                                vertical-stretch: 0;
+                            }
+                            HorizontalLayout {
+                                height: 38px;
+                                vertical-stretch: 0;
+                                spacing: 6px;
+                                OptionChip {
+                                    label: "Folder";
+                                    selected: root.compressor-scope == 0;
+                                    clicked => { root.compressor-scope = 0; }
+                                }
+                                OptionChip {
+                                    label: "Internal storage";
+                                    selected: root.compressor-scope == 1;
+                                    clicked => { root.compressor-scope = 1; }
+                                }
+                            }
+                            Text {
+                                text: root.compressor-scope == 1
+                                    ? "Scans all images on internal storage, including subfolders."
+                                    : "Scans the current folder and its subfolders.";
+                                color: Theme.faint;
+                                font-size: 10.5px;
+                                wrap: word-wrap;
+                                vertical-stretch: 0;
+                            }
+
+                            Text {
+                                text: "Image types";
+                                color: Theme.muted;
+                                font-size: 11px;
+                                font-weight: 700;
+                                vertical-stretch: 0;
+                            }
+                            HorizontalLayout {
+                                height: 38px;
+                                vertical-stretch: 0;
+                                spacing: 6px;
+                                OptionChip {
+                                    label: "All";
+                                    selected: root.compressor-type-filter == 0;
+                                    clicked => { root.compressor-type-filter = 0; }
+                                }
+                                OptionChip {
+                                    label: "JPG";
+                                    selected: root.compressor-type-filter == 1;
+                                    clicked => { root.compressor-type-filter = 1; }
+                                }
+                                OptionChip {
+                                    label: "PNG";
+                                    selected: root.compressor-type-filter == 2;
+                                    clicked => { root.compressor-type-filter = 2; }
+                                }
+                                OptionChip {
+                                    label: "WebP";
+                                    selected: root.compressor-type-filter == 3;
+                                    clicked => { root.compressor-type-filter = 3; }
+                                }
+                            }
+
+                            HorizontalLayout {
+                                height: 22px;
+                                vertical-stretch: 0;
+                                Text {
+                                    text: "Parallel workers";
+                                    color: Theme.text;
+                                    font-size: 13px;
+                                    font-weight: 600;
+                                    horizontal-stretch: 1;
+                                    vertical-alignment: center;
+                                }
+                                Text {
+                                    text: "Max " + root.compressor-max-workers
+                                        + " · " + root.compressor-ram-label;
+                                    color: Theme.muted;
+                                    font-size: 11px;
+                                    vertical-alignment: center;
+                                }
+                            }
+                            HorizontalLayout {
+                                height: 44px;
+                                vertical-stretch: 0;
+                                spacing: 10px;
+                                Rectangle {
+                                    width: 110px;
+                                    height: 44px;
+                                    border-radius: 10px;
+                                    background: #0d0d0d;
+                                    border-width: 1px;
+                                    border-color: #2b2b2b;
+                                    TextInput {
+                                        x: 10px;
+                                        y: 0px;
+                                        width: parent.width - 20px;
+                                        height: parent.height;
+                                        text <=> root.compressor-workers;
+                                        horizontal-alignment: center;
+                                        color: Theme.text;
+                                        font-size: 14px;
+                                        font-weight: 600;
+                                        vertical-alignment: center;
+                                        single-line: true;
+                                        edited => {
+                                            root.compressor-workers-edited(root.compressor-workers);
+                                        }
+                                    }
+                                }
+                                Text {
+                                    horizontal-stretch: 1;
+                                    text: "Enter 1–" + root.compressor-max-workers
+                                        + ". Higher values are locked to the safe limit for your phone RAM.";
+                                    color: Theme.faint;
+                                    font-size: 10px;
+                                    wrap: word-wrap;
+                                    vertical-alignment: center;
+                                }
+                            }
+                            Text {
+                                text: "Advanced compression runs automatically in the background until every selected image is processed.";
+                                color: Theme.faint;
+                                font-size: 10.5px;
+                                wrap: word-wrap;
+                                vertical-stretch: 0;
+                            }
+                        }
+
                         PillButton {
-                            label: "Compress images";
+                            label: root.compressor-advanced
+                                ? "Start background compression"
+                                : "Compress images";
                             primary: true;
                             height: 46px;
                             vertical-stretch: 0;
@@ -6848,6 +7038,72 @@ export component AppWindow inherits Window {
                                 danger: true;
                                 horizontal-stretch: 1;
                                 clicked => { root.confirm-delete(); }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ================================================== ADVANCED COMPRESSOR CONFIRM
+            if root.compressor-confirm-open: Rectangle {
+                x: 0px;
+                y: 0px;
+                width: parent.width;
+                height: parent.height;
+                background: #000000b8;
+                TouchArea { clicked => { root.compressor-advanced-cancel(); } }
+
+                Rectangle {
+                    x: 20px;
+                    y: (parent.height - self.height) / 2;
+                    width: parent.width - 40px;
+                    height: 288px;
+                    border-radius: 20px;
+                    background: #101010;
+                    border-width: 1px;
+                    border-color: #2c2c2c;
+
+                    VerticalLayout {
+                        width: parent.width;
+                        height: parent.height;
+                        padding: 20px;
+                        spacing: 10px;
+
+                        Text {
+                            text: "Enable advanced options?";
+                            color: Theme.text;
+                            font-size: 18px;
+                            font-weight: 700;
+                            vertical-stretch: 0;
+                        }
+                        Text {
+                            text: "Advanced mode runs compression automatically in the background until completed.";
+                            color: Theme.text;
+                            font-size: 12px;
+                            wrap: word-wrap;
+                            vertical-stretch: 0;
+                        }
+                        Text {
+                            text: "It can compress all images on your phone. Choose All/JPG/PNG/WebP, Folder or Internal storage, and how many parallel workers run together. Worker count is capped by your phone RAM.";
+                            color: Theme.muted;
+                            font-size: 11px;
+                            wrap: word-wrap;
+                            vertical-stretch: 1;
+                        }
+                        HorizontalLayout {
+                            height: 46px;
+                            vertical-stretch: 0;
+                            spacing: 10px;
+                            PillButton {
+                                label: "Cancel";
+                                horizontal-stretch: 1;
+                                clicked => { root.compressor-advanced-cancel(); }
+                            }
+                            PillButton {
+                                label: "Enable";
+                                primary: true;
+                                horizontal-stretch: 1;
+                                clicked => { root.compressor-advanced-confirm(); }
                             }
                         }
                     }
