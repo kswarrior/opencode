@@ -3477,6 +3477,409 @@ export component AppWindow inherits Window {
                 }
             }
 
+            // ================================================== EDITOR SCREEN
+            if root.screen == 3: VerticalLayout {
+                x: 0px;
+                y: 0px;
+                width: parent.width;
+                height: parent.height;
+                spacing: 0px;
+
+                // Focus the editor once the screen has been laid out.
+                Timer {
+                    interval: 120ms;
+                    running: true;
+                    triggered => {
+                        editor.focus();
+                        self.running = false;
+                    }
+                }
+
+                // Top bar: back, file name + unsaved dot, folder, options.
+                Rectangle {
+                    height: 56px;
+                    vertical-stretch: 0;
+                    background: Theme.bg;
+
+                    BackButton {
+                        x: 4px;
+                        y: 6px;
+                        clicked => { root.editor-back(); }
+                    }
+                    Text {
+                        x: 52px;
+                        y: 4px;
+                        width: parent.width - 104px;
+                        height: 25px;
+                        text: root.editor-name + (root.editor-dirty ? " •" : "");
+                        color: Theme.text;
+                        font-size: 16px;
+                        font-weight: 700;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+                    Text {
+                        x: 52px;
+                        y: 29px;
+                        width: parent.width - 104px;
+                        height: 16px;
+                        text: root.editor-folder;
+                        color: Theme.muted;
+                        font-size: 10.5px;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+                    MoreButton {
+                        x: parent.width - 48px;
+                        y: 6px;
+                        clicked => {
+                            key-handler.focus();
+                            root.editor-menu-open = true;
+                        }
+                    }
+                    Rectangle {
+                        x: 0px;
+                        y: parent.height - 1px;
+                        width: parent.width;
+                        height: 1px;
+                        background: #1c1c1c;
+                    }
+                }
+
+                // Find & replace panel.
+                if root.editor-find-open: Rectangle {
+                    height: 118px;
+                    vertical-stretch: 0;
+                    background: #0a0a0a;
+                    clip: true;
+
+                    Timer {
+                        interval: 90ms;
+                        running: true;
+                        triggered => {
+                            find-input.focus();
+                            self.running = false;
+                        }
+                    }
+
+                    Rectangle {
+                        x: 0px;
+                        y: 0px;
+                        width: parent.width;
+                        height: 1px;
+                        background: #1c1c1c;
+                    }
+                    Rectangle {
+                        x: 12px;
+                        y: 8px;
+                        width: parent.width - 24px;
+                        height: 40px;
+                        border-radius: 10px;
+                        background: #101010;
+                        border-width: 1px;
+                        border-color: #252525;
+
+                        Glyph {
+                            x: 9px;
+                            y: 11px;
+                            width: 18px;
+                            height: 18px;
+                            color: Theme.muted;
+                            d: "M 10.5 4 A 6.5 6.5 0 1 1 10.5 17 A 6.5 6.5 0 1 1 10.5 4 Z M 15.5 15.5 L 21 21";
+                        }
+                        find-input := TextInput {
+                            x: 34px;
+                            y: 0px;
+                            width: parent.width - 34px - 106px;
+                            height: parent.height;
+                            text <=> root.editor-find-query;
+                            color: Theme.text;
+                            font-size: 14px;
+                            vertical-alignment: center;
+                            single-line: true;
+                            edited => { root.editor-find-query-edited(root.editor-find-query); }
+                            accepted => { root.editor-find-next(); }
+                        }
+                        if root.editor-find-query == "": Text {
+                            x: 34px;
+                            y: 0px;
+                            width: parent.width - 34px - 106px;
+                            height: parent.height;
+                            text: "Find in file";
+                            color: Theme.faint;
+                            font-size: 14px;
+                            vertical-alignment: center;
+                            overflow: elide;
+                        }
+                        Rectangle {
+                            x: parent.width - 104px;
+                            y: 3px;
+                            width: 34px;
+                            height: 34px;
+                            border-radius: 9px;
+                            background: find-prev.pressed ? #1f1f1f : transparent;
+                            Glyph {
+                                x: 8px;
+                                y: 8px;
+                                width: 18px;
+                                height: 18px;
+                                color: Theme.text;
+                                d: "M 14 5 L 7 12 L 14 19";
+                            }
+                            find-prev := TouchArea { clicked => { root.editor-find-prev(); } }
+                        }
+                        Rectangle {
+                            x: parent.width - 68px;
+                            y: 3px;
+                            width: 34px;
+                            height: 34px;
+                            border-radius: 9px;
+                            background: find-next.pressed ? #1f1f1f : transparent;
+                            Glyph {
+                                x: 8px;
+                                y: 8px;
+                                width: 18px;
+                                height: 18px;
+                                color: Theme.text;
+                                d: "M 10 5 L 17 12 L 10 19";
+                            }
+                            find-next := TouchArea { clicked => { root.editor-find-next(); } }
+                        }
+                        Rectangle {
+                            x: parent.width - 32px;
+                            y: 3px;
+                            width: 32px;
+                            height: 34px;
+                            border-radius: 9px;
+                            background: find-close.pressed ? #1f1f1f : transparent;
+                            Glyph {
+                                x: 7px;
+                                y: 8px;
+                                width: 18px;
+                                height: 18px;
+                                color: Theme.muted;
+                                d: "M 6 6 L 18 18 M 18 6 L 6 18";
+                            }
+                            find-close := TouchArea { clicked => { root.editor-close-find(); } }
+                        }
+                    }
+
+                    Rectangle {
+                        x: 12px;
+                        y: 52px;
+                        width: parent.width - 24px;
+                        height: 38px;
+                        border-radius: 10px;
+                        background: #101010;
+                        border-width: 1px;
+                        border-color: #252525;
+
+                        replace-input := TextInput {
+                            x: 12px;
+                            y: 0px;
+                            width: parent.width - 150px;
+                            height: parent.height;
+                            text <=> root.editor-replace-query;
+                            color: Theme.text;
+                            font-size: 13.5px;
+                            vertical-alignment: center;
+                            single-line: true;
+                            accepted => { root.editor-replace-next(); }
+                        }
+                        if root.editor-replace-query == "": Text {
+                            x: 12px;
+                            y: 0px;
+                            width: parent.width - 150px;
+                            height: parent.height;
+                            text: "Replace with";
+                            color: Theme.faint;
+                            font-size: 13.5px;
+                            vertical-alignment: center;
+                            overflow: elide;
+                        }
+                        Rectangle {
+                            x: parent.width - 138px;
+                            y: 3px;
+                            width: 64px;
+                            height: 32px;
+                            border-radius: 8px;
+                            background: replace-btn.pressed ? #1f1f1f : #171717;
+                            border-width: 1px;
+                            border-color: #2c2c2c;
+                            Text {
+                                text: "Replace";
+                                color: Theme.text;
+                                font-size: 11px;
+                                font-weight: 600;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                            }
+                            replace-btn := TouchArea { clicked => { root.editor-replace-next(); } }
+                        }
+                        Rectangle {
+                            x: parent.width - 70px;
+                            y: 3px;
+                            width: 66px;
+                            height: 32px;
+                            border-radius: 8px;
+                            background: replace-all-btn.pressed ? #1f1f1f : #171717;
+                            border-width: 1px;
+                            border-color: #2c2c2c;
+                            Text {
+                                text: "All";
+                                color: Theme.text;
+                                font-size: 11px;
+                                font-weight: 600;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                            }
+                            replace-all-btn := TouchArea { clicked => { root.editor-replace-all(); } }
+                        }
+                    }
+
+                    Text {
+                        x: 16px;
+                        y: 96px;
+                        width: parent.width - 32px;
+                        height: 16px;
+                        text: root.editor-find-status;
+                        color: Theme.muted;
+                        font-size: 11px;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+                }
+
+                // Editable text area.
+                Rectangle {
+                    vertical-stretch: 1;
+                    background: #050505;
+                    clip: true;
+
+                    editor := TextEdit {
+                        x: 10px;
+                        y: 8px;
+                        width: parent.width - 20px;
+                        height: parent.height - 16px;
+                        text <=> root.editor-text;
+                        read-only: root.editor-read-only;
+                        color: #e8e8e8;
+                        font-family: "monospace";
+                        font-size: root.editor-font-size;
+                        wrap: root.editor-word-wrap ? word-wrap : no-wrap;
+                        placeholder-text: root.editor-read-only ? "" : "Start typing…";
+                        edited(text) => { root.editor-changed(text); }
+                    }
+                }
+
+                // Status bar: document stats and save state.
+                Rectangle {
+                    height: 24px;
+                    vertical-stretch: 0;
+                    background: #0a0a0a;
+
+                    Rectangle {
+                        x: 0px;
+                        y: 0px;
+                        width: parent.width;
+                        height: 1px;
+                        background: #1c1c1c;
+                    }
+                    Text {
+                        x: 12px;
+                        y: 0px;
+                        width: parent.width - 118px;
+                        height: parent.height;
+                        text: root.editor-stats;
+                        color: Theme.muted;
+                        font-size: 10.5px;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+                    Text {
+                        x: parent.width - 104px;
+                        y: 0px;
+                        width: 92px;
+                        height: parent.height;
+                        text: root.editor-read-only
+                            ? "Read-only"
+                            : (root.editor-dirty ? "Unsaved" : "Saved");
+                        color: (root.editor-dirty && !root.editor-read-only)
+                            ? Theme.storage-yellow
+                            : Theme.muted;
+                        font-size: 10.5px;
+                        horizontal-alignment: right;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+                }
+
+                // Bottom editor toolbar.
+                Rectangle {
+                    height: 56px;
+                    vertical-stretch: 0;
+                    background: Theme.bg;
+
+                    Rectangle {
+                        x: 0px;
+                        y: 0px;
+                        width: parent.width;
+                        height: 1px;
+                        background: #1c1c1c;
+                    }
+                    HorizontalLayout {
+                        x: 6px;
+                        y: 4px;
+                        width: parent.width - 12px;
+                        height: 48px;
+                        spacing: 2px;
+
+                        EditorToolButton {
+                            label: "Save";
+                            icon: "M 5 4 L 16 4 L 19 7 L 19 20 L 5 20 Z M 8 4 L 8 9 L 15 9 L 15 4 M 8 20 L 8 14 L 16 14 L 16 20";
+                            active: root.editor-dirty && !root.editor-read-only;
+                            enabled: !root.editor-read-only;
+                            horizontal-stretch: 1;
+                            clicked => { root.editor-save(); }
+                        }
+                        EditorToolButton {
+                            label: "Undo";
+                            icon: "M 8 6 L 4 10 L 8 14 M 4 10 L 14 10 C 18 10 20 12 20 15 C 20 18 18 20 14 20 L 9 20";
+                            enabled: !root.editor-read-only;
+                            horizontal-stretch: 1;
+                            clicked => { root.editor-undo(); }
+                        }
+                        EditorToolButton {
+                            label: "Redo";
+                            icon: "M 16 6 L 20 10 L 16 14 M 20 10 L 10 10 C 6 10 4 12 4 15 C 4 18 6 20 10 20 L 15 20";
+                            enabled: !root.editor-read-only;
+                            horizontal-stretch: 1;
+                            clicked => { root.editor-redo(); }
+                        }
+                        EditorToolButton {
+                            label: "Find";
+                            icon: "M 10.5 4 A 6.5 6.5 0 1 1 10.5 17 A 6.5 6.5 0 1 1 10.5 4 Z M 15.5 15.5 L 21 21";
+                            active: root.editor-find-open;
+                            horizontal-stretch: 1;
+                            clicked => {
+                                if (root.editor-find-open) {
+                                    root.editor-close-find();
+                                } else {
+                                    root.editor-find-open = true;
+                                }
+                            }
+                        }
+                        EditorToolButton {
+                            label: "Wrap";
+                            icon: "M 4 6 L 20 6 M 4 12 L 17 12 C 20 12 21 14 21 15 C 21 17 19 18 17 18 L 7 18 M 10 15 L 7 18 L 10 21 M 4 18 L 4 18";
+                            active: root.editor-word-wrap;
+                            horizontal-stretch: 1;
+                            clicked => { root.editor-word-wrap = !root.editor-word-wrap; }
+                        }
+                    }
+                }
+            }
+
             // ================================================== DRAWER
             if root.sidebar-open: Rectangle {
                 x: 0px;
@@ -4313,6 +4716,372 @@ export component AppWindow inherits Window {
                             height: 46px;
                             vertical-stretch: 0;
                             clicked => { root.viewer-menu-open = false; }
+                        }
+                    }
+                }
+            }
+
+            // ================================================== EDITOR OPTIONS MENU
+            if root.editor-menu-open: Rectangle {
+                x: 0px;
+                y: 0px;
+                width: parent.width;
+                height: parent.height;
+                background: #000000b8;
+                TouchArea { clicked => { root.editor-menu-open = false; } }
+
+                Rectangle {
+                    x: 20px;
+                    y: (parent.height - self.height) / 2;
+                    width: parent.width - 40px;
+                    height: root.editor-read-only ? 468px : 566px;
+                    border-radius: 20px;
+                    background: #101010;
+                    border-width: 1px;
+                    border-color: #2c2c2c;
+
+                    TouchArea { }
+
+                    VerticalLayout {
+                        width: parent.width;
+                        height: parent.height;
+                        padding: 18px;
+                        spacing: 8px;
+
+                        Text {
+                            height: 24px;
+                            vertical-stretch: 0;
+                            text: root.editor-name;
+                            color: Theme.text;
+                            font-size: 17px;
+                            font-weight: 700;
+                            vertical-alignment: center;
+                            overflow: elide;
+                        }
+                        Text {
+                            height: 16px;
+                            vertical-stretch: 0;
+                            text: "Editor options";
+                            color: Theme.muted;
+                            font-size: 12px;
+                            vertical-alignment: center;
+                        }
+                        Rectangle {
+                            height: 1px;
+                            vertical-stretch: 0;
+                            background: #242424;
+                        }
+                        if !root.editor-read-only: ActionRow {
+                            label: "Save";
+                            icon: "M 5 4 L 16 4 L 19 7 L 19 20 L 5 20 Z M 8 4 L 8 9 L 15 9 L 15 4 M 8 20 L 8 14 L 16 14 L 16 20";
+                            clicked => {
+                                root.editor-menu-open = false;
+                                root.editor-save();
+                            }
+                        }
+                        if !root.editor-read-only: ActionRow {
+                            label: "Save as";
+                            icon: "M 6 3 L 14 3 L 19 8 L 19 21 L 6 21 Z M 14 3 L 14 8 L 19 8 M 12 12 L 12 18 M 9 15 L 12 18 L 15 15";
+                            clicked => {
+                                root.editor-menu-open = false;
+                                root.editor-save-as();
+                            }
+                        }
+                        ActionRow {
+                            label: "Find & replace";
+                            icon: "M 10.5 4 A 6.5 6.5 0 1 1 10.5 17 A 6.5 6.5 0 1 1 10.5 4 Z M 15.5 15.5 L 21 21";
+                            clicked => {
+                                root.editor-menu-open = false;
+                                root.editor-find-open = true;
+                            }
+                        }
+                        ActionRow {
+                            label: root.editor-word-wrap ? "Word wrap: On" : "Word wrap: Off";
+                            icon: "M 4 6 L 20 6 M 4 12 L 17 12 C 20 12 21 14 21 15 C 21 17 19 18 17 18 L 7 18 M 10 15 L 7 18 L 10 21 M 4 18 L 4 18";
+                            clicked => {
+                                root.editor-word-wrap = !root.editor-word-wrap;
+                                root.editor-menu-open = false;
+                            }
+                        }
+                        ActionRow {
+                            label: "Smaller text";
+                            icon: "M 5 18 L 11 6 L 17 18 M 8 14 L 14 14 M 19 8 L 19 18 M 19 18 L 21 18";
+                            clicked => {
+                                if (root.editor-font-size > 10px) {
+                                    root.editor-font-size = root.editor-font-size - 2px;
+                                }
+                                root.editor-menu-open = false;
+                            }
+                        }
+                        ActionRow {
+                            label: "Larger text";
+                            icon: "M 4 18 L 10 6 L 16 18 M 7 14 L 13 14 M 18 9 L 18 18 M 15 12 L 18 9 L 21 12";
+                            clicked => {
+                                if (root.editor-font-size < 28px) {
+                                    root.editor-font-size = root.editor-font-size + 2px;
+                                }
+                                root.editor-menu-open = false;
+                            }
+                        }
+                        ActionRow {
+                            label: "Select all";
+                            icon: "M 4 4 L 20 4 L 20 20 L 4 20 Z M 8 8 L 16 8 M 8 12 L 16 12 M 8 16 L 13 16";
+                            clicked => {
+                                root.editor-menu-open = false;
+                                root.editor-select-all();
+                            }
+                        }
+                        PillButton {
+                            label: "Cancel";
+                            height: 46px;
+                            vertical-stretch: 0;
+                            clicked => { root.editor-menu-open = false; }
+                        }
+                    }
+                }
+            }
+
+            // ================================================== EDITOR SAVE AS DIALOG
+            if root.editor-save-as-open: Rectangle {
+                x: 0px;
+                y: 0px;
+                width: parent.width;
+                height: parent.height;
+                background: #000000b8;
+                TouchArea { clicked => { root.editor-cancel-save-as(); } }
+
+                Rectangle {
+                    x: 20px;
+                    y: (parent.height - self.height) / 2;
+                    width: parent.width - 40px;
+                    height: 252px;
+                    border-radius: 20px;
+                    background: #101010;
+                    border-width: 1px;
+                    border-color: #2c2c2c;
+
+                    TouchArea { }
+
+                    VerticalLayout {
+                        width: parent.width;
+                        height: parent.height;
+                        padding: 20px;
+                        spacing: 8px;
+
+                        Text {
+                            text: "Save as";
+                            color: Theme.text;
+                            font-size: 18px;
+                            font-weight: 700;
+                            vertical-stretch: 0;
+                        }
+                        Text {
+                            text: root.editor-folder != "" ? root.editor-folder : "Current folder";
+                            color: Theme.muted;
+                            font-size: 12px;
+                            overflow: elide;
+                            vertical-stretch: 0;
+                        }
+                        Rectangle {
+                            height: 48px;
+                            vertical-stretch: 0;
+                            background: transparent;
+                            save-as-input := TextInput {
+                                x: 12px;
+                                y: 0px;
+                                width: parent.width - 24px;
+                                height: parent.height;
+                                text <=> root.editor-save-as-value;
+                                color: Theme.text;
+                                font-size: 15px;
+                                vertical-alignment: center;
+                                single-line: true;
+                                edited => { root.editor-save-as-error = ""; }
+                                accepted => { root.editor-confirm-save-as(root.editor-save-as-value); }
+                            }
+                            Rectangle {
+                                x: 0px;
+                                y: parent.height - 1px;
+                                width: parent.width;
+                                height: 1px;
+                                background: #ffffff;
+                            }
+                        }
+                        Text {
+                            height: 17px;
+                            vertical-stretch: 0;
+                            text: root.editor-save-as-error;
+                            color: Theme.danger;
+                            font-size: 11px;
+                            overflow: elide;
+                        }
+                        HorizontalLayout {
+                            height: 46px;
+                            vertical-stretch: 0;
+                            spacing: 10px;
+                            PillButton {
+                                label: "Cancel";
+                                horizontal-stretch: 1;
+                                clicked => { root.editor-cancel-save-as(); }
+                            }
+                            PillButton {
+                                label: "Save";
+                                primary: true;
+                                horizontal-stretch: 1;
+                                clicked => { root.editor-confirm-save-as(root.editor-save-as-value); }
+                            }
+                        }
+                    }
+                    Timer {
+                        interval: 90ms;
+                        running: true;
+                        triggered => {
+                            save-as-input.focus();
+                            self.running = false;
+                        }
+                    }
+                }
+            }
+
+            // ================================================== EDITOR OVERWRITE DIALOG
+            if root.editor-overwrite-open: Rectangle {
+                x: 0px;
+                y: 0px;
+                width: parent.width;
+                height: parent.height;
+                background: #000000b8;
+                TouchArea { clicked => { root.editor-cancel-overwrite(); } }
+
+                Rectangle {
+                    x: 20px;
+                    y: (parent.height - self.height) / 2;
+                    width: parent.width - 40px;
+                    height: 226px;
+                    border-radius: 20px;
+                    background: #101010;
+                    border-width: 1px;
+                    border-color: #2c2c2c;
+
+                    TouchArea { }
+
+                    VerticalLayout {
+                        width: parent.width;
+                        height: parent.height;
+                        padding: 20px;
+                        spacing: 10px;
+
+                        Text {
+                            text: "Replace file?";
+                            color: Theme.text;
+                            font-size: 18px;
+                            font-weight: 700;
+                            vertical-stretch: 0;
+                        }
+                        Text {
+                            text: "\"" + root.editor-overwrite-name + "\"";
+                            color: Theme.text;
+                            font-size: 14px;
+                            font-weight: 500;
+                            overflow: elide;
+                            vertical-stretch: 0;
+                        }
+                        Text {
+                            text: "A file with this name already exists. Replacing it will overwrite its contents. This can't be undone.";
+                            color: Theme.muted;
+                            font-size: 12px;
+                            wrap: word-wrap;
+                            vertical-stretch: 1;
+                        }
+                        HorizontalLayout {
+                            height: 46px;
+                            vertical-stretch: 0;
+                            spacing: 10px;
+                            PillButton {
+                                label: "Cancel";
+                                horizontal-stretch: 1;
+                                clicked => { root.editor-cancel-overwrite(); }
+                            }
+                            PillButton {
+                                label: "Replace";
+                                danger: true;
+                                horizontal-stretch: 1;
+                                clicked => { root.editor-confirm-overwrite(); }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ================================================== EDITOR UNSAVED CHANGES DIALOG
+            if root.editor-discard-open: Rectangle {
+                x: 0px;
+                y: 0px;
+                width: parent.width;
+                height: parent.height;
+                background: #000000b8;
+                TouchArea { clicked => { root.editor-cancel-discard(); } }
+
+                Rectangle {
+                    x: 20px;
+                    y: (parent.height - self.height) / 2;
+                    width: parent.width - 40px;
+                    height: 240px;
+                    border-radius: 20px;
+                    background: #101010;
+                    border-width: 1px;
+                    border-color: #2c2c2c;
+
+                    TouchArea { }
+
+                    VerticalLayout {
+                        width: parent.width;
+                        height: parent.height;
+                        padding: 20px;
+                        spacing: 10px;
+
+                        Text {
+                            text: "Unsaved changes";
+                            color: Theme.text;
+                            font-size: 18px;
+                            font-weight: 700;
+                            vertical-stretch: 0;
+                        }
+                        Text {
+                            text: "\"" + root.editor-name + "\"";
+                            color: Theme.text;
+                            font-size: 14px;
+                            font-weight: 500;
+                            overflow: elide;
+                            vertical-stretch: 0;
+                        }
+                        Text {
+                            text: "Do you want to save your changes before closing?";
+                            color: Theme.muted;
+                            font-size: 12px;
+                            wrap: word-wrap;
+                            vertical-stretch: 1;
+                        }
+                        HorizontalLayout {
+                            height: 46px;
+                            vertical-stretch: 0;
+                            spacing: 8px;
+                            PillButton {
+                                label: "Cancel";
+                                horizontal-stretch: 1;
+                                clicked => { root.editor-cancel-discard(); }
+                            }
+                            PillButton {
+                                label: "Discard";
+                                danger: true;
+                                horizontal-stretch: 1;
+                                clicked => { root.editor-discard(); }
+                            }
+                            PillButton {
+                                label: "Save";
+                                primary: true;
+                                horizontal-stretch: 1;
+                                clicked => { root.editor-save-and-close(); }
+                            }
                         }
                     }
                 }
