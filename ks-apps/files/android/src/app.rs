@@ -11,6 +11,7 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use slint::{ComponentHandle, Image, Model, ModelRc, SharedString, VecModel};
 
+use crate::archive;
 use crate::files::{self, FileEntry, PreviewKind, SortKey};
 use crate::platform::{self, PermissionState};
 use crate::{AppWindow, BookmarkItem, DetailRow, FileItem, RecentItem};
@@ -25,9 +26,30 @@ const ORIGIN_ANDROID: i32 = 3;
 
 pub type SharedState = Rc<RefCell<State>>;
 
+/// Location inside a ZIP archive being browsed as a read-only folder.
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct ArchiveView {
+    /// Physical path to the `.zip` file (possibly an extracted nested zip).
+    path: PathBuf,
+    /// Folder path inside the archive, using `/` separators. Empty at root.
+    inner_dir: String,
+    /// Nice display name for the archive (the original file name).
+    display_name: String,
+    /// Breadcrumb text shown before the archive name.
+    display_prefix: String,
+}
+
+/// Browser history entry: either a real folder or a folder inside an archive.
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum BrowseLocation {
+    Dir(PathBuf),
+    Archive(ArchiveView),
+}
+
 /// Background work needed to finish the action-sheet detail rows.
 enum DetailComputation {
     Folder { row_index: usize },
+    ArchiveFolder { row_index: usize, archive: PathBuf, inner: String },
     Image { row_index: usize, description: String, size_text: String },
 }
 
@@ -76,10 +98,12 @@ pub struct State {
     screen: i32,
     browser_root: PathBuf,
     current_dir: PathBuf,
-    back_stack: Vec<PathBuf>,
-    forward_stack: Vec<PathBuf>,
+    /// Set while the browser is showing an archive's virtual folder tree.
+    archive: Option<ArchiveView>,
+    back_stack: Vec<BrowseLocation>,
+    forward_stack: Vec<BrowseLocation>,
     browser_origin: i32,
-    /// True when the current browser location is read-only (e.g. system root).
+    /// True when the current browser location is read-only (e.g. system root or archive).
     read_only: bool,
     /// All entries of the current folder.
     entries: Vec<FileEntry>,
@@ -186,6 +210,7 @@ impl State {
             screen: 0,
             browser_root: PathBuf::new(),
             current_dir: PathBuf::new(),
+            archive: None,
             back_stack: Vec::new(),
             forward_stack: Vec::new(),
             browser_origin: ORIGIN_ALL_FILES,
@@ -507,6 +532,7 @@ impl State {
 
     fn go_home(&mut self) {
         self.cancel_browser_tasks();
+        self.archive = None;
         self.screen = 0;
         self.hide_loading_indicator();
         self.window.set_screen(0);
@@ -515,6 +541,7 @@ impl State {
         self.window.set_quick_create_open(false);
         self.window.set_browser_menu_open(false);
         self.window.set_bookmark_panel_open(false);
+        self.window.set_browser_read_only(false);
         self.back_stack.clear();
         self.forward_stack.clear();
         self.window.set_browser_can_back(false);
@@ -560,6 +587,7 @@ impl State {
 
     fn open_browser_at(&mut self, path: PathBuf, origin: i32) {
         self.refresh_permission();
+        self.archive = None;
         self.browser_origin = origin;
         self.read_only = origin == ORIGIN_ROOT || !path.starts_with(&self.root);
         self.browser_root = match origin {
@@ -619,17 +647,101 @@ impl State {
         self.reload_list();
     }
 
+    fn current_location(&self) -> BrowseLocation {
+        match &self.archive {
+            Some(view) => BrowseLocation::Archive(view.clone()),
+            None => BrowseLocation::Dir(self.current_dir.clone()),
+        }
+    }
+
+    fn physical_read_only(&self, path: &Path) -> bool {
+        self.browser_origin == ORIGIN_ROOT || !path.starts_with(&self.root)
+    }
+
+    fn physical_path_text(&self, dir: &Path) -> String {
+        if dir == Path::new("/") {
+            "Read-only · /".to_string()
+        } else if self.physical_read_only(dir) && !dir.starts_with(&self.root) {
+            format!("Read-only · {}", dir.to_string_lossy())
+        } else if let Ok(relative) = dir.strip_prefix(&self.root) {
+            if relative.as_os_str().is_empty() {
+                "Internal storage".to_string()
+            } else {
+                let parts: Vec<String> = relative
+                    .components()
+                    .map(|c| c.as_os_str().to_string_lossy().into_owned())
+                    .collect();
+                format!("Internal storage / {}", parts.join(" / "))
+            }
+        } else {
+            dir.to_string_lossy().into_owned()
+        }
+    }
+
+    fn archive_path_text(&self, archive: &ArchiveView) -> String {
+        let mut text = archive.display_prefix.clone();
+        if !text.is_empty() {
+            text.push_str(" / ");
+        }
+        text.push_str(&archive.display_name);
+        let inner = archive.inner_dir.trim_matches('/');
+        if !inner.is_empty() {
+            let parts: Vec<&str> = inner.split('/').collect();
+            text.push_str(" / ");
+            text.push_str(&parts.join(" / "));
+        }
+        text
+    }
+
+    fn current_path_text(&self) -> String {
+        match &self.archive {
+            Some(archive) => self.archive_path_text(archive),
+            None => self.physical_path_text(&self.current_dir),
+        }
+    }
+
     fn navigate_to(&mut self, path: PathBuf) {
-        if path == self.current_dir {
+        if self.archive.is_none() && path == self.current_dir {
             return;
         }
-        self.back_stack.push(self.current_dir.clone());
+        let current = self.current_location();
+        self.back_stack.push(current);
         self.forward_stack.clear();
         self.navigate_to_raw(path);
     }
 
+    fn navigate_archive_inner(&mut self, inner_dir: String) {
+        let Some(archive) = self.archive.clone() else {
+            return;
+        };
+        if archive.inner_dir == inner_dir {
+            return;
+        }
+        let current = self.current_location();
+        self.back_stack.push(current);
+        self.forward_stack.clear();
+        self.navigate_archive_raw(ArchiveView {
+            inner_dir,
+            ..archive
+        });
+    }
+
     fn navigate_to_raw(&mut self, path: PathBuf) {
+        self.archive = None;
+        self.read_only = self.physical_read_only(&path);
+        self.window.set_browser_read_only(self.read_only);
         self.current_dir = path;
+        self.clear_and_reload_browser();
+    }
+
+    fn navigate_archive_raw(&mut self, archive: ArchiveView) {
+        self.archive = Some(archive);
+        self.read_only = true;
+        self.window.set_browser_read_only(true);
+        self.clear_and_reload_browser();
+    }
+
+    fn clear_and_reload_browser(&mut self) {
         self.search.clear();
         self.search_content.clear();
         self.window.set_search_query("".into());
@@ -648,6 +760,61 @@ impl State {
         self.sync_browser_navigation();
         self.update_location_props();
         self.reload_list();
+    }
+
+    fn restore_location(&mut self, location: BrowseLocation) {
+        match location {
+            BrowseLocation::Dir(path) => self.navigate_to_raw(path),
+            BrowseLocation::Archive(view) => self.navigate_archive_raw(view),
+        }
+    }
+
+    fn enter_archive(&mut self, archive_path: PathBuf, display_name: String) {
+        let parent = archive_path
+            .parent()
+            .map(Path::to_path_buf)
+            .unwrap_or_else(|| PathBuf::from("/"));
+        if self.screen != 1
+            || self.archive.is_some()
+            || self.current_dir != parent
+            || self.permission != PermissionState::Granted
+        {
+            let origin = self.origin_for_path(&parent);
+            self.open_browser_at(parent, origin);
+        }
+        if self.permission != PermissionState::Granted {
+            self.toast("Storage access needed");
+            return;
+        }
+        let current = self.current_location();
+        self.back_stack.push(current);
+        self.forward_stack.clear();
+        let display_prefix = self.physical_path_text(&self.current_dir);
+        self.navigate_archive_raw(ArchiveView {
+            path: archive_path,
+            inner_dir: String::new(),
+            display_name,
+            display_prefix,
+        });
+    }
+
+    fn open_nested_archive(&mut self, entry: &FileEntry, parent_archive: &ArchiveView) {
+        let inner_file = archive::join_inner(&parent_archive.inner_dir, &entry.name);
+        let dest = platform::archive_cache_entry_path(&parent_archive.path, &inner_file);
+        if let Err(err) = archive::extract_entry(&parent_archive.path, &inner_file, &dest) {
+            self.toast(err);
+            return;
+        }
+        let display_prefix = self.current_path_text();
+        let current = self.current_location();
+        self.back_stack.push(current);
+        self.forward_stack.clear();
+        self.navigate_archive_raw(ArchiveView {
+            path: dest,
+            inner_dir: String::new(),
+            display_name: entry.name.clone(),
+            display_prefix,
+        });
     }
 
     fn cancel_browser_tasks(&mut self) {
@@ -691,17 +858,23 @@ impl State {
         self.set_browser_loading(true);
 
         let dir = self.current_dir.clone();
+        let archive_view = self.archive.clone();
         let downloads = self.downloads.clone();
         let sort = self.sort;
         let pending = self.pending_list.clone();
         std::thread::spawn(move || {
-            let mut result = files::list_dir(&dir, sort);
-            // The public Download folder is missing on a few fresh devices; create it.
-            if result.is_err() && dir == downloads {
-                if std::fs::create_dir_all(&dir).is_ok() {
-                    result = files::list_dir(&dir, sort);
+            let result = if let Some(view) = archive_view {
+                archive::list_dir(&view.path, &view.inner_dir, sort)
+            } else {
+                let mut result = files::list_dir(&dir, sort);
+                // The public Download folder is missing on a few fresh devices; create it.
+                if result.is_err() && dir == downloads {
+                    if std::fs::create_dir_all(&dir).is_ok() {
+                        result = files::list_dir(&dir, sort);
+                    }
                 }
-            }
+                result
+            };
             if let Ok(mut guard) = pending.lock() {
                 let should_store = guard
                     .as_ref()
@@ -781,8 +954,9 @@ impl State {
         } else {
             String::new()
         };
-        let recursive_search =
-            self.search_recursive && (!query.is_empty() || !content_query.is_empty());
+        let recursive_search = self.archive.is_none()
+            && self.search_recursive
+            && (!query.is_empty() || !content_query.is_empty());
         FilterParams {
             query,
             content_query,

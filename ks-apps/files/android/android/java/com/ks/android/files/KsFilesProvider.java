@@ -29,16 +29,32 @@ public class KsFilesProvider extends ContentProvider {
         return true;
     }
 
-    private static String[] allowedRoots() {
+    private String[] allowedRoots() {
+        java.util.ArrayList<String> roots = new java.util.ArrayList<>();
         try {
             File primary = Environment.getExternalStorageDirectory();
             if (primary != null) {
-                return new String[] { primary.getCanonicalPath() };
+                roots.add(primary.getCanonicalPath());
             }
         } catch (IOException ignored) {
-            // Fall through to the empty list below.
+            // Continue with app-private roots below.
         }
-        return new String[0];
+        try {
+            android.content.Context context = getContext();
+            if (context != null) {
+                File files = context.getFilesDir();
+                if (files != null) {
+                    roots.add(files.getCanonicalPath());
+                }
+                File cache = context.getCacheDir();
+                if (cache != null) {
+                    roots.add(cache.getCanonicalPath());
+                }
+            }
+        } catch (IOException ignored) {
+            // Use whichever roots were resolved successfully.
+        }
+        return roots.toArray(new String[0]);
     }
 
     private File resolveFile(Uri uri) throws FileNotFoundException {

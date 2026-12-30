@@ -205,6 +205,51 @@ pub fn thumbnail_path(path: &std::path::Path, modified: Option<u64>, size: u64) 
     thumbnail_cache_dir().join(format!("{:016x}.jpg", hasher.finish()))
 }
 
+/// App-private directory used for files extracted on demand from ZIP archives.
+pub fn archive_cache_dir() -> PathBuf {
+    app_data_file("archive-cache")
+}
+
+/// Stable extraction path for one entry inside an archive. Each entry gets its
+/// own folder so previews/openers keep the original file extension while the
+/// music queue cannot accidentally pick up neighboring extracted files.
+pub fn archive_cache_entry_path(archive_path: &std::path::Path, inner_file: &str) -> PathBuf {
+    use std::collections::hash_map::DefaultHasher;
+    use std::hash::{Hash, Hasher};
+    let mut archive_hasher = DefaultHasher::new();
+    archive_path.to_string_lossy().hash(&mut archive_hasher);
+    let mut entry_hasher = DefaultHasher::new();
+    archive_path.to_string_lossy().hash(&mut entry_hasher);
+    inner_file.hash(&mut entry_hasher);
+    let safe_name: String = inner_file
+        .rsplit('/')
+        .next()
+        .unwrap_or("file")
+        .chars()
+        .map(|ch| {
+            if ch.is_ascii_alphanumeric() || matches!(ch, '.' | '-' | '_' | ' ') {
+                ch
+            } else {
+                '_'
+            }
+        })
+        .collect();
+    let safe_name = if safe_name.trim('.').is_empty() {
+        "file".to_string()
+    } else {
+        safe_name
+    };
+    archive_cache_dir()
+        .join(format!("{:016x}", archive_hasher.finish()))
+        .join(format!("{:016x}", entry_hasher.finish()))
+        .join(safe_name)
+}
+
+/// True when `path` points to a temporary file extracted from an archive.
+pub fn is_archive_cache_path(path: &std::path::Path) -> bool {
+    path.starts_with(archive_cache_dir())
+}
+
 /// Marker file recording that the first-launch onboarding page has been finished.
 fn onboarding_file() -> PathBuf {
     app_data_file("onboarding.txt")

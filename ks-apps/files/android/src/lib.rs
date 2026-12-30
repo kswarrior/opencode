@@ -1,6 +1,7 @@
 //! KS Files - a simple file manager for Android built with Rust and Slint.
 
 mod app;
+mod archive;
 mod files;
 mod platform;
 
