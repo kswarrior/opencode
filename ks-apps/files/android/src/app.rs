@@ -1714,16 +1714,23 @@ impl State {
         self.op_timer.stop();
         self.end_loading("fileop");
 
-        if !result.clipboard_consumed.is_empty() {
-            let mut clear_clipboard = false;
-            if let Some(clip) = self.clipboard.as_mut() {
-                clip.paths
-                    .retain(|path| !result.clipboard_consumed.contains(path));
-                clear_clipboard = clip.paths.is_empty();
+        let clipboard_before = self.clipboard.as_ref().map(|clip| clip.paths.clone());
+        if let Some(clip) = self.clipboard.as_mut() {
+            clip.paths
+                .retain(|path| !result.clipboard_consumed.contains(path));
+            if !result.removed.is_empty() {
+                clip.paths.retain(|path| {
+                    !result
+                        .removed
+                        .iter()
+                        .any(|removed| path == removed || path.starts_with(removed))
+                });
             }
-            if clear_clipboard {
+            if clip.paths.is_empty() {
                 self.clipboard = None;
             }
+        }
+        if self.clipboard.as_ref().map(|clip| clip.paths.clone()) != clipboard_before {
             self.sync_clipboard_ui();
         }
 
@@ -2188,6 +2195,7 @@ impl State {
         if self.screen != 1 {
             return;
         }
+        self.exit_selection_mode();
         let root = self.browser_root.clone();
         if self.archive.is_some() || self.current_dir != root {
             self.navigate_to(root);
@@ -2202,6 +2210,10 @@ impl State {
 
     fn browser_back(&mut self) {
         if self.screen != 1 {
+            return;
+        }
+        if self.selection_mode {
+            self.exit_selection_mode();
             return;
         }
         if let Some(previous) = self.back_stack.pop() {
@@ -3213,6 +3225,25 @@ impl State {
                 if recent_changed {
                     platform::save_recent(&self.recent);
                     self.sync_recent_ui();
+                }
+                let mut clipboard_changed = false;
+                if let Some(clip) = self.clipboard.as_mut() {
+                    for path in &mut clip.paths {
+                        let updated = if *path == target {
+                            Some(new_path.clone())
+                        } else {
+                            path.strip_prefix(&target)
+                                .ok()
+                                .map(|relative| new_path.join(relative))
+                        };
+                        if let Some(updated) = updated {
+                            *path = updated;
+                            clipboard_changed = true;
+                        }
+                    }
+                }
+                if clipboard_changed {
+                    self.sync_clipboard_ui();
                 }
                 let mut viewer_renamed = false;
                 let mut viewer_size = 0;
