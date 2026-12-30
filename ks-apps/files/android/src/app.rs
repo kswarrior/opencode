@@ -3324,6 +3324,10 @@ impl State {
             return true;
         }
         match self.screen {
+            4 => {
+                self.music_back();
+                true
+            }
             3 => {
                 self.editor_back();
                 true
@@ -4066,6 +4070,18 @@ fn entry_card_subtitle(entry: &FileEntry) -> String {
 }
 
 /// Maps a file kind to its list icon path and accent color.
+fn format_audio_time(ms: i32) -> String {
+    let total = (ms.max(0) / 1000) as u64;
+    let hours = total / 3600;
+    let minutes = (total % 3600) / 60;
+    let seconds = total % 60;
+    if hours > 0 {
+        format!("{hours}:{minutes:02}:{seconds:02}")
+    } else {
+        format!("{minutes}:{seconds:02}")
+    }
+}
+
 fn file_visual(kind: &str) -> (&'static str, slint::Color) {
     const FOLDER: &str = "M 3 7 C 3 5.9 3.9 5 5 5 L 9.5 5 L 11.5 7.5 L 19 7.5 C 20.1 7.5 21 8.4 21 9.5 L 21 18 C 21 19.1 20.1 20 19 20 L 5 20 C 3.9 20 3 19.1 3 18 Z";
     const IMAGE: &str = "M 4 5 L 20 5 L 20 19 L 4 19 Z M 4.5 16.5 L 9.5 11.5 L 13 15 L 15.5 12.5 L 19.5 16.5 M 16 7.5 A 1.5 1.5 0 1 1 16 10.5 A 1.5 1.5 0 1 1 16 7.5 Z";
@@ -4352,6 +4368,26 @@ fn wire_callbacks(window: &AppWindow, state: &SharedState) {
     window.on_editor_replace_all(move || s.borrow_mut().editor_replace_all());
     let s = state.clone();
     window.on_editor_close_find(move || s.borrow_mut().editor_close_find());
+    let s = state.clone();
+    window.on_music_open(move || s.borrow_mut().open_music_screen());
+    let s = state.clone();
+    window.on_music_back(move || s.borrow_mut().music_back());
+    let s = state.clone();
+    window.on_music_toggle(move || s.borrow_mut().music_toggle());
+    let s = state.clone();
+    window.on_music_next(move || s.borrow_mut().music_next());
+    let s = state.clone();
+    window.on_music_previous(move || s.borrow_mut().music_previous());
+    let s = state.clone();
+    window.on_music_seek(move |value: f32| s.borrow_mut().music_seek(value));
+    let s = state.clone();
+    window.on_music_toggle_shuffle(move || s.borrow_mut().music_toggle_shuffle());
+    let s = state.clone();
+    window.on_music_cycle_loop(move || s.borrow_mut().music_cycle_loop());
+    let s = state.clone();
+    window.on_music_toggle_background(move || s.borrow_mut().music_toggle_background());
+    let s = state.clone();
+    window.on_music_stop(move || s.borrow_mut().music_stop());
     let s = state.clone();
     window.on_handle_back(move || s.borrow_mut().handle_back());
 }
