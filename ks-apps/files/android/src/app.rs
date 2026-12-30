@@ -79,6 +79,9 @@ struct FilterParams {
     show_hidden: bool,
     sort: SortKey,
     current_dir: PathBuf,
+    /// Physical archive path and inner folder when searching inside a ZIP.
+    archive_path: Option<PathBuf>,
+    archive_inner: String,
 }
 
 /// Result of filtering/searching a folder in the background.
@@ -977,6 +980,12 @@ impl State {
             show_hidden: self.show_hidden,
             sort: self.sort,
             current_dir: self.current_dir.clone(),
+            archive_path: self.archive.as_ref().map(|view| view.path.clone()),
+            archive_inner: self
+                .archive
+                .as_ref()
+                .map(|view| view.inner_dir.clone())
+                .unwrap_or_default(),
         }
     }
 
@@ -1065,7 +1074,9 @@ impl State {
         for entry in &filtered {
             let kind = files::file_kind(&entry.name, entry.is_dir);
             let (icon, icon_color) = file_visual(kind);
-            queue_thumbnail(&self.window, entry);
+            if self.archive.is_none() {
+                queue_thumbnail(&self.window, entry);
+            }
             let location_text = if recursive_search {
                 entry
                     .path
@@ -3646,7 +3657,16 @@ fn compute_filtered(base_entries: &[FileEntry], params: &FilterParams) -> Vec<Fi
                 continue;
             }
             content_checked += 1;
-            if !file_contains_text(entry, &params.content_query) {
+            let contains = if let Some(archive_path) = &params.archive_path {
+                archive::entry_contains_text(
+                    archive_path,
+                    &archive::join_inner(&params.archive_inner, &entry.name),
+                    &params.content_query,
+                )
+            } else {
+                file_contains_text(entry, &params.content_query)
+            };
+            if !contains {
                 continue;
             }
         }

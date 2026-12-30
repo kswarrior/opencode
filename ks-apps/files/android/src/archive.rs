@@ -5,7 +5,7 @@
 
 use std::collections::{HashMap, HashSet};
 use std::fs::File;
-use std::io::Write;
+use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 
 use zip::ZipArchive;
@@ -224,6 +224,9 @@ pub fn extract_entry(archive_path: &Path, inner_file: &str, dest: &Path) -> Resu
     if entry.is_dir() {
         return Err("Can't extract a folder".to_string());
     }
+    if entry.encrypted() {
+        return Err("Encrypted files aren't supported".to_string());
+    }
     if let Some(parent) = dest.parent() {
         std::fs::create_dir_all(parent)
             .map_err(|err| format!("Couldn't prepare extraction folder: {err}"))?;
@@ -235,6 +238,38 @@ pub fn extract_entry(archive_path: &Path, inner_file: &str, dest: &Path) -> Resu
     out.flush()
         .map_err(|err| format!("Couldn't finish extracting file: {err}"))?;
     Ok(())
+}
+
+/// Streams a single entry from an archive and tests whether it contains the
+/// (already lowercased) needle as text. Used by content search inside archives
+/// without extracting the entry to disk.
+pub fn entry_contains_text(archive_path: &Path, inner_file: &str, needle: &str) -> bool {
+    const MAX_CONTENT_SEARCH_BYTES: u64 = 1024 * 1024;
+    let Ok(mut zip) = open_archive(archive_path) else {
+        return false;
+    };
+    let Some(index) = find_entry_index(&mut zip, inner_file) else {
+        return false;
+    };
+    let Ok(entry) = zip.by_index(index) else {
+        return false;
+    };
+    if entry.is_dir() || entry.encrypted() {
+        return false;
+    }
+    let mut buffer = Vec::new();
+    if std::io::Read::take(&entry, MAX_CONTENT_SEARCH_BYTES)
+        .read_to_end(&mut buffer)
+        .is_err()
+    {
+        return false;
+    }
+    if buffer.contains(&0) {
+        return false;
+    }
+    String::from_utf8_lossy(&buffer)
+        .to_lowercase()
+        .contains(needle)
 }
 
 /// Summarizes all nested contents below a folder inside an archive.
@@ -381,6 +416,21 @@ mod tests {
         assert_eq!(summary.files, 2);
         assert_eq!(summary.total_size, 5 + 9);
         assert!(summary.complete);
+
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn content_search_reads_entries_directly() {
+        let dir = temp_dir("content");
+        let zip_path = dir.join("sample.zip");
+        make_zip(&zip_path);
+
+        assert!(entry_contains_text(&zip_path, "a.txt", "lph"));
+        assert!(entry_contains_text(&zip_path, "folder/b.txt", "bravo"));
+        assert!(!entry_contains_text(&zip_path, "folder/b.txt", "charlie"));
+        assert!(entry_contains_text(&zip_path, "folder/sub/c.bin", "charlie"));
+        assert!(!entry_contains_text(&zip_path, "missing.txt", "alpha"));
 
         std::fs::remove_dir_all(&dir).unwrap();
     }
