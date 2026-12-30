@@ -153,6 +153,7 @@ KS Files is a local Android file manager built with Rust and Slint.
 
 ## Tools
 
+- The Tools page exposes Image compressor; Storage analyzer, Duplicate finder, Large files, Empty folders, APK manager, and Clear caches are launched from the Home Utilities cards.
 - Storage analyzer: top largest files ≥ 1 MB with sizes and locations (up to 100 results).
 - Duplicate finder: identifies identical files by size and SHA-256 hash and reports reclaimable space.
 - Large-file finder: lists files larger than 50 MB.

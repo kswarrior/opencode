@@ -2893,46 +2893,10 @@ export component AppWindow inherits Window {
                         }
 
                         ToolRow {
-                            title: "Storage analyzer";
-                            subtitle: "Find the largest files using space";
-                            icon: "M 4 18 L 9 11 L 13 14 L 20 6 M 20 6 L 15 6 M 20 6 L 20 11";
-                            clicked => { root.run-tool(0); }
-                        }
-                        ToolRow {
-                            title: "Duplicate finder";
-                            subtitle: "Find identical files by size and SHA-256";
-                            icon: "M 9 9 L 19 9 L 19 19 L 9 19 Z M 5 15 L 5 5 L 15 5";
-                            clicked => { root.run-tool(1); }
-                        }
-                        ToolRow {
-                            title: "Large files";
-                            subtitle: "Show files larger than 50 MB";
-                            icon: "M 6 4 L 18 4 L 18 20 L 6 20 Z M 8 9 L 16 9 M 8 13 L 14 13 M 8 17 L 11 17";
-                            clicked => { root.run-tool(2); }
-                        }
-                        ToolRow {
-                            title: "Empty folders";
-                            subtitle: "Find and remove folders with no files";
-                            icon: "M 3 7 C 3 5.9 3.9 5 5 5 L 9.5 5 L 11.5 7.5 L 19 7.5 C 20.1 7.5 21 8.4 21 9.5 L 21 18 C 21 19.1 20.1 20 19 20 L 5 20 C 3.9 20 3 19.1 3 18 Z";
-                            clicked => { root.run-tool(3); }
-                        }
-                        ToolRow {
-                            title: "APK manager";
-                            subtitle: "List APK files on internal storage";
-                            icon: "M 12 3 L 20 8 L 20 16 L 12 21 L 4 16 L 4 8 Z M 12 3 L 12 12 M 4 8 L 12 12 L 20 8";
-                            clicked => { root.run-tool(4); }
-                        }
-                        ToolRow {
                             title: "Image compressor";
                             subtitle: "Shrink images with custom format and quality";
                             icon: "M 4 5 L 20 5 L 20 19 L 4 19 Z M 4.5 16.5 L 9.5 11.5 L 13 15 L 15.5 12.5 L 19.5 16.5 M 16 7.5 A 1.5 1.5 0 1 1 16 10.5 A 1.5 1.5 0 1 1 16 7.5 Z";
                             clicked => { root.run-tool(6); }
-                        }
-                        ToolRow {
-                            title: "Clear caches";
-                            subtitle: "Remove thumbnails and archive previews";
-                            icon: "M 5 7 L 19 7 M 9 7 L 9 4 L 15 4 L 15 7 M 7 7 L 7 20 L 17 20 L 17 7";
-                            clicked => { root.run-tool(5); }
                         }
                     }
                 }
