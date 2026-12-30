@@ -372,12 +372,10 @@ impl State {
         if self.category_scan_running.swap(true, Ordering::SeqCst) {
             return;
         }
-        self.begin_loading("category");
         let root = self.root.clone();
         let weak = self.window.as_weak();
         let cache = self.category_cache.clone();
         let running = self.category_scan_running.clone();
-        let loading = self.loading_active.clone();
         std::thread::spawn(move || {
             let started = Instant::now();
             let sizes = platform::media_category_sizes()
@@ -396,17 +394,14 @@ impl State {
             platform::save_category_cache(sizes);
 
             let running_for_callback = running.clone();
-            let loading_for_callback = loading.clone();
             let result = slint::invoke_from_event_loop(move || {
                 if let Some(window) = weak.upgrade() {
                     apply_category_sizes(&window, sizes, used_ratio);
                     window.set_category_loading(false);
                 }
-                mark_loading_done(&loading_for_callback, "category");
                 running_for_callback.store(false, Ordering::SeqCst);
             });
             if result.is_err() {
-                mark_loading_done(&loading, "category");
                 running.store(false, Ordering::SeqCst);
             }
         });
@@ -426,7 +421,6 @@ impl State {
         if self.recent_scan_running.swap(true, Ordering::SeqCst) {
             return;
         }
-        self.begin_loading("recent");
         let root = self.root.clone();
         let pending = self.pending_recent_scan.clone();
         let running = self.recent_scan_running.clone();
@@ -477,7 +471,6 @@ impl State {
             self.recent_modified = entries;
             self.recent_timer.stop();
             self.sync_recent_ui();
-            self.end_loading("recent");
             return;
         }
         if !self.recent_scan_running.load(Ordering::SeqCst) {
@@ -491,13 +484,13 @@ impl State {
                 self.sync_recent_ui();
             }
             self.recent_timer.stop();
-            self.end_loading("recent");
         }
     }
 
     fn go_home(&mut self) {
         self.cancel_browser_tasks();
         self.screen = 0;
+        self.hide_loading_indicator();
         self.window.set_screen(0);
         self.window.set_sidebar_open(false);
         self.window.set_search_open(false);
@@ -2841,7 +2834,7 @@ impl State {
             self.loading_timer_running = true;
             self.loading_timer.start(
                 slint::TimerMode::Repeated,
-                Duration::from_millis(32),
+                Duration::from_millis(16),
                 move || {
                     if let Some(state) = weak.upgrade() {
                         state.borrow_mut().poll_loading();
@@ -2865,15 +2858,19 @@ impl State {
         }
     }
 
+    fn hide_loading_indicator(&mut self) {
+        if self.loading_visible {
+            self.loading_visible = false;
+            self.window.set_loading_visible(false);
+        }
+    }
+
     /// Stops the timer and hides the bar immediately once nothing is active.
     fn stop_loading_indicator(&mut self) {
         self.loading_timer.stop();
         self.loading_timer_running = false;
         self.loading_started = None;
-        if self.loading_visible {
-            self.loading_visible = false;
-            self.window.set_loading_visible(false);
-        }
+        self.hide_loading_indicator();
     }
 
     fn poll_loading(&mut self) {
@@ -2884,6 +2881,12 @@ impl State {
             .unwrap_or(true);
         if empty {
             self.stop_loading_indicator();
+            return;
+        }
+        // The home screen never shows the global loading bar. Background
+        // home scans are intentionally not tracked as loading actions.
+        if self.screen == 0 {
+            self.hide_loading_indicator();
             return;
         }
         if self.loading_visible {
