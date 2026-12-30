@@ -371,10 +371,12 @@ impl State {
         if self.category_scan_running.swap(true, Ordering::SeqCst) {
             return;
         }
+        self.begin_loading("category");
         let root = self.root.clone();
         let weak = self.window.as_weak();
         let cache = self.category_cache.clone();
         let running = self.category_scan_running.clone();
+        let loading = self.loading_active.clone();
         std::thread::spawn(move || {
             let started = Instant::now();
             let sizes = platform::media_category_sizes()
@@ -393,14 +395,17 @@ impl State {
             platform::save_category_cache(sizes);
 
             let running_for_callback = running.clone();
+            let loading_for_callback = loading.clone();
             let result = slint::invoke_from_event_loop(move || {
                 if let Some(window) = weak.upgrade() {
                     apply_category_sizes(&window, sizes, used_ratio);
                     window.set_category_loading(false);
                 }
+                mark_loading_done(&loading_for_callback, "category");
                 running_for_callback.store(false, Ordering::SeqCst);
             });
             if result.is_err() {
+                mark_loading_done(&loading, "category");
                 running.store(false, Ordering::SeqCst);
             }
         });
@@ -420,6 +425,7 @@ impl State {
         if self.recent_scan_running.swap(true, Ordering::SeqCst) {
             return;
         }
+        self.begin_loading("recent");
         let root = self.root.clone();
         let pending = self.pending_recent_scan.clone();
         let running = self.recent_scan_running.clone();
@@ -470,6 +476,7 @@ impl State {
             self.recent_modified = entries;
             self.recent_timer.stop();
             self.sync_recent_ui();
+            self.end_loading("recent");
             return;
         }
         if !self.recent_scan_running.load(Ordering::SeqCst) {
@@ -483,6 +490,7 @@ impl State {
                 self.sync_recent_ui();
             }
             self.recent_timer.stop();
+            self.end_loading("recent");
         }
     }
 
@@ -637,6 +645,8 @@ impl State {
         self.browser_busy = false;
         self.window.set_browser_loading(false);
         self.list_timer.stop();
+        self.end_loading("list");
+        self.end_loading("filter");
     }
 
     fn set_browser_loading(&mut self, loading: bool) {
@@ -665,6 +675,7 @@ impl State {
         // Any older search/filter result is no longer valid for the new listing.
         FILTER_GENERATION.fetch_add(1, Ordering::SeqCst);
         self.listing_in_progress = true;
+        self.begin_loading("list");
         self.set_browser_loading(true);
 
         let dir = self.current_dir.clone();
@@ -745,9 +756,10 @@ impl State {
             }
         }
         bump_thumbnail_generation();
-        // Filtering/searching runs in the background too, with the loading bar
-        // staying visible until the new rows are handed to the UI.
+        // Filtering/searching runs in the background too, with the loading
+        // indicator staying active until the new rows are handed to the UI.
         self.start_filter_task_internal();
+        self.end_loading("list");
     }
 
     fn filter_params(&self) -> FilterParams {
@@ -797,6 +809,7 @@ impl State {
 
     fn start_filter_task_internal(&mut self) {
         let generation = FILTER_GENERATION.fetch_add(1, Ordering::SeqCst) + 1;
+        self.begin_loading("filter");
         self.set_browser_loading(true);
         let entries = self.entries.clone();
         let params = self.filter_params();
@@ -856,6 +869,7 @@ impl State {
         }
         self.apply_view_result(result);
         self.set_browser_loading(false);
+        self.end_loading("filter");
     }
 
     fn apply_view_result(&mut self, result: ViewResult) {
@@ -1427,11 +1441,14 @@ impl State {
         self.window.set_detail_loading(computation.is_some());
 
         let Some(computation) = computation else {
+            self.end_loading("detail");
             return;
         };
+        self.begin_loading("detail");
         let path = entry.path.clone();
         let path_text = entry.path.to_string_lossy().into_owned();
         let weak = self.window.as_weak();
+        let loading = self.loading_active.clone();
         match computation {
             DetailComputation::Folder { row_index } => {
                 std::thread::spawn(move || {
@@ -1443,23 +1460,25 @@ impl State {
                         .unwrap_or_else(|| "Folder".to_string());
                     let subtitle = text.clone();
                     let value = if summary.is_some() { text } else { "—".to_string() };
-                    let _ = slint::invoke_from_event_loop(move || {
-                        if DETAIL_GENERATION.load(Ordering::SeqCst) != generation {
-                            return;
+                    let callback_loading = loading.clone();
+                    let result = slint::invoke_from_event_loop(move || {
+                        if DETAIL_GENERATION.load(Ordering::SeqCst) == generation {
+                            if let Some(window) = weak.upgrade() {
+                                if window.get_action_sheet_open()
+                                    && window.get_selected_path().as_str() == path_text.as_str()
+                                {
+                                    update_detail_row(&window, row_index, value);
+                                    window.set_selected_subtitle(subtitle.into());
+                                    window.set_selected_subtitle_loading(false);
+                                    window.set_detail_loading(false);
+                                }
+                            }
+                            mark_loading_done(&callback_loading, "detail");
                         }
-                        let Some(window) = weak.upgrade() else {
-                            return;
-                        };
-                        if !window.get_action_sheet_open()
-                            || window.get_selected_path().as_str() != path_text.as_str()
-                        {
-                            return;
-                        }
-                        update_detail_row(&window, row_index, value);
-                        window.set_selected_subtitle(subtitle.into());
-                        window.set_selected_subtitle_loading(false);
-                        window.set_detail_loading(false);
                     });
+                    if result.is_err() && DETAIL_GENERATION.load(Ordering::SeqCst) == generation {
+                        mark_loading_done(&loading, "detail");
+                    }
                 });
             }
             DetailComputation::Image { row_index, description, size_text } => {
@@ -1475,22 +1494,24 @@ impl State {
                         ),
                         None => ("—".to_string(), format!("{description} · {size_text}")),
                     };
-                    let _ = slint::invoke_from_event_loop(move || {
-                        if DETAIL_GENERATION.load(Ordering::SeqCst) != generation {
-                            return;
+                    let callback_loading = loading.clone();
+                    let result = slint::invoke_from_event_loop(move || {
+                        if DETAIL_GENERATION.load(Ordering::SeqCst) == generation {
+                            if let Some(window) = weak.upgrade() {
+                                if window.get_action_sheet_open()
+                                    && window.get_selected_path().as_str() == path_text.as_str()
+                                {
+                                    update_detail_row(&window, row_index, value);
+                                    window.set_selected_subtitle(subtitle.into());
+                                    window.set_detail_loading(false);
+                                }
+                            }
+                            mark_loading_done(&callback_loading, "detail");
                         }
-                        let Some(window) = weak.upgrade() else {
-                            return;
-                        };
-                        if !window.get_action_sheet_open()
-                            || window.get_selected_path().as_str() != path_text.as_str()
-                        {
-                            return;
-                        }
-                        update_detail_row(&window, row_index, value);
-                        window.set_selected_subtitle(subtitle.into());
-                        window.set_detail_loading(false);
                     });
+                    if result.is_err() && DETAIL_GENERATION.load(Ordering::SeqCst) == generation {
+                        mark_loading_done(&loading, "detail");
+                    }
                 });
             }
         }
@@ -1602,6 +1623,7 @@ impl State {
         self.window.set_action_sheet_open(false);
         self.window.set_detail_loading(false);
         self.window.set_selected_subtitle_loading(false);
+        self.end_loading("detail");
     }
 
     fn action_open(&mut self) {
@@ -1828,6 +1850,7 @@ impl State {
             return;
         }
         self.delete_in_progress = true;
+        self.begin_loading("delete");
         self.toast(format!("Deleting \"{}\"…", entry.name));
 
         let path = entry.path.clone();
@@ -1923,6 +1946,7 @@ impl State {
                 self.toast(err);
             }
         }
+        self.end_loading("delete");
     }
 
     fn open_new_folder(&mut self) {
@@ -3739,6 +3763,14 @@ fn file_visual(kind: &str) -> (&'static str, slint::Color) {
         "BOOK" => (BOOK, color(240, 168, 104)),
         "FONT" => (FONT, color(196, 154, 255)),
         _ => (GENERIC, color(160, 168, 180)),
+    }
+}
+
+/// Marks a background loading key as finished. The UI-thread poll timer notices
+/// the empty set on its next tick and stops/hides the indicator.
+fn mark_loading_done(active: &Arc<Mutex<HashSet<&'static str>>>, key: &'static str) {
+    if let Ok(mut active) = active.lock() {
+        active.remove(key);
     }
 }
 
