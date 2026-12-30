@@ -759,10 +759,7 @@ pub fn total_ram_bytes() -> Option<u64> {
             "(Landroid/content/Context;)J",
             &[JValue::Object(&act)],
         )?;
-        match value {
-            JValue::Long(ram) => Ok(ram),
-            _ => Ok(0),
-        }
+        value.j()
     })
     .ok()?;
     if bytes > 0 {
