@@ -1200,7 +1200,6 @@ impl State {
                 size: meta.len(),
                 modified,
             };
-            self.record_recent(&path);
             self.open_entry(&entry);
         }
     }
@@ -1361,7 +1360,6 @@ impl State {
         let Some(entry) = self.visible.get(index as usize).cloned() else {
             return;
         };
-        self.record_recent(&entry.path);
         if entry.is_dir {
             self.navigate_to(entry.path);
         } else {
@@ -1476,6 +1474,15 @@ impl State {
     // ------------------------------------------------------------ file actions
 
     fn open_entry(&mut self, entry: &FileEntry) {
+        let preview = files::preview_kind(&entry.name);
+        if preview == PreviewKind::None {
+            // Known document/media/archive types are handed to the system
+            // (APK -> package installer, PDF -> PDF viewer, ...). Unknown
+            // types stay on the current screen and report it in the toast.
+            self.open_externally(entry);
+            return;
+        }
+
         let kind = files::file_kind(&entry.name, false);
         let (icon, icon_color) = file_visual(kind);
         let type_label = files::type_label(&entry.name, false);
@@ -1507,7 +1514,7 @@ impl State {
             entry.date_text()
         );
 
-        match files::preview_kind(&entry.name) {
+        match preview {
             PreviewKind::Text => match files::read_text_preview(&entry.path, files::MAX_TEXT_PREVIEW_BYTES)
             {
                 Ok(preview) => {
@@ -1541,19 +1548,27 @@ impl State {
                     self.window.set_viewer_note(icon_note.into());
                 }
             },
-            PreviewKind::None => {
-                self.window.set_viewer_kind(2);
-                self.window.set_viewer_note(icon_note.into());
-            }
+            PreviewKind::None => unreachable!(),
         }
+        self.record_recent(&entry.path);
         self.screen = 2;
         self.window.set_screen(2);
     }
 
-    fn open_externally(&mut self, entry: &FileEntry) {
-        let mime = files::mime_for_name(&entry.name);
-        if let Err(err) = platform::open_file(&entry.path, mime) {
-            self.toast(err);
+    fn open_externally(&mut self, entry: &FileEntry) -> bool {
+        let Some(mime) = files::open_mime_for_name(&entry.name) else {
+            self.toast("Unknown file type");
+            return false;
+        };
+        match platform::open_file(&entry.path, mime) {
+            Ok(()) => {
+                self.record_recent(&entry.path);
+                true
+            }
+            Err(err) => {
+                self.toast(err);
+                false
+            }
         }
     }
 
@@ -1569,7 +1584,6 @@ impl State {
         let Some(entry) = self.selected.clone() else {
             return;
         };
-        self.record_recent(&entry.path);
         if entry.is_dir {
             self.navigate_to(entry.path);
         } else {
@@ -1585,7 +1599,10 @@ impl State {
         if entry.is_dir {
             return;
         }
-        let mime = files::mime_for_name(&entry.name);
+        let Some(mime) = files::open_mime_for_name(&entry.name) else {
+            self.toast("Unknown file type");
+            return;
+        };
         if let Err(err) = platform::open_file_with(&entry.path, mime) {
             self.toast(err);
         }
@@ -2029,7 +2046,6 @@ impl State {
         let Some(entry) = self.viewer_entry.clone() else {
             return;
         };
-        self.record_recent(&entry.path);
         self.open_externally(&entry);
     }
 
@@ -2038,7 +2054,10 @@ impl State {
         let Some(entry) = self.viewer_entry.clone() else {
             return;
         };
-        let mime = files::mime_for_name(&entry.name);
+        let Some(mime) = files::open_mime_for_name(&entry.name) else {
+            self.toast("Unknown file type");
+            return;
+        };
         if let Err(err) = platform::open_file_with(&entry.path, mime) {
             self.toast(err);
         }

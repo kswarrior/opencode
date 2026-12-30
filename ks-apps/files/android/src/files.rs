@@ -563,10 +563,11 @@ pub fn file_kind(name: &str, is_dir: bool) -> &'static str {
     let ext = extension_lower(name);
     match ext.as_str() {
         "jpg" | "jpeg" | "jfif" | "png" | "gif" | "webp" | "bmp" | "heic" | "heif"
-        | "avif" | "ico" | "svg" => "IMG",
-        "mp4" | "mkv" | "avi" | "mov" | "webm" | "3gp" | "m4v" | "flv" | "m2ts" => "VID",
+        | "avif" | "ico" | "svg" | "tif" | "tiff" => "IMG",
+        "mp4" | "mkv" | "avi" | "mov" | "webm" | "3gp" | "3g2" | "m4v" | "flv"
+        | "m2ts" | "wmv" | "mpg" | "mpeg" | "ogv" => "VID",
         "mp3" | "wav" | "flac" | "aac" | "ogg" | "m4a" | "m4b" | "opus" | "wma" | "amr"
-        | "mid" | "midi" => "AUD",
+        | "mid" | "midi" | "aif" | "aiff" | "mka" => "AUD",
         "pdf" => "PDF",
         "doc" | "docx" | "docm" | "dot" | "dotx" | "dotm" | "odt" | "odg" | "rtf" => "DOC",
         "xls" | "xlsx" | "xlsm" | "xlsb" | "ods" | "csv" | "tsv" => "XLS",
@@ -576,7 +577,8 @@ pub fn file_kind(name: &str, is_dir: bool) -> &'static str {
         "rs" | "py" | "js" | "mjs" | "ts" | "tsx" | "jsx" | "html" | "htm" | "css"
         | "scss" | "c" | "h" | "cpp" | "hpp" | "java" | "kt" | "kts" | "go" | "rb"
         | "php" | "sh" | "bash" => "CODE",
-        "zip" | "rar" | "7z" | "tar" | "gz" | "bz2" | "xz" => "ZIP",
+        "zip" | "rar" | "7z" | "tar" | "gz" | "bz2" | "bzip2" | "xz" | "tgz"
+        | "tbz2" | "txz" | "iso" | "jar" => "ZIP",
         "apk" | "apks" | "apkx" | "xapk" | "apkm" => "APK",
         "epub" | "cbz" | "cbr" | "mobi" | "azw" | "azw3" | "prc" | "fb2" => "BOOK",
         "ttf" | "otf" | "ttc" | "woff" | "woff2" => "FONT",
@@ -843,10 +845,10 @@ fn normalize_line_endings(text: &str) -> String {
     result
 }
 
-/// Maps common extensions to a MIME type for ACTION_VIEW / ACTION_SEND.
-pub fn mime_for_name(name: &str) -> &'static str {
-    match extension_lower(name).as_str() {
-        "jpg" | "jpeg" => "image/jpeg",
+/// Maps a lower-case file extension to a MIME type understood by Android apps.
+fn mime_for_extension(ext: &str) -> Option<&'static str> {
+    Some(match ext {
+        "jpg" | "jpeg" | "jfif" => "image/jpeg",
         "png" => "image/png",
         "gif" => "image/gif",
         "webp" => "image/webp",
@@ -854,54 +856,73 @@ pub fn mime_for_name(name: &str) -> &'static str {
         "svg" => "image/svg+xml",
         "heic" => "image/heic",
         "heif" => "image/heif",
+        "avif" => "image/avif",
+        "ico" => "image/x-icon",
+        "tif" | "tiff" => "image/tiff",
         "mp4" | "m4v" => "video/mp4",
         "m2ts" => "video/mp2t",
         "mkv" => "video/x-matroska",
         "webm" => "video/webm",
         "3gp" => "video/3gpp",
+        "3g2" => "video/3gpp2",
         "avi" => "video/x-msvideo",
         "mov" => "video/quicktime",
+        "flv" => "video/x-flv",
+        "wmv" => "video/x-ms-wmv",
+        "mpg" | "mpeg" => "video/mpeg",
+        "ogv" => "video/ogg",
         "mp3" => "audio/mpeg",
         "wav" => "audio/wav",
         "flac" => "audio/flac",
         "aac" => "audio/aac",
-        "ogg" | "opus" => "audio/ogg",
+        "ogg" | "opus" | "oga" => "audio/ogg",
         "m4a" | "m4b" => "audio/mp4",
         "wma" => "audio/x-ms-wma",
         "amr" => "audio/amr",
         "mid" | "midi" => "audio/midi",
+        "aif" | "aiff" => "audio/aiff",
+        "mka" => "audio/x-matroska",
         "pdf" => "application/pdf",
         "txt" | "log" | "ini" | "conf" | "cfg" | "properties" | "srt" => "text/plain",
         "md" | "markdown" => "text/markdown",
         "html" | "htm" => "text/html",
         "css" => "text/css",
         "csv" => "text/csv",
+        "tsv" => "text/tab-separated-values",
         "json" => "application/json",
         "xml" => "text/xml",
         "zip" => "application/zip",
         "rar" => "application/vnd.rar",
         "7z" => "application/x-7z-compressed",
         "tar" => "application/x-tar",
-        "gz" => "application/gzip",
+        "gz" | "tgz" => "application/gzip",
+        "bz2" | "bzip2" | "tbz2" => "application/x-bzip2",
+        "xz" | "txz" => "application/x-xz",
+        "iso" => "application/x-iso9660-image",
+        "jar" => "application/java-archive",
         "apk" | "apks" | "apkx" | "xapk" | "apkm" => {
             "application/vnd.android.package-archive"
         }
-        "doc" => "application/msword",
+        "doc" | "dot" => "application/msword",
         "docx" => "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
         "xls" => "application/vnd.ms-excel",
         "xlsx" => "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        "ppt" | "pps" => "application/vnd.ms-powerpoint",
-        "pptx" | "ppsx" | "potx" => "application/vnd.openxmlformats-officedocument.presentationml.presentation",
-        "pptm" | "ppsm" | "potm" => "application/vnd.ms-powerpoint.presentation.macroEnabled.12",
+        "ppt" | "pps" | "pot" => "application/vnd.ms-powerpoint",
+        "pptx" | "ppsx" | "potx" => {
+            "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+        }
+        "pptm" | "ppsm" | "potm" => {
+            "application/vnd.ms-powerpoint.presentation.macroEnabled.12"
+        }
         "docm" | "dotm" => "application/vnd.ms-word.document.macroEnabled.12",
         "dotx" => "application/vnd.openxmlformats-officedocument.wordprocessingml.template",
-        "dot" => "application/msword",
         "xlsm" => "application/vnd.ms-excel.sheet.macroEnabled.12",
         "xlsb" => "application/vnd.ms-excel.sheet.binary.macroEnabled.12",
         "odt" => "application/vnd.oasis.opendocument.text",
         "ods" => "application/vnd.oasis.opendocument.spreadsheet",
         "odp" => "application/vnd.oasis.opendocument.presentation",
         "odg" => "application/vnd.oasis.opendocument.graphics",
+        "rtf" => "application/rtf",
         "epub" => "application/epub+zip",
         "cbz" => "application/vnd.comicbook+zip",
         "cbr" => "application/vnd.comicbook-rar",
@@ -913,10 +934,29 @@ pub fn mime_for_name(name: &str) -> &'static str {
         "woff" => "font/woff",
         "woff2" => "font/woff2",
         "js" | "mjs" => "text/javascript",
-        "rs" | "py" | "c" | "h" | "cpp" | "hpp" | "java" | "kt" | "sh" | "ts" | "tsx" | "jsx"
-        | "yml" | "yaml" | "toml" | "scss" => "text/plain",
-        _ => "application/octet-stream",
+        "rs" | "py" | "c" | "h" | "cpp" | "hpp" | "java" | "kt" | "kts" | "go" | "rb"
+        | "php" | "sh" | "bash" | "ts" | "tsx" | "jsx" | "yml" | "yaml" | "toml"
+        | "scss" => "text/plain",
+        _ => return None,
+    })
+}
+
+/// MIME type used when opening a file in another Android app, or `None` for an
+/// unknown/unsupported file type. Known extensionless text files fall back to
+/// `text/plain`.
+pub fn open_mime_for_name(name: &str) -> Option<&'static str> {
+    if let Some(mime) = mime_for_extension(&extension_lower(name)) {
+        return Some(mime);
     }
+    match preview_kind(name) {
+        PreviewKind::Text => Some("text/plain"),
+        PreviewKind::Image | PreviewKind::None => None,
+    }
+}
+
+/// Maps common extensions to a MIME type for ACTION_VIEW / ACTION_SEND.
+pub fn mime_for_name(name: &str) -> &'static str {
+    open_mime_for_name(name).unwrap_or("application/octet-stream")
 }
 
 fn extension_lower(name: &str) -> String {
@@ -1469,6 +1509,15 @@ mod tests {
         assert_eq!(mime_for_name("photo.jpeg"), "image/jpeg");
         assert_eq!(mime_for_name("doc.pdf"), "application/pdf");
         assert_eq!(mime_for_name("unknown.xyz"), "application/octet-stream");
+        assert_eq!(
+            open_mime_for_name("app.apk"),
+            Some("application/vnd.android.package-archive")
+        );
+        assert_eq!(open_mime_for_name("movie.mp4"), Some("video/mp4"));
+        assert_eq!(open_mime_for_name("archive.7z"), Some("application/x-7z-compressed"));
+        assert_eq!(open_mime_for_name("Makefile"), Some("text/plain"));
+        assert_eq!(open_mime_for_name("unknown.xyz"), None);
+        assert_eq!(open_mime_for_name("binary.bin"), None);
     }
 
     #[test]

@@ -414,6 +414,23 @@ pub fn open_file(path: &Path, mime: &str) -> Result<(), String> {
             "(I)Landroid/content/Intent;",
             &[JValue::Int(1)],
         )?;
+        // Attach ClipData so the URI grant is honoured by receivers such as
+        // the Android package installer.
+        let label = env.new_string("KS Files")?;
+        let clip = env
+            .call_static_method(
+                "android/content/ClipData",
+                "newRawUri",
+                "(Ljava/lang/CharSequence;Landroid/net/Uri;)Landroid/content/ClipData;",
+                &[JValue::Object(&label), JValue::Object(&uri)],
+            )?
+            .l()?;
+        env.call_method(
+            &intent,
+            "setClipData",
+            "(Landroid/content/ClipData;)Landroid/content/Intent;",
+            &[JValue::Object(&clip)],
+        )?;
 
         let act = activity();
         env.call_method(
