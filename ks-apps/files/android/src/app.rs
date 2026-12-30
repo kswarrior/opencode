@@ -36,6 +36,12 @@ struct ListResult {
     result: Result<Vec<FileEntry>, String>,
 }
 
+/// Result of a background file/folder deletion.
+struct DeleteResult {
+    path: PathBuf,
+    result: Result<(), String>,
+}
+
 /// Snapshot of the search/filter settings used by a background view update.
 #[derive(Clone)]
 struct FilterParams {
@@ -134,6 +140,10 @@ pub struct State {
     pending_filter: Arc<Mutex<Option<ViewResult>>>,
     /// Polls background browser work on the UI thread while it is running.
     list_timer: slint::Timer,
+    /// Background deletion state so large folders never block the UI thread.
+    delete_in_progress: bool,
+    pending_delete: Arc<Mutex<Option<DeleteResult>>>,
+    delete_timer: slint::Timer,
     /// Weak handle used by the timer callback to reach this state.
     self_ref: Option<Weak<RefCell<State>>>,
 }
@@ -210,6 +220,9 @@ impl State {
             pending_list: Arc::new(Mutex::new(None)),
             pending_filter: Arc::new(Mutex::new(None)),
             list_timer: slint::Timer::default(),
+            delete_in_progress: false,
+            pending_delete: Arc::new(Mutex::new(None)),
+            delete_timer: slint::Timer::default(),
             self_ref: None,
         }
     }
@@ -1796,14 +1809,61 @@ impl State {
             return;
         }
         let Some(entry) = self.selected.clone() else {
-            self.window.set_delete_open(false);
             return;
         };
-        self.window.set_delete_open(false);
-        match files::delete_entry(&entry.path) {
+        if self.delete_in_progress {
+            self.toast("Please wait, a delete is already in progress");
+            return;
+        }
+        self.delete_in_progress = true;
+        self.toast(format!("Deleting \"{}\"…", entry.name));
+
+        let path = entry.path.clone();
+        let pending = self.pending_delete.clone();
+        std::thread::spawn(move || {
+            let result = files::delete_entry(&path);
+            if let Ok(mut guard) = pending.lock() {
+                *guard = Some(DeleteResult { path, result });
+            }
+        });
+        self.start_delete_timer();
+    }
+
+    fn start_delete_timer(&mut self) {
+        let Some(weak) = self.self_ref.clone() else {
+            return;
+        };
+        self.delete_timer.start(
+            slint::TimerMode::Repeated,
+            Duration::from_millis(32),
+            move || {
+                if let Some(state) = weak.upgrade() {
+                    state.borrow_mut().poll_delete_result();
+                }
+            },
+        );
+    }
+
+    fn poll_delete_result(&mut self) {
+        let pending = self
+            .pending_delete
+            .lock()
+            .ok()
+            .and_then(|mut guard| guard.take());
+        let Some(DeleteResult { path, result }) = pending else {
+            return;
+        };
+        self.delete_in_progress = false;
+        self.delete_timer.stop();
+        match result {
             Ok(()) => {
+                let name = path
+                    .file_name()
+                    .map(|n| n.to_string_lossy().into_owned())
+                    .unwrap_or_else(|| path.to_string_lossy().into_owned());
                 let before = self.bookmarks.len();
-                self.bookmarks.retain(|item| item != &entry.path);
+                self.bookmarks
+                    .retain(|item| item != &path && !item.starts_with(&path));
                 if self.bookmarks.len() != before {
                     platform::save_bookmarks(&self.bookmarks);
                     self.sync_bookmarks_ui();
@@ -1811,7 +1871,7 @@ impl State {
                 let recent_before = self.recent.len() + self.recent_modified.len();
                 for list in [&mut self.recent, &mut self.recent_modified] {
                     list.retain(|item| {
-                        item.path != entry.path && !item.path.starts_with(&entry.path)
+                        item.path != path && !item.path.starts_with(&path)
                     });
                 }
                 if self.recent.len() + self.recent_modified.len() != recent_before {
@@ -1822,9 +1882,16 @@ impl State {
                     && self
                         .viewer_entry
                         .as_ref()
-                        .map(|viewer| viewer.path == entry.path)
+                        .map(|viewer| viewer.path == path)
                         .unwrap_or(false);
-                self.selected = None;
+                if self
+                    .selected
+                    .as_ref()
+                    .map(|selected| selected.path == path)
+                    .unwrap_or(false)
+                {
+                    self.selected = None;
+                }
                 if viewing_deleted {
                     self.viewer_back();
                 }
@@ -1832,9 +1899,15 @@ impl State {
                     self.reload_list();
                 }
                 self.refresh_home_stats();
-                self.toast(format!("Deleted \"{}\"", entry.name));
+                self.toast(format!("Deleted \"{name}\""));
             }
             Err(err) => {
+                // Deletion may have removed part of the tree before failing;
+                // refresh so the UI reflects what is actually on disk.
+                if self.screen == 1 {
+                    self.reload_list();
+                }
+                self.refresh_home_stats();
                 self.toast(err);
             }
         }

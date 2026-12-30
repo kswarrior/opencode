@@ -500,12 +500,77 @@ pub fn rename_entry(path: &Path, new_name: &str) -> Result<PathBuf, String> {
 /// Deletes a file, symlink or folder (recursively for folders).
 pub fn delete_entry(path: &Path) -> Result<(), String> {
     let meta = fs::symlink_metadata(path).map_err(|e| io_error("delete", path, &e))?;
-    let result = if meta.is_dir() && !meta.file_type().is_symlink() {
-        fs::remove_dir_all(path)
-    } else {
-        fs::remove_file(path)
+    if !meta.is_dir() || meta.file_type().is_symlink() {
+        return fs::remove_file(path).map_err(|e| io_error("delete", path, &e));
+    }
+
+    // Walk the tree iteratively, deleting files as we encounter them and
+    // removing each directory after its children. This avoids recursion depth
+    // limits on deeply nested folders and keeps UI callers off this slow path.
+    let mut stack: Vec<(PathBuf, Option<fs::ReadDir>)> = vec![(path.to_path_buf(), None)];
+    let mut first_error: Option<String> = None;
+    let mut record = |target: &Path, err: &std::io::Error| {
+        if first_error.is_none() && err.kind() != std::io::ErrorKind::NotFound {
+            first_error = Some(io_error("delete", target, err));
+        }
     };
-    result.map_err(|e| io_error("delete", path, &e))
+
+    loop {
+        let Some(top) = stack.len().checked_sub(1) else {
+            break;
+        };
+        let current = stack[top].0.clone();
+
+        if stack[top].1.is_none() {
+            match fs::read_dir(&current) {
+                Ok(reader) => stack[top].1 = Some(reader),
+                Err(err) => {
+                    record(&current, &err);
+                    stack.pop();
+                    if let Err(err) = fs::remove_dir(&current) {
+                        record(&current, &err);
+                    }
+                }
+            }
+            continue;
+        }
+
+        let next = match stack[top].1.as_mut().expect("reader present").next() {
+            Some(Ok(entry)) => {
+                let child = entry.path();
+                let kind = entry.file_type();
+                Some(Ok((child, kind)))
+            }
+            Some(Err(err)) => Some(Err(err)),
+            None => None,
+        };
+
+        match next {
+            Some(Ok((child, Ok(file_type))))
+                if file_type.is_dir() && !file_type.is_symlink() =>
+            {
+                stack.push((child, None));
+            }
+            Some(Ok((child, Ok(_)))) => {
+                if let Err(err) = fs::remove_file(&child) {
+                    record(&child, &err);
+                }
+            }
+            Some(Ok((child, Err(err)))) => record(&child, &err),
+            Some(Err(err)) => record(&current, &err),
+            None => {
+                let (dir, _) = stack.pop().expect("directory frame present");
+                if let Err(err) = fs::remove_dir(&dir) {
+                    record(&dir, &err);
+                }
+            }
+        }
+    }
+
+    match first_error {
+        Some(err) => Err(err),
+        None => Ok(()),
+    }
 }
 
 /// Creates a new folder and returns its path.
@@ -1471,6 +1536,26 @@ mod tests {
 
         delete_entry(&dir.join("folder")).unwrap();
         assert!(!dir.join("folder").exists());
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn delete_handles_large_nested_trees() {
+        let dir = temp_dir("delete-large");
+        let mut current = dir.join("root");
+        for depth in 0..80 {
+            for index in 0..8 {
+                let path = current.join(format!("file-{depth}-{index}.txt"));
+                fs::create_dir_all(&current).unwrap();
+                write_file(&path, b"data");
+            }
+            current = current.join("nested");
+        }
+        fs::create_dir_all(&current).unwrap();
+        write_file(&current.join("deep.txt"), b"deep");
+
+        delete_entry(&dir.join("root")).unwrap();
+        assert!(!dir.join("root").exists());
         fs::remove_dir_all(&dir).unwrap();
     }
 
