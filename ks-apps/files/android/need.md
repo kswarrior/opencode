@@ -8,25 +8,25 @@ or remove it here.
 
 ## Top priorities
 
-- [ ] In-app video player with seek, play/pause, fullscreen, and gesture controls.
-- [ ] Recycle bin / Trash with restore and permanent-delete options.
-- [ ] File operation progress dialog with cancel and pause for copy, move, delete, ZIP, and extract.
-- [ ] Conflict resolution dialog for copy/move/extract: overwrite, keep both, skip, apply to all.
+- [x] In-app video player with seek, play/pause, fullscreen, and basic on-screen controls (built-in VideoView player).
+- [x] Recycle bin / Trash with restore and permanent-delete options.
+- [x] File operation progress dialog with cancel for copy, move, delete, ZIP, and extract (pause not yet implemented).
+- [x] Conflict resolution dialog for copy/move paste: overwrite, keep both, skip, apply to all.
 - [ ] Storage volume support: internal storage, SD card, USB/OTG, free-space per volume, and safe eject.
-- [ ] Populate the Tools screen with useful utilities instead of the placeholder.
-- [ ] Grid/gallery view toggle in addition to list view.
+- [x] Populate the Tools screen with useful utilities instead of the placeholder.
+- [x] Grid/gallery view toggle in addition to list view.
 
 ## File management
 
-- [ ] Move files directly to another folder using a folder picker.
+- [x] Move files directly to another folder using a folder picker.
 - [ ] Drag-and-drop or long-press drag selection in file lists.
 - [ ] Range selection (select all between two items) and invert selection.
 - [ ] Batch rename with numbering patterns and preview.
 - [ ] Batch share multiple selected files/folders.
-- [ ] Copy path / copy name / copy URI actions.
+- [x] Copy path / copy name actions (copy URI not yet implemented).
 - [ ] Undo for rename, move, delete, and other recent operations.
 - [ ] Paste into a chosen destination folder instead of only the current folder.
-- [ ] Folder picker for extract destination, compress destination, and copy/move target.
+- [x] Folder picker for extract destination, compress destination, and copy/move target.
 - [ ] Empty-folder cleanup and bulk delete by filter.
 - [ ] Show file extensions toggle and sort folders-first toggle.
 - [ ] Per-folder sort/filter memory and view-mode memory.
@@ -91,16 +91,16 @@ or remove it here.
 
 ## Tools screen
 
-- [ ] Storage analyzer: folder-size chart, largest files/folders, and cleanup suggestions.
-- [ ] Duplicate file finder using size + hash comparison.
-- [ ] Large-file finder with age/size filters.
-- [ ] Empty-folder finder and cleaner.
-- [ ] APK manager: list/install/uninstall/share installed APKs.
+- [ ] Storage analyzer: folder-size chart, largest files/folders, and cleanup suggestions (largest files implemented).
+- [x] Duplicate file finder using size + hash comparison.
+- [x] Large-file finder with size filter (fixed 50 MB threshold; age filter not yet).
+- [x] Empty-folder finder and cleaner.
+- [ ] APK manager: list APK files on storage (install/uninstall/share actions not yet).
 - [ ] Archive manager / batch extract.
 - [ ] Batch rename tool.
 - [ ] File splitter/joiner.
 - [ ] Checksum/hash calculator.
-- [ ] System/storage information and cache cleaner.
+- [x] Cache cleaner (system/storage info screen not yet).
 
 ## Network & external storage
 
@@ -113,7 +113,7 @@ or remove it here.
 
 ## Trash, safety & privacy
 
-- [ ] Recycle bin/trash with restore, auto-purge age, and size limit.
+- [ ] Recycle bin/trash auto-purge age and size limit (restore/permanent delete implemented).
 - [ ] Secure delete / shred option (where storage permits; explain SSD limitations).
 - [ ] App lock with PIN/biometric authentication.
 - [ ] Private vault / encrypted folder support.

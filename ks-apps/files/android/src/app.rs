@@ -1267,16 +1267,15 @@ impl State {
         if mode == 1 {
             self.picker_target = None;
             let archive_path = target.clone();
-            let stem = Path::new(
-                target
-                    .file_name()
-                    .map(|n| n.to_string_lossy().into_owned())
-                    .unwrap_or_else(|| "Extracted".to_string()),
-            )
-            .file_stem()
-            .map(|s| s.to_string_lossy().into_owned())
-            .filter(|s| !s.is_empty())
-            .unwrap_or_else(|| "Extracted".to_string());
+            let file_name = target
+                .file_name()
+                .map(|n| n.to_string_lossy().into_owned())
+                .unwrap_or_else(|| "Extracted".to_string());
+            let stem = Path::new(&file_name)
+                .file_stem()
+                .map(|s| s.to_string_lossy().into_owned())
+                .filter(|s| !s.is_empty())
+                .unwrap_or_else(|| "Extracted".to_string());
             self.go_back_to_browser_after_picker();
             self.op_in_progress = true;
             self.begin_loading("fileop");
@@ -1313,22 +1312,18 @@ impl State {
         // Compress into chosen folder
         self.picker_target = None;
         let source = target.clone();
+        let file_name = target
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_else(|| "Archive".to_string());
         let stem = if target.is_dir() {
-            target
-                .file_name()
-                .map(|n| n.to_string_lossy().into_owned())
-                .unwrap_or_else(|| "Archive".to_string())
+            file_name
         } else {
-            Path::new(
-                &target
-                    .file_name()
-                    .map(|n| n.to_string_lossy().into_owned())
-                    .unwrap_or_else(|| "Archive".to_string()),
-            )
-            .file_stem()
-            .map(|s| s.to_string_lossy().into_owned())
-            .filter(|s| !s.is_empty())
-            .unwrap_or_else(|| "Archive".to_string())
+            Path::new(&file_name)
+                .file_stem()
+                .map(|s| s.to_string_lossy().into_owned())
+                .filter(|s| !s.is_empty())
+                .unwrap_or_else(|| "Archive".to_string())
         };
         self.go_back_to_browser_after_picker();
         self.op_in_progress = true;

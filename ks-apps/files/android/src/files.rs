@@ -1712,6 +1712,7 @@ pub fn delete_trash_item(trash_dir: &Path, id: &str) -> Result<(), String> {
 }
 
 /// Permanently deletes everything in the recycle bin.
+#[allow(dead_code)]
 pub fn empty_trash(trash_dir: &Path) -> Result<usize, String> {
     let items = list_trash(trash_dir);
     let mut count = 0usize;

@@ -29,7 +29,7 @@ KS Files is a local Android file manager built with Rust and Slint.
 
 - Slide-out sidebar drawer with dimmed backdrop and swipe/tap-to-close behavior.
 - Branded sidebar header with the KS Files logo and app version.
-- Navigation items: Home, All Files, Downloads, Tools, and About KS Files.
+- Navigation items: Home, All Files, Downloads, Tools, Trash, and About KS Files.
 - Hardware/software Back handling closes the sidebar, dialogs, sheets, menus, viewer, editor, and music screens in priority order.
 
 ## File browser
@@ -46,7 +46,8 @@ KS Files is a local Android file manager built with Rust and Slint.
 
 - Folder-first listing with names, sizes, dates, and location context.
 - File-type icons and color accents for folders, documents, images, videos, audio, archives, APKs, code, and other files.
-- Image, video, and GIF thumbnails in list rows, including video play badge.
+- List view and two-column grid/gallery view toggle with preview cards, selection checkboxes, and per-item menus (view choice persisted).
+- Image, video, and GIF thumbnails in list and grid rows, including video play badge.
 - Background thumbnail generation with caching.
 - Selection highlight and multi-select check indicators.
 - Tap a row to open; use the row 3-dot button for item actions.
@@ -73,15 +74,18 @@ KS Files is a local Android file manager built with Rust and Slint.
 - Multi-select mode with All/None selection and Done action.
 - Selection action bar with Copy, Cut, Delete, and Done.
 - Clipboard bar showing copied/cut item count with Paste and Clear actions.
-- Paste supports copy and move operations with conflict-safe naming.
+- Paste supports copy and move operations in the background with a conflict dialog (Overwrite, Keep both, Skip, and Apply to all).
 - Duplicate files/folders with conflict-safe naming.
 - Recursive folder copy/move support with background processing.
+- Cancelable operation progress dialog with item counts and progress bar for paste, move, delete, permanent trash deletion, duplicate, ZIP create, and ZIP extract.
 
 ### File operations
 
 - Create new file and create new folder from the quick-create panel.
 - Rename with validation and conflict detection.
-- Delete files/folders with confirmation; folders are deleted recursively.
+- Delete moves files/folders to Trash with confirmation and a cancelable operation dialog; permanent deletion is available from Trash.
+- Folder picker for Move to…, Extract to…, and Compress to… destinations, with breadcrumb path and subfolder browsing.
+- Copy path and copy name actions to the Android clipboard.
 - Share files using Android share targets.
 - Open files with the default app or choose another app via Open with.
 - Open containing location.
@@ -96,7 +100,7 @@ KS Files is a local Android file manager built with Rust and Slint.
 - Browse `.zip` files as read-only folders without extracting the whole archive.
 - Navigate folders inside ZIP archives and open nested ZIP archives.
 - Extract individual entries on demand into app-private cache for preview/open.
-- Extract complete archives to a destination folder.
+- Extract complete archives to a destination folder via the folder picker.
 - Archive contents support folder summaries, metadata, search, and content search.
 - Safe path validation prevents ZIP-slip/unsafe entry extraction.
 
@@ -110,7 +114,7 @@ KS Files is a local Android file manager built with Rust and Slint.
 
 ### Item action sheet & details
 
-- Per-item action sheet with Open, Bookmark/Remove bookmark (folders), Open with, Select, Copy, Cut, Duplicate, Compress to ZIP, Extract ZIP (when applicable), Delete, Rename, and Share.
+- Per-item action sheet with Open, Bookmark/Remove bookmark (folders), Open with, Select, Copy, Copy path, Copy name, Cut, Duplicate, Compress to ZIP, Compress to…, Extract ZIP, Extract to…, Move to…, Delete, Rename, and Share.
 - Details view with file/folder type description, size, location, modification date, image dimensions when available, and recursive folder summary.
 
 ## File viewer
@@ -118,6 +122,7 @@ KS Files is a local Android file manager built with Rust and Slint.
 - Preview text files and code with syntax-neutral plain text display.
 - Preview images.
 - Preview audio by opening the built-in music player.
+- Play videos in the built-in fullscreen video player with play/pause, seek, and media controls (Android VideoView).
 - Unsupported files show a large file-type icon with an explanatory note.
 - Viewer menu with Edit (for editable text files), Open location, Open, Open with, Share, Rename, and Delete.
 - Open ZIP entries directly after safe extraction.
@@ -146,7 +151,13 @@ KS Files is a local Android file manager built with Rust and Slint.
 
 ## Tools
 
-- Tools screen is present as a placeholder for future utilities and quick actions.
+- Storage analyzer: top largest files ≥ 1 MB with sizes and locations (up to 100 results).
+- Duplicate finder: identifies identical files by size and SHA-256 hash and reports reclaimable space.
+- Large-file finder: lists files larger than 50 MB.
+- Empty-folder finder and cleaner with a Delete all empty folders action.
+- APK manager: lists .apk files on internal storage with sizes and locations.
+- Cache cleaner: removes app thumbnail and archive preview caches.
+- Tool results can open the containing folder in the browser, and scans run in the background with toast feedback.
 
 ## About screen
 
@@ -157,16 +168,19 @@ KS Files is a local Android file manager built with Rust and Slint.
 - Native Android storage access and permission handling.
 - External file open, Open with, and share via content provider URIs.
 - APK installation flow through the Android package installer.
+- Built-in fullscreen video player backed by a native Android VideoView activity.
+- Android system clipboard integration for Copy path / Copy name.
 - Audio background playback service with notification/media controls.
 - Hardware/software Back key handling via Android integration.
 - Safe-area/cutout and keyboard insets handling.
 
 ## Persistence & caching
 
-- Persistent settings for onboarding completion, sort mode, hidden-file visibility, bookmarks, recent files, and music preferences.
+- Persistent settings for onboarding completion, sort mode, hidden-file visibility, list/grid view mode, bookmarks, recent files, and music preferences.
 - Cached storage category sizes.
 - Cached file thumbnails.
 - App-private archive extraction cache.
+- App-private Trash directory with hex-encoded metadata and restore/permanent delete support.
 
 ## Branding & UI
 
@@ -180,3 +194,12 @@ KS Files is a local Android file manager built with Rust and Slint.
 
 - Android APK build script builds arm64-v8a and x86_64 native libraries, packages resources/manifest, and signs the release APK.
 - Unit tests cover file operations, editor read/write, image dimensions, archive browsing/extraction/creation, archive safety, filters, and formatting.
+
+
+## Trash
+
+- Delete action moves files and folders to an app-private Trash with metadata (original path, size, deletion time, folder flag).
+- Trash screen in the sidebar lists deleted items with original path and deletion details.
+- Restore items to their original location (using conflict-safe naming if needed).
+- Permanently delete individual Trash items or empty the entire Trash with confirmation.
+- Trash operations run in the background with progress and cancel support where applicable.
