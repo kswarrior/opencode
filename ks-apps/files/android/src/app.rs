@@ -144,6 +144,13 @@ pub struct State {
     delete_in_progress: bool,
     pending_delete: Arc<Mutex<Option<DeleteResult>>>,
     delete_timer: slint::Timer,
+    /// Keys of all actions currently in progress. Shared with worker threads
+    /// so they can mark completion without touching the UI thread.
+    loading_active: Arc<Mutex<HashSet<&'static str>>>,
+    loading_started: Option<Instant>,
+    loading_visible: bool,
+    loading_timer_running: bool,
+    loading_timer: slint::Timer,
     /// Weak handle used by the timer callback to reach this state.
     self_ref: Option<Weak<RefCell<State>>>,
 }
@@ -223,6 +230,11 @@ impl State {
             delete_in_progress: false,
             pending_delete: Arc::new(Mutex::new(None)),
             delete_timer: slint::Timer::default(),
+            loading_active: Arc::new(Mutex::new(HashSet::new())),
+            loading_started: None,
+            loading_visible: false,
+            loading_timer_running: false,
+            loading_timer: slint::Timer::default(),
             self_ref: None,
         }
     }
@@ -2780,6 +2792,84 @@ impl State {
     fn toast(&mut self, message: impl Into<SharedString>) {
         self.window.set_toast_text(message.into());
         self.window.set_toast_visible(true);
+    }
+
+    // ------------------------------------------------------- loading indicator
+
+    /// Registers a long-running action. The top bar stays hidden until the
+    /// action has been active for at least 500 ms.
+    fn begin_loading(&mut self, key: &'static str) {
+        let first = match self.loading_active.lock() {
+            Ok(mut active) => {
+                active.insert(key);
+                active.len() == 1
+            }
+            Err(_) => false,
+        };
+        if first {
+            self.loading_started = Some(Instant::now());
+        }
+        if !self.loading_timer_running {
+            let Some(weak) = self.self_ref.clone() else {
+                return;
+            };
+            self.loading_timer_running = true;
+            self.loading_timer.start(
+                slint::TimerMode::Repeated,
+                Duration::from_millis(32),
+                move || {
+                    if let Some(state) = weak.upgrade() {
+                        state.borrow_mut().poll_loading();
+                    }
+                },
+            );
+        }
+    }
+
+    /// Marks an action finished from the UI thread.
+    fn end_loading(&mut self, key: &'static str) {
+        let empty = match self.loading_active.lock() {
+            Ok(mut active) => {
+                active.remove(key);
+                active.is_empty()
+            }
+            Err(_) => true,
+        };
+        if empty {
+            self.stop_loading_indicator();
+        }
+    }
+
+    /// Stops the timer and hides the bar immediately once nothing is active.
+    fn stop_loading_indicator(&mut self) {
+        self.loading_timer.stop();
+        self.loading_timer_running = false;
+        self.loading_started = None;
+        if self.loading_visible {
+            self.loading_visible = false;
+            self.window.set_loading_visible(false);
+        }
+    }
+
+    fn poll_loading(&mut self) {
+        let empty = self
+            .loading_active
+            .lock()
+            .map(|active| active.is_empty())
+            .unwrap_or(true);
+        if empty {
+            self.stop_loading_indicator();
+            return;
+        }
+        if self.loading_visible {
+            return;
+        }
+        let started = *self.loading_started.get_or_insert_with(Instant::now);
+        if started.elapsed() >= Duration::from_millis(500) {
+            self.loading_visible = true;
+            self.window.set_loading_bar_shift(false);
+            self.window.set_loading_visible(true);
+        }
     }
 
     /// Handles the hardware back key. Returns true when the event was consumed.

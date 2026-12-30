@@ -874,6 +874,8 @@ export component AppWindow inherits Window {
     in property <bool> search-content-mode: false;
     in property <string> entry-count-text: "";
     in property <bool> browser-loading: false;
+    // Global top loading bar, shown only when an action takes over 500 ms.
+    in property <bool> loading-visible: false;
     in-out property <bool> loading-bar-shift: false;
     in property <int> sort-mode: 0;
     in property <bool> browser-can-back: false;
@@ -1129,7 +1131,7 @@ export component AppWindow inherits Window {
 
     Timer {
         interval: 520ms;
-        running: root.browser-loading;
+        running: root.loading-visible;
         triggered => { root.loading-bar-shift = !root.loading-bar-shift; }
     }
 
@@ -2021,25 +2023,6 @@ export component AppWindow inherits Window {
                             vertical-stretch: 0;
                             overflow: elide;
                         }
-                    }
-                }
-
-                // Indeterminate loading bar at the top of the file list while a
-                // folder listing is read in the background.
-                Rectangle {
-                    height: 2px;
-                    vertical-stretch: 0;
-                    background: transparent;
-                    clip: true;
-
-                    if root.browser-loading: Rectangle {
-                        y: 0px;
-                        height: 2px;
-                        width: parent.width * 0.38;
-                        border-radius: 1px;
-                        background: #ffffff;
-                        x: root.loading-bar-shift ? parent.width * 0.62 : 0px;
-                        animate x { duration: 480ms; easing: ease-in-out; }
                     }
                 }
 
@@ -5727,6 +5710,28 @@ export component AppWindow inherits Window {
                         horizontal-alignment: center;
                         vertical-stretch: 0;
                     }
+                }
+            }
+
+            // ================================================== GLOBAL LOADING BAR
+            // Indeterminate bar shown across every screen for long-running
+            // actions. Rust only enables `loading-visible` after 500 ms.
+            if root.loading-visible: Rectangle {
+                x: 0px;
+                y: 0px;
+                width: parent.width;
+                height: 3px;
+                background: #161616;
+                clip: true;
+
+                Rectangle {
+                    y: 0px;
+                    height: 3px;
+                    width: parent.width * 0.38;
+                    border-radius: 1.5px;
+                    background: #ffffff;
+                    x: root.loading-bar-shift ? parent.width * 0.62 : 0px;
+                    animate x { duration: 480ms; easing: ease-in-out; }
                 }
             }
         }
