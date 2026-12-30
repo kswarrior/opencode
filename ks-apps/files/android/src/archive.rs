@@ -436,6 +436,32 @@ mod tests {
     }
 
     #[test]
+    fn skips_unsafe_entry_names() {
+        let dir = temp_dir("unsafe");
+        let zip_path = dir.join("unsafe.zip");
+        let file = File::create(&zip_path).unwrap();
+        let mut writer = ZipWriter::new(file);
+        let options = SimpleFileOptions::default();
+        for name in ["../escape.txt", "folder/../../escape2.txt", "ok.txt"] {
+            writer.start_file(name, options).unwrap();
+            writer.write_all(b"data").unwrap();
+        }
+        writer.start_file("nested\\windows.txt", options).unwrap();
+        writer.write_all(b"data").unwrap();
+        writer.finish().unwrap();
+
+        let entries = list_dir(&zip_path, "", SortKey::Name).unwrap();
+        let names: Vec<&str> = entries.iter().map(|e| e.name.as_str()).collect();
+        assert_eq!(names, vec!["nested", "ok.txt"]);
+        assert!(list_dir(&zip_path, "nested", SortKey::Name).unwrap()[0]
+            .name
+            .eq("windows.txt"));
+        assert!(extract_entry(&zip_path, "../escape.txt", &dir.join("out.txt")).is_err());
+
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
     fn invalid_archive_reports_error() {
         let dir = temp_dir("invalid");
         let zip_path = dir.join("broken.zip");
