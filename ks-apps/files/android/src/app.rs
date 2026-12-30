@@ -14,7 +14,7 @@ use slint::{ComponentHandle, Image, Model, ModelRc, SharedString, VecModel};
 use crate::archive;
 use crate::files::{self, FileEntry, PreviewKind, SortKey};
 use crate::platform::{self, PermissionState};
-use crate::{AppWindow, BookmarkItem, DetailRow, FileItem, RecentItem, ToolItem, TrashItem};
+use crate::{AppWindow, BookmarkItem, DetailRow, FileItem, GridRow, RecentItem, ToolItem, TrashItem};
 
 const MAX_RECENT_ITEMS: usize = 20;
 const LOADING_DELAY: Duration = Duration::from_millis(500);
@@ -365,6 +365,7 @@ impl State {
         self.window.set_sort_mode(self.sort.index());
         self.show_hidden = platform::load_show_hidden();
         self.window.set_show_hidden(self.show_hidden);
+        self.window.set_grid_view(platform::load_grid_view());
         self.bookmarks = platform::load_bookmarks();
         self.sync_bookmarks_ui();
         self.recent = platform::load_recent();
@@ -1190,11 +1191,13 @@ impl State {
         self.entries.clear();
         self.visible.clear();
         self.window.set_entries(ModelRc::new(VecModel::from(Vec::<FileItem>::new())));
+        sync_grid_rows_from_window(&self.window);
 
         if self.permission != PermissionState::Granted {
             self.cancel_browser_tasks();
             self.current_dir = path;
             self.window.set_entries(ModelRc::new(VecModel::from(Vec::<FileItem>::new())));
+        sync_grid_rows_from_window(&self.window);
             self.window.set_entry_count_text("".into());
             self.update_location_props();
             self.toast("Storage access needed");
@@ -1318,6 +1321,7 @@ impl State {
         self.entries.clear();
         self.visible.clear();
         self.window.set_entries(ModelRc::new(VecModel::from(Vec::<FileItem>::new())));
+        sync_grid_rows_from_window(&self.window);
         self.window.set_entry_count_text("".into());
         self.sync_browser_navigation();
         self.update_location_props();
@@ -1679,6 +1683,7 @@ impl State {
         }
 
         self.window.set_entries(ModelRc::new(VecModel::from(items)));
+        sync_grid_rows_from_window(&self.window);
         self.window.set_entry_count_text(result.count_text.into());
         self.visible = filtered;
         self.sync_selection_ui();
@@ -1740,6 +1745,7 @@ impl State {
                 }
             }
         }
+        sync_grid_rows_from_window(&self.window);
         let count = if mode { self.selection.len() } else { 0 };
         let all_selected = mode
             && !self.visible.is_empty()
@@ -3185,6 +3191,18 @@ impl State {
             }
             return;
         }
+        if !entry.is_dir && files::file_kind(&entry.name, false) == "VID" {
+            let mime = files::mime_for_name(&entry.name);
+            match platform::open_video(&entry.path, mime) {
+                Ok(()) => {
+                    self.record_recent(&entry.path);
+                }
+                Err(err) => {
+                    self.toast(err);
+                }
+            }
+            return;
+        }
         let preview = files::preview_kind(&entry.name);
         if preview == PreviewKind::None {
             // Known document/media/archive types are handed to the system
@@ -4071,6 +4089,12 @@ impl State {
                 self.window.set_new_folder_error(err.into());
             }
         }
+    }
+
+    fn toggle_grid_view(&mut self) {
+        let next = !self.window.get_grid_view();
+        self.window.set_grid_view(next);
+        platform::save_grid_view(next);
     }
 
     fn set_sort(&mut self, mode: i32) {
@@ -5685,6 +5709,35 @@ fn queue_thumbnail(window: &AppWindow, entry: &FileEntry) {
     }
 }
 
+/// Rebuilds the two-column grid row model from the flat entry model.
+fn sync_grid_rows_from_window(window: &AppWindow) {
+    let model = window.get_entries();
+    let count = model.row_count();
+    let mut rows: Vec<GridRow> = Vec::with_capacity((count + 1) / 2);
+    let mut index = 0usize;
+    while index < count {
+        let Some(left) = model.row_data(index) else {
+            index += 1;
+            continue;
+        };
+        let has_right = index + 1 < count;
+        let right = if has_right {
+            model.row_data(index + 1).unwrap_or_else(|| left.clone())
+        } else {
+            left.clone()
+        };
+        rows.push(GridRow {
+            left,
+            right,
+            has_right,
+            left_index: index as i32,
+            right_index: (index + 1) as i32,
+        });
+        index += 2;
+    }
+    window.set_grid_rows(ModelRc::new(VecModel::from(rows)));
+}
+
 /// Applies a finished thumbnail to the matching list row and open action sheet.
 fn update_thumbnail_in_ui(window: &AppWindow, path: &Path, image: Image) {
     let path_text = path.to_string_lossy();
@@ -5701,6 +5754,7 @@ fn update_thumbnail_in_ui(window: &AppWindow, path: &Path, image: Image) {
             }
         }
     }
+    sync_grid_rows_from_window(window);
     if window.get_selected_path().as_str() == path_text.as_ref() {
         window.set_selected_has_thumb(true);
         window.set_selected_thumbnail(image);
@@ -6121,6 +6175,8 @@ fn wire_callbacks(window: &AppWindow, state: &SharedState) {
     window.on_set_hidden_files(move |value: bool| {
         s.borrow_mut().set_show_hidden(value);
     });
+    let s = state.clone();
+    window.on_toggle_grid_view(move || s.borrow_mut().toggle_grid_view());
     let s = state.clone();
     window.on_refresh(move || s.borrow_mut().refresh_browser());
     on_str!(on_search_edited, search_edited);

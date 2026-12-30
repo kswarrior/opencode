@@ -93,6 +93,21 @@ public final class KsFilesOpener {
         }
     }
 
+    /** Opens a video in the built-in KS Files player activity. */
+    public static String openVideo(Context context, Uri uri, String mime) {
+        try {
+            Intent intent = new Intent(context, KsFilesVideoActivity.class);
+            intent.setDataAndType(uri, mime);
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            context.startActivity(intent);
+            return null;
+        } catch (RuntimeException e) {
+            Log.w(TAG, "Failed opening built-in video player", e);
+            return "Couldn't open the video player";
+        }
+    }
+
     private static Intent baseIntent(String action, Uri uri, String mime) {
         Intent intent = new Intent(action);
         intent.setDataAndType(uri, mime);

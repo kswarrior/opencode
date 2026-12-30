@@ -75,6 +75,14 @@ export struct ToolItem {
     path: string,
 }
 
+export struct GridRow {
+    left: FileItem,
+    right: FileItem,
+    has-right: bool,
+    left-index: int,
+    right-index: int,
+}
+
 // ---------------------------------------------------------------- primitives
 
 component Glyph inherits Path {
@@ -1084,6 +1092,174 @@ component FileRow inherits Rectangle {
     }
 }
 
+component GridCard inherits Rectangle {
+    in property <FileItem> item;
+    in property <int> index;
+    in property <bool> selection-mode: false;
+    callback open();
+    callback menu();
+    height: 136px;
+    border-radius: 12px;
+    background: touch.pressed ? #171717 : #0f0f0f;
+    border-width: 1px;
+    border-color: root.item.selected ? #ffffff : #212121;
+    clip: true;
+
+    Rectangle {
+        x: 8px;
+        y: 8px;
+        width: parent.width - 16px;
+        height: 82px;
+        border-radius: 9px;
+        background: #141414;
+        clip: true;
+
+        if root.item.has-thumb: Image {
+            x: 0px;
+            y: 0px;
+            width: parent.width;
+            height: parent.height;
+            source: root.item.thumbnail;
+            image-fit: cover;
+        }
+        if !root.item.has-thumb: Glyph {
+            x: (parent.width - 34px) / 2;
+            y: (parent.height - 34px) / 2;
+            width: 34px;
+            height: 34px;
+            d: root.item.icon;
+            color: root.item.icon-color;
+        }
+        if root.item.has-thumb && root.item.show-play: Rectangle {
+            x: (parent.width - 28px) / 2;
+            y: (parent.height - 28px) / 2;
+            width: 28px;
+            height: 28px;
+            border-radius: 14px;
+            background: #000000b8;
+            Path {
+                x: 10px;
+                y: 8px;
+                width: 12px;
+                height: 12px;
+                viewbox-width: 24;
+                viewbox-height: 24;
+                commands: "M 4 2 L 20 12 L 4 22 Z";
+                fill: #ffffff;
+                stroke: transparent;
+            }
+        }
+    }
+
+    Text {
+        x: 8px;
+        y: 95px;
+        width: parent.width - 16px;
+        height: 18px;
+        text: root.item.name;
+        color: Theme.text;
+        font-size: 12px;
+        font-weight: 600;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    Text {
+        x: 8px;
+        y: 113px;
+        width: parent.width - 16px;
+        height: 15px;
+        text: root.item.size-text;
+        color: Theme.muted;
+        font-size: 10px;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+
+    touch := TouchArea {
+        x: 0px;
+        y: 0px;
+        width: root.selection-mode ? parent.width : parent.width - 30px;
+        height: parent.height;
+        clicked => { root.open(); }
+    }
+    if root.selection-mode: Rectangle {
+        x: parent.width - 30px;
+        y: 8px;
+        width: 22px;
+        height: 22px;
+        border-radius: 11px;
+        background: root.item.selected ? #ffffff : #000000a8;
+        border-width: 1.5px;
+        border-color: root.item.selected ? #ffffff : #555555;
+        if root.item.selected: Glyph {
+            x: 3px;
+            y: 3px;
+            width: 16px;
+            height: 16px;
+            d: "M 5 12 L 10 17 L 19 7";
+            color: #000000;
+        }
+    }
+    if !root.selection-mode: Rectangle {
+        x: parent.width - 32px;
+        y: 4px;
+        width: 28px;
+        height: 24px;
+        border-radius: 7px;
+        background: grid-menu.pressed ? #2a2a2a : #111111cc;
+        Rectangle { x: 12px; y: 7px; width: 4px; height: 4px; border-radius: 2px; background: #e0e0e0; }
+        Rectangle { x: 12px; y: 12px; width: 4px; height: 4px; border-radius: 2px; background: #e0e0e0; }
+        Rectangle { x: 12px; y: 17px; width: 4px; height: 4px; border-radius: 2px; background: #e0e0e0; }
+        grid-menu := TouchArea {
+            x: 0px;
+            y: 0px;
+            width: parent.width;
+            height: parent.height;
+            clicked => { root.menu(); }
+        }
+    }
+}
+
+component GridRowView inherits Rectangle {
+    in property <GridRow> data;
+    in property <bool> selection-mode: false;
+    callback open(int);
+    callback menu(int);
+    height: 146px;
+    background: transparent;
+
+    HorizontalLayout {
+        x: 12px;
+        y: 0px;
+        width: parent.width - 24px;
+        height: parent.height;
+        spacing: 10px;
+
+        if !root.data.has-right: Rectangle {
+            horizontal-stretch: 1;
+            background: transparent;
+        }
+        GridCard {
+            horizontal-stretch: 1;
+            item: root.data.left;
+            index: root.data.left-index;
+            selection-mode: root.selection-mode;
+            open => { root.open(root.data.left-index); }
+            menu => { root.menu(root.data.left-index); }
+        }
+        if root.data.has-right: GridCard {
+            horizontal-stretch: 1;
+            item: root.data.right;
+            index: root.data.right-index;
+            selection-mode: root.selection-mode;
+            open => { root.open(root.data.right-index); }
+            menu => { root.menu(root.data.right-index); }
+        }
+    }
+}
+
 component FeatureCard inherits Rectangle {
     in property <string> icon;
     in property <string> title;
@@ -1346,6 +1522,8 @@ export component AppWindow inherits Window {
     in-out property <string> custom-time-query: "";
     in-out property <bool> sort-dropdown-open: false;
     in property <bool> show-hidden: false;
+    in-out property <bool> grid-view: false;
+    in property <[GridRow]> grid-rows: [];
     in-out property <bool> selection-mode: false;
     in property <int> selected-count: 0;
     in property <bool> selection-has-items: false;
@@ -1543,6 +1721,7 @@ export component AppWindow inherits Window {
     callback custom-size-edited(string);
     callback custom-time-edited(string);
     callback set-hidden-files(bool);
+    callback toggle-grid-view();
     callback toggle-bookmark();
     callback open-bookmark(string);
     callback remove-bookmark(string);
@@ -3025,6 +3204,26 @@ export component AppWindow inherits Window {
                             height: 32px;
                             vertical-stretch: 0;
                             border-radius: 9px;
+                            background: grid-toggle.pressed ? #171717 : transparent;
+                            Glyph {
+                                x: 6px;
+                                y: 6px;
+                                width: 20px;
+                                height: 20px;
+                                color: root.grid-view ? #ffffff : Theme.muted;
+                                d: root.grid-view
+                                    ? "M 4 5 L 20 5 M 4 12 L 20 12 M 4 19 L 20 19"
+                                    : "M 4 4 L 10 4 L 10 10 L 4 10 Z M 14 4 L 20 4 L 20 10 L 14 10 Z M 4 14 L 10 14 L 10 20 L 4 20 Z M 14 14 L 20 14 L 20 20 L 14 20 Z";
+                            }
+                            grid-toggle := TouchArea {
+                                clicked => { key-handler.focus(); root.toggle-grid-view(); }
+                            }
+                        }
+                        Rectangle {
+                            width: 32px;
+                            height: 32px;
+                            vertical-stretch: 0;
+                            border-radius: 9px;
                             background: root.selection-mode
                                 ? #ffffff
                                 : (select-toggle.pressed ? #171717 : transparent);
@@ -3163,7 +3362,7 @@ export component AppWindow inherits Window {
                         }
                     }
 
-                    if root.entries.length > 0: ListView {
+                    if root.entries.length > 0 && !root.grid-view: ListView {
                         width: parent.width;
                         height: parent.height;
                         for item[idx] in root.entries : FileRow {
@@ -3171,6 +3370,16 @@ export component AppWindow inherits Window {
                             selection-mode: root.selection-mode;
                             open => { key-handler.focus(); root.entry-clicked(idx); }
                             menu => { key-handler.focus(); root.entry-menu(idx); }
+                        }
+                    }
+                    if root.entries.length > 0 && root.grid-view: ListView {
+                        width: parent.width;
+                        height: parent.height;
+                        for gridrow in root.grid-rows : GridRowView {
+                            data: gridrow;
+                            selection-mode: root.selection-mode;
+                            open(idx) => { key-handler.focus(); root.entry-clicked(idx); }
+                            menu(idx) => { key-handler.focus(); root.entry-menu(idx); }
                         }
                     }
                 }

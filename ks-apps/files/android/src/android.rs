@@ -666,6 +666,40 @@ fn launch_open(path: &Path, mime: &str, chooser: bool, title: &str) -> Result<()
     }
 }
 
+/// Opens a video in the app's built-in video player activity.
+pub fn open_video(path: &Path, mime: &str) -> Result<(), String> {
+    let Some(class) = ensure_opener_class() else {
+        return Err("Couldn't open video: helper unavailable".to_string());
+    };
+    let outcome = with_env(|env| {
+        let uri = content_uri_for(env, path)?;
+        let act = activity();
+        let mime_js = env.new_string(mime)?;
+        let result = env
+            .call_static_method(
+                class,
+                "openVideo",
+                "(Landroid/content/Context;Landroid/net/Uri;Ljava/lang/String;)Ljava/lang/String;",
+                &[
+                    JValue::Object(&act),
+                    JValue::Object(&uri),
+                    JValue::Object(&mime_js),
+                ],
+            )?
+            .l()?;
+        if result.as_raw().is_null() {
+            Ok(None)
+        } else {
+            Ok(Some(jstring_value(env, &result)?))
+        }
+    });
+    match outcome {
+        Ok(None) => Ok(()),
+        Ok(Some(message)) => Err(message),
+        Err(err) => Err(err),
+    }
+}
+
 /// Opens a file with the system's default handler.
 pub fn open_file(path: &Path, mime: &str) -> Result<(), String> {
     launch_open(path, mime, false, "Open")

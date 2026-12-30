@@ -60,7 +60,7 @@ impl Default for PlayerState {
 #[cfg(target_os = "android")]
 pub use crate::android::{
     external_storage_dir, generate_thumbnail, init_logging, init_player, media_category_sizes,
-    open_file, open_file_with, permission_state, player_next, player_on_app_backgrounded,
+    open_file, open_file_with, open_video, permission_state, player_next, player_on_app_backgrounded,
     player_previous, player_seek_to, player_set_background, player_set_loop_mode,
     player_set_shuffle, player_start, player_state, player_stop, player_take_error,
     player_toggle, request_permission, share_file,
@@ -102,6 +102,11 @@ pub fn open_file(_path: &std::path::Path, _mime: &str) -> Result<(), String> {
 #[cfg(not(target_os = "android"))]
 pub fn open_file_with(_path: &std::path::Path, _mime: &str) -> Result<(), String> {
     Err("Opening files with other apps is only available on Android".to_string())
+}
+
+#[cfg(not(target_os = "android"))]
+pub fn open_video(_path: &std::path::Path, _mime: &str) -> Result<(), String> {
+    Err("The built-in video player is only available on Android".to_string())
 }
 
 #[cfg(not(target_os = "android"))]
@@ -336,6 +341,24 @@ pub fn save_sort_key(key: SortKey) {
 
 fn show_hidden_file() -> PathBuf {
     app_data_file("show-hidden.txt")
+}
+
+fn grid_view_file() -> PathBuf {
+    app_data_file("view-mode.txt")
+}
+
+pub fn load_grid_view() -> bool {
+    std::fs::read_to_string(grid_view_file())
+        .map(|text| text.trim() == "grid")
+        .unwrap_or(false)
+}
+
+pub fn save_grid_view(grid: bool) {
+    let path = grid_view_file();
+    if let Some(parent) = path.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    let _ = std::fs::write(path, if grid { "grid" } else { "list" });
 }
 
 pub fn load_show_hidden() -> bool {
