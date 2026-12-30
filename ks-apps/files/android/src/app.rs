@@ -227,7 +227,7 @@ pub struct State {
     selection: HashSet<PathBuf>,
     clipboard: Option<Clipboard>,
     pending_conflict: Option<PendingPaste>,
-    /// Folder picker state (screen 9): mode 0 move, 1 extract, 2 compress.
+    /// Folder picker state (screen 9): mode 0 move, 1 extract, 2 compress, 3 pick one image.
     picker_mode: i32,
     picker_dir: PathBuf,
     picker_target: Option<PathBuf>,
@@ -1083,7 +1083,7 @@ impl State {
                 );
             }
             6 => {
-                self.open_compressor(root, true, 5);
+                self.open_compressor_home();
             }
             _ => {}
         }
@@ -1143,16 +1143,83 @@ impl State {
 
     // ------------------------------------------------------ image compressor
 
+    fn open_compressor_home(&mut self) {
+        self.close_action_sheet();
+        self.cancel_browser_tasks();
+        self.archive = None;
+        self.screen = 11;
+        self.hide_loading_indicator();
+        self.window.set_screen(11);
+        self.window.set_sidebar_open(false);
+        self.window.set_search_open(false);
+        self.window.set_quick_create_open(false);
+        self.window.set_browser_menu_open(false);
+        self.window.set_bookmark_panel_open(false);
+        self.exit_selection_mode();
+    }
+
+    fn compressor_home_back(&mut self) {
+        if self.op_in_progress {
+            self.toast("Compression is still running…");
+            return;
+        }
+        self.go_tools();
+    }
+
+    fn compressor_pick_single(&mut self) {
+        if self.op_in_progress {
+            self.toast("Please wait, another file operation is in progress");
+            return;
+        }
+        self.picker_mode = 3;
+        self.picker_target = None;
+        self.picker_stack.clear();
+        self.picker_dir = self.root.clone();
+        self.screen = 9;
+        self.window.set_screen(9);
+        self.window.set_sidebar_open(false);
+        self.window.set_search_open(false);
+        self.window.set_browser_menu_open(false);
+        self.window.set_bookmark_panel_open(false);
+        self.window.set_picker_title("Select an image".into());
+        self.window.set_picker_action_label("".into());
+        self.window
+            .set_picker_empty_text("No images in this folder".into());
+        self.window
+            .set_picker_hint("Tap an image to compress it".into());
+        self.refresh_picker_ui();
+    }
+
+    fn compressor_open_batch(&mut self) {
+        if self.op_in_progress {
+            self.toast("Please wait, another file operation is in progress");
+            return;
+        }
+        self.open_compressor(self.root.clone(), true, 11);
+        // Batch parallel mode is explicitly chosen by the user, so open the
+        // advanced background controls with Internal storage and max workers.
+        self.window.set_compressor_advanced(true);
+        self.window.set_compressor_scope(1);
+        self.window.set_compressor_type_filter(0);
+        let max_workers = self.window.get_compressor_max_workers().max(1);
+        self.window
+            .set_compressor_workers(max_workers.to_string().into());
+    }
+
     fn open_compressor(&mut self, source: PathBuf, folder_mode: bool, return_screen: i32) {
         self.close_action_sheet();
         if self.op_in_progress {
             self.toast("Please wait, another file operation is in progress");
             return;
         }
-        let title = source
-            .file_name()
-            .map(|name| name.to_string_lossy().into_owned())
-            .unwrap_or_else(|| "Internal storage".to_string());
+        let title = if folder_mode && source == self.root {
+            "Internal storage".to_string()
+        } else {
+            source
+                .file_name()
+                .map(|name| name.to_string_lossy().into_owned())
+                .unwrap_or_else(|| "Internal storage".to_string())
+        };
         let detail = if folder_mode {
             format!("Folder · {}", source.to_string_lossy())
         } else {
@@ -1258,12 +1325,14 @@ impl State {
             return;
         }
         self.compressor_source = None;
-        if self.compressor_return_screen == 5 {
-            self.go_tools();
-        } else {
-            self.screen = 1;
-            self.window.set_screen(1);
-            self.refresh_browser();
+        match self.compressor_return_screen {
+            11 => self.open_compressor_home(),
+            5 => self.go_tools(),
+            _ => {
+                self.screen = 1;
+                self.window.set_screen(1);
+                self.refresh_browser();
+            }
         }
     }
 
@@ -1477,18 +1546,36 @@ impl State {
         };
         self.window.set_picker_title(title.into());
         self.window.set_picker_action_label(action.into());
+        self.window.set_picker_empty_text("No subfolders".into());
+        self.window.set_picker_hint("".into());
         self.refresh_picker_ui();
     }
 
     fn refresh_picker_ui(&mut self) {
         let dir = self.picker_dir.clone();
+        let image_mode = self.picker_mode == 3;
         let items: Vec<PickerItem> = match files::list_dir(&dir, SortKey::Name) {
             Ok(entries) => entries
                 .into_iter()
-                .filter(|entry| entry.is_dir && !entry.name.starts_with('.'))
-                .map(|entry| PickerItem {
-                    name: entry.name.into(),
-                    path: entry.path.to_string_lossy().into_owned().into(),
+                .filter(|entry| !entry.name.starts_with('.'))
+                .filter_map(|entry| {
+                    if entry.is_dir {
+                        Some(PickerItem {
+                            name: entry.name.into(),
+                            path: entry.path.to_string_lossy().into_owned().into(),
+                            is_dir: true,
+                            detail: "".into(),
+                        })
+                    } else if image_mode && files::is_compressible_image(&entry.name) {
+                        Some(PickerItem {
+                            name: entry.name.into(),
+                            path: entry.path.to_string_lossy().into_owned().into(),
+                            is_dir: false,
+                            detail: files::format_size(entry.size).into(),
+                        })
+                    } else {
+                        None
+                    }
                 })
                 .collect(),
             Err(_) => Vec::new(),
@@ -1509,20 +1596,42 @@ impl State {
 
     fn picker_open_dir(&mut self, path_text: String) {
         let path = PathBuf::from(&path_text);
-        if !path.is_dir() {
-            self.toast("Folder no longer exists");
+        if path.is_dir() {
+            self.picker_stack.push(self.picker_dir.clone());
+            self.picker_dir = path;
             self.refresh_picker_ui();
             return;
         }
-        self.picker_stack.push(self.picker_dir.clone());
-        self.picker_dir = path;
+        if self.picker_mode == 3 && path.is_file() {
+            let name = path
+                .file_name()
+                .map(|n| n.to_string_lossy().into_owned())
+                .unwrap_or_default();
+            if files::is_compressible_image(&name) {
+                if self.op_in_progress {
+                    self.toast("Please wait, another file operation is in progress");
+                    return;
+                }
+                self.picker_target = None;
+                self.picker_stack.clear();
+                self.open_compressor(path, false, 11);
+                return;
+            }
+            self.toast("Select a supported image file");
+            return;
+        }
+        self.toast("Folder no longer exists");
         self.refresh_picker_ui();
     }
 
     fn picker_cancel(&mut self) {
         self.picker_target = None;
         self.picker_stack.clear();
-        self.go_back_to_browser_after_picker();
+        if self.picker_mode == 3 {
+            self.open_compressor_home();
+        } else {
+            self.go_back_to_browser_after_picker();
+        }
     }
 
     fn go_back_to_browser_after_picker(&mut self) {
@@ -5950,6 +6059,10 @@ impl State {
                 self.compressor_back();
                 true
             }
+            11 => {
+                self.compressor_home_back();
+                true
+            }
             _ => false,
         }
     }
@@ -7176,6 +7289,12 @@ fn wire_callbacks(window: &AppWindow, state: &SharedState) {
     window.on_action_compress(move || s.borrow_mut().action_compress());
     let s = state.clone();
     window.on_action_compress_image(move || s.borrow_mut().action_compress_image());
+    let s = state.clone();
+    window.on_compressor_home_back(move || s.borrow_mut().compressor_home_back());
+    let s = state.clone();
+    window.on_compressor_pick_single(move || s.borrow_mut().compressor_pick_single());
+    let s = state.clone();
+    window.on_compressor_open_batch(move || s.borrow_mut().compressor_open_batch());
     let s = state.clone();
     window.on_compressor_back(move || s.borrow_mut().compressor_back());
     let s = state.clone();
