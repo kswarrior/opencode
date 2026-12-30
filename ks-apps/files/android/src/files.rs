@@ -776,6 +776,26 @@ pub fn is_compressible_image(name: &str) -> bool {
     )
 }
 
+/// Whether `name` should be included by the advanced compressor type filter.
+/// 0 = all compressible images, 1 = JPG/JPEG/JFIF, 2 = PNG, 3 = WebP.
+pub fn image_matches_type_filter(name: &str, filter: i32) -> bool {
+    let ext = extension_lower(name);
+    match filter {
+        1 => matches!(ext.as_str(), "jpg" | "jpeg" | "jfif"),
+        2 => ext == "png",
+        3 => ext == "webp",
+        _ => is_compressible_image(name),
+    }
+}
+
+/// Caps parallel image-compression workers from the device's total RAM.
+/// Reserves roughly 2 GB per worker and never exceeds 8 workers.
+pub fn max_image_workers(total_ram_bytes: u64) -> usize {
+    const GIB: u64 = 1024 * 1024 * 1024;
+    let workers = (total_ram_bytes / (2 * GIB)) as usize;
+    workers.clamp(1, 8)
+}
+
 /// Whether the file is a Minecraft Bedrock importable package
 /// (.mcpack, .mcaddon, .mcworld, .mctemplate, .mcskin, .modpkg, ...).
 pub fn is_minecraft_file(name: &str) -> bool {
@@ -2471,6 +2491,29 @@ mod tests {
         assert_eq!(open_mime_for_name("Makefile"), Some("text/plain"));
         assert_eq!(open_mime_for_name("unknown.xyz"), None);
         assert_eq!(open_mime_for_name("binary.bin"), None);
+    }
+
+    #[test]
+    fn image_compressor_filters_and_worker_limit() {
+        assert!(image_matches_type_filter("photo.JPG", 0));
+        assert!(image_matches_type_filter("shot.png", 0));
+        assert!(!image_matches_type_filter("notes.txt", 0));
+        assert!(image_matches_type_filter("photo.jpeg", 1));
+        assert!(image_matches_type_filter("photo.JFIF", 1));
+        assert!(!image_matches_type_filter("shot.png", 1));
+        assert!(image_matches_type_filter("shot.png", 2));
+        assert!(!image_matches_type_filter("photo.jpg", 2));
+        assert!(image_matches_type_filter("pic.webp", 3));
+        assert!(!image_matches_type_filter("pic.png", 3));
+
+        let gb = 1024 * 1024 * 1024u64;
+        assert_eq!(max_image_workers(0), 1);
+        assert_eq!(max_image_workers(gb), 1);
+        assert_eq!(max_image_workers(2 * gb), 1);
+        assert_eq!(max_image_workers(4 * gb), 2);
+        assert_eq!(max_image_workers(8 * gb), 4);
+        assert_eq!(max_image_workers(16 * gb), 8);
+        assert_eq!(max_image_workers(64 * gb), 8);
     }
 
     #[test]

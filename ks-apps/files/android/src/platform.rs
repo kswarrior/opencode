@@ -64,12 +64,20 @@ pub use crate::android::{
     permission_state, player_next, player_on_app_backgrounded,
     player_previous, player_seek_to, player_set_background, player_set_loop_mode,
     player_set_shuffle, player_start, player_state, player_stop, player_take_error,
-    player_toggle, request_permission, share_file,
+    player_toggle, request_permission, share_file, total_ram_bytes,
 };
 
 #[cfg(not(target_os = "android"))]
 pub fn media_category_sizes() -> Option<[u64; 4]> {
     None
+}
+
+#[cfg(not(target_os = "android"))]
+pub fn total_ram_bytes() -> Option<u64> {
+    let text = std::fs::read_to_string("/proc/meminfo").ok()?;
+    let line = text.lines().find(|line| line.starts_with("MemTotal:"))?;
+    let kb = line.split_whitespace().nth(1)?.parse::<u64>().ok()?;
+    Some(kb * 1024)
 }
 
 #[cfg(not(target_os = "android"))]

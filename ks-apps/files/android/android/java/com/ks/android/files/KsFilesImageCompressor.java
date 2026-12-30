@@ -1,5 +1,7 @@
 package com.ks.android.files;
 
+import android.app.ActivityManager;
+import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
@@ -24,6 +26,28 @@ public final class KsFilesImageCompressor {
     public static final int FORMAT_WEBP = 3;
 
     private KsFilesImageCompressor() {}
+
+    /**
+     * Returns the device's total physical RAM in bytes, or 0 when unavailable.
+     * Used to cap parallel compression workers safely.
+     */
+    public static long totalRamBytes(Context context) {
+        if (context == null) {
+            return 0L;
+        }
+        try {
+            ActivityManager manager =
+                    (ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE);
+            if (manager == null) {
+                return 0L;
+            }
+            ActivityManager.MemoryInfo info = new ActivityManager.MemoryInfo();
+            manager.getMemoryInfo(info);
+            return info.totalMem;
+        } catch (Throwable ignored) {
+            return 0L;
+        }
+    }
 
     /**
      * Returns null on success, or a user-readable error message on failure.

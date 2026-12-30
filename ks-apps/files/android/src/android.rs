@@ -748,6 +748,30 @@ pub fn copy_to_clipboard(text: &str) -> Result<(), String> {
     }
 }
 
+/// Returns the device's total physical RAM in bytes when Android can report it.
+pub fn total_ram_bytes() -> Option<u64> {
+    let class = COMPRESSOR_CLASS.get()?;
+    let bytes = with_env(|env| {
+        let act = activity();
+        let value = env.call_static_method(
+            class,
+            "totalRamBytes",
+            "(Landroid/content/Context;)J",
+            &[JValue::Object(&act)],
+        )?;
+        match value {
+            JValue::Long(ram) => Ok(ram),
+            _ => Ok(0),
+        }
+    })
+    .ok()?;
+    if bytes > 0 {
+        Some(bytes as u64)
+    } else {
+        None
+    }
+}
+
 /// Re-encodes an image using Android's native bitmap codecs.
 /// `format`: 1 = JPEG, 2 = PNG, 3 = WebP.
 pub fn compress_image(
