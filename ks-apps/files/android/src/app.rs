@@ -14,7 +14,7 @@ use slint::{ComponentHandle, Image, Model, ModelRc, SharedString, VecModel};
 use crate::archive;
 use crate::files::{self, FileEntry, PreviewKind, SortKey};
 use crate::platform::{self, PermissionState};
-use crate::{AppWindow, BookmarkItem, DetailRow, FileItem, RecentItem};
+use crate::{AppWindow, BookmarkItem, DetailRow, FileItem, RecentItem, ToolItem, TrashItem};
 
 const MAX_RECENT_ITEMS: usize = 20;
 const LOADING_DELAY: Duration = Duration::from_millis(500);
@@ -863,7 +863,7 @@ impl State {
                     move || {
                         let files = files::find_largest_files(&root_scan, 1024 * 1024, 100);
                         let total: u64 = files.iter().map(|(_, size)| *size).sum();
-                        let rows = files
+                        let rows: Vec<ToolRowData> = files
                             .into_iter()
                             .map(|(path, size)| {
                                 let title = path
@@ -943,7 +943,7 @@ impl State {
                     move || {
                         let files = files::find_largest_files(&root_scan, files::LARGE_FILE_BYTES, 100);
                         let total: u64 = files.iter().map(|(_, size)| *size).sum();
-                        let rows = files
+                        let rows: Vec<ToolRowData> = files
                             .into_iter()
                             .map(|(path, size)| {
                                 let title = path
@@ -979,7 +979,7 @@ impl State {
                     "No empty folders found",
                     move || {
                         let dirs = files::find_empty_dirs(&root_scan, 200);
-                        let rows = dirs
+                        let rows: Vec<ToolRowData> = dirs
                             .into_iter()
                             .map(|path| {
                                 let title = path
@@ -2265,6 +2265,59 @@ impl State {
         }
         self.window.set_delete_confirm_label("Delete forever".into());
         self.window.set_delete_open(true);
+    }
+
+    fn begin_op_progress(&mut self, title: &str, total: usize) {
+        if let Ok(mut progress) = self.op_progress.lock() {
+            progress.title = title.to_string();
+            progress.detail = if total > 1 {
+                format!("Preparing {total} items…")
+            } else {
+                "Working…".to_string()
+            };
+            progress.fraction = if total > 1 { 0.0 } else { -1.0 };
+            progress.active = true;
+        }
+        self.op_cancel.store(false, Ordering::SeqCst);
+        self.op_progress_visible = true;
+        self.sync_op_progress_ui();
+    }
+
+    fn sync_op_progress_ui(&mut self) {
+        let visible = self.op_progress_visible;
+        self.window.set_op_progress_visible(visible);
+        if !visible {
+            return;
+        }
+        if let Ok(progress) = self.op_progress.lock() {
+            self.window.set_op_progress_title(progress.title.clone().into());
+            self.window.set_op_progress_detail(progress.detail.clone().into());
+            self.window.set_op_progress_fraction(progress.fraction);
+        }
+    }
+
+    fn finish_op_progress(&mut self) {
+        if let Ok(mut progress) = self.op_progress.lock() {
+            progress.active = false;
+        }
+        self.op_cancel.store(false, Ordering::SeqCst);
+        if self.op_progress_visible {
+            self.op_progress_visible = false;
+            self.window.set_op_progress_visible(false);
+        }
+    }
+
+    fn cancel_operation(&mut self) {
+        if !self.op_in_progress {
+            return;
+        }
+        self.op_cancel.store(true, Ordering::SeqCst);
+        if let Ok(mut progress) = self.op_progress.lock() {
+            if progress.active {
+                progress.detail = "Cancelling…".to_string();
+            }
+        }
+        self.sync_op_progress_ui();
     }
 
     fn start_op_timer(&mut self) {
@@ -4993,6 +5046,8 @@ impl State {
         if self.window.get_delete_open() {
             self.window.set_delete_open(false);
             self.delete_targets.clear();
+            self.delete_trash_ids.clear();
+            self.delete_permanent = false;
             return true;
         }
         if self.screen == 1 && self.selection_mode {
@@ -5073,6 +5128,14 @@ impl State {
             }
             6 => {
                 self.go_home();
+                true
+            }
+            7 => {
+                self.go_home();
+                true
+            }
+            8 => {
+                self.tools_back();
                 true
             }
             _ => false,
@@ -6155,6 +6218,22 @@ fn wire_callbacks(window: &AppWindow, state: &SharedState) {
     window.on_music_toggle_background(move || s.borrow_mut().music_toggle_background());
     let s = state.clone();
     window.on_music_stop(move || s.borrow_mut().music_stop());
+    let s = state.clone();
+    window.on_nav_trash(move || s.borrow_mut().go_trash());
+    let s = state.clone();
+    window.on_trash_back(move || s.borrow_mut().go_home());
+    on_str!(on_restore_trash, restore_trash);
+    on_str!(on_delete_trash, delete_trash_item);
+    let s = state.clone();
+    window.on_empty_trash(move || s.borrow_mut().empty_trash());
+    on_arg!(on_run_tool, run_tool, i32);
+    let s = state.clone();
+    window.on_tools_back(move || s.borrow_mut().tools_back());
+    let s = state.clone();
+    window.on_tools_action(move || s.borrow_mut().tools_action());
+    on_str!(on_tools_open_item, tools_open_item);
+    let s = state.clone();
+    window.on_cancel_operation(move || s.borrow_mut().cancel_operation());
     let s = state.clone();
     window.on_handle_back(move || s.borrow_mut().handle_back());
 }

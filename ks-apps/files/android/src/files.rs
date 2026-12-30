@@ -1567,10 +1567,9 @@ pub fn move_to_trash(path: &Path, trash_dir: &Path) -> Result<String, String> {
     let meta = fs::symlink_metadata(path).map_err(|e| io_error("move to trash", path, &e))?;
     let is_dir = meta.is_dir() && !meta.file_type().is_symlink();
     let size = path_size(path);
-    let name = path
-        .file_name()
-        .map(|n| n.to_string_lossy().into_owned())
-        .ok_or_else(|| "This item can't be moved to Trash".to_string())?;
+    if path.file_name().is_none() {
+        return Err("This item can't be moved to Trash".to_string());
+    }
     fs::create_dir_all(trash_dir).map_err(|e| io_error("move to trash", path, &e))?;
     let stamp = std::time::SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -1610,7 +1609,10 @@ pub fn move_to_trash(path: &Path, trash_dir: &Path) -> Result<String, String> {
     let meta_text = format!(
         "{}|{}|{}|{}\n",
         hex_encode(&path.to_string_lossy()),
-        now_epoch_secs(),
+        std::time::SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|d| d.as_secs())
+            .unwrap_or(0),
         if is_dir { 1 } else { 0 },
         size
     );
