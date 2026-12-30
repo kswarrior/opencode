@@ -154,17 +154,18 @@ component AppHeader inherits Rectangle {
         y: 15px;
         width: 34px;
         height: 34px;
-        border-radius: 11px;
+        border-radius: 9px;
         background: #000000;
         border-width: 1px;
         border-color: #343434;
-        Text {
-            text: "KS";
-            color: Theme.text;
-            font-size: 11px;
-            font-weight: 800;
-            horizontal-alignment: center;
-            vertical-alignment: center;
+        clip: true;
+        Image {
+            x: 0px;
+            y: 0px;
+            width: parent.width;
+            height: parent.height;
+            source: @image-url("../resources/res/mipmap-xxxhdpi/ic_launcher.png");
+            image-fit: contain;
         }
     }
 }
@@ -2506,17 +2507,18 @@ export component AppWindow inherits Window {
                                     Rectangle {
                                         width: 64px;
                                         height: 64px;
-                                        border-radius: 20px;
+                                        border-radius: 18px;
                                         background: #000000;
                                         border-width: 1px;
                                         border-color: #3a3a3a;
-                                        Text {
-                                            text: "KS";
-                                            color: Theme.text;
-                                            font-size: 20px;
-                                            font-weight: 800;
-                                            horizontal-alignment: center;
-                                            vertical-alignment: center;
+                                        clip: true;
+                                        Image {
+                                            x: 0px;
+                                            y: 0px;
+                                            width: parent.width;
+                                            height: parent.height;
+                                            source: @image-url("../resources/res/mipmap-xxxhdpi/ic_launcher.png");
+                                            image-fit: contain;
                                         }
                                     }
                                 }
@@ -4951,13 +4953,14 @@ export component AppWindow inherits Window {
                             background: #000000;
                             border-width: 1px;
                             border-color: #3a3a3a;
-                            Text {
-                                text: "KS";
-                                color: Theme.text;
-                                font-size: 14px;
-                                font-weight: 800;
-                                horizontal-alignment: center;
-                                vertical-alignment: center;
+                            clip: true;
+                            Image {
+                                x: 0px;
+                                y: 0px;
+                                width: parent.width;
+                                height: parent.height;
+                                source: @image-url("../resources/res/mipmap-xxxhdpi/ic_launcher.png");
+                                image-fit: contain;
                             }
                         }
                         Text {
