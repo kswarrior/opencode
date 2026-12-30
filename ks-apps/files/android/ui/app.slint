@@ -1725,6 +1725,10 @@ export component AppWindow inherits Window {
     in-out property <int> compressor-max-workers: 1;
     in property <string> compressor-ram-label: "";
     in-out property <string> compressor-workers: "1";
+    in-out property <bool> compressor-start-confirm-open: false;
+    in property <string> compressor-start-summary: "";
+    in property <string> compressor-start-confirm-label: "Start";
+    in property <bool> compressor-start-danger: false;
 
     // Long-running file operation progress
     in property <bool> op-progress-visible: false;
@@ -1809,6 +1813,8 @@ export component AppWindow inherits Window {
     callback compressor-advanced-confirm();
     callback compressor-advanced-cancel();
     callback compressor-workers-edited(string);
+    callback compressor-start-confirm();
+    callback compressor-start-cancel();
     callback action-extract();
     callback toggle-selection();
     callback exit-selection();
@@ -3740,7 +3746,7 @@ export component AppWindow inherits Window {
                                 y: 32px;
                                 width: parent.width - 84px;
                                 height: 18px;
-                                text: "All images, scope filter, parallel workers";
+                                text: "All images, storage scope, parallel workers";
                                 color: Theme.faint;
                                 font-size: 10px;
                                 vertical-alignment: center;
@@ -3788,7 +3794,9 @@ export component AppWindow inherits Window {
                             Text {
                                 text: root.compressor-scope == 1
                                     ? "Scans all images on internal storage, including subfolders."
-                                    : "Scans the current folder and its subfolders.";
+                                    : (root.compressor-folder-mode && !root.compressor-recursive
+                                        ? "Scans the current folder only."
+                                        : "Scans the current folder and its subfolders.");
                                 color: Theme.faint;
                                 font-size: 10.5px;
                                 wrap: word-wrap;
@@ -7103,7 +7111,7 @@ export component AppWindow inherits Window {
                             vertical-stretch: 0;
                         }
                         Text {
-                            text: "Advanced mode runs compression automatically in the background until completed.";
+                            text: "Advanced mode runs compression in the background until completed.";
                             color: Theme.text;
                             font-size: 12px;
                             wrap: word-wrap;
@@ -7130,6 +7138,75 @@ export component AppWindow inherits Window {
                                 primary: true;
                                 horizontal-stretch: 1;
                                 clicked => { root.compressor-advanced-confirm(); }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ================================================== START COMPRESSION CONFIRM
+            if root.compressor-start-confirm-open: Rectangle {
+                x: 0px;
+                y: 0px;
+                width: parent.width;
+                height: parent.height;
+                background: #000000b8;
+                TouchArea { clicked => { root.compressor-start-cancel(); } }
+
+                Rectangle {
+                    x: 20px;
+                    y: (parent.height - self.height) / 2;
+                    width: parent.width - 40px;
+                    height: 292px;
+                    border-radius: 20px;
+                    background: #101010;
+                    border-width: 1px;
+                    border-color: #2c2c2c;
+
+                    VerticalLayout {
+                        width: parent.width;
+                        height: parent.height;
+                        padding: 20px;
+                        spacing: 10px;
+
+                        Text {
+                            text: "Start background compression?";
+                            color: Theme.text;
+                            font-size: 18px;
+                            font-weight: 700;
+                            vertical-stretch: 0;
+                        }
+                        Text {
+                            text: root.compressor-start-summary;
+                            color: root.compressor-start-danger ? Theme.danger : Theme.text;
+                            font-size: 12px;
+                            wrap: word-wrap;
+                            vertical-stretch: 1;
+                        }
+                        Text {
+                            text: root.compressor-start-danger
+                                ? "Warning: original images will be overwritten and this can't be undone."
+                                : "Compression runs in the background. You can cancel with the progress dialog.";
+                            color: root.compressor-start-danger ? Theme.danger : Theme.muted;
+                            font-size: 11px;
+                            wrap: word-wrap;
+                            vertical-stretch: 0;
+                        }
+                        HorizontalLayout {
+                            height: 46px;
+                            vertical-stretch: 0;
+                            spacing: 10px;
+                            PillButton {
+                                label: "Cancel";
+                                horizontal-stretch: 1;
+                                clicked => { root.compressor-start-cancel(); }
+                            }
+                            PillButton {
+                                label: root.compressor-start-confirm-label;
+                                danger: root.compressor-start-danger;
+                                primary: !root.compressor-start-danger;
+                                horizontal-stretch: 1;
+                                clicked => { root.compressor-start-confirm(); }
                             }
                         }
                     }

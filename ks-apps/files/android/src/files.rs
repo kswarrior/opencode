@@ -789,11 +789,12 @@ pub fn image_matches_type_filter(name: &str, filter: i32) -> bool {
 }
 
 /// Caps parallel image-compression workers from the device's total RAM.
-/// Reserves roughly 2 GB per worker and never exceeds 8 workers.
+/// Reserves roughly 4 GB per worker and never exceeds 4 workers so large
+/// decoded bitmaps cannot exhaust memory on phones with lots of RAM.
 pub fn max_image_workers(total_ram_bytes: u64) -> usize {
     const GIB: u64 = 1024 * 1024 * 1024;
-    let workers = (total_ram_bytes / (2 * GIB)) as usize;
-    workers.clamp(1, 8)
+    let workers = (total_ram_bytes / (4 * GIB)) as usize;
+    workers.clamp(1, 4)
 }
 
 /// Whether the file is a Minecraft Bedrock importable package
@@ -2510,10 +2511,11 @@ mod tests {
         assert_eq!(max_image_workers(0), 1);
         assert_eq!(max_image_workers(gb), 1);
         assert_eq!(max_image_workers(2 * gb), 1);
-        assert_eq!(max_image_workers(4 * gb), 2);
-        assert_eq!(max_image_workers(8 * gb), 4);
-        assert_eq!(max_image_workers(16 * gb), 8);
-        assert_eq!(max_image_workers(64 * gb), 8);
+        assert_eq!(max_image_workers(4 * gb), 1);
+        assert_eq!(max_image_workers(8 * gb), 2);
+        assert_eq!(max_image_workers(12 * gb), 3);
+        assert_eq!(max_image_workers(16 * gb), 4);
+        assert_eq!(max_image_workers(64 * gb), 4);
     }
 
     #[test]

@@ -784,27 +784,31 @@ pub fn compress_image(
     let input_text = input.to_string_lossy();
     let output_text = output.to_string_lossy();
     let outcome = with_env(|env| {
-        let input_js = env.new_string(input_text.as_ref())?;
-        let output_js = env.new_string(output_text.as_ref())?;
-        let result = env
-            .call_static_method(
-                class,
-                "compress",
-                "(Ljava/lang/String;Ljava/lang/String;III)Ljava/lang/String;",
-                &[
-                    JValue::Object(&input_js),
-                    JValue::Object(&output_js),
-                    JValue::Int(format),
-                    JValue::Int(quality),
-                    JValue::Int(max_dimension),
-                ],
-            )?
-            .l()?;
-        if result.as_raw().is_null() {
-            Ok(None)
-        } else {
-            Ok(Some(jstring_value(env, &result)?))
-        }
+        // Bound JNI local references so large batch scans cannot overflow
+        // the local reference table on a long-lived worker thread.
+        env.with_local_frame(16, |env| {
+            let input_js = env.new_string(input_text.as_ref())?;
+            let output_js = env.new_string(output_text.as_ref())?;
+            let result = env
+                .call_static_method(
+                    class,
+                    "compress",
+                    "(Ljava/lang/String;Ljava/lang/String;III)Ljava/lang/String;",
+                    &[
+                        JValue::Object(&input_js),
+                        JValue::Object(&output_js),
+                        JValue::Int(format),
+                        JValue::Int(quality),
+                        JValue::Int(max_dimension),
+                    ],
+                )?
+                .l()?;
+            if result.as_raw().is_null() {
+                Ok(None)
+            } else {
+                Ok(Some(jstring_value(env, &result)?))
+            }
+        })
     });
     match outcome {
         Ok(None) => Ok(()),
