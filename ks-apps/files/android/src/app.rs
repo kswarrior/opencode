@@ -1113,23 +1113,25 @@ impl State {
     }
 
     fn update_location_props(&mut self) {
-        let path_text = if self.current_dir == Path::new("/") {
-            "Read-only · /".to_string()
-        } else if self.read_only && !self.current_dir.starts_with(&self.root) {
-            format!("Read-only · {}", self.current_dir.to_string_lossy())
-        } else if let Ok(relative) = self.current_dir.strip_prefix(&self.root) {
-            if relative.as_os_str().is_empty() {
-                "Internal storage".to_string()
+        if let Some(archive) = self.archive.clone() {
+            let path_text = self.archive_path_text(&archive);
+            let inner = archive.inner_dir.trim_matches('/');
+            let title = if inner.is_empty() {
+                archive.display_name.clone()
             } else {
-                let parts: Vec<String> = relative
-                    .components()
-                    .map(|c| c.as_os_str().to_string_lossy().into_owned())
-                    .collect();
-                format!("Internal storage / {}", parts.join(" / "))
-            }
-        } else {
-            self.current_dir.to_string_lossy().into_owned()
-        };
+                inner
+                    .rsplit('/')
+                    .next()
+                    .unwrap_or(archive.display_name.as_str())
+                    .to_string()
+            };
+            self.window.set_browser_title(title.into());
+            self.window.set_browser_path(path_text.into());
+            self.window.set_current_bookmarked(false);
+            return;
+        }
+
+        let path_text = self.physical_path_text(&self.current_dir);
 
         let title = if self.current_dir == self.root {
             if self.browser_origin == ORIGIN_DOWNLOADS { "Downloads".to_string() } else { "All Files".to_string() }
@@ -1162,7 +1164,12 @@ impl State {
             false
         };
         if locked {
-            self.toast("Root folder is read-only");
+            let message = if self.archive.is_some() {
+                "Files inside archives are read-only"
+            } else {
+                "Root folder is read-only"
+            };
+            self.toast(message);
             true
         } else {
             false
@@ -1207,16 +1214,23 @@ impl State {
             })
             .collect();
         self.window.set_bookmarks(ModelRc::new(VecModel::from(items)));
-        self.window.set_current_bookmarked(self.bookmarks.contains(&self.current_dir));
+        self.window
+            .set_current_bookmarked(self.archive.is_none() && self.bookmarks.contains(&self.current_dir));
         let selected_bookmarked = self
             .selected
             .as_ref()
-            .map(|entry| entry.is_dir && self.bookmarks.contains(&entry.path))
+            .map(|entry| {
+                self.archive.is_none() && entry.is_dir && self.bookmarks.contains(&entry.path)
+            })
             .unwrap_or(false);
         self.window.set_selected_bookmarked(selected_bookmarked);
     }
 
     fn toggle_bookmark(&mut self) {
+        if self.archive.is_some() {
+            self.toast("Folders inside archives can't be bookmarked");
+            return;
+        }
         let path = self.current_dir.clone();
         if let Some(position) = self.bookmarks.iter().position(|item| item == &path) {
             self.bookmarks.remove(position);
@@ -1512,7 +1526,8 @@ impl State {
     }
 
     fn sync_browser_navigation(&self) {
-        let can_back = !self.back_stack.is_empty()
+        let can_back = self.archive.is_some()
+            || !self.back_stack.is_empty()
             || (self.current_dir != self.browser_root
                 && self
                     .current_dir
@@ -1528,7 +1543,7 @@ impl State {
             return;
         }
         let root = self.browser_root.clone();
-        if self.current_dir != root {
+        if self.archive.is_some() || self.current_dir != root {
             self.navigate_to(root);
         } else {
             self.window.set_browser_menu_open(false);
@@ -1544,8 +1559,31 @@ impl State {
             return;
         }
         if let Some(previous) = self.back_stack.pop() {
-            self.forward_stack.push(self.current_dir.clone());
-            self.navigate_to_raw(previous);
+            let current = self.current_location();
+            self.forward_stack.push(current);
+            self.restore_location(previous);
+            return;
+        }
+        if let Some(archive) = self.archive.clone() {
+            if let Some(parent) = archive::parent_inner(&archive.inner_dir) {
+                let current = self.current_location();
+                self.forward_stack.push(current);
+                self.navigate_archive_raw(ArchiveView {
+                    inner_dir: parent,
+                    ..archive
+                });
+                return;
+            }
+            let fallback = archive
+                .path
+                .parent()
+                .map(Path::to_path_buf)
+                .unwrap_or_else(|| PathBuf::from("/"));
+            if fallback.starts_with(&self.browser_root) {
+                let current = self.current_location();
+                self.forward_stack.push(current);
+                self.navigate_to_raw(fallback);
+            }
             return;
         }
         if self.current_dir == self.browser_root {
@@ -1556,13 +1594,17 @@ impl State {
             _ => None,
         };
         if let Some(parent) = parent {
-            self.forward_stack.push(self.current_dir.clone());
+            let current = self.current_location();
+            self.forward_stack.push(current);
             self.navigate_to_raw(parent);
         }
     }
 
     fn browser_back_or_home(&mut self) {
-        if self.current_dir == self.browser_root && self.back_stack.is_empty() {
+        if self.archive.is_none()
+            && self.current_dir == self.browser_root
+            && self.back_stack.is_empty()
+        {
             self.go_home();
         } else {
             self.browser_back();
@@ -1574,8 +1616,9 @@ impl State {
             return;
         }
         if let Some(next) = self.forward_stack.pop() {
-            self.back_stack.push(self.current_dir.clone());
-            self.navigate_to_raw(next);
+            let current = self.current_location();
+            self.back_stack.push(current);
+            self.restore_location(next);
         }
     }
 
@@ -1585,6 +1628,15 @@ impl State {
         let Some(entry) = self.visible.get(index as usize).cloned() else {
             return;
         };
+        if let Some(archive) = self.archive.clone() {
+            if entry.is_dir {
+                let inner_dir = archive::join_inner(&archive.inner_dir, &entry.name);
+                self.navigate_archive_inner(inner_dir);
+            } else {
+                self.open_archive_entry(&entry);
+            }
+            return;
+        }
         if entry.is_dir {
             self.navigate_to(entry.path);
         } else {
