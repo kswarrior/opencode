@@ -646,6 +646,7 @@ public class KsFilesPlayerService extends Service {
                 Log.w(TAG, "Pause failed", e);
             }
         }
+        mPendingPlay = false;
         mStatus = STATUS_PAUSED;
         if (abandonFocus) {
             abandonAudioFocus();
@@ -965,6 +966,7 @@ public class KsFilesPlayerService extends Service {
         switch (focusChange) {
             case AudioManager.AUDIOFOCUS_LOSS:
                 mResumeOnFocusGain = false;
+                mPendingPlay = false;
                 if (mStatus == STATUS_PLAYING) {
                     pausePlayback(true);
                 }
@@ -973,6 +975,8 @@ public class KsFilesPlayerService extends Service {
                 mResumeOnFocusGain = mStatus == STATUS_PLAYING;
                 if (mStatus == STATUS_PLAYING) {
                     pausePlayback(false);
+                } else if (mStatus == STATUS_LOADING) {
+                    mPendingPlay = false;
                 }
                 break;
             case AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK:
