@@ -24,6 +24,9 @@ static MEDIA_STATS_CLASS: OnceLock<GlobalRef> = OnceLock::new();
 /// Cached JNI class reference for the thumbnail helper.
 static THUMBNAIL_CLASS: OnceLock<GlobalRef> = OnceLock::new();
 
+/// Cached JNI class reference for the file opener helper.
+static OPENER_CLASS: OnceLock<GlobalRef> = OnceLock::new();
+
 fn load_app_class(class_name: &str) -> Option<GlobalRef> {
     with_env(|env| {
         let act = activity();
@@ -55,6 +58,13 @@ pub fn init_media_stats() {
 pub fn init_thumbnails() {
     if let Some(global) = load_app_class("com.ks.android.files.KsFilesThumbnails") {
         let _ = THUMBNAIL_CLASS.set(global);
+    }
+}
+
+/// Loads the file opener/share helper class via the activity's class loader.
+pub fn init_opener() {
+    if let Some(global) = load_app_class("com.ks.android.files.KsFilesOpener") {
+        let _ = OPENER_CLASS.set(global);
     }
 }
 
@@ -390,187 +400,93 @@ fn launch_settings_intent(action: &str, data: Option<&str>) -> Result<(), String
     .map_err(|_| format!("Couldn't open settings ({action})"))
 }
 
-/// Opens a file with the system's default handler.
-pub fn open_file(path: &Path, mime: &str) -> Result<(), String> {
-    with_env(|env| {
+fn ensure_opener_class() -> Option<&'static GlobalRef> {
+    if OPENER_CLASS.get().is_none() {
+        if let Some(global) = load_app_class("com.ks.android.files.KsFilesOpener") {
+            let _ = OPENER_CLASS.set(global);
+        }
+    }
+    OPENER_CLASS.get()
+}
+
+fn launch_open(path: &Path, mime: &str, chooser: bool, title: &str) -> Result<(), String> {
+    let Some(class) = ensure_opener_class() else {
+        return Err("Couldn't open file: helper unavailable".to_string());
+    };
+    let outcome = with_env(|env| {
         let uri = content_uri_for(env, path)?;
-        let action = env.new_string("android.intent.action.VIEW")?;
-        let intent = env.new_object(
-            "android/content/Intent",
-            "(Ljava/lang/String;)V",
-            &[JValue::Object(&action)],
-        )?;
+        let act = activity();
         let mime_js = env.new_string(mime)?;
-        env.call_method(
-            &intent,
-            "setDataAndType",
-            "(Landroid/net/Uri;Ljava/lang/String;)Landroid/content/Intent;",
-            &[JValue::Object(&uri), JValue::Object(&mime_js)],
-        )?;
-        // FLAG_GRANT_READ_URI_PERMISSION
-        env.call_method(
-            &intent,
-            "addFlags",
-            "(I)Landroid/content/Intent;",
-            &[JValue::Int(1)],
-        )?;
-        // Attach ClipData so the URI grant is honoured by receivers such as
-        // the Android package installer.
-        let label = env.new_string("KS Files")?;
-        let clip = env
+        let title_js = env.new_string(title)?;
+        let result = env
             .call_static_method(
-                "android/content/ClipData",
-                "newRawUri",
-                "(Ljava/lang/CharSequence;Landroid/net/Uri;)Landroid/content/ClipData;",
-                &[JValue::Object(&label), JValue::Object(&uri)],
+                class,
+                "open",
+                "(Landroid/content/Context;Landroid/net/Uri;Ljava/lang/String;ZLjava/lang/String;)Ljava/lang/String;",
+                &[
+                    JValue::Object(&act),
+                    JValue::Object(&uri),
+                    JValue::Object(&mime_js),
+                    JValue::Bool(if chooser { 1 } else { 0 }),
+                    JValue::Object(&title_js),
+                ],
             )?
             .l()?;
-        env.call_method(
-            &intent,
-            "setClipData",
-            "(Landroid/content/ClipData;)Landroid/content/Intent;",
-            &[JValue::Object(&clip)],
-        )?;
+        if result.as_raw().is_null() {
+            Ok(None)
+        } else {
+            Ok(Some(jstring_value(env, &result)?))
+        }
+    });
+    match outcome {
+        Ok(None) => Ok(()),
+        Ok(Some(message)) => Err(message),
+        Err(err) => Err(err),
+    }
+}
 
-        let act = activity();
-        env.call_method(
-            &act,
-            "startActivity",
-            "(Landroid/content/Intent;)V",
-            &[JValue::Object(&intent)],
-        )?;
-        Ok(())
-    })
-    .map_err(|_| "No app found to open this file".to_string())
+/// Opens a file with the system's default handler.
+pub fn open_file(path: &Path, mime: &str) -> Result<(), String> {
+    launch_open(path, mime, false, "Open")
 }
 
 /// Opens a file with a system chooser listing every compatible app.
 pub fn open_file_with(path: &Path, mime: &str) -> Result<(), String> {
-    with_env(|env| {
-        let uri = content_uri_for(env, path)?;
-        let action = env.new_string("android.intent.action.VIEW")?;
-        let intent = env.new_object(
-            "android/content/Intent",
-            "(Ljava/lang/String;)V",
-            &[JValue::Object(&action)],
-        )?;
-        let mime_js = env.new_string(mime)?;
-        env.call_method(
-            &intent,
-            "setDataAndType",
-            "(Landroid/net/Uri;Ljava/lang/String;)Landroid/content/Intent;",
-            &[JValue::Object(&uri), JValue::Object(&mime_js)],
-        )?;
-        // FLAG_GRANT_READ_URI_PERMISSION
-        env.call_method(
-            &intent,
-            "addFlags",
-            "(I)Landroid/content/Intent;",
-            &[JValue::Int(1)],
-        )?;
-        // Grant access to the URI through ClipData as well.
-        let label = env.new_string("KS Files")?;
-        let clip = env
-            .call_static_method(
-                "android/content/ClipData",
-                "newRawUri",
-                "(Ljava/lang/CharSequence;Landroid/net/Uri;)Landroid/content/ClipData;",
-                &[JValue::Object(&label), JValue::Object(&uri)],
-            )?
-            .l()?;
-        env.call_method(
-            &intent,
-            "setClipData",
-            "(Landroid/content/ClipData;)Landroid/content/Intent;",
-            &[JValue::Object(&clip)],
-        )?;
-
-        let title = env.new_string("Open with")?;
-        let chooser = env
-            .call_static_method(
-                "android/content/Intent",
-                "createChooser",
-                "(Landroid/content/Intent;Ljava/lang/CharSequence;)Landroid/content/Intent;",
-                &[JValue::Object(&intent), JValue::Object(&title)],
-            )?
-            .l()?;
-        let act = activity();
-        env.call_method(
-            &act,
-            "startActivity",
-            "(Landroid/content/Intent;)V",
-            &[JValue::Object(&chooser)],
-        )?;
-        Ok(())
-    })
-    .map_err(|_| "No app found to open this file".to_string())
+    launch_open(path, mime, true, "Open with")
 }
 
 /// Shares a file through the Android share sheet.
 pub fn share_file(path: &Path, mime: &str) -> Result<(), String> {
-    with_env(|env| {
+    let Some(class) = ensure_opener_class() else {
+        return Err("Couldn't share file: helper unavailable".to_string());
+    };
+    let outcome = with_env(|env| {
         let uri = content_uri_for(env, path)?;
-        let action = env.new_string("android.intent.action.SEND")?;
-        let intent = env.new_object(
-            "android/content/Intent",
-            "(Ljava/lang/String;)V",
-            &[JValue::Object(&action)],
-        )?;
-        let mime_js = env.new_string(mime)?;
-        env.call_method(
-            &intent,
-            "setType",
-            "(Ljava/lang/String;)Landroid/content/Intent;",
-            &[JValue::Object(&mime_js)],
-        )?;
-        let extra = env.new_string("android.intent.extra.STREAM")?;
-        env.call_method(
-            &intent,
-            "putExtra",
-            "(Ljava/lang/String;Landroid/os/Parcelable;)Landroid/content/Intent;",
-            &[JValue::Object(&extra), JValue::Object(&uri)],
-        )?;
-
-        // Attach ClipData so FLAG_GRANT_READ_URI_PERMISSION also covers EXTRA_STREAM.
-        let label = env.new_string("KS Files")?;
-        let clip = env
-            .call_static_method(
-                "android/content/ClipData",
-                "newRawUri",
-                "(Ljava/lang/CharSequence;Landroid/net/Uri;)Landroid/content/ClipData;",
-                &[JValue::Object(&label), JValue::Object(&uri)],
-            )?
-            .l()?;
-        env.call_method(
-            &intent,
-            "setClipData",
-            "(Landroid/content/ClipData;)Landroid/content/Intent;",
-            &[JValue::Object(&clip)],
-        )?;
-        env.call_method(
-            &intent,
-            "addFlags",
-            "(I)Landroid/content/Intent;",
-            &[JValue::Int(1)],
-        )?;
-
-        let title = env.new_string("Share with")?;
-        let chooser = env
-            .call_static_method(
-                "android/content/Intent",
-                "createChooser",
-                "(Landroid/content/Intent;Ljava/lang/CharSequence;)Landroid/content/Intent;",
-                &[JValue::Object(&intent), JValue::Object(&title)],
-            )?
-            .l()?;
         let act = activity();
-        env.call_method(
-            &act,
-            "startActivity",
-            "(Landroid/content/Intent;)V",
-            &[JValue::Object(&chooser)],
-        )?;
-        Ok(())
-    })
-    .map_err(|_| "No app found to share with".to_string())
+        let mime_js = env.new_string(mime)?;
+        let title_js = env.new_string("Share with")?;
+        let result = env
+            .call_static_method(
+                class,
+                "share",
+                "(Landroid/content/Context;Landroid/net/Uri;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;",
+                &[
+                    JValue::Object(&act),
+                    JValue::Object(&uri),
+                    JValue::Object(&mime_js),
+                    JValue::Object(&title_js),
+                ],
+            )?
+            .l()?;
+        if result.as_raw().is_null() {
+            Ok(None)
+        } else {
+            Ok(Some(jstring_value(env, &result)?))
+        }
+    });
+    match outcome {
+        Ok(None) => Ok(()),
+        Ok(Some(message)) => Err(message),
+        Err(err) => Err(err),
+    }
 }

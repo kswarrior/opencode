@@ -52,15 +52,45 @@
             android:grantUriPermissions="true" />
     </application>
 
-    <!-- Let resolveActivity / chooser see installed document viewers and share targets on Android 11+. -->
+    <!-- Let resolution see installed document viewers, package installers and share targets on Android 11+. -->
     <queries>
         <intent>
             <action android:name="android.intent.action.VIEW" />
-            <data android:mimeType="*/*" />
+            <data android:scheme="content" android:mimeType="*/*" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="file" android:mimeType="*/*" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.INSTALL_PACKAGE" />
+            <data android:scheme="content" android:mimeType="*/*" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.INSTALL_PACKAGE" />
+            <data android:scheme="file" android:mimeType="*/*" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="content" android:mimeType="application/vnd.android.package-archive" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.INSTALL_PACKAGE" />
+            <data android:scheme="content" android:mimeType="application/vnd.android.package-archive" />
         </intent>
         <intent>
             <action android:name="android.intent.action.SEND" />
             <data android:mimeType="*/*" />
         </intent>
+        <package android:name="com.google.android.packageinstaller" />
+        <package android:name="com.android.packageinstaller" />
+        <package android:name="com.samsung.android.packageinstaller" />
+        <package android:name="com.sec.android.app.packageinstaller" />
+        <package android:name="com.miui.packageinstaller" />
+        <package android:name="com.coloros.packageinstaller" />
+        <package android:name="com.oplus.packageinstaller" />
+        <package android:name="com.vivo.packageinstaller" />
+        <package android:name="com.huawei.packageinstaller" />
+        <package android:name="com.hihonor.packageinstaller" />
     </queries>
 </manifest>
