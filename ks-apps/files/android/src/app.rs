@@ -1244,6 +1244,10 @@ impl State {
     }
 
     fn compressor_back(&mut self) {
+        if self.window.get_compressor_confirm_open() {
+            self.window.set_compressor_confirm_open(false);
+            return;
+        }
         if self.op_in_progress {
             self.toast("Compression is still running…");
             return;
@@ -6952,7 +6956,7 @@ fn run_image_compression(
         Ok(stats) => stats,
         Err(poisoned) => poisoned.into_inner(),
     };
-    if cancelled.load(Ordering::SeqCst) || cancel.load(Ordering::SeqCst) {
+    if cancelled.load(Ordering::SeqCst) {
         return Ok(format!(
             "Cancelled after compressing {} of {total} images",
             stats.compressed
