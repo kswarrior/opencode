@@ -1,0 +1,182 @@
+# KS Files — Features
+
+> This file is the single source of truth for features currently available in KS Files.
+> Whenever a feature is added, removed, or changed, update this file in the same change.
+> See `.opencode/skills/feature-docs/SKILL.md` for the maintenance rules.
+
+KS Files is a local Android file manager built with Rust and Slint.
+
+## Onboarding & permissions
+
+- First-launch onboarding screen with the KS Files logo, app intro, and feature highlights.
+- Storage permission flow using `MANAGE_EXTERNAL_STORAGE` on Android 11+ with legacy storage support for older Android versions.
+- Permission state detection, permission request, and resume/refresh after granting access.
+- Onboarding completion is remembered.
+
+## Home screen
+
+- Storage overview card with a circular usage gauge and color-coded segments for images, videos, music/audio, other files, and free space.
+- Storage category legend with sizes and loading skeleton while statistics are calculated.
+- **Highlighted** section with cards for All Files, Downloads, Root (read-only), and Android (`Internal storage/Android`).
+- **Bookmarks** section with two cards per row, three rows per page, and horizontal page scrolling for additional bookmarks.
+- Bookmark cards show location subtitles and a 3-dot menu for removing bookmarks with confirmation.
+- **Recent** section with a horizontally scrollable row, two cards visible on typical phone widths, showing recently opened files.
+- Recent cards open the file and include a 3-dot menu with Open location, Open, Share, Rename, and Delete.
+- Toast notifications for actions and results, with auto-hide progress indicator.
+- Global top loading bar for long-running operations.
+
+## Sidebar & navigation
+
+- Slide-out sidebar drawer with dimmed backdrop and swipe/tap-to-close behavior.
+- Branded sidebar header with the KS Files logo and app version.
+- Navigation items: Home, All Files, Downloads, Tools, and About KS Files.
+- Hardware/software Back handling closes the sidebar, dialogs, sheets, menus, viewer, editor, and music screens in priority order.
+
+## File browser
+
+### Navigation
+
+- Browse Internal storage, Downloads, Root (`/`, read-only), Android storage, and any subfolder.
+- Back, Home, and Forward navigation controls.
+- Breadcrumb/current path display and browser title.
+- Browser refresh.
+- Read-only guards for Root and ZIP archive contents with clear feedback.
+
+### File list
+
+- Folder-first listing with names, sizes, dates, and location context.
+- File-type icons and color accents for folders, documents, images, videos, audio, archives, APKs, code, and other files.
+- Image, video, and GIF thumbnails in list rows, including video play badge.
+- Background thumbnail generation with caching.
+- Selection highlight and multi-select check indicators.
+- Tap a row to open; use the row 3-dot button for item actions.
+
+### Search
+
+- Expandable search panel above the bottom bar.
+- Search current folder or recursively search subfolders.
+- File-name search.
+- Optional search inside file contents, including text inside supported files and ZIP entries.
+- Search loading, empty, and result states.
+
+### Sort, filter & view options
+
+- Sort by Name (A–Z), Newest, and Largest.
+- File type filters: All, Folders, Files, Images, Videos, Audio, and Docs.
+- Size filters: Any, under 100 KB, 100 KB–10 MB, over 10 MB, and custom size expressions (for example `>5MB` or `1MB-10MB`).
+- Date filters: Any, Today, Week, Month, Year, and custom time expressions (for example `7d`, `24h`, or `2026-01-01`).
+- Toggle to show or hide hidden files.
+- Sort and hidden-file preferences are persisted.
+
+### Clipboard & multi-select
+
+- Multi-select mode with All/None selection and Done action.
+- Selection action bar with Copy, Cut, Delete, and Done.
+- Clipboard bar showing copied/cut item count with Paste and Clear actions.
+- Paste supports copy and move operations with conflict-safe naming.
+- Duplicate files/folders with conflict-safe naming.
+- Recursive folder copy/move support with background processing.
+
+### File operations
+
+- Create new file and create new folder from the quick-create panel.
+- Rename with validation and conflict detection.
+- Delete files/folders with confirmation; folders are deleted recursively.
+- Share files using Android share targets.
+- Open files with the default app or choose another app via Open with.
+- Open containing location.
+- Duplicate.
+- Compress selected files/folders to ZIP.
+- Extract ZIP archives to a folder.
+- Copy/cut/paste/move and delete operations run in the background with loading feedback.
+- File existence/conflict handling avoids overwriting by generating unique names.
+
+### Archives
+
+- Browse `.zip` files as read-only folders without extracting the whole archive.
+- Navigate folders inside ZIP archives and open nested ZIP archives.
+- Extract individual entries on demand into app-private cache for preview/open.
+- Extract complete archives to a destination folder.
+- Archive contents support folder summaries, metadata, search, and content search.
+- Safe path validation prevents ZIP-slip/unsafe entry extraction.
+
+### Bookmarks & recents
+
+- Bookmark the current folder from the Bookmark panel.
+- Remove bookmarks and confirm removal.
+- Open bookmarks from the home screen or bookmark panel.
+- Track recently opened files with persistence and pruning of missing entries.
+- Recent file actions: Open location, Open, Share, Rename, Delete.
+
+### Item action sheet & details
+
+- Per-item action sheet with Open, Bookmark/Remove bookmark (folders), Open with, Select, Copy, Cut, Duplicate, Compress to ZIP, Extract ZIP (when applicable), Delete, Rename, and Share.
+- Details view with file/folder type description, size, location, modification date, image dimensions when available, and recursive folder summary.
+
+## File viewer
+
+- Preview text files and code with syntax-neutral plain text display.
+- Preview images.
+- Preview audio by opening the built-in music player.
+- Unsupported files show a large file-type icon with an explanatory note.
+- Viewer menu with Edit (for editable text files), Open location, Open, Open with, Share, Rename, and Delete.
+- Open ZIP entries directly after safe extraction.
+
+## Text & code editor
+
+- Open editable text/code files with line-ending preservation.
+- Multi-line text editing with word wrap toggle.
+- Unsaved-change indicator and status bar with line/character stats.
+- Save, Save as, overwrite confirmation, and unsaved-changes dialog with Cancel, Discard, and Save.
+- Undo and Redo.
+- Select all, Cut, Copy, Paste.
+- Find and replace panel with Find next, Find previous, Replace next, and Replace all.
+- Read-only mode for non-editable files and read-only locations.
+- Editor keyboard avoidance and focused find/replace controls.
+
+## Music player
+
+- Built-in audio player screen with track title, artist, folder, artwork placeholder, seek bar, and position/duration timestamps.
+- Queue built from audio files in the current folder.
+- Play/pause, next, previous, seek, shuffle, repeat/loop modes, and Stop playback.
+- Background playback support with Android foreground media service and media controls.
+- Persistent mini player across screens while music is active.
+- Music preferences and playback state synchronized with the Android player.
+- Error reporting through toast notifications.
+
+## Tools
+
+- Tools screen is present as a placeholder for future utilities and quick actions.
+
+## About screen
+
+- About page with app logo, app name, version, description, and technology credit.
+
+## Android integration
+
+- Native Android storage access and permission handling.
+- External file open, Open with, and share via content provider URIs.
+- APK installation flow through the Android package installer.
+- Audio background playback service with notification/media controls.
+- Hardware/software Back key handling via Android integration.
+- Safe-area/cutout and keyboard insets handling.
+
+## Persistence & caching
+
+- Persistent settings for onboarding completion, sort mode, hidden-file visibility, bookmarks, recent files, and music preferences.
+- Cached storage category sizes.
+- Cached file thumbnails.
+- App-private archive extraction cache.
+
+## Branding & UI
+
+- Dark black-and-white theme with rounded cards, custom glyph icons, and responsive phone layout.
+- New KS Files app logo used for the Android launcher icon, app header, sidebar header, onboarding, and About page.
+- Sidebar cards use compact 8px corner radius.
+- Toast notifications and loading indicators for operation feedback.
+- Empty, loading, and skeleton states where applicable.
+
+## Build & release
+
+- Android APK build script builds arm64-v8a and x86_64 native libraries, packages resources/manifest, and signs the release APK.
+- Unit tests cover file operations, editor read/write, image dimensions, archive browsing/extraction/creation, archive safety, filters, and formatting.
