@@ -1173,6 +1173,7 @@ impl State {
         self.window.set_compressor_confirm_open(false);
         self.window.set_compressor_scope(0);
         self.window.set_compressor_type_filter(0);
+        self.window.set_compressor_start_confirm_open(false);
         self.sync_compressor_ram_limit();
         self.screen = 10;
         self.window.set_screen(10);
@@ -1244,6 +1245,10 @@ impl State {
     }
 
     fn compressor_back(&mut self) {
+        if self.window.get_compressor_start_confirm_open() {
+            self.window.set_compressor_start_confirm_open(false);
+            return;
+        }
         if self.window.get_compressor_confirm_open() {
             self.window.set_compressor_confirm_open(false);
             return;
@@ -1263,6 +1268,19 @@ impl State {
     }
 
     fn compressor_start(&mut self) {
+        self.compressor_start_inner(false);
+    }
+
+    fn compressor_start_confirmed(&mut self) {
+        self.window.set_compressor_start_confirm_open(false);
+        self.compressor_start_inner(true);
+    }
+
+    fn compressor_start_cancel(&mut self) {
+        self.window.set_compressor_start_confirm_open(false);
+    }
+
+    fn compressor_start_inner(&mut self, confirmed: bool) {
         if self.op_in_progress {
             self.toast("Please wait, another file operation is in progress");
             return;
@@ -1347,6 +1365,54 @@ impl State {
                 }
             }
         }
+
+        if !confirmed && (advanced || replace) {
+            let scope_text = if advanced {
+                if self.window.get_compressor_scope() == 1 {
+                    "Internal storage".to_string()
+                } else {
+                    format!("Folder · {}", source.to_string_lossy())
+                }
+            } else if folder_mode {
+                format!("Folder · {}", source.to_string_lossy())
+            } else {
+                format!(
+                    "Selected image · {}",
+                    source
+                        .file_name()
+                        .map(|name| name.to_string_lossy().into_owned())
+                        .unwrap_or_else(|| "image".to_string())
+                )
+            };
+            let filter_text = match type_filter {
+                1 => "JPG only",
+                2 => "PNG only",
+                3 => "WebP only",
+                _ => "All images",
+            };
+            let replace_text = if replace {
+                "Matching originals will be replaced"
+            } else {
+                "Compressed copies will be saved next to originals (extra storage needed)"
+            };
+            let free_text = files::storage_stats(&source)
+                .map(|stats| format!(" Free space: {}.", files::format_size(stats.available)))
+                .unwrap_or_default();
+            let summary = if advanced {
+                format!(
+                    "Scope: {scope_text}. Images: {filter_text}. Parallel workers: {workers}. {replace_text}.{free_text}"
+                )
+            } else {
+                format!("{scope_text}. {replace_text}.{free_text}")
+            };
+            self.window.set_compressor_start_summary(summary.into());
+            self.window
+                .set_compressor_start_confirm_label(if replace { "Overwrite & start" } else { "Start" }.into());
+            self.window.set_compressor_start_danger(replace);
+            self.window.set_compressor_start_confirm_open(true);
+            return;
+        }
+        self.window.set_compressor_start_confirm_open(false);
 
         self.op_in_progress = true;
         self.begin_loading("fileop");
@@ -5759,6 +5825,10 @@ impl State {
             self.cancel_conflict();
             return true;
         }
+        if self.window.get_compressor_start_confirm_open() {
+            self.compressor_start_cancel();
+            return true;
+        }
         if self.window.get_compressor_confirm_open() {
             self.compressor_advanced_cancel();
             return true;
@@ -7126,6 +7196,12 @@ fn wire_callbacks(window: &AppWindow, state: &SharedState) {
     window.on_compressor_workers_edited(move |value: SharedString| {
         s.borrow_mut().compressor_workers_edited(value.to_string())
     });
+    let s = state.clone();
+    window.on_compressor_start_confirm(move || {
+        s.borrow_mut().compressor_start_confirmed()
+    });
+    let s = state.clone();
+    window.on_compressor_start_cancel(move || s.borrow_mut().compressor_start_cancel());
     let s = state.clone();
     window.on_action_extract(move || s.borrow_mut().action_extract());
     let s = state.clone();

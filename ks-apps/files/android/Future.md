@@ -159,7 +159,7 @@ KS Files is a local Android file manager built with Rust and Slint.
 - Empty-folder finder and cleaner with a Delete all empty folders action.
 - APK manager: lists .apk files on internal storage with sizes and locations.
 - Image compressor: compress a single image or all images in internal storage (optionally including subfolders) with selectable output format (Original, JPEG, PNG, WebP), quality slider, maximum resolution presets (Original, 4K, 2560, 1920, 1280) or a custom pixel limit, replace-original or save-a-compressed-copy behavior, EXIF orientation handling, metadata stripping, background progress, and cancel support.
-- Image compressor advanced options: confirmation before enabling, automatic background batch compression, Folder or Internal storage scope, All/JPG/PNG/WebP image-type filter, and parallel worker count with a custom input locked to the phone-RAM-based safe maximum.
+- Image compressor advanced options: confirmation before enabling, a second start confirmation summarizing the batch (with an overwrite warning when Replace original is on), background batch compression, Folder or Internal storage scope, All/JPG/PNG/WebP image-type filter, and parallel worker count with a custom input locked to a conservative phone-RAM-based safe maximum.
 - Cache cleaner: removes app thumbnail and archive preview caches.
 - Tool results can open the containing folder in the browser, and scans run in the background with toast feedback.
 
