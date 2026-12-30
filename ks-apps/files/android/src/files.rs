@@ -799,17 +799,18 @@ pub fn read_text_file(path: &Path, max_bytes: u64) -> Result<EditableText, Strin
     })
 }
 
-/// Saves editor text back to an existing file, preserving the original UTF-8
-/// BOM and line-ending style.
+/// Saves editor text to a file, preserving the original UTF-8 BOM and
+/// line-ending style. Creates the file when it does not exist yet (Save as).
 pub fn write_text_file(
     path: &Path,
     text: &str,
     has_bom: bool,
     line_ending: LineEnding,
 ) -> Result<u64, String> {
-    let meta = fs::metadata(path).map_err(|e| io_error("open", path, &e))?;
-    if meta.is_dir() {
-        return Err("Folders can't be edited".to_string());
+    if let Ok(meta) = fs::metadata(path) {
+        if meta.is_dir() {
+            return Err("Folders can't be edited".to_string());
+        }
     }
     let normalized = normalize_line_endings(text);
     let encoded = match line_ending {
@@ -1373,6 +1374,47 @@ mod tests {
         assert!(create_file(&dir, "notes.txt").is_err());
         assert!(create_file(&dir, "folder/name.txt").is_err());
         assert!(create_file(&dir, "   ").is_err());
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn editor_loads_and_saves_text_preserving_style() {
+        let dir = temp_dir("editor");
+        let crlf = dir.join("crlf.txt");
+        write_file(&crlf, b"\xEF\xBB\xBFone\r\ntwo\r\n");
+        let loaded = read_text_file(&crlf, MAX_EDITABLE_TEXT_BYTES).unwrap();
+        assert_eq!(loaded.text, "one\ntwo\n");
+        assert!(loaded.has_bom);
+        assert_eq!(loaded.line_ending, LineEnding::Crlf);
+
+        let saved = write_text_file(
+            &crlf,
+            "one\nchanged\n",
+            loaded.has_bom,
+            loaded.line_ending,
+        )
+        .unwrap();
+        assert_eq!(saved, 3 + b"one\r\nchanged\r\n".len() as u64);
+        assert_eq!(fs::read(&crlf).unwrap(), b"\xEF\xBB\xBFone\r\nchanged\r\n");
+
+        // Save as can create a brand-new file.
+        let fresh = dir.join("fresh.txt");
+        write_text_file(&fresh, "hello\nworld", false, LineEnding::Lf).unwrap();
+        assert_eq!(fs::read_to_string(&fresh).unwrap(), "hello\nworld");
+
+        // Binary, invalid UTF-8 and oversized files are rejected.
+        let binary = dir.join("binary.txt");
+        write_file(&binary, &[b'a', 0, b'b']);
+        assert!(read_text_file(&binary, MAX_EDITABLE_TEXT_BYTES).is_err());
+        let invalid = dir.join("invalid.txt");
+        write_file(&invalid, &[0xff, 0xfe]);
+        assert!(read_text_file(&invalid, MAX_EDITABLE_TEXT_BYTES).is_err());
+        assert!(read_text_file(&fresh, 2).is_err());
+        assert!(write_text_file(&dir, "x", false, LineEnding::Lf).is_err());
+
+        assert!(is_text_editable("notes.txt", 10));
+        assert!(!is_text_editable("notes.txt", MAX_EDITABLE_TEXT_BYTES + 1));
+        assert!(!is_text_editable("photo.png", 10));
         fs::remove_dir_all(&dir).unwrap();
     }
 
