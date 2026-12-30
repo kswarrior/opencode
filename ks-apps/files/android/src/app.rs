@@ -92,6 +92,29 @@ struct FileOpResult {
     clipboard_consumed: Vec<PathBuf>,
 }
 
+#[derive(Default)]
+struct OpProgress {
+    title: String,
+    detail: String,
+    fraction: f32,
+    active: bool,
+}
+
+struct ToolRowData {
+    title: String,
+    subtitle: String,
+    path: String,
+}
+
+struct ToolScanResult {
+    kind: i32,
+    title: String,
+    subtitle: String,
+    rows: Vec<ToolRowData>,
+    action_label: String,
+    empty_text: String,
+}
+
 /// Snapshot of the search/filter settings used by a background view update.
 #[derive(Clone)]
 struct FilterParams {
@@ -188,6 +211,8 @@ pub struct State {
     selected: Option<FileEntry>,
     rename_target: Option<PathBuf>,
     delete_targets: Vec<PathBuf>,
+    delete_permanent: bool,
+    delete_trash_ids: Vec<String>,
     /// Multi-selection mode in the browser.
     selection_mode: bool,
     selection: HashSet<PathBuf>,
@@ -212,6 +237,14 @@ pub struct State {
     op_in_progress: bool,
     pending_op: Arc<Mutex<Option<FileOpResult>>>,
     op_timer: slint::Timer,
+    op_cancel: Arc<AtomicBool>,
+    op_progress: Arc<Mutex<OpProgress>>,
+    op_progress_visible: bool,
+    /// Tools scanner state (screen 8 results).
+    tool_kind: i32,
+    tool_running: bool,
+    pending_tool: Arc<Mutex<Option<ToolScanResult>>>,
+    tool_timer: slint::Timer,
     /// Keys of all actions currently in progress. Shared with worker threads
     /// so they can mark completion without touching the UI thread.
     loading_active: Arc<Mutex<HashSet<&'static str>>>,
@@ -295,6 +328,8 @@ impl State {
             selected: None,
             rename_target: None,
             delete_targets: Vec::new(),
+            delete_permanent: false,
+            delete_trash_ids: Vec::new(),
             selection_mode: false,
             selection: HashSet::new(),
             clipboard: None,
@@ -308,6 +343,13 @@ impl State {
             op_in_progress: false,
             pending_op: Arc::new(Mutex::new(None)),
             op_timer: slint::Timer::default(),
+            op_cancel: Arc::new(AtomicBool::new(false)),
+            op_progress: Arc::new(Mutex::new(OpProgress::default())),
+            op_progress_visible: false,
+            tool_kind: 0,
+            tool_running: false,
+            pending_tool: Arc::new(Mutex::new(None)),
+            tool_timer: slint::Timer::default(),
             loading_active: Arc::new(Mutex::new(HashSet::new())),
             loading_started: None,
             loading_visible: false,
@@ -619,6 +661,453 @@ impl State {
         self.window.set_browser_menu_open(false);
         self.window.set_bookmark_panel_open(false);
         self.exit_selection_mode();
+    }
+
+    // ---------------------------------------------------------------- trash
+
+    fn refresh_trash_ui(&mut self) {
+        let items = files::list_trash(&platform::trash_dir());
+        let total: u64 = items.iter().fold(0u64, |acc, item| acc.saturating_add(item.size));
+        let summary = if items.is_empty() {
+            "Trash is empty".to_string()
+        } else {
+            let noun = if items.len() == 1 { "item" } else { "items" };
+            format!("{} {noun} · {}", items.len(), files::format_size(total))
+        };
+        let ui_items: Vec<TrashItem> = items
+            .iter()
+            .map(|item| {
+                let meta = if item.is_dir {
+                    format!("{} · Folder", files::format_timestamp(item.deleted_at))
+                } else {
+                    format!(
+                        "{} · {}",
+                        files::format_timestamp(item.deleted_at),
+                        files::format_size(item.size)
+                    )
+                };
+                TrashItem {
+                    id: item.id.clone().into(),
+                    name: item.name.clone().into(),
+                    original_path: item.original_path.to_string_lossy().into_owned().into(),
+                    meta_text: meta.into(),
+                    is_dir: item.is_dir,
+                }
+            })
+            .collect();
+        self.window.set_trash_items(ModelRc::new(VecModel::from(ui_items)));
+        self.window.set_trash_summary(summary.into());
+    }
+
+    fn go_trash(&mut self) {
+        self.cancel_browser_tasks();
+        self.archive = None;
+        self.screen = 7;
+        self.hide_loading_indicator();
+        self.window.set_screen(7);
+        self.window.set_sidebar_open(false);
+        self.window.set_search_open(false);
+        self.window.set_quick_create_open(false);
+        self.window.set_browser_menu_open(false);
+        self.window.set_bookmark_panel_open(false);
+        self.exit_selection_mode();
+        self.refresh_trash_ui();
+    }
+
+    fn restore_trash(&mut self, id: String) {
+        match files::restore_from_trash(&platform::trash_dir(), &id) {
+            Ok(path) => {
+                let name = path
+                    .file_name()
+                    .map(|n| n.to_string_lossy().into_owned())
+                    .unwrap_or_else(|| path.to_string_lossy().into_owned());
+                self.refresh_trash_ui();
+                self.refresh_home_stats();
+                self.toast(format!("Restored \"{name}\""));
+            }
+            Err(err) => {
+                self.toast(err);
+                self.refresh_trash_ui();
+            }
+        }
+    }
+
+    fn delete_trash_item(&mut self, id: String) {
+        if self.op_in_progress {
+            self.toast("Please wait, another file operation is in progress");
+            return;
+        }
+        self.show_permanent_delete_dialog(vec![id]);
+    }
+
+    fn empty_trash(&mut self) {
+        let ids: Vec<String> = files::list_trash(&platform::trash_dir())
+            .into_iter()
+            .map(|item| item.id)
+            .collect();
+        if ids.is_empty() {
+            self.toast("Trash is already empty");
+            return;
+        }
+        if self.op_in_progress {
+            self.toast("Please wait, another file operation is in progress");
+            return;
+        }
+        self.show_permanent_delete_dialog(ids);
+    }
+
+    // ---------------------------------------------------------------- tools
+
+    fn spawn_tool_task<F>(
+        &mut self,
+        kind: i32,
+        title: &str,
+        action_label: &str,
+        empty_text: &str,
+        work: F,
+    ) where
+        F: FnOnce() -> (String, Vec<ToolRowData>) + Send + 'static,
+    {
+        if self.tool_running {
+            self.toast("Please wait, a scan is already running");
+            return;
+        }
+        self.tool_running = true;
+        self.tool_kind = kind;
+        self.begin_loading("tool");
+        self.toast("Scanning storage…");
+        let pending = self.pending_tool.clone();
+        let kind_value = kind;
+        let title_value = title.to_string();
+        let action_value = action_label.to_string();
+        let empty_value = empty_text.to_string();
+        std::thread::spawn(move || {
+            let (subtitle, rows) = work();
+            if let Ok(mut guard) = pending.lock() {
+                *guard = Some(ToolScanResult {
+                    kind: kind_value,
+                    title: title_value,
+                    subtitle,
+                    rows,
+                    action_label: action_value,
+                    empty_text: empty_value,
+                });
+            }
+        });
+        let Some(weak) = self.self_ref.clone() else {
+            return;
+        };
+        self.tool_timer.start(
+            slint::TimerMode::Repeated,
+            Duration::from_millis(32),
+            move || {
+                if let Some(state) = weak.upgrade() {
+                    state.borrow_mut().poll_tool_result();
+                }
+            },
+        );
+    }
+
+    fn poll_tool_result(&mut self) {
+        let result = self.pending_tool.lock().ok().and_then(|mut guard| guard.take());
+        let Some(result) = result else {
+            return;
+        };
+        self.tool_running = false;
+        self.tool_timer.stop();
+        self.end_loading("tool");
+        self.tool_kind = result.kind;
+        let action_visible = !result.action_label.is_empty() && !result.rows.is_empty();
+        let ui_rows: Vec<ToolItem> = result
+            .rows
+            .into_iter()
+            .map(|row| ToolItem {
+                title: row.title.into(),
+                subtitle: row.subtitle.into(),
+                path: row.path.into(),
+            })
+            .collect();
+        self.window.set_tools_title(result.title.into());
+        self.window.set_tools_subtitle(result.subtitle.into());
+        self.window.set_tools_empty_text(result.empty_text.into());
+        self.window.set_tools_action_label(result.action_label.into());
+        self.window.set_tools_action_visible(action_visible);
+        self.window.set_tools_items(ModelRc::new(VecModel::from(ui_rows)));
+        self.screen = 8;
+        self.window.set_screen(8);
+        self.window.set_sidebar_open(false);
+        self.exit_selection_mode();
+        self.stop_music_ui_if_needed();
+    }
+
+    fn stop_music_ui_if_needed(&mut self) {}
+
+    fn tools_back(&mut self) {
+        if self.tool_running {
+            self.toast("Scan is still running…");
+            return;
+        }
+        self.go_tools();
+    }
+
+    fn run_tool(&mut self, id: i32) {
+        let root = self.root.clone();
+        match id {
+            0 => {
+                let root_scan = root.clone();
+                self.spawn_tool_task(
+                    0,
+                    "Storage analyzer",
+                    "",
+                    "No large files found",
+                    move || {
+                        let files = files::find_largest_files(&root_scan, 1024 * 1024, 100);
+                        let total: u64 = files.iter().map(|(_, size)| *size).sum();
+                        let rows = files
+                            .into_iter()
+                            .map(|(path, size)| {
+                                let title = path
+                                    .file_name()
+                                    .map(|n| n.to_string_lossy().into_owned())
+                                    .unwrap_or_else(|| path.to_string_lossy().into_owned());
+                                let parent = path
+                                    .parent()
+                                    .map(|p| p.to_string_lossy().into_owned())
+                                    .unwrap_or_default();
+                                ToolRowData {
+                                    title,
+                                    subtitle: format!("{} · {parent}", files::format_size(size)),
+                                    path: parent,
+                                }
+                            })
+                            .collect();
+                        let subtitle = format!(
+                            "Top {} files ≥ 1 MB · {} total",
+                            rows.len(),
+                            files::format_size(total)
+                        );
+                        (subtitle, rows)
+                    },
+                );
+            }
+            1 => {
+                let root_scan = root.clone();
+                self.spawn_tool_task(
+                    1,
+                    "Duplicate finder",
+                    "",
+                    "No duplicate files found",
+                    move || {
+                        let groups = files::find_duplicate_files(&root_scan, 100);
+                        let wasted: u64 = groups
+                            .iter()
+                            .map(|group| group.size.saturating_mul((group.files.len() as u64).saturating_sub(1)))
+                            .sum();
+                        let mut rows = Vec::new();
+                        for group in &groups {
+                            for path in &group.files {
+                                let title = path
+                                    .file_name()
+                                    .map(|n| n.to_string_lossy().into_owned())
+                                    .unwrap_or_else(|| path.to_string_lossy().into_owned());
+                                let parent = path
+                                    .parent()
+                                    .map(|p| p.to_string_lossy().into_owned())
+                                    .unwrap_or_default();
+                                rows.push(ToolRowData {
+                                    title,
+                                    subtitle: format!(
+                                        "{} · {parent}",
+                                        files::format_size(group.size)
+                                    ),
+                                    path: parent,
+                                });
+                            }
+                        }
+                        let subtitle = format!(
+                            "{} duplicate groups · {} reclaimable",
+                            groups.len(),
+                            files::format_size(wasted)
+                        );
+                        (subtitle, rows)
+                    },
+                );
+            }
+            2 => {
+                let root_scan = root.clone();
+                self.spawn_tool_task(
+                    2,
+                    "Large files",
+                    "",
+                    "No files larger than 50 MB",
+                    move || {
+                        let files = files::find_largest_files(&root_scan, files::LARGE_FILE_BYTES, 100);
+                        let total: u64 = files.iter().map(|(_, size)| *size).sum();
+                        let rows = files
+                            .into_iter()
+                            .map(|(path, size)| {
+                                let title = path
+                                    .file_name()
+                                    .map(|n| n.to_string_lossy().into_owned())
+                                    .unwrap_or_else(|| path.to_string_lossy().into_owned());
+                                let parent = path
+                                    .parent()
+                                    .map(|p| p.to_string_lossy().into_owned())
+                                    .unwrap_or_default();
+                                ToolRowData {
+                                    title,
+                                    subtitle: format!("{} · {parent}", files::format_size(size)),
+                                    path: parent,
+                                }
+                            })
+                            .collect();
+                        let subtitle = format!(
+                            "{} files larger than 50 MB · {} total",
+                            rows.len(),
+                            files::format_size(total)
+                        );
+                        (subtitle, rows)
+                    },
+                );
+            }
+            3 => {
+                let root_scan = root.clone();
+                self.spawn_tool_task(
+                    3,
+                    "Empty folders",
+                    "Delete all empty folders",
+                    "No empty folders found",
+                    move || {
+                        let dirs = files::find_empty_dirs(&root_scan, 200);
+                        let rows = dirs
+                            .into_iter()
+                            .map(|path| {
+                                let title = path
+                                    .file_name()
+                                    .map(|n| n.to_string_lossy().into_owned())
+                                    .unwrap_or_else(|| path.to_string_lossy().into_owned());
+                                let display = path.to_string_lossy().into_owned();
+                                ToolRowData {
+                                    title,
+                                    subtitle: display.clone(),
+                                    path: display,
+                                }
+                            })
+                            .collect::<Vec<_>>();
+                        let subtitle = format!("{} empty folders found", rows.len());
+                        (subtitle, rows)
+                    },
+                );
+            }
+            4 => {
+                let root_scan = root.clone();
+                self.spawn_tool_task(
+                    4,
+                    "APK manager",
+                    "",
+                    "No APK files found",
+                    move || {
+                        let apks = files::find_apk_files(&root_scan, 200);
+                        let total: u64 = apks.iter().map(|(_, size)| *size).sum();
+                        let rows = apks
+                            .into_iter()
+                            .map(|(path, size)| {
+                                let title = path
+                                    .file_name()
+                                    .map(|n| n.to_string_lossy().into_owned())
+                                    .unwrap_or_else(|| path.to_string_lossy().into_owned());
+                                let parent = path
+                                    .parent()
+                                    .map(|p| p.to_string_lossy().into_owned())
+                                    .unwrap_or_default();
+                                ToolRowData {
+                                    title,
+                                    subtitle: format!("{} · {parent}", files::format_size(size)),
+                                    path: parent,
+                                }
+                            })
+                            .collect::<Vec<_>>();
+                        let subtitle = format!(
+                            "{} APK files · {} total",
+                            rows.len(),
+                            files::format_size(total)
+                        );
+                        (subtitle, rows)
+                    },
+                );
+            }
+            5 => {
+                self.spawn_tool_task(
+                    5,
+                    "Clear caches",
+                    "",
+                    "Caches cleared",
+                    move || {
+                        let subtitle = match platform::clear_caches() {
+                            Ok(removed) => format!(
+                                "Removed {} from thumbnail and archive preview caches.",
+                                files::format_size(removed)
+                            ),
+                            Err(err) => format!("Couldn't clear caches: {err}"),
+                        };
+                        (subtitle, Vec::new())
+                    },
+                );
+            }
+            _ => {}
+        }
+    }
+
+    fn tools_action(&mut self) {
+        if self.tool_kind != 3 || self.tool_running {
+            return;
+        }
+        let root_scan = self.root.clone();
+        self.spawn_tool_task(
+            3,
+            "Empty folders",
+            "Delete all empty folders",
+            "No empty folders found",
+            move || {
+                let removed = match files::clean_empty_dirs(&root_scan) {
+                    Ok(count) => count,
+                    Err(err) => {
+                        return (format!("Couldn't clean empty folders: {err}"), Vec::new());
+                    }
+                };
+                let dirs = files::find_empty_dirs(&root_scan, 200);
+                let rows = dirs
+                    .into_iter()
+                    .map(|path| {
+                        let title = path
+                            .file_name()
+                            .map(|n| n.to_string_lossy().into_owned())
+                            .unwrap_or_else(|| path.to_string_lossy().into_owned());
+                        let display = path.to_string_lossy().into_owned();
+                        ToolRowData {
+                            title,
+                            subtitle: display.clone(),
+                            path: display,
+                        }
+                    })
+                    .collect::<Vec<_>>();
+                let subtitle = format!(
+                    "Removed {removed} empty folders · {} remaining",
+                    rows.len()
+                );
+                (subtitle, rows)
+            },
+        );
+    }
+
+    fn tools_open_item(&mut self, path_text: String) {
+        let path = PathBuf::from(&path_text);
+        if !path.is_dir() {
+            self.toast("Folder no longer exists");
+            return;
+        }
+        let origin = self.origin_for_path(&path);
+        self.open_browser_at(path, origin);
     }
 
     // ------------------------------------------------------------- browsing
@@ -1465,14 +1954,30 @@ impl State {
         let kind = if cut { FileOpKind::PasteCut } else { FileOpKind::PasteCopy };
         self.op_in_progress = true;
         self.begin_loading("fileop");
-        self.toast(if cut { "Moving items…" } else { "Copying items…" });
+        self.begin_op_progress(if cut { "Moving items" } else { "Copying items" }, clip.paths.len());
         let pending = self.pending_op.clone();
+        let progress = self.op_progress.clone();
+        let cancel = self.op_cancel.clone();
         std::thread::spawn(move || {
+            let total = clip.paths.len();
             let mut completed = 0usize;
             let mut errors: Vec<String> = Vec::new();
             let mut removed = Vec::new();
             let mut consumed = Vec::new();
-            for src in &clip.paths {
+            let mut cancelled = false;
+            for (index, src) in clip.paths.iter().enumerate() {
+                if cancel.load(Ordering::SeqCst) {
+                    cancelled = true;
+                    break;
+                }
+                let name = src
+                    .file_name()
+                    .map(|n| n.to_string_lossy().into_owned())
+                    .unwrap_or_else(|| src.to_string_lossy().into_owned());
+                if let Ok(mut state) = progress.lock() {
+                    state.detail = format!("{} of {} · {name}", index + 1, total);
+                    state.fraction = index as f32 / total as f32;
+                }
                 let result = if cut {
                     files::move_entry_to(src, &dest)
                 } else {
@@ -1490,10 +1995,22 @@ impl State {
                     }
                     Err(err) => errors.push(err),
                 }
+                if let Ok(mut state) = progress.lock() {
+                    state.fraction = (index + 1) as f32 / total as f32;
+                }
+            }
+            if cancel.load(Ordering::SeqCst) {
+                cancelled = true;
             }
             let noun = if completed == 1 { "item" } else { "items" };
             let verb = if cut { "Moved" } else { "Pasted" };
-            let result = if errors.is_empty() {
+            let result = if cancelled {
+                if completed > 0 {
+                    Ok(format!("Cancelled after {verb} {completed} {noun}"))
+                } else {
+                    Err("Operation cancelled".to_string())
+                }
+            } else if errors.is_empty() {
                 Ok(format!("{verb} {completed} {noun}"))
             } else if completed == 0 {
                 Err(errors
@@ -1529,6 +2046,7 @@ impl State {
         }
         self.op_in_progress = true;
         self.begin_loading("fileop");
+        self.begin_op_progress("Duplicating item", 1);
         let path = selected.path.clone();
         let pending = self.pending_op.clone();
         std::thread::spawn(move || {
@@ -1584,7 +2102,7 @@ impl State {
             .unwrap_or_else(|| "archive.zip".to_string());
         self.op_in_progress = true;
         self.begin_loading("fileop");
-        self.toast("Compressing…");
+        self.begin_op_progress("Compressing to ZIP", 1);
         let source = selected.path.clone();
         let pending = self.pending_op.clone();
         std::thread::spawn(move || {
@@ -1640,7 +2158,7 @@ impl State {
             .unwrap_or_else(|| stem.clone());
         self.op_in_progress = true;
         self.begin_loading("fileop");
-        self.toast("Extracting…");
+        self.begin_op_progress("Extracting ZIP", 1);
         let archive_path = selected.path.clone();
         let pending = self.pending_op.clone();
         std::thread::spawn(move || {
@@ -1687,6 +2205,8 @@ impl State {
         if count == 0 {
             return;
         }
+        self.delete_permanent = false;
+        self.delete_trash_ids.clear();
         if count == 1 {
             let path = &self.delete_targets[0];
             let name = path
@@ -1695,25 +2215,55 @@ impl State {
                 .unwrap_or_else(|| path.to_string_lossy().into_owned());
             let is_dir = std::fs::metadata(path).map(|meta| meta.is_dir()).unwrap_or(false);
             self.window
-                .set_delete_title(if is_dir { "Delete folder?" } else { "Delete file?" }.into());
+                .set_delete_title(if is_dir { "Move folder to Trash?" } else { "Move file to Trash?" }.into());
             self.window.set_delete_name_text(format!("\"{name}\"").into());
             self.window.set_delete_message(
                 if is_dir {
-                    "This folder and everything inside it will be permanently deleted. This can't be undone."
+                    "This folder and everything inside it will be moved to Trash. You can restore it later."
                 } else {
-                    "This file will be permanently deleted. This can't be undone."
+                    "This file will be moved to Trash. You can restore it later."
                 }
                 .into(),
             );
         } else {
-            self.window.set_delete_title("Delete items?".into());
+            self.window.set_delete_title("Move items to Trash?".into());
             self.window.set_delete_name_text(format!("{count} selected items").into());
-            self.window
-                .set_delete_message(
-                    "These items and everything inside any selected folders will be permanently deleted. This can't be undone."
-                        .into(),
-                );
+            self.window.set_delete_message(
+                "These items and everything inside any selected folders will be moved to Trash. You can restore them later."
+                    .into(),
+            );
         }
+        self.window.set_delete_confirm_label("Move to Trash".into());
+        self.window.set_delete_open(true);
+    }
+
+    fn show_permanent_delete_dialog(&mut self, ids: Vec<String>) {
+        if ids.is_empty() {
+            return;
+        }
+        self.delete_permanent = true;
+        self.delete_targets.clear();
+        self.delete_trash_ids = ids;
+        let count = self.delete_trash_ids.len();
+        if count == 1 {
+            let name = files::list_trash(&platform::trash_dir())
+                .into_iter()
+                .find(|item| item.id == self.delete_trash_ids[0])
+                .map(|item| item.name)
+                .unwrap_or_else(|| "this item".to_string());
+            self.window.set_delete_title("Delete permanently?".into());
+            self.window.set_delete_name_text(format!("\"{name}\"").into());
+            self.window.set_delete_message(
+                "This item will be permanently deleted from Trash. This can't be undone.".into(),
+            );
+        } else {
+            self.window.set_delete_title("Empty Trash?".into());
+            self.window.set_delete_name_text(format!("{count} items").into());
+            self.window.set_delete_message(
+                "Everything in Trash will be permanently deleted. This can't be undone.".into(),
+            );
+        }
+        self.window.set_delete_confirm_label("Delete forever".into());
         self.window.set_delete_open(true);
     }
 
@@ -1733,12 +2283,14 @@ impl State {
     }
 
     fn poll_op_result(&mut self) {
+        self.sync_op_progress_ui();
         let pending = self.pending_op.lock().ok().and_then(|mut guard| guard.take());
         let Some(result) = pending else {
             return;
         };
         self.op_in_progress = false;
         self.op_timer.stop();
+        self.finish_op_progress();
         self.end_loading("fileop");
 
         let clipboard_before = self.clipboard.as_ref().map(|clip| clip.paths.clone());
@@ -1802,6 +2354,9 @@ impl State {
             self.sync_selection_ui();
         }
 
+        if self.screen == 7 {
+            self.refresh_trash_ui();
+        }
         match result.result {
             Ok(message) => {
                 if self.screen == 1 {
@@ -3260,6 +3815,80 @@ impl State {
 
     fn confirm_delete(&mut self) {
         self.window.set_delete_open(false);
+        if self.delete_permanent {
+            let ids = std::mem::take(&mut self.delete_trash_ids);
+            self.delete_permanent = false;
+            if ids.is_empty() {
+                return;
+            }
+            if self.op_in_progress {
+                self.toast("Please wait, another file operation is in progress");
+                self.refresh_trash_ui();
+                return;
+            }
+            let count = ids.len();
+            self.op_in_progress = true;
+            self.begin_loading("fileop");
+            self.begin_op_progress("Deleting permanently", count);
+            let pending = self.pending_op.clone();
+            let progress = self.op_progress.clone();
+            let cancel = self.op_cancel.clone();
+            let trash_dir = platform::trash_dir();
+            std::thread::spawn(move || {
+                let mut deleted = 0usize;
+                let mut errors: Vec<String> = Vec::new();
+                let mut cancelled = false;
+                for (index, id) in ids.iter().enumerate() {
+                    if cancel.load(Ordering::SeqCst) {
+                        cancelled = true;
+                        break;
+                    }
+                    if let Ok(mut state) = progress.lock() {
+                        state.detail = format!("{} of {}", index + 1, count);
+                        state.fraction = index as f32 / count as f32;
+                    }
+                    match files::delete_trash_item(&trash_dir, id) {
+                        Ok(()) => deleted += 1,
+                        Err(err) => errors.push(err),
+                    }
+                    if let Ok(mut state) = progress.lock() {
+                        state.fraction = (index + 1) as f32 / count as f32;
+                    }
+                }
+                if cancel.load(Ordering::SeqCst) {
+                    cancelled = true;
+                }
+                let result = if cancelled {
+                    if deleted > 0 {
+                        Ok(format!("Cancelled after permanently deleting {deleted} items"))
+                    } else {
+                        Err("Operation cancelled".to_string())
+                    }
+                } else if errors.is_empty() {
+                    let noun = if deleted == 1 { "item" } else { "items" };
+                    Ok(format!("Permanently deleted {deleted} {noun}"))
+                } else if deleted == 0 {
+                    Err(errors
+                        .into_iter()
+                        .next()
+                        .unwrap_or_else(|| "Couldn't delete items".to_string()))
+                } else {
+                    Ok(format!("Permanently deleted {deleted} items; {}", errors[0]))
+                };
+                if let Ok(mut guard) = pending.lock() {
+                    *guard = Some(FileOpResult {
+                        kind: FileOpKind::Delete,
+                        result,
+                        removed: Vec::new(),
+                        clipboard_consumed: Vec::new(),
+                    });
+                }
+            });
+            self.start_op_timer();
+            return;
+        }
+        self.delete_permanent = false;
+        self.delete_trash_ids.clear();
         if self.block_if_read_only() {
             self.delete_targets.clear();
             return;
@@ -3290,35 +3919,60 @@ impl State {
         let count = targets.len();
         self.op_in_progress = true;
         self.begin_loading("fileop");
-        if count == 1 {
-            self.toast(format!("Deleting \"{single_name}\"…"));
-        } else {
-            self.toast(format!("Deleting {count} items…"));
-        }
+        self.begin_op_progress("Moving to Trash", count);
 
         let pending = self.pending_op.clone();
+        let progress = self.op_progress.clone();
+        let cancel = self.op_cancel.clone();
+        let trash_dir = platform::trash_dir();
         std::thread::spawn(move || {
             let mut removed = Vec::new();
             let mut errors: Vec<String> = Vec::new();
-            for path in &targets {
-                match files::delete_entry(path) {
-                    Ok(()) => removed.push(path.clone()),
+            let mut cancelled = false;
+            for (index, path) in targets.iter().enumerate() {
+                if cancel.load(Ordering::SeqCst) {
+                    cancelled = true;
+                    break;
+                }
+                let name = path
+                    .file_name()
+                    .map(|n| n.to_string_lossy().into_owned())
+                    .unwrap_or_else(|| path.to_string_lossy().into_owned());
+                if let Ok(mut state) = progress.lock() {
+                    state.detail = format!("{} of {} · {name}", index + 1, count);
+                    state.fraction = index as f32 / count as f32;
+                }
+                match files::move_to_trash(path, &trash_dir) {
+                    Ok(_) => removed.push(path.clone()),
                     Err(err) => errors.push(err),
                 }
+                if let Ok(mut state) = progress.lock() {
+                    state.fraction = (index + 1) as f32 / count as f32;
+                }
             }
-            let result = if errors.is_empty() {
-                if count == 1 {
-                    Ok(format!("Deleted \"{single_name}\""))
+            if cancel.load(Ordering::SeqCst) {
+                cancelled = true;
+            }
+            let moved = removed.len();
+            let result = if cancelled {
+                if moved > 0 {
+                    Ok(format!("Cancelled after moving {moved} items to Trash"))
                 } else {
-                    Ok(format!("Deleted {} items", removed.len()))
+                    Err("Operation cancelled".to_string())
+                }
+            } else if errors.is_empty() {
+                if count == 1 {
+                    Ok(format!("Moved \"{single_name}\" to Trash"))
+                } else {
+                    Ok(format!("Moved {moved} items to Trash"))
                 }
             } else if removed.is_empty() {
                 Err(errors
                     .into_iter()
                     .next()
-                    .unwrap_or_else(|| "Couldn't delete items".to_string()))
+                    .unwrap_or_else(|| "Couldn't move items to Trash".to_string()))
             } else {
-                Ok(format!("Deleted {} items; {}", removed.len(), errors[0]))
+                Ok(format!("Moved {moved} items to Trash; {}", errors[0]))
             };
             if let Ok(mut guard) = pending.lock() {
                 *guard = Some(FileOpResult {
