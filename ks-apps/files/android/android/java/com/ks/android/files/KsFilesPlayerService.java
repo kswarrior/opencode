@@ -267,15 +267,29 @@ public class KsFilesPlayerService extends Service {
     }
 
     private static void sendControl(Context context, String action) {
-        if (context == null) {
+        // UI commands originate on the main thread in the same process, so
+        // drive the live service instance directly. Notification actions go
+        // through onStartCommand because they may wake a stopped service.
+        KsFilesPlayerService inst = sInstance;
+        if (inst == null) {
             return;
         }
-        Intent intent = new Intent(context, KsFilesPlayerService.class).setAction(action);
-        try {
-            context.startService(intent);
-        } catch (RuntimeException e) {
-            Log.w(TAG, "Could not send player command " + action, e);
+        if (ACTION_STOP.equals(action)) {
+            inst.finishPlayback();
+            return;
         }
+        if (ACTION_TOGGLE.equals(action)) {
+            inst.togglePlayback();
+        } else if (ACTION_NEXT.equals(action)) {
+            inst.mErrorSkips = 0;
+            inst.skipNext(false);
+        } else if (ACTION_PREV.equals(action)) {
+            inst.mErrorSkips = 0;
+            inst.skipPrevious();
+        } else {
+            return;
+        }
+        inst.ensureForeground();
     }
 
     private static void loadPrefs(Context context) {
@@ -539,10 +553,12 @@ public class KsFilesPlayerService extends Service {
                         try {
                             mp.seekTo(0);
                             mPosition = 0;
-                            if (mStatus != STATUS_PLAYING && requestAudioFocus()) {
+                            if (requestAudioFocus()) {
                                 mp.start();
+                                mStatus = STATUS_PLAYING;
+                            } else {
+                                mStatus = STATUS_PAUSED;
                             }
-                            mStatus = STATUS_PLAYING;
                             publishState();
                             updateMediaSession();
                             updateNotification();
@@ -1166,7 +1182,9 @@ public class KsFilesPlayerService extends Service {
                 .addAction(playing ? android.R.drawable.ic_media_pause : android.R.drawable.ic_media_play,
                         playing ? "Pause" : "Play", actionIntent(ACTION_TOGGLE))
                 .addAction(android.R.drawable.ic_media_next, "Next",
-                        actionIntent(ACTION_NEXT));
+                        actionIntent(ACTION_NEXT))
+                .addAction(android.R.drawable.ic_menu_close_clear_cancel, "Stop",
+                        actionIntent(ACTION_STOP));
 
         Intent launch = getPackageManager().getLaunchIntentForPackage(getPackageName());
         if (launch != null) {
