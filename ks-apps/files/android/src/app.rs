@@ -594,6 +594,20 @@ impl State {
         self.refresh_home_stats();
     }
 
+    fn go_tools(&mut self) {
+        self.cancel_browser_tasks();
+        self.archive = None;
+        self.screen = 5;
+        self.hide_loading_indicator();
+        self.window.set_screen(5);
+        self.window.set_sidebar_open(false);
+        self.window.set_search_open(false);
+        self.window.set_quick_create_open(false);
+        self.window.set_browser_menu_open(false);
+        self.window.set_bookmark_panel_open(false);
+        self.exit_selection_mode();
+    }
+
     // ------------------------------------------------------------- browsing
 
     fn open_browser(&mut self, downloads_origin: bool) {
@@ -4438,6 +4452,10 @@ impl State {
                 self.browser_back_or_home();
                 true
             }
+            5 => {
+                self.go_home();
+                true
+            }
             _ => false,
         }
     }
@@ -5334,6 +5352,8 @@ fn wire_callbacks(window: &AppWindow, state: &SharedState) {
     window.on_nav_all_files(move || s.borrow_mut().open_browser(false));
     let s = state.clone();
     window.on_nav_downloads(move || s.borrow_mut().open_browser(true));
+    let s = state.clone();
+    window.on_nav_tools(move || s.borrow_mut().go_tools());
     let s = state.clone();
     window.on_nav_root(move || s.borrow_mut().open_root_folder());
     let s = state.clone();
