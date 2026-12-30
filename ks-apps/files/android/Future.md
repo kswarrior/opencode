@@ -18,8 +18,8 @@ KS Files is a local Android file manager built with Rust and Slint.
 - Storage overview card with a circular usage gauge and color-coded segments for images, videos, music/audio, other files, and free space.
 - Storage category legend with sizes and loading skeleton while statistics are calculated.
 - **Highlighted** section with cards for All Files and Root (read-only).
-- **Bookmarks** section with two cards per row, two rows per page, and horizontal page scrolling for additional bookmarks.
-- Bookmark cards show location subtitles and a 3-dot menu for removing bookmarks with confirmation.
+- **Bookmarks** section with one line of bookmark cards (two per row) and horizontal scrolling for additional bookmarks, plus an All button in the heading that opens a full scrollable list of all bookmarks.
+- Bookmark cards show location subtitles and a long-press menu for removing bookmarks with confirmation; the All bookmarks sheet also offers a 3-dot menu per bookmark.
 - **Recent** section with a horizontally scrollable row, two cards visible on typical phone widths, showing recently opened files.
 - Recent cards open the file and include a 3-dot menu with Open location, Open, Share, Rename, and Delete.
 - **Utilities** section below Recent with two-column cards for Storage analyzer, Duplicate finder, Large files, Empty folders, APK manager, and Clear caches.

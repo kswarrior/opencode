@@ -200,6 +200,8 @@ component AppHeader inherits Rectangle {
 component SectionLabel inherits Rectangle {
     in property <string> title;
     in property <color> accent: #ffffff;
+    in property <string> action-label: "";
+    callback action-clicked;
     height: 20px;
     vertical-stretch: 0;
     background: transparent;
@@ -215,7 +217,7 @@ component SectionLabel inherits Rectangle {
     Text {
         x: 11px;
         y: 0px;
-        width: parent.width - 11px;
+        width: parent.width - 11px - (root.action-label != "" ? 58px : 0px);
         height: parent.height;
         text: root.title;
         color: #8f8f8f;
@@ -223,6 +225,29 @@ component SectionLabel inherits Rectangle {
         font-weight: 700;
         vertical-alignment: center;
         overflow: elide;
+    }
+    if root.action-label != "": Rectangle {
+        x: parent.width - 48px;
+        y: 0px;
+        width: 48px;
+        height: 20px;
+        border-radius: 7px;
+        background: action-touch.pressed ? #1b1b1b : #111111;
+        border-width: 1px;
+        border-color: #2a2a2a;
+        Text {
+            width: parent.width;
+            height: parent.height;
+            text: root.action-label;
+            color: #cfcfcf;
+            font-size: 10px;
+            font-weight: 700;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+        action-touch := TouchArea {
+            clicked => { root.action-clicked(); }
+        }
     }
 }
 
@@ -1565,6 +1590,7 @@ export component AppWindow inherits Window {
     in property <bool> clipboard-active: false;
     in property <string> clipboard-label: "";
     in-out property <bool> bookmark-panel-open: false;
+    in-out property <bool> all-bookmarks-open: false;
     in property <[BookmarkItem]> bookmarks: [];
     in property <[RecentItem]> recent-items: [];
     in property <bool> current-bookmarked: false;
@@ -1573,9 +1599,8 @@ export component AppWindow inherits Window {
     property <length> recent-content-width: root.recent-items.length * root.recent-card-width
         + (root.recent-items.length > 1 ? (root.recent-items.length - 1) * 12px : 0px);
     property <length> bookmark-card-width: (root.home-content-width - 12px) / 2;
-    property <int> bookmark-pages: max(1, floor((root.bookmarks.length + 3) / 4));
-    property <length> bookmark-content-width: root.bookmark-pages * root.home-content-width
-        + (root.bookmark-pages - 1) * 12px;
+    property <length> bookmark-content-width: root.bookmarks.length * root.bookmark-card-width
+        + (root.bookmarks.length > 1 ? (root.bookmarks.length - 1) * 12px : 0px);
 
     // Selected entry / action sheet
     in property <string> selected-name: "";
@@ -2464,6 +2489,8 @@ export component AppWindow inherits Window {
                         SectionLabel {
                             title: "BOOKMARKS";
                             accent: #4da3ff;
+                            action-label: "All";
+                            action-clicked => { root.all-bookmarks-open = true; }
                         }
 
                         if root.bookmarks.length == 0: Rectangle {
@@ -2508,25 +2535,24 @@ export component AppWindow inherits Window {
                         }
 
                         if root.bookmarks.length > 0: ScrollView {
-                            height: 124px;
+                            height: 66px;
                             vertical-stretch: 0;
                             content-width: root.bookmark-content-width;
-                            content-height: 124px;
+                            content-height: 58px;
                             content-y: 0px;
                             vertical-scrollbar-policy: ScrollBarPolicy.always-off;
                             horizontal-scrollbar-policy: ScrollBarPolicy.always-off;
 
-                            // Two cards per line, two lines per page; extra
-                            // pages scroll horizontally one screen at a time.
+                            // One line of bookmark cards; extra bookmarks scroll
+                            // horizontally, and the All button lists every one.
                             Rectangle {
                                 width: root.bookmark-content-width;
-                                height: 124px;
+                                height: 58px;
 
                                 for bookmark[idx] in root.bookmarks : Rectangle {
                                     property <bool> bookmark-long-pressed: false;
-                                    x: floor(idx / 4) * (root.home-content-width + 12px)
-                                        + mod(idx, 2) * (root.bookmark-card-width + 12px);
-                                    y: (floor(idx / 2) - floor(idx / 4) * 2) * (58px + 8px);
+                                    x: idx * (root.bookmark-card-width + 12px);
+                                    y: 0px;
                                     width: root.bookmark-card-width;
                                     height: 58px;
                                     border-radius: 12px;
@@ -7809,6 +7835,173 @@ export component AppWindow inherits Window {
                             height: 46px;
                             vertical-stretch: 0;
                             clicked => { root.recent-menu-open = false; }
+                        }
+                    }
+                }
+            }
+
+            // ================================================== ALL BOOKMARKS
+            if root.all-bookmarks-open: Rectangle {
+                x: 0px;
+                y: 0px;
+                width: parent.width;
+                height: parent.height;
+                background: #000000b8;
+                TouchArea { clicked => { root.all-bookmarks-open = false; } }
+
+                Rectangle {
+                    x: 16px;
+                    y: (parent.height - self.height) / 2;
+                    width: parent.width - 32px;
+                    height: min(480px, parent.height - 120px);
+                    border-radius: 20px;
+                    background: #101010;
+                    border-width: 1px;
+                    border-color: #2c2c2c;
+                    TouchArea { }
+
+                    VerticalLayout {
+                        width: parent.width;
+                        height: parent.height;
+                        padding-left: 12px;
+                        padding-right: 12px;
+                        padding-top: 10px;
+                        padding-bottom: 12px;
+                        spacing: 8px;
+
+                        HorizontalLayout {
+                            height: 40px;
+                            vertical-stretch: 0;
+                            spacing: 8px;
+
+                            Text {
+                                horizontal-stretch: 1;
+                                text: "All bookmarks";
+                                color: Theme.text;
+                                font-size: 18px;
+                                font-weight: 700;
+                                vertical-alignment: center;
+                                overflow: elide;
+                            }
+                            Rectangle {
+                                width: 36px;
+                                height: 36px;
+                                border-radius: 10px;
+                                background: all-bm-close.pressed ? #1c1c1c : transparent;
+                                Glyph {
+                                    x: 8px;
+                                    y: 8px;
+                                    width: 20px;
+                                    height: 20px;
+                                    d: "M 6 6 L 18 18 M 18 6 L 6 18";
+                                    color: Theme.muted;
+                                }
+                                all-bm-close := TouchArea {
+                                    clicked => { root.all-bookmarks-open = false; }
+                                }
+                            }
+                        }
+
+                        Rectangle {
+                            height: 1px;
+                            vertical-stretch: 0;
+                            background: #242424;
+                        }
+
+                        ScrollView {
+                            vertical-stretch: 1;
+                            content-width: self.width;
+
+                            VerticalLayout {
+                                spacing: 8px;
+
+                                if root.bookmarks.length == 0: Rectangle {
+                                    height: 80px;
+                                    vertical-stretch: 0;
+                                    background: transparent;
+                                    Text {
+                                        width: parent.width;
+                                        height: parent.height;
+                                        text: "No bookmarks yet";
+                                        color: Theme.faint;
+                                        font-size: 13px;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                    }
+                                }
+
+                                for bookmark in root.bookmarks : Rectangle {
+                                    height: 54px;
+                                    vertical-stretch: 0;
+                                    horizontal-stretch: 1;
+                                    border-radius: 12px;
+                                    background: all-bm-touch.pressed ? #171717 : #0e0e0e;
+                                    border-width: 1px;
+                                    border-color: #232323;
+
+                                    Rectangle {
+                                        x: 8px;
+                                        y: 11px;
+                                        width: 32px;
+                                        height: 32px;
+                                        border-radius: 9px;
+                                        background: #181818;
+                                        border-width: 1px;
+                                        border-color: #272727;
+                                        Glyph {
+                                            x: 5px;
+                                            y: 5px;
+                                            width: 22px;
+                                            height: 22px;
+                                            d: "M 3 7 C 3 5.9 3.9 5 5 5 L 9.5 5 L 11.5 7.5 L 19 7.5 C 20.1 7.5 21 8.4 21 9.5 L 21 18 C 21 19.1 20.1 20 19 20 L 5 20 C 3.9 20 3 19.1 3 18 Z";
+                                            color: #d6d6d6;
+                                        }
+                                    }
+                                    Text {
+                                        x: 48px;
+                                        y: 7px;
+                                        width: parent.width - 100px;
+                                        height: 20px;
+                                        text: bookmark.name;
+                                        color: Theme.text;
+                                        font-size: 13px;
+                                        font-weight: 600;
+                                        vertical-alignment: center;
+                                        overflow: elide;
+                                    }
+                                    Text {
+                                        x: 48px;
+                                        y: 26px;
+                                        width: parent.width - 100px;
+                                        height: 18px;
+                                        text: bookmark.subtitle;
+                                        color: Theme.muted;
+                                        font-size: 10px;
+                                        vertical-alignment: center;
+                                        overflow: elide;
+                                    }
+                                    MoreButton {
+                                        x: parent.width - 44px;
+                                        y: 5px;
+                                        clicked => {
+                                            root.all-bookmarks-open = false;
+                                            root.bookmark-menu-path = bookmark.path;
+                                            root.bookmark-menu-name = bookmark.name;
+                                            root.bookmark-menu-open = true;
+                                        }
+                                    }
+                                    all-bm-touch := TouchArea {
+                                        x: 0px;
+                                        y: 0px;
+                                        width: parent.width - 44px;
+                                        height: parent.height;
+                                        clicked => {
+                                            root.all-bookmarks-open = false;
+                                            root.open-bookmark(bookmark.path);
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                 }

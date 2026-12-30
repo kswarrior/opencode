@@ -5790,6 +5790,10 @@ impl State {
             self.window.set_recent_menu_name("".into());
             return true;
         }
+        if self.window.get_all_bookmarks_open() {
+            self.window.set_all_bookmarks_open(false);
+            return true;
+        }
         if self.window.get_bookmark_delete_open() {
             self.window.set_bookmark_delete_open(false);
             self.window.set_bookmark_menu_path("".into());
