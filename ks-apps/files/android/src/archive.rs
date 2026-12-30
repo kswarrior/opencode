@@ -8,7 +8,8 @@ use std::fs::File;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 
-use zip::ZipArchive;
+use zip::write::SimpleFileOptions;
+use zip::{CompressionMethod, ZipArchive, ZipWriter};
 
 use crate::files::{FileEntry, FolderSummary, SortKey, sort_entries};
 
@@ -240,6 +241,122 @@ pub fn extract_entry(archive_path: &Path, inner_file: &str, dest: &Path) -> Resu
     Ok(())
 }
 
+/// Extracts every entry of a ZIP archive into `dest_dir`. Unsafe entry names
+/// are skipped so archives can never write outside the destination folder.
+pub fn extract_all(archive_path: &Path, dest_dir: &Path) -> Result<usize, String> {
+    let mut zip = open_archive(archive_path)?;
+    std::fs::create_dir_all(dest_dir)
+        .map_err(|err| format!("Couldn't create extraction folder: {err}"))?;
+    let mut files = 0usize;
+    for index in 0..zip.len() {
+        let mut entry = zip
+            .by_index(index)
+            .map_err(|_| "Couldn't read ZIP archive".to_string())?;
+        let Ok(raw_name) = entry.name() else {
+            continue;
+        };
+        let Some((name, is_dir)) = normalize_entry_name(&raw_name) else {
+            continue;
+        };
+        let target = dest_dir.join(&name);
+        if !target.starts_with(dest_dir) {
+            continue;
+        }
+        if is_dir || entry.is_dir() {
+            std::fs::create_dir_all(&target)
+                .map_err(|err| format!("Couldn't extract folder: {err}"))?;
+            continue;
+        }
+        if entry.encrypted() {
+            return Err("Encrypted files aren't supported".to_string());
+        }
+        if let Some(parent) = target.parent() {
+            std::fs::create_dir_all(parent)
+                .map_err(|err| format!("Couldn't extract folder: {err}"))?;
+        }
+        let mut out = File::create(&target)
+            .map_err(|err| format!("Couldn't extract file: {err}"))?;
+        std::io::copy(&mut entry, &mut out)
+            .map_err(|_| "Couldn't extract file from archive".to_string())?;
+        out.flush()
+            .map_err(|err| format!("Couldn't finish extracting file: {err}"))?;
+        files += 1;
+    }
+    Ok(files)
+}
+
+fn add_to_zip(
+    writer: &mut ZipWriter<File>,
+    path: &Path,
+    entry_name: &str,
+    options: SimpleFileOptions,
+    depth: usize,
+) -> Result<usize, String> {
+    if depth > 64 {
+        return Err("Folder is nested too deeply to compress".to_string());
+    }
+    let entry_name = entry_name.trim_matches('/').replace('\\', "/");
+    if entry_name.is_empty() {
+        return Err("Invalid file name".to_string());
+    }
+    let meta = std::fs::symlink_metadata(path)
+        .map_err(|err| format!("Couldn't read \"{}\": {err}", path.display()))?;
+    if meta.is_dir() {
+        writer
+            .add_directory(format!("{entry_name}/"), options)
+            .map_err(|err| format!("Couldn't add folder to ZIP: {err}"))?;
+        let reader = std::fs::read_dir(path)
+            .map_err(|err| format!("Couldn't read \"{}\": {err}", path.display()))?;
+        let mut children: Vec<_> = reader.flatten().collect();
+        children.sort_by_key(|item| item.file_name());
+        let mut count = 1usize;
+        for child in children {
+            let child_name = child.file_name().to_string_lossy().into_owned();
+            count += add_to_zip(
+                writer,
+                &child.path(),
+                &format!("{entry_name}/{child_name}"),
+                options,
+                depth + 1,
+            )?;
+        }
+        Ok(count)
+    } else {
+        writer
+            .start_file(entry_name, options)
+            .map_err(|err| format!("Couldn't add file to ZIP: {err}"))?;
+        let mut file = File::open(path)
+            .map_err(|err| format!("Couldn't read \"{}\": {err}", path.display()))?;
+        std::io::copy(&mut file, writer)
+            .map_err(|err| format!("Couldn't write ZIP archive: {err}"))?;
+        Ok(1)
+    }
+}
+
+/// Creates a ZIP archive at `dest_zip` containing the given files/folders.
+/// Returns the number of entries written (including directory records).
+pub fn create_zip(sources: &[PathBuf], dest_zip: &Path) -> Result<usize, String> {
+    if sources.is_empty() {
+        return Err("Nothing to compress".to_string());
+    }
+    let file = File::create(dest_zip)
+        .map_err(|err| format!("Couldn't create ZIP archive: {err}"))?;
+    let options = SimpleFileOptions::default().compression_method(CompressionMethod::Deflated);
+    let mut writer = ZipWriter::new(file);
+    let mut count = 0usize;
+    for source in sources {
+        let name = source
+            .file_name()
+            .map(|name| name.to_string_lossy().into_owned())
+            .ok_or_else(|| "Invalid file name".to_string())?;
+        count += add_to_zip(&mut writer, source, &name, options, 0)?;
+    }
+    writer
+        .finish()
+        .map_err(|err| format!("Couldn't finish ZIP archive: {err}"))?;
+    Ok(count)
+}
+
 /// Streams a single entry from an archive and tests whether it contains the
 /// (already lowercased) needle as text. Used by content search inside archives
 /// without extracting the entry to disk.
@@ -457,6 +574,66 @@ mod tests {
             .name
             .eq("windows.txt"));
         assert!(extract_entry(&zip_path, "../escape.txt", &dir.join("out.txt")).is_err());
+
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn extracts_archive_and_skips_unsafe_paths() {
+        let dir = temp_dir("extract-all");
+        let zip_path = dir.join("sample.zip");
+        make_zip(&zip_path);
+        let out = dir.join("out");
+        assert_eq!(extract_all(&zip_path, &out).unwrap(), 3);
+        assert_eq!(std::fs::read(out.join("a.txt")).unwrap(), b"alpha");
+        assert_eq!(std::fs::read(out.join("folder/sub/c.bin")).unwrap(), b"charlie!!");
+        assert!(out.join("empty").is_dir());
+
+        let unsafe_zip = dir.join("unsafe.zip");
+        let file = File::create(&unsafe_zip).unwrap();
+        let mut writer = ZipWriter::new(file);
+        let options = SimpleFileOptions::default();
+        writer.start_file("../escape.txt", options).unwrap();
+        writer.write_all(b"bad").unwrap();
+        writer.start_file("safe/ok.txt", options).unwrap();
+        writer.write_all(b"ok").unwrap();
+        writer.finish().unwrap();
+        let out2 = dir.join("out2");
+        assert_eq!(extract_all(&unsafe_zip, &out2).unwrap(), 1);
+        assert!(out2.join("safe/ok.txt").is_file());
+        assert!(!dir.join("escape.txt").exists());
+
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn creates_zip_from_files_and_folders() {
+        let dir = temp_dir("create-zip");
+        let folder = dir.join("photos");
+        std::fs::create_dir_all(folder.join("nested")).unwrap();
+        std::fs::write(folder.join("one.txt"), b"one").unwrap();
+        std::fs::write(folder.join("nested/two.txt"), b"two").unwrap();
+        let note = dir.join("note.txt");
+        std::fs::write(&note, b"note").unwrap();
+
+        let zip_path = dir.join("bundle.zip");
+        let entries = create_zip(&[folder.clone(), note.clone()], &zip_path).unwrap();
+        assert!(entries >= 4);
+
+        let names: Vec<String> = list_dir(&zip_path, "", SortKey::Name)
+            .unwrap()
+            .into_iter()
+            .map(|entry| entry.name)
+            .collect();
+        assert!(names.contains(&"photos".to_string()));
+        assert!(names.contains(&"note.txt".to_string()));
+        let nested = list_dir(&zip_path, "photos/nested", SortKey::Name).unwrap();
+        assert_eq!(nested[0].name, "two.txt");
+
+        let out = dir.join("out");
+        extract_all(&zip_path, &out).unwrap();
+        assert_eq!(std::fs::read(out.join("photos/one.txt")).unwrap(), b"one");
+        assert_eq!(std::fs::read(out.join("note.txt")).unwrap(), b"note");
 
         std::fs::remove_dir_all(&dir).unwrap();
     }

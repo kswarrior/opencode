@@ -599,6 +599,114 @@ pub fn create_file(parent: &Path, name: &str) -> Result<PathBuf, String> {
     Ok(target)
 }
 
+fn split_file_extension(name: &str) -> (&str, &str) {
+    match name.rfind('.') {
+        Some(index) if index > 0 => (&name[..index], &name[index..]),
+        _ => (name, ""),
+    }
+}
+
+/// Returns a path in `dir` that does not exist yet. When `name` is already
+/// taken, ` (1)`, ` (2)`, ... is inserted before the extension (or appended
+/// for folders) so copy/paste and duplicate never overwrite existing files.
+pub fn unique_path(dir: &Path, name: &str, is_dir: bool) -> PathBuf {
+    let direct = dir.join(name);
+    if fs::symlink_metadata(&direct).is_err() {
+        return direct;
+    }
+    let (stem, extension) = if is_dir {
+        (name, "")
+    } else {
+        split_file_extension(name)
+    };
+    for index in 1..10_000 {
+        let candidate = format!("{stem} ({index}){extension}");
+        let path = dir.join(candidate);
+        if fs::symlink_metadata(&path).is_err() {
+            return path;
+        }
+    }
+    direct
+}
+
+fn copy_tree(src: &Path, dst: &Path, depth: usize) -> Result<(), String> {
+    if depth > 64 {
+        return Err("Folder is nested too deeply to copy".to_string());
+    }
+    let meta = fs::metadata(src).map_err(|e| io_error("copy", src, &e))?;
+    if meta.is_dir() {
+        fs::create_dir_all(dst).map_err(|e| io_error("copy", dst, &e))?;
+        let reader = fs::read_dir(src).map_err(|e| io_error("copy", src, &e))?;
+        for item in reader {
+            let item = item.map_err(|e| io_error("copy", src, &e))?;
+            copy_tree(&item.path(), &dst.join(item.file_name()), depth + 1)?;
+        }
+        Ok(())
+    } else {
+        fs::copy(src, dst)
+            .map(|_| ())
+            .map_err(|e| io_error("copy", src, &e))
+    }
+}
+
+/// Copies a file or folder into `dest_dir`, picking a unique name if needed.
+pub fn copy_entry_to(src: &Path, dest_dir: &Path) -> Result<PathBuf, String> {
+    let meta = fs::metadata(src).map_err(|e| io_error("copy", src, &e))?;
+    let name = src
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .ok_or_else(|| "This item can't be copied".to_string())?;
+    if !dest_dir.is_dir() {
+        return Err("Destination folder doesn't exist".to_string());
+    }
+    let target = unique_path(dest_dir, &name, meta.is_dir());
+    if meta.is_dir() && target.starts_with(src) {
+        return Err("Can't copy a folder into itself".to_string());
+    }
+    copy_tree(src, &target, 0)?;
+    Ok(target)
+}
+
+/// Moves a file or folder into `dest_dir`, avoiding overwrites. Uses rename
+/// when possible and falls back to copy + delete across filesystems.
+pub fn move_entry_to(src: &Path, dest_dir: &Path) -> Result<PathBuf, String> {
+    let meta = fs::symlink_metadata(src).map_err(|e| io_error("move", src, &e))?;
+    let is_dir = meta.is_dir();
+    let name = src
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .ok_or_else(|| "This item can't be moved".to_string())?;
+    if !dest_dir.is_dir() {
+        return Err("Destination folder doesn't exist".to_string());
+    }
+    if src.parent() == Some(dest_dir) {
+        return Ok(src.to_path_buf());
+    }
+    let target = unique_path(dest_dir, &name, is_dir);
+    if is_dir && target.starts_with(src) {
+        return Err("Can't move a folder into itself".to_string());
+    }
+    match fs::rename(src, &target) {
+        Ok(()) => Ok(target),
+        Err(_) => {
+            copy_tree(src, &target, 0)?;
+            if let Err(err) = delete_entry(src) {
+                let _ = delete_entry(&target);
+                return Err(err);
+            }
+            Ok(target)
+        }
+    }
+}
+
+/// Duplicates a file or folder next to itself using a unique name.
+pub fn duplicate_entry(path: &Path) -> Result<PathBuf, String> {
+    let parent = path
+        .parent()
+        .ok_or_else(|| "This item can't be duplicated".to_string())?;
+    copy_entry_to(path, parent)
+}
+
 /// Picks a non-existing "New folder" style name for the create-folder dialog.
 pub fn suggest_new_folder_name(parent: &Path) -> String {
     let base = "New folder";
@@ -1484,6 +1592,52 @@ mod tests {
         assert!(create_file(&dir, "notes.txt").is_err());
         assert!(create_file(&dir, "folder/name.txt").is_err());
         assert!(create_file(&dir, "   ").is_err());
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn copy_move_and_duplicate_avoid_overwrites() {
+        let dir = temp_dir("copy-move");
+        let src_dir = dir.join("source");
+        let dst_dir = dir.join("dest");
+        fs::create_dir_all(src_dir.join("nested")).unwrap();
+        fs::create_dir_all(&dst_dir).unwrap();
+        write_file(&src_dir.join("photo.jpg"), b"first");
+        write_file(&src_dir.join("nested/info.txt"), b"nested");
+        write_file(&src_dir.join(".env"), b"secret");
+        write_file(&dst_dir.join("photo.jpg"), b"existing");
+
+        // Copy keeps existing files untouched and picks a unique name.
+        let copied = copy_entry_to(&src_dir.join("photo.jpg"), &dst_dir).unwrap();
+        assert_eq!(copied, dst_dir.join("photo (1).jpg"));
+        assert_eq!(fs::read(dst_dir.join("photo.jpg")).unwrap(), b"existing");
+        assert_eq!(fs::read(&copied).unwrap(), b"first");
+
+        // Hidden files keep their dot prefix before the suffix.
+        let hidden = copy_entry_to(&src_dir.join(".env"), &dst_dir).unwrap();
+        assert_eq!(hidden, dst_dir.join(".env"));
+
+        // Recursive folder copy includes nested contents.
+        let copied_dir = copy_entry_to(&src_dir, &dst_dir).unwrap();
+        assert_eq!(copied_dir, dst_dir.join("source"));
+        assert_eq!(fs::read(copied_dir.join("nested/info.txt")).unwrap(), b"nested");
+
+        // Copying a folder into itself is rejected.
+        assert!(copy_entry_to(&src_dir, &src_dir.join("nested")).is_err());
+
+        // Moving into another folder removes the source.
+        let moved = move_entry_to(&copied, &dir).unwrap();
+        assert_eq!(moved, dir.join("photo (1).jpg"));
+        assert!(!copied.exists());
+
+        // Moving inside the same folder is a no-op.
+        assert_eq!(move_entry_to(&moved, &dir).unwrap(), moved);
+
+        // Duplicate uses the same unique-name logic.
+        let dup = duplicate_entry(&moved).unwrap();
+        assert_eq!(dup, dir.join("photo (1) (1).jpg"));
+        assert_eq!(fs::read(&dup).unwrap(), b"first");
+
         fs::remove_dir_all(&dir).unwrap();
     }
 
