@@ -36,6 +36,7 @@ export struct FileItem {
     size-text: string,
     date-text: string,
     location-text: string,
+    selected: bool,
 }
 
 export struct DetailRow {
@@ -779,11 +780,14 @@ component FilterChip inherits Rectangle {
 
 component FileRow inherits Rectangle {
     in property <FileItem> item;
+    in property <bool> selection-mode: false;
     callback open;
     callback menu;
     width: 100%;
     height: 68px;
-    background: touch.pressed ? #101010 : transparent;
+    background: root.item.selected
+        ? #171717
+        : (touch.pressed ? #101010 : transparent);
 
     Rectangle {
         x: 16px;
@@ -872,7 +876,25 @@ component FileRow inherits Rectangle {
         background: #151515;
     }
 
-    MoreButton {
+    if root.selection-mode: Rectangle {
+        x: parent.width - 42px;
+        y: 23px;
+        width: 22px;
+        height: 22px;
+        border-radius: 11px;
+        background: root.item.selected ? #ffffff : transparent;
+        border-width: 1.5px;
+        border-color: root.item.selected ? #ffffff : #3a3a3a;
+        if root.item.selected: Glyph {
+            x: 3px;
+            y: 3px;
+            width: 16px;
+            height: 16px;
+            d: "M 5 12 L 10 17 L 19 7";
+            color: #000000;
+        }
+    }
+    if !root.selection-mode: MoreButton {
         x: parent.width - 50px;
         y: 12px;
         clicked => { root.menu(); }
@@ -881,7 +903,7 @@ component FileRow inherits Rectangle {
     touch := TouchArea {
         x: 0px;
         y: 0px;
-        width: parent.width - 50px;
+        width: root.selection-mode ? parent.width : parent.width - 50px;
         height: parent.height;
         clicked => { root.open(); }
     }
@@ -1067,6 +1089,12 @@ export component AppWindow inherits Window {
     in-out property <string> custom-time-query: "";
     in-out property <bool> sort-dropdown-open: false;
     in property <bool> show-hidden: false;
+    in-out property <bool> selection-mode: false;
+    in property <int> selected-count: 0;
+    in property <bool> selection-has-items: false;
+    in property <bool> all-selected: false;
+    in property <bool> clipboard-active: false;
+    in property <string> clipboard-label: "";
     in-out property <bool> bookmark-panel-open: false;
     in property <[BookmarkItem]> bookmarks: [];
     in property <[RecentItem]> recent-items: [];
@@ -1088,6 +1116,7 @@ export component AppWindow inherits Window {
     in property <string> selected-subtitle: "";
     in property <bool> selected-subtitle-loading: false;
     in property <bool> selected-is-dir: false;
+    in property <bool> selected-is-zip: false;
     in property <bool> selected-bookmarked: false;
     in property <bool> selected-has-thumb: false;
     in property <image> selected-thumbnail;
@@ -1100,6 +1129,9 @@ export component AppWindow inherits Window {
     in-out property <string> rename-value: "";
     in-out property <string> rename-error: "";
     in-out property <bool> delete-open: false;
+    in-out property <string> delete-title: "Delete file?";
+    in-out property <string> delete-name-text: "";
+    in-out property <string> delete-message: "";
     in-out property <bool> bookmark-menu-open: false;
     in-out property <bool> bookmark-delete-open: false;
     in-out property <string> bookmark-menu-path: "";
@@ -1208,6 +1240,20 @@ export component AppWindow inherits Window {
     callback action-share();
     callback action-rename();
     callback action-delete();
+    callback action-select();
+    callback action-copy();
+    callback action-cut();
+    callback action-duplicate();
+    callback action-compress();
+    callback action-extract();
+    callback toggle-selection();
+    callback exit-selection();
+    callback select-all();
+    callback selection-copy();
+    callback selection-cut();
+    callback selection-delete();
+    callback paste-clipboard();
+    callback clear-clipboard();
     callback confirm-rename(string);
     callback confirm-delete();
     callback open-new-folder();
@@ -2220,12 +2266,107 @@ export component AppWindow inherits Window {
                             overflow: elide;
                         }
                         Text {
-                            text: root.entry-count-text;
-                            color: Theme.faint;
+                            text: root.selection-mode
+                                ? root.selected-count + " selected"
+                                : root.entry-count-text;
+                            color: root.selection-mode ? Theme.text : Theme.faint;
                             font-size: 11px;
                             vertical-alignment: center;
                             vertical-stretch: 0;
                             overflow: elide;
+                        }
+                        Rectangle {
+                            width: 32px;
+                            height: 32px;
+                            vertical-stretch: 0;
+                            border-radius: 9px;
+                            background: root.selection-mode
+                                ? #ffffff
+                                : (select-toggle.pressed ? #171717 : transparent);
+                            Glyph {
+                                x: 6px;
+                                y: 6px;
+                                width: 20px;
+                                height: 20px;
+                                color: root.selection-mode ? #000000 : Theme.muted;
+                                d: "M 4 6 L 7 9 L 12 3 M 4 13 L 7 16 L 12 10 M 15 7 L 21 7 M 15 14 L 21 14";
+                            }
+                            select-toggle := TouchArea {
+                                clicked => { key-handler.focus(); root.toggle-selection(); }
+                            }
+                        }
+                    }
+                }
+
+                // Clipboard bar shown when files have been copied or cut.
+                Rectangle {
+                    height: root.clipboard-active ? 36px : 0px;
+                    vertical-stretch: 0;
+                    clip: true;
+                    background: #0b0b0b;
+                    animate height { duration: 120ms; easing: ease-out; }
+
+                    Rectangle {
+                        x: 0px;
+                        y: 0px;
+                        width: parent.width;
+                        height: 1px;
+                        background: #1c1c1c;
+                    }
+                    Glyph {
+                        x: 12px;
+                        y: 8px;
+                        width: 20px;
+                        height: 20px;
+                        color: Theme.muted;
+                        d: "M 9 9 L 19 9 L 19 19 L 9 19 Z M 5 15 L 5 5 L 15 5";
+                    }
+                    Text {
+                        x: 38px;
+                        y: 0px;
+                        width: parent.width - 164px;
+                        height: parent.height;
+                        text: root.clipboard-label;
+                        color: Theme.text;
+                        font-size: 12px;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+                    Rectangle {
+                        x: parent.width - 124px;
+                        y: 4px;
+                        width: 66px;
+                        height: 28px;
+                        border-radius: 8px;
+                        background: paste-button.pressed ? #d9d9d9 : #ffffff;
+                        Text {
+                            text: "Paste";
+                            color: #000000;
+                            font-size: 11px;
+                            font-weight: 700;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+                        paste-button := TouchArea {
+                            clicked => { key-handler.focus(); root.paste-clipboard(); }
+                        }
+                    }
+                    Rectangle {
+                        x: parent.width - 52px;
+                        y: 3px;
+                        width: 32px;
+                        height: 30px;
+                        border-radius: 9px;
+                        background: clipboard-close.pressed ? #222222 : transparent;
+                        Text {
+                            text: "×";
+                            color: Theme.muted;
+                            font-size: 18px;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+                        clipboard-close := TouchArea {
+                            clicked => { key-handler.focus(); root.clear-clipboard(); }
                         }
                     }
                 }
@@ -2282,6 +2423,7 @@ export component AppWindow inherits Window {
                         height: parent.height;
                         for item[idx] in root.entries : FileRow {
                             item: item;
+                            selection-mode: root.selection-mode;
                             open => { key-handler.focus(); root.entry-clicked(idx); }
                             menu => { key-handler.focus(); root.entry-menu(idx); }
                         }

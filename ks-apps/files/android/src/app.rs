@@ -1148,6 +1148,7 @@ impl State {
                 },
                 date_text: entry.date_text().into(),
                 location_text: location_text.into(),
+                selected: self.selection_mode && self.selection.contains(&entry.path),
             });
         }
 
@@ -1164,6 +1165,7 @@ impl State {
         self.window.set_entries(ModelRc::new(VecModel::from(items)));
         self.window.set_entry_count_text(result.count_text.into());
         self.visible = filtered;
+        self.sync_selection_ui();
     }
 
     fn update_location_props(&mut self) {
@@ -2160,10 +2162,13 @@ impl State {
             self.prune_recent();
             return;
         };
+        if self.op_in_progress {
+            self.toast("Please wait, another file operation is in progress");
+            return;
+        }
         self.selected = Some(entry.clone());
-        self.window.set_selected_name(entry.name.into());
-        self.window.set_selected_is_dir(false);
-        self.window.set_delete_open(true);
+        self.delete_targets = vec![entry.path];
+        self.show_delete_dialog();
     }
 
     fn sync_browser_navigation(&self) {
@@ -2266,6 +2271,10 @@ impl State {
     fn entry_clicked(&mut self, index: i32) {
         self.window.set_browser_menu_open(false);
         self.window.set_bookmark_panel_open(false);
+        if self.selection_mode {
+            self.toggle_select_index(index);
+            return;
+        }
         let Some(entry) = self.visible.get(index as usize).cloned() else {
             return;
         };
@@ -2288,6 +2297,10 @@ impl State {
     fn entry_menu(&mut self, index: i32) {
         self.window.set_browser_menu_open(false);
         self.window.set_bookmark_panel_open(false);
+        if self.selection_mode {
+            self.toggle_select_index(index);
+            return;
+        }
         let Some(entry) = self.visible.get(index as usize).cloned() else {
             return;
         };
@@ -2306,6 +2319,8 @@ impl State {
         self.window.set_selected_subtitle(initial_subtitle.into());
         self.window.set_selected_subtitle_loading(entry.is_dir);
         self.window.set_selected_is_dir(entry.is_dir);
+        self.window
+            .set_selected_is_zip(!entry.is_dir && archive::is_zip_name(&entry.name));
         self.window.set_selected_show_play(kind == "VID");
         self.window.set_selected_has_thumb(false);
         self.window.set_selected_thumbnail(Image::default());
@@ -3057,9 +3072,15 @@ impl State {
         if self.block_if_read_only() {
             return;
         }
-        if self.selected.is_some() {
-            self.window.set_delete_open(true);
+        if self.op_in_progress {
+            self.toast("Please wait, another file operation is in progress");
+            return;
         }
+        let Some(entry) = self.selected.clone() else {
+            return;
+        };
+        self.delete_targets = vec![entry.path];
+        self.show_delete_dialog();
     }
 
     fn populate_detail_rows(&self, entry: &FileEntry) -> Option<DetailComputation> {
@@ -3230,113 +3251,75 @@ impl State {
     fn confirm_delete(&mut self) {
         self.window.set_delete_open(false);
         if self.block_if_read_only() {
+            self.delete_targets.clear();
             return;
         }
-        let Some(entry) = self.selected.clone() else {
-            return;
+        let targets = if !self.delete_targets.is_empty() {
+            std::mem::take(&mut self.delete_targets)
+        } else if let Some(entry) = self.selected.clone() {
+            vec![entry.path]
+        } else {
+            Vec::new()
         };
-        if self.delete_in_progress {
-            self.toast("Please wait, a delete is already in progress");
+        if targets.is_empty() {
             return;
         }
-        self.delete_in_progress = true;
-        self.begin_loading("delete");
-        self.toast(format!("Deleting \"{}\"…", entry.name));
+        if self.op_in_progress {
+            self.toast("Please wait, another file operation is in progress");
+            return;
+        }
+        self.exit_selection_mode();
+        let single_name = if targets.len() == 1 {
+            targets[0]
+                .file_name()
+                .map(|n| n.to_string_lossy().into_owned())
+                .unwrap_or_else(|| targets[0].to_string_lossy().into_owned())
+        } else {
+            String::new()
+        };
+        let count = targets.len();
+        self.op_in_progress = true;
+        self.begin_loading("fileop");
+        if count == 1 {
+            self.toast(format!("Deleting \"{single_name}\"…"));
+        } else {
+            self.toast(format!("Deleting {count} items…"));
+        }
 
-        let path = entry.path.clone();
-        let pending = self.pending_delete.clone();
+        let pending = self.pending_op.clone();
         std::thread::spawn(move || {
-            let result = files::delete_entry(&path);
+            let mut removed = Vec::new();
+            let mut errors: Vec<String> = Vec::new();
+            for path in &targets {
+                match files::delete_entry(path) {
+                    Ok(()) => removed.push(path.clone()),
+                    Err(err) => errors.push(err),
+                }
+            }
+            let result = if errors.is_empty() {
+                if count == 1 {
+                    Ok(format!("Deleted \"{single_name}\""))
+                } else {
+                    Ok(format!("Deleted {} items", removed.len()))
+                }
+            } else if removed.is_empty() {
+                Err(errors
+                    .into_iter()
+                    .next()
+                    .unwrap_or_else(|| "Couldn't delete items".to_string()))
+            } else {
+                Ok(format!("Deleted {} items; {}", removed.len(), errors[0]))
+            };
             if let Ok(mut guard) = pending.lock() {
-                *guard = Some(DeleteResult { path, result });
+                *guard = Some(FileOpResult {
+                    kind: FileOpKind::Delete,
+                    result,
+                    removed,
+                    clipboard_consumed: Vec::new(),
+                });
             }
         });
-        self.start_delete_timer();
-    }
-
-    fn start_delete_timer(&mut self) {
-        let Some(weak) = self.self_ref.clone() else {
-            return;
-        };
-        self.delete_timer.start(
-            slint::TimerMode::Repeated,
-            Duration::from_millis(32),
-            move || {
-                if let Some(state) = weak.upgrade() {
-                    state.borrow_mut().poll_delete_result();
-                }
-            },
-        );
-    }
-
-    fn poll_delete_result(&mut self) {
-        let pending = self
-            .pending_delete
-            .lock()
-            .ok()
-            .and_then(|mut guard| guard.take());
-        let Some(DeleteResult { path, result }) = pending else {
-            return;
-        };
-        self.delete_in_progress = false;
-        self.delete_timer.stop();
-        match result {
-            Ok(()) => {
-                let name = path
-                    .file_name()
-                    .map(|n| n.to_string_lossy().into_owned())
-                    .unwrap_or_else(|| path.to_string_lossy().into_owned());
-                let before = self.bookmarks.len();
-                self.bookmarks
-                    .retain(|item| item != &path && !item.starts_with(&path));
-                if self.bookmarks.len() != before {
-                    platform::save_bookmarks(&self.bookmarks);
-                    self.sync_bookmarks_ui();
-                }
-                let recent_before = self.recent.len() + self.recent_modified.len();
-                for list in [&mut self.recent, &mut self.recent_modified] {
-                    list.retain(|item| {
-                        item.path != path && !item.path.starts_with(&path)
-                    });
-                }
-                if self.recent.len() + self.recent_modified.len() != recent_before {
-                    platform::save_recent(&self.recent);
-                    self.sync_recent_ui();
-                }
-                let viewing_deleted = self.screen == 2
-                    && self
-                        .viewer_entry
-                        .as_ref()
-                        .map(|viewer| viewer.path == path)
-                        .unwrap_or(false);
-                if self
-                    .selected
-                    .as_ref()
-                    .map(|selected| selected.path == path)
-                    .unwrap_or(false)
-                {
-                    self.selected = None;
-                }
-                if viewing_deleted {
-                    self.viewer_back();
-                }
-                if self.screen == 1 {
-                    self.reload_list();
-                }
-                self.refresh_home_stats();
-                self.toast(format!("Deleted \"{name}\""));
-            }
-            Err(err) => {
-                // Deletion may have removed part of the tree before failing;
-                // refresh so the UI reflects what is actually on disk.
-                if self.screen == 1 {
-                    self.reload_list();
-                }
-                self.refresh_home_stats();
-                self.toast(err);
-            }
-        }
-        self.end_loading("delete");
+        self.start_op_timer();
     }
 
     fn open_new_folder(&mut self) {
@@ -3625,13 +3608,16 @@ impl State {
         if self.block_if_read_only() {
             return;
         }
+        if self.op_in_progress {
+            self.toast("Please wait, another file operation is in progress");
+            return;
+        }
         let Some(entry) = self.viewer_entry.clone() else {
             return;
         };
         self.selected = Some(entry.clone());
-        self.window.set_selected_name(entry.name.into());
-        self.window.set_selected_is_dir(false);
-        self.window.set_delete_open(true);
+        self.delete_targets = vec![entry.path];
+        self.show_delete_dialog();
     }
 
     // --------------------------------------------------------------- editor
@@ -4342,6 +4328,11 @@ impl State {
         }
         if self.window.get_delete_open() {
             self.window.set_delete_open(false);
+            self.delete_targets.clear();
+            return true;
+        }
+        if self.screen == 1 && self.selection_mode {
+            self.exit_selection_mode();
             return true;
         }
         if self.window.get_viewer_menu_open() {
@@ -5360,6 +5351,34 @@ fn wire_callbacks(window: &AppWindow, state: &SharedState) {
     window.on_action_rename(move || s.borrow_mut().action_rename());
     let s = state.clone();
     window.on_action_delete(move || s.borrow_mut().action_delete());
+    let s = state.clone();
+    window.on_action_select(move || s.borrow_mut().action_select());
+    let s = state.clone();
+    window.on_action_copy(move || s.borrow_mut().action_copy());
+    let s = state.clone();
+    window.on_action_cut(move || s.borrow_mut().action_cut());
+    let s = state.clone();
+    window.on_action_duplicate(move || s.borrow_mut().action_duplicate());
+    let s = state.clone();
+    window.on_action_compress(move || s.borrow_mut().action_compress());
+    let s = state.clone();
+    window.on_action_extract(move || s.borrow_mut().action_extract());
+    let s = state.clone();
+    window.on_toggle_selection(move || s.borrow_mut().toggle_selection_mode());
+    let s = state.clone();
+    window.on_exit_selection(move || s.borrow_mut().exit_selection_mode());
+    let s = state.clone();
+    window.on_select_all(move || s.borrow_mut().select_all_visible());
+    let s = state.clone();
+    window.on_selection_copy(move || s.borrow_mut().selection_copy());
+    let s = state.clone();
+    window.on_selection_cut(move || s.borrow_mut().selection_cut());
+    let s = state.clone();
+    window.on_selection_delete(move || s.borrow_mut().selection_delete());
+    let s = state.clone();
+    window.on_paste_clipboard(move || s.borrow_mut().start_clipboard_paste());
+    let s = state.clone();
+    window.on_clear_clipboard(move || s.borrow_mut().clear_clipboard());
     on_str!(on_confirm_rename, confirm_rename);
     let s = state.clone();
     window.on_confirm_delete(move || s.borrow_mut().confirm_delete());
