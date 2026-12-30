@@ -47,7 +47,10 @@ fn android_main(app: slint::android::AndroidApp) {
                     }
                 }
             }
-            PollEvent::Main(MainEvent::Pause) => {
+            PollEvent::Main(MainEvent::Stop) => {
+                // Pause playback when the app truly leaves the foreground and
+                // background playback has been turned off. `Pause` alone can
+                // also fire for transient dialogs such as permission prompts.
                 crate::platform::player_on_app_backgrounded();
             }
             _ => {}

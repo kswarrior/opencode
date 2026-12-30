@@ -1922,6 +1922,11 @@ impl State {
             self.apply_player_state(&state);
         }
         let active = self.window.get_music_active();
+        if !active && !in_grace && self.screen == 4 {
+            // Playback ended from the notification/headset while the player
+            // screen was open: return to the screen the user came from.
+            self.music_back();
+        }
         if !active && self.screen != 4 && self.music_timer_running {
             self.stop_music_timer();
         }
