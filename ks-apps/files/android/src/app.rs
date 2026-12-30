@@ -14,7 +14,7 @@ use slint::{ComponentHandle, Image, Model, ModelRc, SharedString, VecModel};
 use crate::archive;
 use crate::files::{self, FileEntry, PreviewKind, SortKey};
 use crate::platform::{self, PermissionState};
-use crate::{AppWindow, BookmarkItem, DetailRow, FileItem, GridRow, RecentItem, ToolItem, TrashItem};
+use crate::{AppWindow, BookmarkItem, DetailRow, FileItem, GridRow, PickerItem, RecentItem, ToolItem, TrashItem};
 
 const MAX_RECENT_ITEMS: usize = 20;
 const LOADING_DELAY: Duration = Duration::from_millis(500);
@@ -227,6 +227,11 @@ pub struct State {
     selection: HashSet<PathBuf>,
     clipboard: Option<Clipboard>,
     pending_conflict: Option<PendingPaste>,
+    /// Folder picker state (screen 9): mode 0 move, 1 extract, 2 compress.
+    picker_mode: i32,
+    picker_dir: PathBuf,
+    picker_target: Option<PathBuf>,
+    picker_stack: Vec<PathBuf>,
 
     /// Last known category sizes (loaded from disk cache at startup).
     category_cache: Arc<Mutex<Option<files::CategorySizes>>>,
@@ -344,6 +349,10 @@ impl State {
             selection: HashSet::new(),
             clipboard: None,
             pending_conflict: None,
+            picker_mode: 0,
+            picker_dir: PathBuf::new(),
+            picker_target: None,
+            picker_stack: Vec::new(),
             category_cache: Arc::new(Mutex::new(cached_categories)),
             category_scan_running: Arc::new(AtomicBool::new(false)),
             listing_in_progress: false,
@@ -1120,6 +1129,235 @@ impl State {
         }
         let origin = self.origin_for_path(&path);
         self.open_browser_at(path, origin);
+    }
+
+    // ---------------------------------------------------------- folder picker
+
+    fn picker_open_mode(&mut self, mode: i32) {
+        self.close_action_sheet();
+        let Some(selected) = self.selected.clone() else {
+            return;
+        };
+        if self.op_in_progress {
+            self.toast("Please wait, another file operation is in progress");
+            return;
+        }
+        if mode != 0 && self.block_if_read_only() {
+            return;
+        }
+        self.picker_mode = mode;
+        self.picker_target = Some(selected.path);
+        self.picker_stack.clear();
+        self.picker_dir = self.current_dir.clone();
+        self.screen = 9;
+        self.window.set_screen(9);
+        self.window.set_sidebar_open(false);
+        self.window.set_search_open(false);
+        self.window.set_browser_menu_open(false);
+        self.window.set_bookmark_panel_open(false);
+        let (title, action) = match mode {
+            0 => ("Move to folder", "Move here"),
+            1 => ("Extract to folder", "Extract here"),
+            _ => ("Compress into folder", "Compress here"),
+        };
+        self.window.set_picker_title(title.into());
+        self.window.set_picker_action_label(action.into());
+        self.refresh_picker_ui();
+    }
+
+    fn refresh_picker_ui(&mut self) {
+        let dir = self.picker_dir.clone();
+        let items: Vec<PickerItem> = match files::list_dir(&dir, SortKey::Name) {
+            Ok(entries) => entries
+                .into_iter()
+                .filter(|entry| entry.is_dir && !entry.name.starts_with('.'))
+                .map(|entry| PickerItem {
+                    name: entry.name.into(),
+                    path: entry.path.to_string_lossy().into_owned().into(),
+                })
+                .collect(),
+            Err(_) => Vec::new(),
+        };
+        self.window.set_picker_items(ModelRc::new(VecModel::from(items)));
+        self.window
+            .set_picker_path(dir.to_string_lossy().into_owned().into());
+    }
+
+    fn picker_back(&mut self) {
+        if let Some(parent) = self.picker_stack.pop() {
+            self.picker_dir = parent;
+            self.refresh_picker_ui();
+        } else {
+            self.picker_cancel();
+        }
+    }
+
+    fn picker_open_dir(&mut self, path_text: String) {
+        let path = PathBuf::from(&path_text);
+        if !path.is_dir() {
+            self.toast("Folder no longer exists");
+            self.refresh_picker_ui();
+            return;
+        }
+        self.picker_stack.push(self.picker_dir.clone());
+        self.picker_dir = path;
+        self.refresh_picker_ui();
+    }
+
+    fn picker_cancel(&mut self) {
+        self.picker_target = None;
+        self.picker_stack.clear();
+        self.go_back_to_browser_after_picker();
+    }
+
+    fn go_back_to_browser_after_picker(&mut self) {
+        self.screen = 1;
+        self.window.set_screen(1);
+        self.refresh_browser();
+    }
+
+    fn picker_choose(&mut self) {
+        let Some(target) = self.picker_target.clone() else {
+            self.picker_cancel();
+            return;
+        };
+        let dest = self.picker_dir.clone();
+        let mode = self.picker_mode;
+        if self.op_in_progress {
+            self.toast("Please wait, another file operation is in progress");
+            return;
+        }
+        if mode == 0 {
+            if target.parent() == Some(dest.as_path()) {
+                self.picker_cancel();
+                self.toast("Already in this folder");
+                return;
+            }
+            if target.is_dir() && dest.starts_with(&target) {
+                self.toast("Can't move a folder into itself");
+                return;
+            }
+            self.picker_target = None;
+            let name = target
+                .file_name()
+                .map(|n| n.to_string_lossy().into_owned())
+                .unwrap_or_else(|| target.to_string_lossy().into_owned());
+            self.go_back_to_browser_after_picker();
+            self.op_in_progress = true;
+            self.begin_loading("fileop");
+            self.begin_op_progress("Moving item", 1);
+            let pending = self.pending_op.clone();
+            std::thread::spawn(move || {
+                let result = match files::move_entry_to(&target, &dest) {
+                    Ok(_) => Ok(format!("Moved \"{name}\"")),
+                    Err(err) => Err(err),
+                };
+                if let Ok(mut guard) = pending.lock() {
+                    *guard = Some(FileOpResult {
+                        kind: FileOpKind::PasteCut,
+                        result,
+                        removed: Vec::new(),
+                        clipboard_consumed: Vec::new(),
+                    });
+                }
+            });
+            self.start_op_timer();
+            return;
+        }
+        if mode == 1 {
+            self.picker_target = None;
+            let archive_path = target.clone();
+            let stem = Path::new(
+                target
+                    .file_name()
+                    .map(|n| n.to_string_lossy().into_owned())
+                    .unwrap_or_else(|| "Extracted".to_string()),
+            )
+            .file_stem()
+            .map(|s| s.to_string_lossy().into_owned())
+            .filter(|s| !s.is_empty())
+            .unwrap_or_else(|| "Extracted".to_string());
+            self.go_back_to_browser_after_picker();
+            self.op_in_progress = true;
+            self.begin_loading("fileop");
+            self.begin_op_progress("Extracting ZIP", 1);
+            let pending = self.pending_op.clone();
+            std::thread::spawn(move || {
+                let dest_dir = files::unique_path(&dest, &stem, true);
+                let dest_name = dest_dir
+                    .file_name()
+                    .map(|n| n.to_string_lossy().into_owned())
+                    .unwrap_or_else(|| stem.clone());
+                let result = match archive::extract_all(&archive_path, &dest_dir) {
+                    Ok(count) => {
+                        let noun = if count == 1 { "file" } else { "files" };
+                        Ok(format!("Extracted {count} {noun} to \"{dest_name}\""))
+                    }
+                    Err(err) => {
+                        let _ = std::fs::remove_dir_all(&dest_dir);
+                        Err(err)
+                    }
+                };
+                if let Ok(mut guard) = pending.lock() {
+                    *guard = Some(FileOpResult {
+                        kind: FileOpKind::Extract,
+                        result,
+                        removed: Vec::new(),
+                        clipboard_consumed: Vec::new(),
+                    });
+                }
+            });
+            self.start_op_timer();
+            return;
+        }
+        // Compress into chosen folder
+        self.picker_target = None;
+        let source = target.clone();
+        let stem = if target.is_dir() {
+            target
+                .file_name()
+                .map(|n| n.to_string_lossy().into_owned())
+                .unwrap_or_else(|| "Archive".to_string())
+        } else {
+            Path::new(
+                &target
+                    .file_name()
+                    .map(|n| n.to_string_lossy().into_owned())
+                    .unwrap_or_else(|| "Archive".to_string()),
+            )
+            .file_stem()
+            .map(|s| s.to_string_lossy().into_owned())
+            .filter(|s| !s.is_empty())
+            .unwrap_or_else(|| "Archive".to_string())
+        };
+        self.go_back_to_browser_after_picker();
+        self.op_in_progress = true;
+        self.begin_loading("fileop");
+        self.begin_op_progress("Compressing to ZIP", 1);
+        let pending = self.pending_op.clone();
+        std::thread::spawn(move || {
+            let target_zip = files::unique_path(&dest, &format!("{stem}.zip"), false);
+            let target_name = target_zip
+                .file_name()
+                .map(|n| n.to_string_lossy().into_owned())
+                .unwrap_or_else(|| "archive.zip".to_string());
+            let result = match archive::create_zip(&[source], &target_zip) {
+                Ok(_) => Ok(format!("Compressed to \"{target_name}\"")),
+                Err(err) => {
+                    let _ = std::fs::remove_file(&target_zip);
+                    Err(err)
+                }
+            };
+            if let Ok(mut guard) = pending.lock() {
+                *guard = Some(FileOpResult {
+                    kind: FileOpKind::Compress,
+                    result,
+                    removed: Vec::new(),
+                    clipboard_consumed: Vec::new(),
+                });
+            }
+        });
+        self.start_op_timer();
     }
 
     // ------------------------------------------------------------- browsing
@@ -5345,6 +5583,10 @@ impl State {
                 self.tools_back();
                 true
             }
+            9 => {
+                self.picker_back();
+                true
+            }
             _ => false,
         }
     }
@@ -6320,6 +6562,19 @@ fn wire_callbacks(window: &AppWindow, state: &SharedState) {
     window.on_action_copy_path(move || s.borrow_mut().action_copy_path());
     let s = state.clone();
     window.on_action_copy_name(move || s.borrow_mut().action_copy_name());
+    let s = state.clone();
+    window.on_action_move_to(move || s.borrow_mut().picker_open_mode(0));
+    let s = state.clone();
+    window.on_action_extract_to(move || s.borrow_mut().picker_open_mode(1));
+    let s = state.clone();
+    window.on_action_compress_to(move || s.borrow_mut().picker_open_mode(2));
+    let s = state.clone();
+    window.on_picker_back(move || s.borrow_mut().picker_back());
+    on_str!(on_picker_open, picker_open_dir);
+    let s = state.clone();
+    window.on_picker_choose(move || s.borrow_mut().picker_choose());
+    let s = state.clone();
+    window.on_picker_cancel(move || s.borrow_mut().picker_cancel());
     let s = state.clone();
     window.on_action_copy(move || s.borrow_mut().action_copy());
     let s = state.clone();
